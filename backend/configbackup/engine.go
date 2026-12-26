@@ -120,7 +120,7 @@ type replacement struct {
 
 // dependent is a table outside the file whose rows go with the deleted ones,
 // such as sessions with users. They are set aside, and come back if what they
-// point at does.
+// point at does. So do the rows that stay beside those of the file.
 type dependent struct {
 	table, copy string
 	checks      []string
@@ -171,7 +171,7 @@ func (r *replacement) run(ctx context.Context) error {
 	if r.order = ordered(names, parents); len(r.order) == 0 {
 		return nil
 	}
-	aside, err := r.setAside(ctx, links)
+	aside, err := r.setAside(ctx, links, parents, specs)
 	if err != nil {
 		return err
 	}
@@ -190,6 +190,13 @@ func (r *replacement) run(ctx context.Context) error {
 	for _, name := range r.order {
 		if err := r.fill(ctx, specs[name], keys[name]); err != nil {
 			return err
+		}
+	}
+	for _, d := range aside {
+		if beside := specs[d.table].beside; beside != "" && slices.Contains(r.order, d.table) {
+			if err := r.exec(ctx, `DELETE FROM `+quote(d.copy)+` k WHERE NOT (`+beside+`)`); err != nil {
+				return err
+			}
 		}
 	}
 	for _, d := range aside {
@@ -220,30 +227,36 @@ func (r *replacement) run(ctx context.Context) error {
 	return r.checkAdmins(ctx)
 }
 
-// setAside locks all tables that change and copies the dependent ones.
-func (r *replacement) setAside(ctx context.Context, links []foreignKey) (out []dependent, err error) {
+// setAside locks all tables that change and copies the dependent ones, parents first.
+func (r *replacement) setAside(ctx context.Context, links []foreignKey, parents map[string][]string, specs map[string]table) (out []dependent, err error) {
+	// What hangs only on a dependent table goes with it as well.
+	going := slices.Clone(r.order)
+	for i := 0; i < len(going); i++ {
+		for _, l := range links {
+			if l.Parent == going[i] && r.present[l.Child] && !slices.Contains(going, l.Child) {
+				going = append(going, l.Child)
+			}
+		}
+	}
 	locked := []string{}
-	for _, name := range r.order {
+	for _, name := range going {
 		locked = append(locked, quote(name))
 	}
-	at := map[string]int{}
-	for _, l := range links {
-		if !slices.Contains(r.order, l.Parent) || slices.Contains(r.order, l.Child) || !r.present[l.Child] {
-			continue
+	aside := slices.DeleteFunc(slices.Clone(going), func(name string) bool { return slices.Contains(r.order, name) && specs[name].beside == "" })
+	for i, name := range ordered(aside, parents) {
+		d := dependent{table: name, copy: "_pcx_keep_" + strconv.Itoa(i), checks: []string{"true"}}
+		for _, l := range links {
+			if l.Child != name || l.Parent == name || !slices.Contains(going, l.Parent) {
+				continue
+			}
+			var empty, match []string
+			for n, c := range l.ChildColumns {
+				empty = append(empty, "k."+quote(c)+" IS NULL")
+				match = append(match, "p."+quote(l.ParentColumns[n])+" = k."+quote(c))
+			}
+			d.checks = append(d.checks, "("+strings.Join(empty, " OR ")+" OR EXISTS (SELECT 1 FROM "+quote(l.Parent)+" p WHERE "+strings.Join(match, " AND ")+"))")
 		}
-		i, known := at[l.Child]
-		if !known {
-			i = len(out)
-			at[l.Child] = i
-			out = append(out, dependent{table: l.Child, copy: "_pcx_keep_" + strconv.Itoa(i)})
-			locked = append(locked, quote(l.Child))
-		}
-		var empty, match []string
-		for n, c := range l.ChildColumns {
-			empty = append(empty, "k."+quote(c)+" IS NULL")
-			match = append(match, "p."+quote(l.ParentColumns[n])+" = k."+quote(c))
-		}
-		out[i].checks = append(out[i].checks, "("+strings.Join(empty, " OR ")+" OR EXISTS (SELECT 1 FROM "+quote(l.Parent)+" p WHERE "+strings.Join(match, " AND ")+"))")
+		out = append(out, d)
 	}
 	slices.Sort(locked) // two restores ask in the same order
 	if err := r.exec(ctx, `LOCK TABLE `+strings.Join(locked, ", ")+` IN SHARE ROW EXCLUSIVE MODE`); err != nil {

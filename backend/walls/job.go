@@ -82,7 +82,8 @@ func (d *desk) cluster(ctx context.Context, id string, rows []row) error {
 			if ctx.Err() != nil {
 				return
 			}
-			if err := d.visit(ctx, conn, c, r); err != nil && ctx.Err() == nil {
+			var wakes *Wakes // that is for a person, and the page says so
+			if err := d.visit(ctx, conn, c, r); err != nil && !errors.As(err, &wakes) && ctx.Err() == nil {
 				d.k.Log.Warn("cannot bring the wall of a guest up to date", "connection", id, "vmid", r.VMID, "error", err)
 			}
 		})
@@ -100,7 +101,7 @@ func (d *desk) visit(ctx context.Context, conn proxmox.Connection, c census, r r
 		return nil // nobody can ask it, and it sends nothing
 	}
 	g := Guest{conn, at.Kind, at.Node, r.VMID}
-	if !r.made() && r.State == waiting {
+	if !r.made() && r.State == waiting || r.State == expects {
 		_, err := d.protect(ctx, g, true)
 		return err
 	}
@@ -119,7 +120,7 @@ func (d *desk) missing(ctx context.Context, conn proxmox.Connection, r row) erro
 	if err != nil {
 		return err
 	}
-	defer d.lock(r.Connection, r.VMID)()
+	defer d.lock(Guest{Conn: conn, VMID: r.VMID})()
 	switch {
 	case r.Gone == nil && r.made():
 		_, err = d.k.DB.Exec(ctx, `UPDATE guest_walls SET gone_at = $3 WHERE connection_id = $1 AND vmid = $2 AND gone_at IS NULL`, r.Connection, r.VMID, now())
@@ -136,7 +137,12 @@ func (d *desk) missing(ctx context.Context, conn proxmox.Connection, r row) erro
 // has our mark. What somebody switched off stays off, and a wall that was taken
 // away altogether is only shown.
 func (d *desk) follow(ctx context.Context, g Guest) (err error) {
-	w, free, done, err := d.enter(ctx, g, nil)
+	w, free, done, err := d.enter(ctx, g, nil, func(w *work) []string {
+		if w.row == nil || w.row.State == paused || w.row.State == listed {
+			return nil
+		}
+		return w.takes(w.has())
+	})
 	defer done()
 	if err != nil {
 		return err
@@ -156,7 +162,7 @@ func (d *desk) follow(ctx context.Context, g Guest) (err error) {
 	}
 	have := w.has()
 	idle := !have.any() && !w.featured()
-	all := w.row.State == waiting
+	all := w.row.begun()
 	p := w.plan(w.Config, w.Runs, have)
 	defer func() { err = errors.Join(err, w.show(ctx)) }()
 	if w.row.State == paused || w.row.State == listed || w.foreign() != "" || !all && (idle || w.tornDown(p)) {
@@ -172,6 +178,9 @@ func (d *desk) follow(ctx context.Context, g Guest) (err error) {
 		return w.note(ctx, "walls.follow", changes)
 	case have.Spoofing:
 		err = w.claimOwn(ctx, w.Config)
+	}
+	if err == nil {
+		err = w.makeWay(ctx)
 	}
 	if free(); err == nil {
 		err = w.forgetOwn(ctx, w.Config)
