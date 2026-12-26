@@ -162,3 +162,36 @@ func TestInvitesAreWorded(t *testing.T) {
 		t.Errorf("only %d codes were found", found)
 	}
 }
+
+// TestSentencesAreThere is for the words that stand for a sentence, because the route
+// has no code. When somebody words the route in another way, the page would show that
+// again without a word about what to do.
+func TestSentencesAreThere(t *testing.T) {
+	var program strings.Builder
+	for _, folder := range []string{"invites", "rbac", "users"} {
+		files, err := filepath.Glob("../" + folder + "/*.go")
+		if err != nil || len(files) == 0 {
+			t.Fatalf("the routes of %s are not there: %v", folder, err)
+		}
+		for _, name := range files {
+			if text, err := os.ReadFile(name); err != nil {
+				t.Fatal(err)
+			} else if !strings.HasSuffix(name, "_test.go") {
+				program.Write(text)
+			}
+		}
+	}
+	// These are put together there.
+	pieces := map[string]string{"days: between 1 and 30": "days: between 1 and %d", "You cannot change your own roles": `"You cannot "+verb+" your own roles"`, "You cannot revoke your own roles": `"You cannot "+verb+" your own roles"`}
+	for _, list := range []map[string]words{peopleWords, joinWords, forgottenWords} {
+		for key := range list {
+			text := key
+			if whole := pieces[key]; whole != "" {
+				text = whole
+			}
+			if !strings.Contains(program.String(), text) {
+				t.Errorf("no route says %q", key)
+			}
+		}
+	}
+}
