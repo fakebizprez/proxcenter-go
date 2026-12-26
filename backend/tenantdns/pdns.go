@@ -143,7 +143,10 @@ func (c *client) send(ctx context.Context, method, path string, body, out any) e
 		return err
 	}
 	r.Header.Set("X-API-Key", c.key)
-	r.Header.Set("Accept", "application/json, text/plain")
+	r.Header.Set("Accept", "application/json")
+	if _, ok := out.(*string); ok {
+		r.Header.Set("Accept", "text/plain") // or the text of a zone comes inside JSON
+	}
 	if body != nil {
 		r.Header.Set("Content-Type", "application/json")
 	}

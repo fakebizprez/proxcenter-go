@@ -69,7 +69,7 @@ All below `/api/v1/servers/{serverId}`, with `X-API-Key`:
 | Read | GET `/zones/{name}`, always the whole of it. PowerDNS can filter with `rrset_name`, but 4.8.3 then leaves out the records that are switched off, and the next change would delete them |
 | Change | PATCH `/zones/{name}`, one set with `REPLACE` or `DELETE`. It names no comments, so those of others stay, until the whole set is deleted. Records that are switched off are sent along as they are |
 | Mark | PUT `/zones/{name}` with `account` alone, for a zone that the provider gives to a vDC. The rest of the zone stays |
-| File, delete | GET `/zones/{name}/export`, DELETE `/zones/{name}` |
+| File, delete | GET `/zones/{name}/export` with `Accept: text/plain`, or the text comes inside JSON. DELETE `/zones/{name}` |
 
 `kind` is `Native` when the database copies the zones, or `Master` for transfers. The provider chooses. An answer without a list, or one that breaks off, is an error and never “no zones”. A zone variant such as `example.org..inside` counts as `example.org`.
 
@@ -81,9 +81,12 @@ All below `/api/v1/servers/{serverId}`, with `X-API-Key`:
 
 - Types: A, AAAA, CNAME, MX, TXT, SRV, CAA, and NS below the top of the zone. The SOA and the NS records at the top belong to the provider. Any other type is shown and cannot be changed here. `LUA` would run a program on the name server.
 - A set is all records of one name and type, and is written whole. The name is given without the domain, `@` for the top, and `*` only as the first label. A name that ends with the domain or a dot is refused, because `www.example.org.example.org` is the usual mistake. So is a backslash.
-- A, AAAA: an address, neither unspecified nor multicast. CNAME: one, not at the top, and alone at its name. MX, SRV: numbers from 0 to 65535, and a host name, not an address. CAA: 0 or 128, a tag and a text. TXT: the text itself, 4096 bytes at most. The server adds quotes and splits it. NS: not beside other records, and not where records below it would vanish.
-- `_` is allowed for TXT, CNAME and SRV. The TTL is between 60 seconds and a day, or what the provider sets. At most 50 records in a set, 2000 sets in a zone, and 1 MB in all, because each change reads the whole zone. When it refuses a record that passed these rules, the page shows its words.
-- **`seen`.** Reading a set gives a digest. A change must send it back. When the set has changed since, or `seen` is missing, the answer is 409 `LOOK_FIRST` with the set as it is now, as walls do. The audit row has the set before and after.
+- A, AAAA: an address, neither unspecified nor multicast. CNAME: one, not at the top, and alone at its name. MX, SRV: numbers from 0 to 65535, and a host name, not an address. A single dot in its place says that there is no server. CAA: 0 or 128, a tag and a text, with or without quotes. TXT: the text itself, 4096 bytes at most and no control characters. The server adds quotes and splits it. NS: not beside other records, and not where records below it would vanish. Only the addresses of the name servers it names may stand below.
+- A host name is always the whole one, with or without a dot at its end. What was written by other means and cannot be read as text is shown as PowerDNS has it, and cannot be changed here.
+- `_` is allowed in names of TXT, CNAME and SRV records, and in the target of a CNAME. The TTL is between 60 seconds and a day, or what the provider sets. At most 50 records in a set, 2000 sets in a zone, and 1 MB in all, because each change reads the whole zone. When it refuses a record that passed these rules, the page shows its words.
+- **`seen`.** Reading a set gives a digest. A change must send it back. When the set has changed since, or `seen` is missing, the answer is 409 `LOOK_FIRST` with the set as it is now, as walls do. The order of the records does not count, because PowerDNS keeps none. The audit row has the set before and after.
+- Records that are switched off are shown apart, as `off`. They stay when a set changes, unless the same record is sent, which switches it on. Deleting the set deletes them too.
+- Two changes of one zone wait for each other, in the memory of the server that is in charge, as PowerDNS has no write on a condition.
 - An A or AAAA record on an address of the provider's pools that this vDC does not hold is shown with a warning. Whoever gets that address next would answer for the name.
 
 **Records are not stored in ProxCenter.** PowerDNS has them, and every page reads them there. So there is nothing that could drift apart, except the zones themselves and the names that follow something.
@@ -131,8 +134,8 @@ The tenant can set the name of a public address it holds, which mail servers nee
 | GET, PUT, DELETE `/api/v1/vdcs/{id}/dns/reverse/{address}` | `{"name", "seen"}` | the reverse name |
 
 - `contact` of the SOA is an e-mail address. All its times have usual values. The reverse zones come with the last step, as `reverseZones` and a column of their own.
-- A zone is `{"id", "name", "unicode", "state", "basis": "proof", "proof": {"record", "value", "until"}, "problem": {"code", "text"}, "nameServers", "createdAt"}`. `basis` is `proof`, `parent` or `provider`. `proof` is there while the zone waits for one, and `problem` when there is one. Asking again for a name that waits gives the same zone with the same value. A set is `{"name", "type", "ttl", "records", "off", "follows", "writable", "why", "seen"}`. The field is called `records`, because the audit log hides everything called `values`.
-- A refusal has a `code` beside `error`: `DNS_NOT_ALLOWED` (the vDC has no server), `DNS_NAME_TAKEN`, `DNS_LIMIT`, `DNS_TOO_MANY` (10 names wait), `DNS_TOO_SOON` (429, with `Retry-After`), `DNS_NOT_PROVEN`, `DNS_PROOF_OVER`, `DNS_POINTS_HERE`, `DNS_PAUSED`, `DNS_BUSY`, `DNS_NO_ANSWER` (502, nothing was changed), `DNS_NOT_SURE` (502), and `DNS_NOT_MADE` (502, PowerDNS refused). A name that is no domain, or a label with a wrong form, gives 400 with the reason.
+- A zone is `{"id", "name", "unicode", "state", "basis": "proof", "proof": {"record", "value", "until"}, "problem": {"code", "text"}, "nameServers", "createdAt"}`. `basis` is `proof`, `parent` or `provider`. `proof` is there while the zone waits for one, and `problem` when there is one. Asking again for a name that waits gives the same zone with the same value. A set is `{"name", "type", "ttl", "records", "off", "writable", "why", "seen"}`, and `follows` comes with the step for it. The field is called `records`, because the audit log hides everything called `values`.
+- A refusal has a `code` beside `error`: `DNS_NOT_ALLOWED` (the vDC has no server), `DNS_NAME_TAKEN`, `DNS_LIMIT`, `DNS_TOO_MANY` (10 names wait), `DNS_TOO_SOON` (429, with `Retry-After`), `DNS_NOT_PROVEN`, `DNS_PROOF_OVER`, `DNS_POINTS_HERE`, `DNS_PAUSED`, `DNS_BUSY`, `DNS_NO_ANSWER` (502, nothing was changed), `DNS_NOT_SURE` (502), `DNS_NOT_MADE` (502, PowerDNS refused), `DNS_ZONE_MISSING` and `DNS_ZONE_FOREIGN`. For records there are `LOOK_FIRST`, `DNS_NOT_THERE` (the zone still waits), `DNS_NOT_WRITABLE` and `DNS_REFUSED` with the words of PowerDNS. A name that is no domain, or a label with a wrong form, gives 400 with the reason.
 - Making a server, a zone and a vouched zone knows the key of `docs/safe-retries.md`, and calls `once.Changed` before PowerDNS is asked. `prove` needs none, because a second one finds the zone. PUT and DELETE of records have `seen`.
 
 ## Who
@@ -159,7 +162,7 @@ Zones and grants go with their vDC. A server can be deleted while there are only
 
 ## When something goes wrong
 
-- **No answer from PowerDNS.** A refused connection and a 4xx changed nothing. After anything else the server looks. A zone with our mark is made. A set that is as asked is written. Otherwise the answer is 502 `DNS_NOT_SURE`, and because the request may still arrive, that name cannot be changed for two minutes. A second creation is safe: PowerDNS says 409, and the mark says whether it is ours.
+- **No answer from PowerDNS.** A refused connection and a 4xx changed nothing. After anything else the server looks. A zone with our mark is made. A set that is as asked is written. Otherwise the answer is 502 `DNS_NOT_SURE`, and because the request may still arrive, that name cannot be changed for two minutes. For a record, the server only has that in memory. A second creation is safe: PowerDNS says 409, and the mark says whether it is ours.
 - **The server stops halfway.** A job (lease `tenant-dns`) looks each minute at rows that are `making` or `removing` for longer than a minute. It only finds out and writes down the result. It never creates or deletes a zone by itself. It also writes the records that are due.
 - **Each hour** the job reads the list of each server once and compares. What it finds is shown, and the provider gets an alert (`alerts.Also`):
 

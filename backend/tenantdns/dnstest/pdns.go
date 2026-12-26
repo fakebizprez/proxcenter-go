@@ -285,6 +285,8 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request, path string, raw
 		return
 	}
 	switch {
+	case export && strings.Contains(r.Header.Get("Accept"), "application/json"):
+		answer(w, http.StatusOK, map[string]string{"zone": z.file()})
 	case export:
 		w.Header().Set("Content-Type", "text/plain; charset=us-ascii")
 		_, _ = io.WriteString(w, z.file())

@@ -149,9 +149,9 @@ func on(permission string, do func(desk, zone) error) func(*api.Call) error {
 
 // permit is what the provider lets a vDC do.
 type permit struct {
-	grant
 	server
-	parents []string // those that count now
+	most, used int
+	parents    []string // those that count now
 }
 
 // permitOf returns nil when the vDC may not use a DNS server.
@@ -165,7 +165,7 @@ func permitOf(ctx context.Context, k *api.Kit, db authz.Querier, of string) (*pe
 		return nil, err
 	}
 	usable := s.usable(k)
-	return &permit{all[0], s, slices.DeleteFunc(slices.Clone(all[0].Parents), func(p string) bool { return !slices.Contains(usable, p) })}, nil
+	return &permit{s, all[0].Most, all[0].Used, slices.DeleteFunc(slices.Clone(all[0].Parents), func(p string) bool { return !slices.Contains(usable, p) })}, nil
 }
 
 func (d desk) permit() (*permit, error) {
@@ -240,7 +240,7 @@ func listZones(d desk) error {
 	if p == nil {
 		return d.JSON(http.StatusOK, out)
 	}
-	out.Most, out.Used, out.Parents, out.NameServers, out.Paused = p.Most, p.Used, p.parents, p.NameServers, p.Paused
+	out.Most, out.Used, out.Parents, out.NameServers, out.Paused = p.most, p.used, p.parents, p.NameServers, p.Paused
 	rows, err := d.DB.Query(d.Context(), `SELECT f.name, f.until FROM dns_freed f WHERE f.vdc_id = $1 AND f.until > $2 AND NOT EXISTS (SELECT FROM dns_zones z WHERE z.name = f.name AND z.state <> 'waiting') ORDER BY f.name`, d.place.ID, now())
 	if err == nil {
 		out.Held, err = pgx.CollectRows(rows, pgx.RowToStructByPos[hold])
@@ -407,8 +407,8 @@ func (d desk) free(tx pgx.Tx, p *permit, z zone, onServer []remote) error {
 		+ (SELECT count(*) FROM dns_freed f WHERE f.vdc_id = $1 AND f.until > $3 AND f.name <> $2 AND NOT EXISTS (SELECT FROM dns_zones z WHERE z.name = f.name AND z.state <> 'waiting'))`, z.VDC, z.Name, now()).Scan(&n); err != nil {
 		return err
 	}
-	if n >= p.Most {
-		return coded(http.StatusConflict, "DNS_LIMIT", fmt.Sprintf("This virtual datacenter can have %d zones. Names that are still held for it count too.", p.Most))
+	if n >= p.most {
+		return coded(http.StatusConflict, "DNS_LIMIT", fmt.Sprintf("This virtual datacenter can have %d zones. Names that are still held for it count too.", p.most))
 	}
 	return nil
 }

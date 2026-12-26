@@ -60,6 +60,13 @@ func Register(k *api.Kit) {
 	k.Path(zones+"/{zoneId}", map[string]api.Route{"GET": {Do: on(view, showZone), Token: "dns-zone"}})
 	k.Path(zones+"/{zoneId}/prove", map[string]api.Route{"POST": {Do: on(manage, proveZone), Token: "dns-zone-prove", Audit: logged("dns_zone", "zoneId", "")}})
 	k.Path(zones+"/{zoneId}/look", map[string]api.Route{"POST": {Do: on(view, lookZone), Token: "dns-zone-look", NoAudit: "It asks name servers and changes nothing."}})
+	k.Path(zones+"/{zoneId}/file", map[string]api.Route{"GET": {Do: on(view, fileOf), Token: "dns-zone-file"}})
+	k.Path(zones+"/{zoneId}/records", map[string]api.Route{"GET": {Do: on(view, listRecords), Token: "dns-records"}})
+	k.Path(zones+"/{zoneId}/records/{type}/{name}", map[string]api.Route{
+		"GET":    {Do: on(view, showSet), Token: "dns-record"},
+		"PUT":    {Do: on(manage, setRecords), Token: "dns-record-set", Audit: logged("dns_record", "zoneId", "")},
+		"DELETE": {Do: on(manage, removeRecords), Token: "dns-record-delete", Audit: logged("dns_record", "zoneId", "")},
+	})
 }
 
 // makes tells what a request with a key is about.

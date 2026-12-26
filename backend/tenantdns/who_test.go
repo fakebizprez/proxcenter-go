@@ -10,13 +10,14 @@ import (
 
 // routesOfTenant are the routes about one zone of a vDC. Each request is one that
 // works for who may, whatever was asked before.
-func routesOfTenant(vdc, zone string) []struct {
+func routesOfTenant(vdc, zone, name string) []struct {
 	method, path string
 	body         any
 	changes      bool
 } {
 	at := under(vdc)
 	one := at + "/" + zone
+	seen := rrset{Name: "www." + name + ".", Type: "A"}.seen() // before there is one
 	return []struct {
 		method, path string
 		body         any
@@ -25,7 +26,12 @@ func routesOfTenant(vdc, zone string) []struct {
 		{"GET", at, nil, false},
 		{"GET", one, nil, false},
 		{"POST", one + "/look", nil, false},
+		{"GET", one + "/records", nil, false},
+		{"GET", one + "/file", nil, false},
+		{"GET", one + "/records/A/www", nil, false},
 		{"POST", one + "/prove", nil, true},
+		{"PUT", one + "/records/A/www", object{"records": []string{"50.0.0.1"}, "seen": seen}, true},
+		{"DELETE", one + "/records/A/www?seen=" + (rrset{Name: "www." + name + ".", Type: "A", TTL: 3600, Records: []record{{Content: "50.0.0.1"}}}).seen(), nil, true},
 		{"POST", at, object{"name": "example.org"}, true},
 	}
 }
@@ -42,11 +48,12 @@ func TestWhoMayDNS(t *testing.T) {
 		s.user(user, on[0], "dns", on[1], on[2])
 	}
 	mine, theirs, lab := s.zone("ann", "v1", "mine.cust.net"), s.zone("bob", "v2", "theirs.cust.net"), s.zone("ann", "v3", "lab.cust.net")
+	name := map[string]string{mine: "mine.cust.net", theirs: "theirs.cust.net", lab: "lab.cust.net"}
 
 	const no, none = 403, 404
 	ask := func(user, vdc, zone string, want [2]int, headers ...string) {
 		t.Helper()
-		for _, x := range routesOfTenant(vdc, zone) {
+		for _, x := range routesOfTenant(vdc, zone, name[zone]) {
 			s.later(11 * time.Second)
 			r := s.ask(user, x.method, x.path, x.body, headers...)
 			code := want[0]
@@ -75,7 +82,8 @@ func TestWhoMayDNS(t *testing.T) {
 		t.Errorf("%d %s and %d %s", a.Code, a.Body, b.Code, b.Body)
 	}
 	for _, zone := range []string{theirs, lab, "nothing"} {
-		for _, x := range routesOfTenant("v1", zone)[1:4] {
+		all := routesOfTenant("v1", zone, name[zone])
+		for _, x := range all[1 : len(all)-1] { // the first and the last are about no zone
 			if r := s.ask("ann", x.method, x.path, x.body); r.Code != 404 {
 				t.Errorf("%s %s: %d %s", x.method, x.path, r.Code, r.Body)
 			}
@@ -97,7 +105,7 @@ func TestWhoMayDNS(t *testing.T) {
 	ask("", "v1", mine, [2]int{no, no}, token("acme", "vic", nil, "dns:write")...) // vic holds only half of the scope
 	ask("", "v1", mine, [2]int{none, none}, token("beta", "bob", nil, "dns:write")...)
 	reads := token("acme", "ann", nil, "dns:read")
-	for _, x := range routesOfTenant("v1", mine) {
+	for _, x := range routesOfTenant("v1", mine, name[mine]) {
 		s.later(11 * time.Second)
 		want := 200
 		if x.method != "GET" {

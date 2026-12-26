@@ -41,7 +41,7 @@ func newStage(t *testing.T) *stage {
 	s.world.Host("a.nic.net", "50.0.0.2")
 	s.world.Serve("50.0.0.2", "net", "cust.net NS ns1.provider.com")
 	s.world.Host("ns1.provider.com", "60.0.0.1")
-	s.world.Serve("60.0.0.1", "cust.net", "cust.net NS ns1.provider.com")
+	s.world.Serve("60.0.0.1", "cust.net", "cust.net NS ns1.provider.com", "cust.net SOA ns1.provider.com")
 	k.Getenv = func(name string) string { return s.env[name] }
 	Register(k)
 	if err := seed.Run(t.Context(), k.DB); err != nil {

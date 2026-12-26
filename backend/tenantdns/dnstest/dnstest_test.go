@@ -35,7 +35,8 @@ func text(s string) string {
 
 // exchanges are what the client of package tenantdns relies on. The stand-in and
 // a real server give the same answers. has and hasNot are parts of the answer,
-// in the form of tidy.
+// in the form of tidy. A method that ends in - goes out with another key, and one
+// that ends in + takes JSON.
 var exchanges = []struct {
 	what, method, path, body string
 	status                   int
@@ -81,6 +82,7 @@ var exchanges = []struct {
 	{"it is gone with its comment", "GET", "/zones/example.org.", "", 200, nil, []string{"ask Bob", "note.example.org."}},
 
 	{"the file", "GET", "/zones/example.org./export", "", 200, []string{"www.example.org.\t300\tIN\tA\t192.0.2.1\n", "example.org.\t3600\tIN\tNS\tns1.prov.net.\n"}, []string{"192.0.2.2"}},
+	{"the file, for who takes JSON", "GET+", "/zones/example.org./export", "", 200, []string{`{"zone":"`, `alias.example.org.\t300\tIN\tCNAME\tother.example.net.\n`}, nil},
 	{"another mark", "PUT", "/zones/plain.org.", `{"account":"` + mark + `"}`, 204, nil, nil},
 	{"which leaves the rest", "GET", "/zones/plain.org.", "", 200, []string{`"account":"` + mark + `"`, `"kind":"Master"`, `"soa_edit_api":"DEFAULT"`, `"content":"ns1.prov.net."`}, nil},
 	{"a mark for no zone", "PUT", "/zones/example.net.", `{"account":"` + mark + `"}`, 404, []string{"Not Found"}, nil},
@@ -93,11 +95,15 @@ var exchanges = []struct {
 // serial taken out.
 func ask(t *testing.T, at, key, method, path, body string) (int, string) {
 	t.Helper()
+	method, json := strings.CutSuffix(method, "+")
 	r, err := http.NewRequestWithContext(t.Context(), method, at+"/api/v1/servers/localhost"+path, strings.NewReader(body))
 	if err != nil {
 		t.Fatal(err)
 	}
 	r.Header.Set("X-API-Key", key)
+	if json {
+		r.Header.Set("Accept", "application/json")
+	}
 	res, err := http.DefaultClient.Do(r)
 	if err != nil {
 		t.Fatal(err)
@@ -136,8 +142,9 @@ func tidy(raw []byte) string {
 
 func talk(t *testing.T, at, key string) {
 	for _, x := range exchanges {
-		method, with := x.method, key
-		if method, _ = strings.CutSuffix(x.method, "-"); method != x.method {
+		with := key
+		method, wrong := strings.CutSuffix(x.method, "-")
+		if wrong {
 			with = "another key"
 		}
 		status, answer := ask(t, at, with, method, x.path, x.body)
