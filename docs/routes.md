@@ -23,6 +23,11 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
 
+Node has nothing like these:
+
+- `vdcs/{id}/costs` and `vdcs/{id}/costs/export`: GET, with `costs.view` over the whole vDC. The provider needs `admin.settings.view` and `reports.view`. `vdcs/{id}/costs/budget`: PUT, for a tenant with `costs.manage`. See `docs/tenant-costs.md`
+- `admin/showback/tenants`: GET, `admin/showback/tenants/{tenantId}`: PUT, `admin/showback/tenants/{tenantId}/months/{month}/rework`: POST, and `admin/showback/meters`: GET, PUT. The provider with `admin.settings`. See `docs/tenant-costs.md`
+
 ## Requests that can be sent again
 
 These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second guest, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.

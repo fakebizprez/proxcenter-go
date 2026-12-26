@@ -19,6 +19,7 @@ Read these files in this order. The first ones can do the most harm.
 | Deletes tenants and virtual datacenters | `backend/tenants`, `backend/vdc` |
 | Decides who may do what | `backend/authz`, `backend/rbac`, `backend/seed/catalogue.json` |
 | Decides what an API token opens beyond Node | `backend/apitoken/ours_*.go` |
+| Shows tenants what their virtual datacenters cost, and must show nothing of the provider or of others | `backend/showback/costs.go`, see `docs/tenant-costs.md` |
 | Encrypts passwords and secret notes | `backend/secret`, `backend/keyring`, `desktop/client/sealed` |
 | Signs users in | `backend/signin`, `backend/session` |
 | Writes files into running guests | `backend/filerestore` |
@@ -47,6 +48,7 @@ Start with a cluster that holds only test guests.
 11. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
 12. **Graphics cards:** compare the load with `nvidia-smi`.
 13. **Two servers:** stop the first one and see that the second takes over and the app follows.
+14. **Costs:** before a tenant sees any, compare one month of one virtual datacenter with its guests by hand. Then let one tenant see them, set a budget that is nearly used, and wait for the letter.
 
 ## Never tried at all
 
