@@ -226,6 +226,7 @@ The original has none. These are the ways in which one tenant could get at the a
 | Way | Closed |
 |---|---|
 | A clone, a backup or a snapshot brings the public card of a guest along, with its address and its rules. The address may belong to somebody else by now. | In `backend/provision`: the card is taken out before the guest starts, and a start is left out when that fails. In `backend/guests`: such a rollback is refused. |
+| A guest moves to another cluster by a recovery, or comes back from there, with the card of an address that belongs to somebody else by now. | In `backend/recovery`: the card, its rules and its list go before the copy can start, and its cards are looked at again right before that. |
 | Somebody puts a card on the public network in Proxmox. | A guest of a virtual datacenter does not start with it (`backend/guests`). With a wall it can send nothing there (`backend/walls`). The hourly look tells the provider. |
 | Who may change the cards or the firewall of a guest changes the public card, or deletes the rule that closes it. | Both are refused in `backend/provision` and `backend/firewall`, also in a draft and for the provider. |
 | A backup that is restored over its own guest brings back ports that were closed since. | In `backend/provision`: the guest does not start before its rules are those of today. |
@@ -233,7 +234,11 @@ The original has none. These are the ways in which one tenant could get at the a
 | The address is taken off between the check of a rollback or a restore and the end of its task, and the card comes back for an address that somebody else gets. | The card is claimed for that time (`backend/publicips/held/claim.go`), and the guest is read again afterwards. |
 | Who gets the number of a deleted guest reads the address of the tenant before, or is held back by it. | The kind and the identity count beside the number, and an address is named only to its own tenant (`backend/publicips/held/cards.go`). |
 | A balancer puts an address on a machine that it has given back, or on a guest that got the number of its machine. | Both are refused right before the first change (`backend/publicips/owner.go` and `engine.go`). |
+| Two providers have the same pool open. Who saves last undoes a reservation of the other one, and a tenant gets the address of a router. | A change names the state it was made from, and anything else is refused with `CHANGED` (`backend/publicips/pools.go`). |
 | The provider settles an address by mistake while a guest that nobody can reach still has it. | It types the address, and is refused while the guest surely has the card. A guest that comes back can send nothing there (`walls.Abandon`). |
+| An error about an address or a wall names a node, or has the address of a cluster. | A tenant reads only that the cluster does not answer. The words go into the log of the server. |
+| The provider changes an address or a DNS zone of a tenant, and nothing tells the tenant who it was. | The log of the tenant has a row too, without the IP address and browser of the provider. |
+| A new route gives something of another tenant away. | `TestBorders` in `backend/server` asks each new route as everybody who may not, and fails when one below a virtual datacenter is not in its list. |
 
 ## Load balancers
 
@@ -249,6 +254,7 @@ The original has none. A balancer stands in the network of a tenant and on the i
 | An address goes to somebody else while a machine still has it. | The machine loses its cards before it goes, and the addresses go back only when every machine is gone. |
 | An old file of the configuration, or a copy of the server, changes the machines that serve. | Everything rests after an import until the provider has compared the rows with the machines. |
 | A change that forgets the listeners closes all ports, or a listener without networks is open to everybody. | What is left out of a change stays, and a listener without networks is refused. |
+| The number and node of a machine come into the log of a tenant, through its network. | What the job of the walls did is in the log of whoever has the guest in a pool. |
 | Somebody who may only look lets the machines run any number of commands. | Of many who ask how the targets are, one asks the machines, every ten seconds at most. |
 
 ## Phase 3

@@ -176,6 +176,34 @@ func Foreign(ctx context.Context, db authz.Querier, connection, pool, kind strin
 	return out, nil
 }
 
+// Carried is Foreign for a guest that took its cards along from another cluster, as a copy
+// that takes over does. It names a card whose hardware address was given out here once on
+// every network, because the address belongs to the other cluster.
+func Carried(ctx context.Context, db authz.Querier, connection, pool, kind string, vmid int, config map[string]any) ([]string, error) {
+	out, err := Foreign(ctx, db, connection, pool, kind, vmid, config)
+	if err != nil {
+		return nil, err
+	}
+	own, err := Own(ctx, db, connection, kind, vmid, config)
+	if err != nil {
+		return nil, err
+	}
+	for _, card := range known.Cards(config) {
+		mac := macOf(line(config, card))
+		if mac == "" || card == own || slices.Contains(out, card) {
+			continue
+		}
+		var ours bool
+		if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT FROM public_ips WHERE upper(mac) = $1)`, mac).Scan(&ours); err != nil {
+			return nil, fmt.Errorf("look up where a card comes from: %w", err)
+		}
+		if ours {
+			out = append(out, card)
+		}
+	}
+	return out, nil
+}
+
 func line(config map[string]any, key string) string { s, _ := config[key].(string); return s }
 
 // MACOf reads the hardware address of a card in capitals, or "".

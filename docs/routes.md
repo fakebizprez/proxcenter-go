@@ -30,8 +30,7 @@ These have no route of Node beside them:
 
 Node has nothing like these:
 
-- `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, which with `look` only says what it would change, see `docs/guest-walls.md`
-- `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, see `docs/guest-walls.md`. The GET takes an order in its query, such as `?outbound.blocked=true`, and says what that would do. Like the PUT it needs `vm.walls` then, but for the short `?outbound=blocked` and `?outbound=open`
+- `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, which with `look` only says what it would change, see `docs/guest-walls.md`. The GET takes an order in its query, such as `?outbound.blocked=true`, and says what that would do. Like the PUT it needs `vm.walls` then, but for the short `?outbound=blocked` and `?outbound=open`
 - `vdcs/{id}/walls`: GET, the walls of the guests of a virtual datacenter
 - `admin/balancer-platforms`: GET, what the provider set for load balancers on each cluster, see `docs/load-balancers.md`
 - `admin/balancer-platforms/{connection}`: PUT
@@ -48,9 +47,6 @@ Node has nothing like these:
 - `admin/dns-servers/{id}/grants/{vdcId}`: PUT, DELETE, `admin/dns-servers/{id}/zones`: GET, POST, and `admin/dns-servers/{id}/held/{name}`: DELETE. Who may use a server, a zone on the word of the provider, and the end of a hold, with `admin.settings.vdcs`
 - `vdcs/{id}/dns/zones`: GET, POST, `vdcs/{id}/dns/zones/{zoneId}`: GET, DELETE, with `prove` and `look` (POST) and `file` (GET) below it. With `dns.view` and `dns.manage` over the whole vDC
 - `vdcs/{id}/dns/zones/{zoneId}/records`: GET, and `vdcs/{id}/dns/zones/{zoneId}/records/{type}/{name}`: GET, PUT, DELETE
-
-Node has nothing like these:
-
 - `admin/database-platforms`: GET, POST, see `docs/databases.md`
 - `admin/database-platforms/check`: POST
 - `admin/database-platforms/{id}`: GET, PUT, DELETE
@@ -69,19 +65,13 @@ The portal for tenants has pages and files below `/portal`. They are no routes o
 
 AI agents use `/mcp` with an API token. It is no route of the API either: each of its tools calls one that is, see `docs/mcp.md`. What agents may do with a token is `settings/api-tokens/{id}/mcp` (GET, PUT), for `admin.apitokens` and a signed-in person only.
 
-- `vdcs/{id}/costs` and `vdcs/{id}/costs/export`: GET, with `costs.view` over the whole vDC. The provider needs `admin.settings.view` and `reports.view`. `vdcs/{id}/costs/budget`: PUT, for a tenant with `costs.manage`. See `docs/tenant-costs.md`
-- `admin/showback/tenants`: GET, `admin/showback/tenants/{tenantId}`: PUT, `admin/showback/tenants/{tenantId}/months/{month}/rework`: POST, and `admin/showback/meters`: GET, PUT. The provider with `admin.settings`. See `docs/tenant-costs.md`
-- `admin/public-ip-pools`: GET, POST, and `admin/public-ip-pools/{id}`: GET, PUT, DELETE. `admin/public-ip-pools/{id}/grants/{vdcId}`: PUT, DELETE. `admin/public-ip-pools/{id}/addresses`: GET. `admin/public-ip-pools/{id}/look`: POST. The provider with `admin.settings.view` to look and `admin.settings.vdcs` to change. See `docs/public-addresses.md`
-- `vdcs/{id}/balancer-certificates`: GET, POST, and `vdcs/{id}/balancer-certificates/{certificate}`: PUT, DELETE. With the same two permissions
 - `vdcs/{id}/balancers`: GET, POST, and `vdcs/{id}/balancers/{balancer}`: GET, PUT, DELETE with `?name=`. `vdcs/{id}/balancers/{balancer}/health`: GET. `vdcs/{id}/balancers/{balancer}/continue` and `vdcs/{id}/balancers/{balancer}/renew`: POST. With `balancer.view` to look and `balancer.manage` to change, see `docs/load-balancers.md`
-- `vdcs/{id}/public-ips`: GET, POST, and `vdcs/{id}/public-ips/{ipId}`: GET, PUT, DELETE. `vdcs/{id}/public-ips/{ipId}/plan`: GET, and `/attach` and `/detach`: POST, which also need `vm.config.nic` on the guest. With `publicip.view` to look and `publicip.manage` to change over the whole vDC, also as a role for its pool alone. See `docs/public-addresses.md`
-For the portal, three routes do more than those of Node:
+- `vdcs/{id}/balancer-certificates`: GET, POST, and `vdcs/{id}/balancer-certificates/{certificate}`: PUT, DELETE. With the same two permissions
 - `admin/public-ip-pools`: GET, POST, and `admin/public-ip-pools/{id}`: GET, PUT, DELETE. `admin/public-ip-pools/{id}/grants/{vdcId}`: PUT, DELETE. `admin/public-ip-pools/{id}/addresses`: GET. `admin/public-ip-pools/{id}/look`: POST, and `admin/public-ip-pools/{id}/addresses/{ipId}/settle`: POST. The provider with `admin.settings.view` to look and `admin.settings.vdcs` to change. See `docs/public-addresses.md`
 - `vdcs/{id}/public-ips`: GET, POST, and `vdcs/{id}/public-ips/{ipId}`: GET, PUT, DELETE. `vdcs/{id}/public-ips/{ipId}/plan`: GET, and `/attach` and `/detach`: POST, which also need `vm.config.nic` on the guest. With `publicip.view` to look and `publicip.manage` to change over the whole vDC, also as a role for its pool alone. API tokens reach all of them with `publicips:read` and `publicips:write`. See `docs/public-addresses.md`
 
   In a cluster with a pool, some routes refuse with 409 `PUBLIC_ADDRESS` what would move, copy or change a public card: PUT `config`, `restore` with `live`, `template`, `start`, `reboot` and `resume`, a rollback, `migrate`, `move-vdc`, `remote-migrate` and `handover`. DELETE of a guest answers with `publicAddress` and `notice` when its vDC keeps an address.
 
-For the portal, three routes do more than those of Node:
 For the portal, some routes do more than those of Node:
 
 - GET `connections/{id}/guests/{type}/{node}/{vmid}/config` has in `pendingDelete` what is out of the configuration, but in use until the next start of the guest, such as a card that is still connected.

@@ -20,6 +20,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held/heldtest"
 )
 
 type box struct {
@@ -526,6 +527,41 @@ func TestStuck(t *testing.T) {
 	one = s.settled(s.start(`{"connection":"c","kind":"update","nodes":["pve1"],"off":true}`))
 	if one.Status != failed || !strings.Contains(one.Problem, "so nothing was moved") || !s.guests["100"].runs {
 		t.Errorf("a guest of high availability is shut down: %+v", one)
+	}
+}
+
+// A guest with a public address does not start where the network of that address is
+// missing. The plan knows that, and it is asked once more right before each move.
+func TestPublicNetworkIsMissing(t *testing.T) {
+	const body = `{"connection":"c","kind":"update","nodes":["pve1"],"restart":true,"back":true}`
+	s := newStage(t)
+	delete(s.nodes, "pve3")
+	s.third = true
+	apitest.Exec(t, s.k, `INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('t', 't', 'T', 'iaas', now(), now())`,
+		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v', 't', 'c', 'V', 'v', 'shop')`)
+	heldtest.Pool(t, s.k, "c")
+	heldtest.Give(t, s.k, "c", "v", "lxc", 101, "bc:24:11:00:01:01", `{}`)
+	apitest.Exec(t, s.k, `UPDATE public_ip_pools SET missing_on = '{pve2}'`)
+	one := s.settled(s.start(body))
+	s.expect(one, failed, "“dns” (101): The node pve2 does not have the network of its public address.", "")
+	s.press(s.r.end, one.ID, `{}`)
+	s.settled(one.ID)
+
+	// The look at the cluster finds it out after the plan was made.
+	apitest.Exec(t, s.k, `UPDATE public_ip_pools SET missing_on = '{}'`)
+	s.changes()
+	s.before = func(what string) *trouble {
+		if strings.HasPrefix(what, "move web") {
+			if _, err := s.k.DB.Exec(context.Background(), `UPDATE public_ip_pools SET missing_on = '{pve2}'`); err != nil {
+				t.Error(err)
+			}
+		}
+		return nil
+	}
+	one = s.settled(s.start(body))
+	s.expect(one, failed, "does not have the network of its public address", "maintenance pve1, move web pve1 pve2")
+	if g := s.guests["101"]; g.node != "pve1" || !g.runs {
+		t.Errorf("the container is %+v", g)
 	}
 }
 

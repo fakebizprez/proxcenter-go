@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/ui"
+
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
@@ -220,7 +222,7 @@ func TestUnknownClients(t *testing.T) {
 	w.click("Sign-in rules")
 	w.until("Proxies in front of the server", true)
 	w.until(warns, false)
-	w.overwrite("Proxies in front of the server", "0")
+	w.overwrite("Proxies in front of the server", " 0")
 	w.until(warns, true)
 	w.picture("unknown-clients")
 	w.click("Save the rules")
@@ -228,6 +230,15 @@ func TestUnknownClients(t *testing.T) {
 	w.until(warns, true)
 	if r, err := c.SignInRules(t.Context()); err != nil || r.Proxies != 0 {
 		t.Errorf("stored %+v %v", r, err)
+	}
+	// The form is drawn anew with what the server has, and only then can be typed in again.
+	for end := time.Now().Add(20 * time.Second); ; w.Frame() {
+		if a, _ := w.AccessByRole(ui.RoleTextField, "Proxies in front of the server"); a.Value == "0" {
+			break
+		} else if time.Now().After(end) {
+			t.Fatalf("the form still has %q", a.Value)
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 	w.overwrite("Proxies in front of the server", "2")
 	w.until(warns, false)

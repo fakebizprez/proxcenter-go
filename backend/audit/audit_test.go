@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
@@ -606,5 +607,53 @@ func TestAttachInsideWrap(t *testing.T) {
 	})).ServeHTTP(httptest.NewRecorder(), post(`{}`))
 	if row := one(t, l, "default"); row.Action != "login" || str(row.UserID) != "u1" {
 		t.Errorf("got %+v", row)
+	}
+}
+
+// A change is in the log of the tenant it belongs to. When somebody else made it, their log
+// has it too, and the tenant learns who it was, but not from where.
+func TestRecordFor(t *testing.T) {
+	l, db := setup(t)
+	entry := Entry{Action: "take", Category: "sdn", ResourceID: "a", Details: map[string]any{"pool": "Main", "cluster": "away"}}
+	r := httptest.NewRequest("POST", "/", nil)
+	r.Header.Set("User-Agent", "secret browser")
+	provider := Attach(r)
+	SetActor(provider.Context(), Actor{UserID: "root", Email: "root@example.test", Tenant: "default"})
+	own := Attach(r)
+	SetActor(own.Context(), Actor{UserID: "ann", Email: "ann@example.test", Tenant: "acme"})
+
+	for name, tt := range map[string]struct {
+		ctx                context.Context
+		tenant, who, agent string
+		both               bool
+	}{
+		"the provider": {provider.Context(), "acme", "root@example.test", "", true},
+		"the tenant":   {own.Context(), "acme", "ann@example.test", "secret browser", false},
+		"a job":        {t.Context(), "acme", "", "", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			must(t, db, `DELETE FROM audit_logs`)
+			if err := pgx.BeginFunc(t.Context(), db, func(tx pgx.Tx) error { return l.RecordFor(tt.ctx, tx, tt.tenant, entry, "cluster") }); err != nil {
+				t.Fatal(err)
+			}
+			read := func(tenant string) []Row {
+				page, err := l.List(t.Context(), Filter{Tenant: tenant})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return page.Data
+			}
+			theirs, own := read("acme"), read("default")
+			if len(theirs) != 1 || (len(own) == 1) != tt.both {
+				t.Fatalf("the tenant has %d rows and the provider %d", len(theirs), len(own))
+			}
+			row := theirs[0]
+			if row.Email == nil && tt.who != "" || row.Email != nil && *row.Email != tt.who || row.UserAgent == nil && tt.agent != "" || row.UserAgent != nil && *row.UserAgent != tt.agent || row.IP != nil && tt.both || strings.Contains(str(row.Details), "away") || !strings.Contains(str(row.Details), "Main") {
+				t.Errorf("the tenant reads %s, %s, %s, %s", str(row.Email), str(row.UserAgent), str(row.IP), str(row.Details))
+			}
+			if tt.both && (str(own[0].UserAgent) != "secret browser" || !strings.Contains(str(own[0].Details), "away")) {
+				t.Errorf("the provider reads %s, %s", str(own[0].UserAgent), str(own[0].Details))
+			}
+		})
 	}
 }

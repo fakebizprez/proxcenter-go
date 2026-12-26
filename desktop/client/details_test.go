@@ -67,7 +67,10 @@ func TestDetails(t *testing.T) {
 	}
 
 	pve.Calls()
-	for _, err := range []error{c.TakeSnapshot(ctx, web, "now", "", true), c.RollBack(ctx, web, "before"), c.DeleteSnapshot(ctx, web, "before"), c.Power(ctx, web, Shutdown), c.BackUp(ctx, web, "local"), c.Change(ctx, web, map[string]any{"cores": 2}), c.Move(ctx, web, "pve2"), c.Delete(ctx, Ref{id, "lxc", "pve2", 200})} {
+	if notice, err := c.Delete(ctx, Ref{id, "lxc", "pve2", 200}); err != nil || notice != "" {
+		t.Errorf("deleted: %q %v", notice, err)
+	}
+	for _, err := range []error{c.TakeSnapshot(ctx, web, "now", "", true), c.RollBack(ctx, web, "before"), c.DeleteSnapshot(ctx, web, "before"), c.Power(ctx, web, Shutdown), c.BackUp(ctx, web, "local"), c.Change(ctx, web, map[string]any{"cores": 2}), c.Move(ctx, web, "pve2")} {
 		if err != nil {
 			t.Error(err)
 		}

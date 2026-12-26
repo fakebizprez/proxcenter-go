@@ -134,3 +134,35 @@ func TestCopyOfPublicGuest(t *testing.T) {
 		}
 	}
 }
+
+// What the job did to a guest is in the log of whoever has the guest: its pool says so, and
+// neither its last card nor the network that a card is on.
+func TestWhoseLog(t *testing.T) {
+	for name, tt := range map[string]struct{ pool, second, want string }{
+		"one private card":                       {"shop", "", "acme"},
+		"a public card behind it":                {"shop", "vmbr1,tag=200", "acme"},
+		"a machine of the provider":              {"machines", "vmbr1,tag=200", "default"},
+		"such a machine without its public card": {"machines", "", "default"},
+		"a guest without a pool":                 {"", "", "default"},
+		"a guest of somebody else":               {"other", "", "beta"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := standing(t)
+			s.pool()
+			s.lab.Pools("machines")
+			s.on(100)
+			s.lab.Change(100, func(g *lab.Guest) {
+				if g.Pool = tt.pool; tt.second != "" {
+					g.Config["net1"] = "virtio=BC:24:11:00:09:09,bridge=" + tt.second + ",firewall=1"
+				}
+			})
+			s.address(100, "10.0.0.6")
+			if did := s.round(); len(did) == 0 {
+				t.Fatal("the job had nothing to do")
+			}
+			if got := s.one(`SELECT string_agg(DISTINCT tenant_id, ' ') FROM audit_logs WHERE action = 'walls.follow' AND resource_id = '100'`); got != tt.want {
+				t.Errorf("the row is in the log of %s, want %s", got, tt.want)
+			}
+		})
+	}
+}

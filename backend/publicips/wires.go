@@ -162,6 +162,12 @@ func (w *work) unplugging(config object) (form proxmox.Form, err error) {
 	if w.Kind == "lxc" && len(form) > 0 {
 		return form, nil
 	}
+	back, err := w.givingBack(config)
+	return append(form, back...), err
+}
+
+// givingBack is what the other cards get back of what was taken from them.
+func (w *work) givingBack(config object) (form proxmox.Form, err error) {
 	for _, g := range w.Took.Gateways {
 		if key := w.addressKey(g.Card); w.returns(config, g) == "" && option(loose.Text(config[key]), "gw") == "" {
 			form.Add(key, loose.Text(config[key])+",gw="+g.Gateway)

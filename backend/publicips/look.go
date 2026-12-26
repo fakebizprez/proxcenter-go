@@ -16,6 +16,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
@@ -49,8 +50,11 @@ func (p *pool) place(ctx context.Context, k *api.Kit) error {
 	if err == nil {
 		p.Behind, p.MissingOn, err = w.network(p.Network, p.vlan())
 	}
-	if text, ok := vdcnet.Words(err); ok {
-		return unknown(strings.TrimSuffix(text, "."))
+	if errors.As(err, new(*api.Refusal)) {
+		return err
+	}
+	if text, ok := said(err); ok {
+		return unknown(strings.TrimSuffix(strings.TrimSpace(text), "."))
 	}
 	return err
 }
@@ -64,7 +68,11 @@ func said(err error) (text string, ok bool) {
 		text, ok = body["error"].(string)
 		return text, ok
 	}
-	return vdcnet.Words(err)
+	text, ok = vdcnet.Words(err)
+	if raw := (*proxmox.StatusError)(nil); ok && errors.As(err, &raw) { // without the call and the JSON
+		text = strings.Replace(text, raw.Error(), firewall.Said(raw), 1)
+	}
+	return text, ok
 }
 
 // lookAt looks at the cluster of a pool: whether its network still belongs to it alone,
