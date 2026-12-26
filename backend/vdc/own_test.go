@@ -117,28 +117,29 @@ func TestMay(t *testing.T) {
 	for name, tt := range map[string]struct {
 		caller principal.Principal
 		want   [4]int // on v1 of acme, v2 of beta, v0 that was deleted, and one that never was
+		gone   int    // on v0 for MayAlsoGone
 	}{
-		"the whole tenant":                {session("whole", "acme"), [4]int{yes, none, none, none}},
-		"the connection":                  {session("cluster", "acme"), [4]int{yes, none, none, none}},
-		"another connection":              {session("elsewhere", "acme"), [4]int{no, none, none, none}},
-		"the pool of the vDC":             {session("pool", "acme"), [4]int{yes, none, none, none}},
-		"the pool of another one":         {session("foreignpool", "acme"), [4]int{no, none, none, none}},
-		"one guest":                       {session("guest", "acme"), [4]int{no, none, none, none}},
-		"one node":                        {session("node", "acme"), [4]int{no, none, none, none}},
-		"a tag":                           {session("tag", "acme"), [4]int{no, none, none, none}},
-		"a storage":                       {session("storage", "acme"), [4]int{no, none, none, none}},
-		"nothing at all":                  {session("neighbor", "acme"), [4]int{500, 500, 500, 500}}, // no member there
-		"another tenant":                  {session("neighbor", "beta"), [4]int{none, yes, none, none}},
-		"the provider":                    {session("provider", "default"), [4]int{yes, yes, none, none}},
-		"the provider, for this vDC":      {session("providerpool", "default"), [4]int{yes, no, none, none}},
-		"the provider, for another vDC":   {session("helper", "default"), [4]int{no, yes, none, none}},
-		"a super admin":                   {session("root", "default"), [4]int{yes, yes, none, none}},
-		"a token":                         {token("acme", right), [4]int{yes, none, none, none}},
-		"a token for the connection":      {token("acme", right, "c1"), [4]int{yes, none, none, none}},
-		"a token for another connection":  {token("acme", right, "c2"), [4]int{no, none, none, none}},
-		"a token without the permission":  {token("acme", "vm.view"), [4]int{no, none, none, none}},
-		"a token of the provider":         {token("default", right), [4]int{yes, yes, none, none}},
-		"a limited token of the provider": {token("default", right, "c2"), [4]int{no, yes, none, none}},
+		"the whole tenant":                {session("whole", "acme"), [4]int{yes, none, none, none}, yes},
+		"the connection":                  {session("cluster", "acme"), [4]int{yes, none, none, none}, yes},
+		"another connection":              {session("elsewhere", "acme"), [4]int{no, none, none, none}, no},
+		"the pool of the vDC":             {session("pool", "acme"), [4]int{yes, none, none, none}, no},
+		"the pool of another one":         {session("foreignpool", "acme"), [4]int{no, none, none, none}, no},
+		"one guest":                       {session("guest", "acme"), [4]int{no, none, none, none}, no},
+		"one node":                        {session("node", "acme"), [4]int{no, none, none, none}, no},
+		"a tag":                           {session("tag", "acme"), [4]int{no, none, none, none}, no},
+		"a storage":                       {session("storage", "acme"), [4]int{no, none, none, none}, no},
+		"nothing at all":                  {session("neighbor", "acme"), [4]int{500, 500, 500, 500}, 500}, // no member there
+		"another tenant":                  {session("neighbor", "beta"), [4]int{none, yes, none, none}, none},
+		"the provider":                    {session("provider", "default"), [4]int{yes, yes, none, none}, yes},
+		"the provider, for this vDC":      {session("providerpool", "default"), [4]int{yes, no, none, none}, no},
+		"the provider, for another vDC":   {session("helper", "default"), [4]int{no, yes, none, none}, no},
+		"a super admin":                   {session("root", "default"), [4]int{yes, yes, none, none}, yes},
+		"a token":                         {token("acme", right), [4]int{yes, none, none, none}, yes},
+		"a token for the connection":      {token("acme", right, "c1"), [4]int{yes, none, none, none}, yes},
+		"a token for another connection":  {token("acme", right, "c2"), [4]int{no, none, none, none}, no},
+		"a token without the permission":  {token("acme", "vm.view"), [4]int{no, none, none, none}, no},
+		"a token of the provider":         {token("default", right), [4]int{yes, yes, none, none}, yes},
+		"a limited token of the provider": {token("default", right, "c2"), [4]int{no, yes, none, none}, no},
 	} {
 		for i, id := range []string{"v1", "v2", "v0", "v9"} {
 			c := apitest.Call(t, k, "")
@@ -149,6 +150,15 @@ func TestMay(t *testing.T) {
 			}
 			if tt.want[i] == none && (err == nil || err.Error() != errNoVDC.Error()) {
 				t.Errorf("%s on %s: the answer tells the two apart: %v", name, id, err)
+			}
+			// v0 was in the tenant of v1, on its connection, and in a pool of its own.
+			want := tt.want[i]
+			if id == "v0" {
+				want = tt.gone
+			}
+			p, err = MayAlsoGone(c, right, id)
+			if status(err) != want || err == nil && (p.ID != id || p.Gone != (id == "v0")) {
+				t.Errorf("%s on %s, which may be deleted: %+v, %v", name, id, p, err)
 			}
 		}
 	}

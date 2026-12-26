@@ -37,6 +37,7 @@ type charge struct {
 	kind       kind
 	storage    string // that has its own price, or ""
 	quantity   float64
+	priced     bool
 	list, own  float64 // the general price, and the one this vDC pays
 	listCost   float64
 	cost       float64
@@ -69,6 +70,14 @@ type valuator struct {
 
 	lines []*line
 	byKey map[lineKey]*line
+	parts map[part]float64 // only for one vDC, see split
+	until time.Time        // the last sample of the time
+}
+
+// part is what a vDC held on one storage in the period that begins at start.
+type part struct {
+	start   int64
+	storage string
 }
 
 type lineKey struct {
@@ -106,6 +115,8 @@ func (v *valuator) add(samples []sample) {
 		at := s.At
 		if at.Before(v.from) {
 			at = v.from
+		} else if at.Before(v.to) && at.After(v.until) {
+			v.until = at
 		}
 		if end.After(v.to) {
 			end = v.to
@@ -145,15 +156,46 @@ func (v *valuator) hold(s, last sample, start time.Time, hours float64) {
 	add("vcpu", "", s.VCPUs*hours)
 	add("ram", "", s.RAM/mbPerGB*hours)
 	add("vm", "", s.VMs*hours)
-	apart := 0.0
+	apart, from := 0.0, start.UnixMilli()
+	var shared []holding // on storages without a price of their own
 	byStorage := vdc.StorageMB(s.ByStorage)
 	for _, id := range slices.Sorted(maps.Keys(byStorage)) {
 		if mb := byStorage[id]; mb > 0 && v.storagePrice(id) != nil {
 			apart += mb
 			add("storage", id, mb/mbPerGB*hours/hoursPerMonth)
+		} else if mb > 0 {
+			shared = append(shared, holding{part{from, id}, mb})
 		}
 	}
-	add("storage", "", max(0, s.Storage-apart)/mbPerGB*hours/hoursPerMonth)
+	rest := max(0, s.Storage-apart)
+	add("storage", "", rest/mbPerGB*hours/hoursPerMonth)
+	if v.parts != nil {
+		v.split(from, rest, hours, shared)
+	}
+}
+
+// holding is how many MB a sample has on one storage.
+type holding struct {
+	part
+	mb float64
+}
+
+// split keeps on which storages the line without a storage was held, for the tenant
+// to see. What is on none of them stays without a name. The storages can hold more
+// than the guests do. Then each counts for less, because the split must not change
+// the sum.
+func (v *valuator) split(start int64, rest, hours float64, shared []holding) {
+	total, share := 0.0, 1.0
+	for _, h := range shared {
+		total += h.mb
+	}
+	if total > rest {
+		share = rest / total
+	}
+	for _, h := range shared {
+		v.parts[h.part] += h.mb * share * hours
+	}
+	v.parts[part{start, ""}] += max(0, rest-total*share) * hours
 }
 
 // measured counts an hour of a meter, for the vDC in who.
@@ -227,29 +269,35 @@ func both(general, agreed *float64) (list, own float64, ok bool) {
 	return *general, *agreed, true
 }
 
-// result returns the charges in the order of the exports, and the resources
-// that were used and have no price.
-func (v *valuator) result() (charges []charge, unpriced []string) {
-	unpriced = []string{}
+// charges returns what was used in the order of the exports, also what has no price.
+func (v *valuator) charges() (all []charge) {
 	for _, l := range v.lines {
 		quantity := round6(l.quantity)
 		if quantity <= 0 {
 			continue
 		}
-		list, own, ok := v.prices(l)
-		if !ok {
-			if !slices.Contains(unpriced, l.sku) {
-				unpriced = append(unpriced, l.sku)
-			}
-			continue
-		}
 		start, end := v.period(time.UnixMilli(l.start))
-		charges = append(charges, charge{l.last, start, end, l.sku, v.kind(l.sku), l.storage, quantity, list, own, round6(quantity * list), round6(quantity * own)})
+		list, own, ok := v.prices(l)
+		all = append(all, charge{l.last, start, end, l.sku, v.kind(l.sku), l.storage, quantity, ok, list, own, round6(quantity * list), round6(quantity * own)})
 	}
-	slices.SortStableFunc(charges, func(a, b charge) int {
+	slices.SortStableFunc(all, func(a, b charge) int {
 		return first(a.start.Compare(b.start), func() int { return loose.Compare(a.TenantName, b.TenantName) }, func() int { return loose.Compare(a.VDCName, b.VDCName) },
 			func() int { return loose.Compare(a.sku, b.sku) }, func() int { return loose.Compare(a.storage, b.storage) })
 	})
+	return all
+}
+
+// result returns the charges that have a price, and the resources that were used and
+// have none.
+func (v *valuator) result() (charges []charge, unpriced []string) {
+	unpriced = []string{}
+	for _, c := range v.charges() {
+		if c.priced {
+			charges = append(charges, c)
+		} else if !slices.Contains(unpriced, c.sku) {
+			unpriced = append(unpriced, c.sku)
+		}
+	}
 	slices.SortFunc(unpriced, strings.Compare)
 	return charges, unpriced
 }

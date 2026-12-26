@@ -84,12 +84,20 @@ func own(c *api.Call, alsoGone bool) (Place, error) {
 // on its connection or on its pool. A right on one node or guest is not enough. The
 // provider may work on every vDC. One of another tenant gets the answer of one that
 // does not exist, and so does one that was deleted.
-func May(c *api.Call, permission, id string) (Place, error) {
+func May(c *api.Call, permission, id string) (Place, error) { return may(c, permission, id, false) }
+
+// MayAlsoGone is May for what outlives a vDC, such as its costs. It also finds one
+// that was deleted, with the tenant, the connection and the pool it had last.
+func MayAlsoGone(c *api.Call, permission, id string) (Place, error) {
+	return may(c, permission, id, true)
+}
+
+func may(c *api.Call, permission, id string, alsoGone bool) (Place, error) {
 	if err := c.Tenants.CheckTenant(c.Context(), c.TenantCaller()); err != nil {
 		return Place{}, err
 	}
 	p, err := ByID(c.Context(), c.DB, id)
-	if err == nil && (p.Gone || c.Caller.Tenant != authz.DefaultTenant && c.Caller.Tenant != p.Tenant) {
+	if err == nil && (p.Gone && !alsoGone || c.Caller.Tenant != authz.DefaultTenant && c.Caller.Tenant != p.Tenant) {
 		err = errNoVDC
 	}
 	if err == nil {

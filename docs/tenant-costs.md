@@ -25,9 +25,9 @@ Nothing here asks Proxmox. Every figure comes from what the server has counted a
 - **The usage history does not know guests.** The sampler reads each guest, adds them up and keeps only the sum. So the answer has no cost by guest, except for cards, and the page says so. `load_hours` is no way out: it says how busy a guest was, not what it holds, and a guest that is off has no rows there. Nothing is divided by guess.
 - What counts is what guests hold, whether they run or not. Only cards have a second price for stopped guests. Time that was not measured is free, as in the provider's report.
 - Days and months are in UTC. A month of storage is 730 hours, so storage costs a little more in a long month. A sum is rounded once, at its end, so lines can differ from their sum by a cent.
-- The history has storages, not policies. When two policies of a vDC share a storage, they are one line with both names.
+- The history has storages, not policies. A line of storage names the policies of the vDC on it, which is one at most: a storage has one policy. What is on a storage that is not measured is a line without a `storageId`.
 
-**One sum.** The total of the tenant is the figure of the vDC in the provider's report, plus the figure of the vDC in the provider's bill of cards. It is worked out by the same code. The provider's report splits storage only where a storage has its own price. The tenant's lines are split further, for each storage that is measured, but only for show: the split never makes the sum.
+**One sum.** The total of the tenant is the figure of the vDC in the provider's report, plus the figure of the vDC in the provider's bill of cards. It is worked out by the same code. The provider's report splits storage only where a storage has its own price. The tenant's lines are split further, for each storage that is measured, but only for show: the split never makes the sum. A storage can hold more than the guests do, such as disks without a guest. Then its line gets smaller, and the total no larger.
 
 **Cards have their own currency** in their own settings. When it is another one than that of the other prices, nothing is added up: the lines of the cards have hours and no cost, and the provider's page says why.
 
@@ -52,7 +52,7 @@ Nothing here asks Proxmox. Every figure comes from what the server has counted a
   "budget": {"amount": 150, "usedPercent": 56, "problem": ""}}}
 ```
 
-- **A field that is left out is unknown, not zero.** A line without a price has no `price` and no `cost`, and `noPrice` names its kind. The total holds only what has a price, as in the provider's report. When nothing has a price, `total` and `forecast` are left out.
+- **A field that is left out is unknown, not zero.** A line without a price has no `price` and no `cost`, and `noPrice` names its kind. The total holds only what has a price, as in the provider's report. When nothing has a price, `total` and `forecast` are left out, and also when nobody measured the vDC in that month. One that was measured and held nothing has a total of 0.
 - `items` are left out for a caller who may not see the guests of the vDC. `incomplete` is true when the history of that month is not whole any more.
 - A deleted vDC still answers, for the tenant it had last.
 
@@ -150,7 +150,7 @@ The list of tenants also names what is wrong: no prices, another currency for ca
 
 - Two new permissions. `costs.view`: see what own vDCs cost. `costs.manage`: set their budget. Tenant Admin gets both, Tenant Operator and Tenant Viewer get `costs.view`. A tenant can make a role with only `costs.view` for its bookkeeping: it does not need `vm.view`.
 - The costs are those of the whole vDC. So the right must cover it: for the whole tenant, its connection or its pool. `vdc.May` asks exactly that, for every new feature. A right on one guest, one node or a tag is not enough. The usage history of today is more generous there.
-- `vdc.May` knows only a vDC that is there. A deleted one is found by its id in the usage history, and the same is asked about the tenant, the connection and the pool it had last. It has no budget any more.
+- `vdc.May` knows only a vDC that is there. `vdc.MayAlsoGone` also finds a deleted one by its id in the usage history, and asks the same about the tenant, the connection and the pool it had last. It has no budget any more.
 - A vDC of another tenant and one that does not exist give the same refusal, so nobody learns which ids exist. When costs are not shown, the tenant gets a 404 with the code `COSTS_NOT_SHOWN`, so that the portal hides the page.
 - Every change is in the audit log: that of the budget at the tenant, the others at the provider. API tokens reach only the two GET routes, with the scope `costs:read`.
 

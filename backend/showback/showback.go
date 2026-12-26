@@ -39,6 +39,7 @@ func Register(k *api.Kit) {
 		"GET": {Do: readMeters},
 		"PUT": {Do: saveMeters, Audit: &audit.Route{Category: "settings", ResourceType: "meter_prices"}},
 	})
+	k.Path("/api/v1/vdcs/{id}/costs", map[string]api.Route{"GET": {Do: readCosts}})
 	k.Background(func(ctx context.Context) { work(ctx, k) })
 }
 
@@ -133,6 +134,9 @@ func value(ctx context.Context, k *api.Kit, q question) (*valuator, error) {
 	v := &valuator{settings: s, meters: metersOf(k).meters, from: q.span.from, to: q.span.to, usual: time.Duration(sampling.IntervalMinutes) * time.Minute, hourly: q.hourly}
 	if v.meterPrices, err = loadMeterPrices(ctx, k.DB); err != nil {
 		return nil, err
+	}
+	if q.vdc != "" {
+		v.parts = map[part]float64{}
 	}
 	if now := clock(); now.Before(v.to) {
 		v.to = now
