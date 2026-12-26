@@ -72,17 +72,29 @@ func TestTenantCosts(t *testing.T) {
 	}
 
 	// The prices of what a meter counts, in general and for one datacenter.
-	m, err := c.Meters(ctx)
-	if err != nil || m.Currency != "EUR" || len(m.All) != 1 || m.All[0].Name != "lab-address" || m.All[0].Title != "Lab addresses" || m.All[0].Unit != "Address-Months" || !m.All[0].Monthly || m.All[0].Price != nil || len(m.All[0].Own) != 0 {
-		t.Fatalf("meters %+v %v", m, err)
+	lab := func() *Meter {
+		t.Helper()
+		m, err := c.Meters(ctx)
+		if err != nil || m.Currency != "EUR" {
+			t.Fatalf("meters %+v %v", m, err)
+		}
+		i := slices.IndexFunc(m.All, func(m Meter) bool { return m.Name == "lab-address" })
+		if i < 0 {
+			t.Fatalf("meters %+v", m)
+		}
+		return &m.All[i]
+	}
+	m := lab()
+	if m.Title != "Lab addresses" || m.Unit != "Address-Months" || !m.Monthly || m.Price != nil || len(m.Own) != 0 {
+		t.Fatalf("the meter is %+v", m)
 	}
 	price, negative := 7.3, -1.0
-	m.All[0].Price, m.All[0].Own = &price, []OwnPrice{{"v2", 1}}
-	if err := c.SetMeters(ctx, m.All); err != nil {
+	m.Price, m.Own = &price, []OwnPrice{{"v2", 1}}
+	if err := c.SetMeters(ctx, []Meter{*m}); err != nil {
 		t.Fatal(err)
 	}
-	if m, err = c.Meters(ctx); err != nil || m.All[0].Price == nil || *m.All[0].Price != 7.3 || !slices.Equal(m.All[0].Own, []OwnPrice{{"v2", 1}}) {
-		t.Errorf("the stored prices are %+v %v", m, err)
+	if m = lab(); m.Price == nil || *m.Price != 7.3 || !slices.Equal(m.Own, []OwnPrice{{"v2", 1}}) {
+		t.Errorf("the stored prices are %+v", m)
 	}
 	refusedWith(t, c.SetMeters(ctx, []Meter{{Name: "lab-address", Price: &negative}}), http.StatusBadRequest, "price must be")
 
@@ -113,6 +125,10 @@ func TestTenantCosts(t *testing.T) {
 	if i := slices.IndexFunc(v.Lines, func(l StatementLine) bool { return l.Kind == "lab-address" }); i < 0 || v.Lines[i].Name != "Lab addresses" || len(v.Lines[i].Items) != 1 || v.Lines[i].Items[0].Name != "192.0.2.7" {
 		t.Errorf("the addresses are %+v", v.Lines)
 	}
+	report, err := c.Costs(ctx, last)
+	if err != nil || report.Total != 4.57 || !slices.ContainsFunc(report.Tenants[0].VDCs[0].Lines, func(l Cost) bool { return l.Title == "Lab addresses" && l.Unit == "Address-Months" && l.Cost == 0.73 }) {
+		t.Errorf("the report of the provider is %+v %v", report, err)
+	}
 	_, err = c.Rework(ctx, acme.ID, this)
 	refusedWith(t, err, http.StatusNotFound, "not closed")
 
@@ -128,7 +144,7 @@ func TestTenantCosts(t *testing.T) {
 		"list":   func(ctx context.Context, c *Client) error { _, _, err := c.CostViews(ctx); return err },
 		"show":   func(ctx context.Context, c *Client) error { return c.ShowCosts(ctx, CostView{Tenant: acme.ID}) },
 		"meters": func(ctx context.Context, c *Client) error { _, err := c.Meters(ctx); return err },
-		"prices": func(ctx context.Context, c *Client) error { return c.SetMeters(ctx, m.All) },
+		"prices": func(ctx context.Context, c *Client) error { return c.SetMeters(ctx, []Meter{*m}) },
 		"rework": func(ctx context.Context, c *Client) error { _, err := c.Rework(ctx, acme.ID, last); return err },
 	} {
 		if err := f(ctx, bob); !Forbidden(err) {

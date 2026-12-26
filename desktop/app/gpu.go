@@ -142,7 +142,10 @@ func (a *App) graphicsCards() {
 }
 
 // months are the buttons that go through the months.
-func months(month *ui.Signal[string]) {
+func months(month *ui.Signal[string]) { monthsUpTo(month, thisMonth()) }
+
+// monthsUpTo goes no further than a last month.
+func monthsUpTo(month *ui.Signal[string], last string) {
 	step := func(n int) func() {
 		return func() {
 			if at, err := time.Parse("2006-01", month.Peek()); err == nil {
@@ -151,11 +154,14 @@ func months(month *ui.Signal[string]) {
 		}
 	}
 	ui.Button("Earlier").OnClick(step(-1))
-	ui.Text(func() string {
-		at, _ := time.Parse("2006-01", month.Get())
-		return at.Format("January 2006")
-	}).Style(s.FontWeight(s.Bold), s.Width(130), s.TextAlign(s.Center), single)
-	ui.Button("Later").Disabled(func() bool { return month.Get() >= thisMonth() }).OnClick(step(1))
+	ui.Text(func() string { return monthName(month.Get()) }).Style(s.FontWeight(s.Bold), s.Width(130), s.TextAlign(s.Center), single)
+	ui.Button("Later").Disabled(func() bool { return month.Get() >= last }).OnClick(step(1))
+}
+
+// monthName writes 2026-12 as people do.
+func monthName(month string) string {
+	at, _ := time.Parse("2006-01", month)
+	return at.Format("January 2006")
 }
 
 func thisMonth() string { return time.Now().UTC().Format("2006-01") }
