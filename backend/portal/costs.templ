@@ -16,24 +16,19 @@ templ costsPage(v *visit, c costs, running bool) {
 	}}
 	@head
 	@ui.Part{Title: "The month", Under: "Days and months are in UTC."}.With() {
-		if running {
-			@ui.Facts(append([]ui.Fact{{Name: "So far", Is: totalOf(c, running)}, {Name: "Expected", Is: forecastOf(c)}}, moreFacts(c, running)...))
-		} else {
-			@ui.Facts(append([]ui.Fact{{Name: "Cost", Is: totalOf(c, running)}, {Name: "State", Is: stateOf(c)}}, moreFacts(c, running)...))
+		@monthFacts(c, running)
+		if names := c.unpriced(); names != "" {
+			@ui.Note{Kind: ui.Care, Title: "Not in " + these(running) + ": " + names + ".", Text: "No price " + is(running) + " known for that."}
 		}
-		@missing(c, running)
+		if c.Incomplete {
+			@ui.Note{Kind: ui.Care, Title: "A part of what was counted in this month was deleted.", Text: "It was more than what is here."}
+		}
 	}
 	if running {
 		@budgetPart(v, c)
 	}
-	@ui.Part{Title: "What it is for", Under: "What your machines hold counts, running or not. A core-hour is one core for one hour, and a GiB-month one GiB for 730 hours."}.With() {
-		if len(c.Lines) == 0 {
-			if c.Total != nil {
-				<p>It held nothing in this month.</p>
-			} else {
-				<p>{ c.noTotal(running) }</p>
-			}
-		} else {
+	if len(c.Lines) > 0 {
+		@ui.Part{Title: "What it is for", Under: "What your machines hold counts, running or not. A core-hour is one core for one hour, and a GiB-month one GiB for 730 hours."}.With() {
 			@linesTable(c)
 		}
 	}
@@ -50,9 +45,42 @@ templ costsPage(v *visit, c costs, running bool) {
 	}
 }
 
+func these(running bool) string {
+	if running {
+		return "these sums"
+	}
+	return "this sum"
+}
+
+func is(running bool) string {
+	if running {
+		return "is"
+	}
+	return "was"
+}
+
+func monthFacts(c costs, running bool) ui.Facts {
+	var out ui.Facts
+	add := func(name string, is templ.Component, there bool) {
+		if there {
+			out = append(out, ui.Fact{Name: name, Is: is})
+		}
+	}
+	add("So far", totalOf(c, running), running)
+	add("Cost", totalOf(c, running), !running)
+	add("Expected", forecastOf(c), running)
+	add("Counted until", ui.Time(c.Until), running && !c.Until.IsZero())
+	add("State", stateOf(c), !running && (c.Total != nil || len(c.Lines) > 0))
+	add("The provider says", noteOf(c), c.Note != "")
+	return out
+}
+
 templ totalOf(c costs, running bool) {
 	if c.Total != nil {
 		<b>{ money(*c.Total, c.Currency) }</b>
+		if len(c.Lines) == 0 {
+			<p class="quiet">Nothing was held in this month.</p>
+		}
 	} else {
 		@ui.Unknown()
 		<p class="quiet">{ c.noTotal(running) }</p>
@@ -65,48 +93,20 @@ templ forecastOf(c costs) {
 		<p class="quiet">{ c.noForecast() }</p>
 	} else {
 		<b>{ c.expected() }</b>
-		for _, line := range c.made() {
-			<p class="quiet">{ line }</p>
+		<p class="quiet">{ c.rate() }</p>
+		if why := c.rough(); why != "" {
+			<p class="quiet">{ why }</p>
 		}
 	}
 }
 
 templ stateOf(c costs) {
-	if c.Closed {
-		@ui.State(ui.On, "Final")
-		<p class="quiet">It does not change any more, whatever things cost now.</p>
-	} else {
-		@ui.State(ui.Off, "Can still change")
-		<p class="quiet">The provider can correct prices in the first days after a month. Then it stays as it is.</p>
-	}
-}
-
-func moreFacts(c costs, running bool) (out ui.Facts) {
-	if running && !c.Until.IsZero() {
-		out = append(out, ui.Fact{Name: "Counted until", Is: ui.Time(c.Until)})
-	}
-	if c.Note != "" {
-		out = append(out, ui.Fact{Name: "The provider says", Is: noteOf(c)})
-	}
-	return out
+	@monthState(c.Closed, c.Incomplete)
+	<p class="quiet">{ c.whyOpen() }</p>
 }
 
 templ noteOf(c costs) {
 	<p class="notes">{ c.Note }</p>
-}
-
-// missing says what the sums do not have.
-templ missing(c costs, running bool) {
-	if names := c.unpriced(); names != "" {
-		if running {
-			@ui.Note{Kind: ui.Care, Title: "No price is known for " + names + ", so these sums do not have them."}
-		} else {
-			@ui.Note{Kind: ui.Care, Title: "No price was known for " + names + ", so this sum does not have them."}
-		}
-	}
-	if c.Incomplete {
-		@ui.Note{Kind: ui.Care, Title: "A part of what was counted in this month was deleted.", Text: "It was more than what is here."}
-	}
 }
 
 templ linesTable(c costs) {
@@ -132,7 +132,7 @@ templ daysPart(c costs) {
 			<p class="quiet small">
 				{ "The highest bar is " + top + "." }
 				if late {
-					{ " The pale bars are days to come." }
+					{ " The faint bars are days to come." }
 				}
 				if gaps {
 					{ " On a day without a bar nothing was counted, or nobody knows what it cost." }
@@ -163,8 +163,11 @@ templ budgetPart(v *visit, c costs) {
 				<p class="quiet">{ v.letters() }</p>
 			}
 		} else {
-			if c.rests() {
+			if c.rests() || c.Total == nil {
 				<p>{ "The budget is " + money(c.Budget.Amount, c.Budget.Currency) + " a month." }</p>
+				if !c.rests() {
+					<p class="quiet">Nobody knows how much of it is used.</p>
+				}
 			} else {
 				@c.limit()
 				if c.Budget.UsedPercent != nil {
@@ -193,6 +196,7 @@ templ budgetPage(v *visit, c costs) {
 	}}
 	@ui.Head{Title: v.title, Back: toCosts}
 	@v.part("How much") {
+		@sumsOf(c)
 		if c.Budget != nil && c.rests() {
 			@noteIf(c.Budget.problem())
 		}
@@ -210,43 +214,59 @@ func before(words string, more bool) string {
 	return words
 }
 
-// costsPart is on the first page.
-templ costsPart(v *visit, c costs, no *problem) {
+// sumsOf says in a line what the month cost so far and will cost.
+templ sumsOf(c costs) {
+	{{ budget := c.Budget != nil && !c.rests() }}
+	if c.Total == nil {
+		<p>{ c.noTotal(true) }</p>
+	}
+	if c.Total != nil || c.Forecast != nil {
+		<p>
+			if c.Total != nil {
+				<b>{ money(*c.Total, c.Currency) }</b>{ before(" so far", c.Forecast != nil || budget) }
+			}
+			if c.Forecast != nil {
+				<b>{ c.expected() }</b>{ before(" expected", budget) }
+			}
+			if budget {
+				<span class="quiet">{ "of a budget of " + money(c.Budget.Amount, c.Budget.Currency) }</span>
+			}
+		</p>
+	}
+	if c.Forecast == nil && c.Total != nil {
+		<p class="quiet">{ c.noForecast() }</p>
+	}
+	if why := c.rough(); why != "" {
+		<p class="quiet">{ why }</p>
+	}
+	if names := c.unpriced(); names != "" {
+		<p class="quiet">{ "Not in " + these(true) + ": " + names + ". No price is known for that." }</p>
+	}
+}
+
+// costsPart is on the first page. More is on that of the costs.
+templ costsPart(c costs, no *problem) {
 	if no != nil {
 		@ui.Part{Title: "Costs"}.With() {
 			@no
 		}
 	} else {
 		{{
-			graph, top, _, _ := c.diagram()
+			graph, top, _, late := c.diagram()
 			month, _ := time.Parse(monthForm, c.Month)
-			budget := c.Budget != nil && !c.rests()
+			note := c.warning()
+			if c.Budget != nil && c.rests() {
+				note = c.Budget.problem()
+			}
 		}}
 		@ui.Part{Title: "Costs in " + month.Format("January"), Under: c.Note, Acts: []ui.Button{{Word: "See what it is for", To: toCosts.To}}}.With() {
-			if c.Total == nil {
-				<p>{ c.noTotal(true) }</p>
-			}
-			if c.Total != nil || c.Forecast != nil {
-				<p>
-					if c.Total != nil {
-						<b>{ money(*c.Total, c.Currency) }</b>{ before(" so far", c.Forecast != nil || budget) }
-					}
-					if c.Forecast != nil {
-						<b>{ c.expected() }</b>{ before(" expected", budget) }
-					}
-					if budget {
-						<span class="quiet">{ "of a budget of " + money(c.Budget.Amount, c.Budget.Currency) }</span>
-					}
-				</p>
-			}
-			if c.Forecast == nil && c.Total != nil {
-				<p class="quiet">{ c.noForecast() }</p>
-			}
-			@missing(c, true)
-			@noteIf(c.warning())
-			@noteIf(c.Budget.problem())
+			@sumsOf(c)
+			@noteIf(note)
 			if top != "" {
 				@graph
+				if late {
+					<p class="quiet small">The faint bars are days to come.</p>
+				}
 			}
 		}
 	}

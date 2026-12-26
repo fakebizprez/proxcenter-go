@@ -154,7 +154,8 @@ func TestInvitationsPage(t *testing.T) {
 	s.Run("who may", func(s *portaltest.Stage) {
 		// Somebody who sees people, and somebody who also manages them, but not the
 		// roles that an invitation gives.
-		for id, right := range map[string]string{"looks": "admin.users.view", "manages": "admin.users"} {
+		for _, who := range [][2]string{{"looks", "admin.users.view"}, {"manages", "admin.users"}} { // in this order: the second one revokes it
+			id, right := who[0], who[1]
 			s.Exec(`INSERT INTO rbac_permissions (id, name, category, description, is_dangerous) VALUES ('`+right+`', '`+right+`', 'admin', '', false) ON CONFLICT DO NOTHING`,
 				`INSERT INTO rbac_roles (id, name, is_system, tenant_id, created_at, updated_at) VALUES ('`+id+`', '`+id+`', false, 'acme', now(), now())`,
 				`INSERT INTO rbac_role_permissions (role_id, permission_id) VALUES ('`+id+`', '`+right+`')`)

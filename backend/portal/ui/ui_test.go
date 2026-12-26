@@ -160,6 +160,8 @@ func TestQuestion(t *testing.T) {
 	lacks(t, "a deletion", html, "What changes", "Nothing was changed")
 	q.Mistyped = true
 	has(t, "another name", render(t, q.With()), "This is another name. Nothing was changed.", `aria-invalid="true"`)
+	html = render(t, Question{Name: "ann@example.com", Mistyped: true}.With())
+	has(t, "an account", html, `<label for="name">Address</label>`, "This is another address. Nothing was changed.")
 	has(t, "the usual button", render(t, Question{Do: Button{Word: "Block it"}}.With()), `<button class="main">Block it</button>`)
 }
 

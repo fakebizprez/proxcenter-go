@@ -28,28 +28,28 @@ var costsSaid = []struct {
 		"forecast":{"total":2133.9,"perHour":0.1531,"hoursLeft":686.25,"approximate":["cards","noPrice"]},
 		"months":[{"month":"2026-11","total":139.02,"currency":"EUR","closed":true},{"month":"2026-10","currency":"CHF","closed":false},{"month":"2026-09","total":1,"currency":"CHF","closed":false,"incomplete":true}],
 		"budget":{"amount":1500,"currency":"EUR","usedPercent":72,"problem":"The letter did not go out. It is tried again every hour."}`,
-		has: []string{"Costs in December 2026", "So far €1,083.97", "Expected about €2,133.90", "€0.1531 for each of the 686 hours that are left", "A machine with a graphics card pays another price while it is off",
-			"No price is known for a part of the storage and the number of machines, so these sums do not have them.", "The provider says Without VAT. The invoice counts.", "3 December 2026, 09:45 UTC",
+		has: []string{"Costs in December 2026", "So far €1,083.97", "Expected about €2,133.90", "What you hold now costs €0.1531 an hour, and 686 hours of the month are left.", "It is a rough figure, because a machine with a graphics card pays another price while it is off, and not everything has a price.",
+			"Not in these sums: a part of the storage and the number of machines. No price is known for that.", "The provider says Without VAT. The invoice counts.", "3 December 2026, 09:45 UTC",
 			"Processors 3,342 core-hours €0.01 €33.42", "Memory 6,684.5 GiB-hours €0.00217 €13.37", "Storage Fast, Safe 57.23 GiB-months €0.30 €17.17", "Storage slow 5 GiB-months not known not known", "Storage 0.01 GiB-months €0.10 under €0.01",
 			"Graphics cards NVIDIA L4, while the machine runs 40 card-hours €0.50 €20.00", "Graphics cards NVIDIA L4, while the machine is off 2 card-hours €0.10 €0.20", "Machines 1,671 machine-hours not known not known", "Public addresses 1,400 address-hours €0.7139 €999.80",
-			"Together €1,083.97", "render Machine 104 Graphics cards 40 card-hours €20.00", "203.0.113.10 Public addresses 700 address-hours €499.90", "there is no cost for each machine",
-			"The highest bar is 1 December with €522.50.", "The pale bars are days to come.", "On a day without a bar nothing was counted, or nobody knows what it cost.",
+			"Together €1,083.97", "render Machine 104 Graphics cards NVIDIA L4, while the machine runs 40 card-hours €20.00", "render Machine 104 Graphics cards NVIDIA L4, while the machine is off 2 card-hours €0.20", "203.0.113.10 Public addresses 700 address-hours €499.90", "there is no cost for each machine",
+			"The highest bar is 1 December with €522.50.", "The faint bars are days to come.", "On a day without a bar nothing was counted, or nobody knows what it cost.",
 			"November 2026 Final €139.02", "October 2026 Can still change not known", "September 2026 A part is missing CHF 1.00",
 			"€1,083.97 of €1,500.00", "72 percent of it are used", "The letter did not go out. It is tried again every hour.", "The month will probably cost more than the budget"},
 		hasNot: []string{"€0.00 ", "NaN"}},
 	{name: "nothing has a price", answer: `"month":"2026-12","closed":false,"measuredUntil":"2026-12-03T09:45:00.000Z","currency":"EUR","note":"","noPrice":["vcpu","ram"],"lines":[{"kind":"vcpu","unit":"Core-Hours","quantity":10},{"kind":"ram","unit":"GiB-Hours","quantity":10}],"days":[{"day":"2026-12-03","costs":{}}],"months":[],"budget":{"amount":150,"currency":"EUR","problem":""}`,
-		has:    []string{"So far not known", "Nothing of this has a price yet", "Expected not known", "Processors 10 core-hours not known not known", "Budget for each month not known"},
-		hasNot: []string{"€0", "The provider says", "<svg class=\"graph\"", "Together", "percent of it are used", "about", "Months before"}},
+		has:    []string{"So far not known", "Nothing that was used has a price yet", "Expected not known", "Processors 10 core-hours not known not known", "The budget is €150.00 a month.", "Nobody knows how much of it is used."},
+		hasNot: []string{"€0", "The provider says", "<svg class=\"graph\"", "Together", "percent of it are used", "about", "Months before", "Budget for each month"}},
 	{name: "nobody measures it", answer: `"month":"2026-12","closed":false,"measuredUntil":"2026-12-02T09:45:00.000Z","currency":"USD","note":"","total":12.5,"noPrice":[],"lines":[{"kind":"vcpu","unit":"Core-Hours","quantity":10,"price":1.25,"cost":12.5}],"days":[{"day":"2026-12-02","costs":{"vcpu":12.5}}],"months":[]`,
-		has: []string{"So far $12.50", "there is no cost for each machine", "Expected not known", "Not everything is being counted right now"}, hasNot: []string{"$0", "pale", "about", "No price is known"}},
+		has: []string{"So far $12.50", "there is no cost for each machine", "Expected not known", "Not everything is being counted right now"}, hasNot: []string{"$0", "faint", "about", "Not in these sums"}},
 	{name: "nothing was counted yet", answer: `"month":"2026-12","closed":false,"currency":"EUR","note":"","noPrice":[],"lines":[],"days":[],"months":[]`,
-		has: []string{"So far not known", "Nothing was counted yet in this month", "Expected not known"}, hasNot: []string{"€0", "<table", "Together"}},
+		has: []string{"So far not known", "Nothing was counted yet in this month", "Expected not known"}, hasNot: []string{"€0", "<table", "Together", "What it is for"}},
 	{name: "the first minutes", answer: `"month":"2026-12","closed":false,"currency":"EUR","note":"","noPrice":[],"lines":[],"days":[],"forecast":{"total":74.4,"perHour":0.1,"hoursLeft":743.9,"approximate":[]},"months":[]`,
-		has: []string{"So far not known", "Nothing was counted yet in this month", "Expected €74.40", "€0.10 for each of the 744 hours"}, hasNot: []string{"€0.00", "about"}},
+		has: []string{"So far not known", "Nothing was counted yet in this month", "Expected €74.40", "What you hold now costs €0.10 an hour, and 744 hours of the month are left."}, hasNot: []string{"€0.00", "about"}},
 	{name: "nothing is held", answer: `"month":"2026-12","closed":false,"measuredUntil":"2026-12-03T09:45:00.000Z","currency":"EUR","note":"","total":0,"noPrice":[],"lines":[],"days":[],"forecast":{"total":0,"perHour":0,"hoursLeft":700,"approximate":[]},"months":[]`,
-		has: []string{"So far €0.00", "Expected €0.00", "Nothing that you hold now costs anything", "It held nothing in this month"}, hasNot: []string{"not known", "<table"}},
+		has: []string{"So far €0.00", "Expected €0.00", "Nothing that you hold now costs anything", "Nothing was held in this month."}, hasNot: []string{"not known", "<table"}},
 	{name: "one hour is left", answer: `"month":"2026-12","closed":false,"measuredUntil":"2026-12-31T23:30:00.000Z","currency":"EUR","note":"","total":10,"noPrice":[],"lines":[{"kind":"vcpu","unit":"Core-Hours","quantity":1,"price":10,"cost":10}],"days":[{"day":"2026-12-31","costs":{"vcpu":10}}],"incomplete":true,"forecast":{"total":10.05,"perHour":0.1,"hoursLeft":0.4,"approximate":["noPrice"]},"months":[]`,
-		has: []string{"€0.10 an hour for the rest of the month", "Something that you hold now has no price", "A part of what was counted in this month was deleted"}, hasNot: []string{"the 0 hours", "pale"}},
+		has: []string{"What you hold now costs €0.10 an hour, and the month is nearly over.", "It is a rough figure, because not everything has a price.", "Processors 1 core-hour €10.00", "A part of what was counted in this month was deleted"}, hasNot: []string{"the 0 hours", "faint"}},
 	{name: "a budget in another currency", answer: `"month":"2026-12","closed":false,"measuredUntil":"2026-12-03T09:45:00.000Z","currency":"CHF","note":"","total":5,"noPrice":[],"lines":[{"kind":"vcpu","unit":"Core-Hours","quantity":1,"price":5,"cost":5}],"days":[],"months":[],"budget":{"amount":150,"currency":"EUR","problem":"This budget is in EUR, and the prices are in CHF now. It rests until somebody sets it again."}`,
 		has: []string{"The budget is €150.00 a month.", "This budget is in EUR, and the prices are in CHF now. It rests until somebody sets it again."}, hasNot: []string{"of €150", "percent of it", "CHF 5.00 of"}},
 	{name: "a budget that is used up", answer: `"month":"2026-12","closed":false,"measuredUntil":"2026-12-03T09:45:00.000Z","currency":"EUR","note":"","total":150,"noPrice":[],"lines":[{"kind":"vcpu","unit":"Core-Hours","quantity":1,"price":150,"cost":150}],"days":[],"forecast":{"total":300,"perHour":1,"hoursLeft":150,"approximate":[]},"months":[],"budget":{"amount":150,"currency":"EUR","usedPercent":100,"problem":""}`,
@@ -57,11 +57,15 @@ var costsSaid = []struct {
 	{name: "lines that do not add up", answer: `"month":"2026-12","closed":false,"measuredUntil":"2026-12-03T09:45:00.000Z","currency":"EUR","note":"","total":0.67,"noPrice":[],"lines":[{"kind":"vcpu","unit":"Core-Hours","quantity":1,"price":0.333,"cost":0.33},{"kind":"ram","unit":"GiB-Hours","quantity":1,"price":0.333,"cost":0.33}],"days":[],"months":[]`,
 		has: []string{"The lines are rounded, so they can differ from their sum by some cents."}},
 	{name: "a month that is closed", month: "2026-11", answer: `"month":"2026-11","closed":true,"currency":"EUR","note":"Without VAT.","total":139.02,"noPrice":["vm"],"lines":[{"kind":"vcpu","unit":"Core-Hours","quantity":13902,"price":0.01,"cost":139.02},{"kind":"vm","unit":"VM-Hours","quantity":2}],"days":[{"day":"2026-11-30","costs":{"vcpu":139.02}}],"months":[{"month":"2026-11","total":139.02,"currency":"EUR","closed":true}]`,
-		has: []string{"Costs in November 2026", "Cost €139.02", "Final", "does not change any more", "No price was known for the number of machines", "Without VAT."}, hasNot: []string{"Expected", "budget", "Budget", "So far", "pale", "Counted until", `href="/portal/costs?month=2026-11"`}},
+		has: []string{"Costs in November 2026", "Cost €139.02", "Final", "does not change any more", "Not in this sum: the number of machines. No price was known for that.", "Without VAT."}, hasNot: []string{"Expected", "budget", "Budget", "So far", "faint", "Counted until", `href="/portal/costs?month=2026-11"`}},
 	{name: "a month that is open", month: "2026-11", answer: `"month":"2026-11","closed":false,"incomplete":true,"measuredUntil":"2026-11-30T23:45:00.000Z","currency":"EUR","note":"","noPrice":["vcpu"],"lines":[{"kind":"vcpu","unit":"Core-Hours","quantity":13902}],"days":[],"months":[]`,
-		has: []string{"Cost not known", "Nothing of this has a price yet", "Can still change", "The provider can correct prices", "A part of what was counted in this month was deleted"}, hasNot: []string{"€0", "Final"}},
+		has: []string{"Cost not known", "Nothing that was used has a price yet", "A part is missing", "It is never closed", "A part of what was counted in this month was deleted"}, hasNot: []string{"€0", "Final", "Can still change"}},
+	{name: "a month that waits for a price", month: "2026-11", answer: `"month":"2026-11","closed":false,"currency":"EUR","note":"","noPrice":["vcpu"],"lines":[{"kind":"vcpu","unit":"Core-Hours","quantity":13902}],"days":[],"months":[]`,
+		has: []string{"Cost not known", "Can still change", "It stays open until something of it has a price."}, hasNot: []string{"€0", "Final"}},
+	{name: "the month that has just ended", month: "2026-11", answer: `"month":"2026-11","closed":false,"currency":"EUR","note":"","total":5,"noPrice":[],"lines":[{"kind":"vcpu","unit":"Core-Hours","quantity":5,"price":1,"cost":5}],"days":[],"months":[]`,
+		has: []string{"Cost €5.00", "Can still change", "The provider can correct prices"}, hasNot: []string{"Final"}},
 	{name: "an old month without anything", month: "2026-01", answer: `"month":"2026-01","closed":false,"currency":"EUR","note":"","noPrice":[],"lines":[],"days":[],"months":[]`,
-		has: []string{"Cost not known", "Nothing was counted in this month"}, hasNot: []string{"€0", "yet"}},
+		has: []string{"Cost not known", "Nothing was counted in this month"}, hasNot: []string{"€0", "yet", "Can still change", "State"}},
 }
 
 // text is what a page says, with one space where there is any.
@@ -138,8 +142,8 @@ func TestCostsOnTheFirstPage(t *testing.T) {
 			continue
 		}
 		has := map[string][]string{
-			"everything":              {"Costs in December", "€1,083.97 so far, about €2,133.90 expected, of a budget of €1,500.00", "No price is known for a part of the storage", "Without VAT."},
-			"nothing has a price":     {"Nothing of this has a price yet"},
+			"everything":              {"Costs in December", "€1,083.97 so far, about €2,133.90 expected, of a budget of €1,500.00", "Not in these sums: a part of the storage", "Without VAT.", "It is a rough figure, because a machine with a graphics card pays another price while it is off, and", "The month will probably cost more than the budget", "The faint bars are days to come."},
+			"nothing has a price":     {"Nothing that was used has a price yet"},
 			"nobody measures it":      {"$12.50 so far", "Not everything is being counted right now"},
 			"nothing was counted yet": {"Nothing was counted yet in this month"},
 			"the first minutes":       {"Nothing was counted yet in this month", "€74.40 expected"},
@@ -155,6 +159,10 @@ func TestCostsOnTheFirstPage(t *testing.T) {
 			if !strings.Contains(page, want) {
 				t.Errorf("%s: %q is missing in %s", tt.name, want, page)
 			}
+		}
+		// The letter that did not go out is on the page of the costs.
+		if strings.Count(w.Body.String(), `class="note`) > 1 {
+			t.Errorf("%s: too many notes for the first page: %s", tt.name, page)
 		}
 		if tt.name != "nothing is held" && regexp.MustCompile(`[€$]0\b[^.]|[€$]0\.00\b`).MatchString(page) || strings.Contains(page, "of a budget of €150.00 ") && strings.Contains(tt.name, "another") {
 			t.Errorf("%s: something is shown that nobody knows: %s", tt.name, page)
@@ -186,7 +194,7 @@ func TestBudgetIsNeverAZero(t *testing.T) {
 	}
 	// The old amount was in another currency, so nobody gets it in the field.
 	w := s.visits("/portal/costs/v1/budget", nil)
-	if page := w.Body.String(); strings.Contains(page, `value="150"`) || !strings.Contains(page, "Amount for each month, in CHF") || !strings.Contains(page, "This budget is in EUR") {
+	if page := w.Body.String(); strings.Contains(page, `value="150"`) || !strings.Contains(page, "Amount for each month, in CHF") || !strings.Contains(page, "This budget is in EUR") || !strings.Contains(text(page), "CHF 5.00 so far") {
 		t.Errorf("the form is %s", text(page))
 	}
 }

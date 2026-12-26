@@ -88,6 +88,7 @@ main > * { max-width: var(--page) }
 .part > header .plain { margin-left: -.375rem }
 .part > header p { color: var(--ink-2); font-size: .875rem }
 .part > div { min-width: 0 } .part p + p { margin-top: .625rem }
+.ledger + p, .graph + p, .limits + p { margin-top: .5rem } .part p + .graph { margin-top: .75rem }
 .part p + form, .part p + .button, .part p + .acts, .part p + img, .part img + p { margin-top: .75rem }
 .wide { padding: 1.25rem 0 }
 
@@ -221,7 +222,7 @@ dialog .head { border-bottom-width: 1px } dialog .part { grid-template-columns: 
   .ledger td::before { content: attr(data-name); font-family: var(--text); color: var(--ink-2); font-weight: 400 }
   .ledger tfoot td { border: 0 }
   .ledger td:first-child { display: block; font-size: 1.0625rem } .ledger td:first-child::before { display: none }
-  .ledger td:not([data-name]) { display: block } .ledger td.num { text-align: left; padding-right: 0 }
+  .ledger td:empty { display: none } .ledger td:not([data-name], :empty) { display: block } .ledger td.num { text-align: left; padding-right: 0 }
   .ledger .row-acts { justify-content: flex-start; margin-top: .375rem }
   .facts { grid-template-columns: minmax(0, 1fr) } .facts dt { padding-bottom: 0; border: 0 } .facts dd { padding-top: 0 }
   .search input[type="search"] { width: 100% } .search > * { flex: 1 1 100% }

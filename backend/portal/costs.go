@@ -131,7 +131,7 @@ func costsOnOverview(v *visit) templ.Component {
 	if no != nil && (no.status == http.StatusNotFound || no.status == http.StatusForbidden) {
 		return nil
 	}
-	return costsPart(v, c, no)
+	return costsPart(c, no)
 }
 
 var notInFile = regexp.MustCompile(`[^A-Za-z0-9]+`)
@@ -184,7 +184,7 @@ func (v *visit) budget(amount any) (budget, *problem) {
 
 // letters says what a budget does, and for whom.
 func (v *visit) letters() string {
-	say := "When 80 percent of it are used, and again at 100 percent, a letter goes to everybody in the tenant who may set the budget of every virtual datacenter."
+	say := "When 80 percent of a budget are used, and again at 100 percent, a letter goes to everybody in the tenant who may set the budget of every virtual datacenter."
 	if v.guest || !v.rights.CanGlobally(budgetRight) {
 		say += " You are not one of them."
 	}
@@ -243,7 +243,10 @@ func (l costLine) amount(n float64) string {
 	default:
 		what = strings.ToLower(what)
 	}
-	return grouped(strconv.FormatFloat(n, 'f', -1, 64)) + "\u00a0" + what + "-" + strings.ToLower(unit)
+	if unit = strings.ToLower(unit); n == 1 {
+		unit = strings.TrimSuffix(unit, "s")
+	}
+	return grouped(strconv.FormatFloat(n, 'f', -1, 64)) + "\u00a0" + what + "-" + unit
 }
 
 // kinds are what a virtual datacenter pays for. A meter brings its own name.
@@ -275,8 +278,8 @@ func paid(cost, price *float64, currency string) templ.Component {
 	return ui.Text(money(*cost, currency))
 }
 
-// unpriced names what the sums do not have, in words. It is empty when they have
-// everything, and when nothing at all has a price.
+// unpriced names what has no price, and so is not in the sums. It is empty when they
+// have everything, and when nothing at all has a price.
 func (c costs) unpriced() string {
 	if c.Total == nil {
 		return ""
@@ -314,7 +317,7 @@ func small(title string) string {
 func (c costs) noTotal(running bool) string {
 	switch {
 	case len(c.Lines) > 0:
-		return "Nothing of this has a price yet. Only the provider can set one."
+		return "Nothing that was used has a price yet. Only the provider can set one."
 	case running:
 		return "Nothing was counted yet in this month."
 	}
@@ -337,26 +340,37 @@ func (c costs) expected() string {
 	return money(c.Forecast.Total, c.Currency)
 }
 
-// made says what the forecast consists of, and what makes it rough.
-func (c costs) made() (out []string) {
-	f, rate := c.Forecast, price(c.Forecast.PerHour, c.Currency)
-	switch hours := int(math.Round(f.HoursLeft)); {
-	case f.PerHour == 0:
-		out = []string{"Nothing that you hold now costs anything."}
+// rate says what the forecast is made of.
+func (c costs) rate() string {
+	rate := price(c.Forecast.PerHour, c.Currency)
+	switch hours := int(math.Round(c.Forecast.HoursLeft)); {
+	case c.Forecast.PerHour == 0:
+		return "Nothing that you hold now costs anything."
 	case hours <= 1:
-		out = []string{"That is " + rate + " an hour for the rest of the month, for what you hold now."}
+		return "What you hold now costs " + rate + " an hour, and the month is nearly over."
 	default:
-		out = []string{"That is " + rate + " for each of the " + strconv.Itoa(hours) + " hours that are left, for what you hold now."}
+		return "What you hold now costs " + rate + " an hour, and " + strconv.Itoa(hours) + " hours of the month are left."
 	}
-	for _, why := range f.Approximate {
-		switch {
-		case why == "cards":
-			out = append(out, "A machine with a graphics card pays another price while it is off.")
-		case len(c.NoPrice) == 0:
-			out = append(out, "Something that you hold now has no price, so it is not in this.")
+}
+
+// rough says why the forecast is no exact figure, or nothing.
+func (c costs) rough() string {
+	if c.Forecast == nil || len(c.Forecast.Approximate) == 0 {
+		return ""
+	}
+	var all []string
+	for _, why := range c.Forecast.Approximate {
+		switch why {
+		case "cards":
+			all = append(all, "a machine with a graphics card pays another price while it is off")
+		case "noPrice":
+			all = append(all, "not everything has a price")
 		}
 	}
-	return out
+	if len(all) == 0 { // a reason that came to the route after this page
+		return "It is a rough figure."
+	}
+	return "It is a rough figure, because " + strings.Join(all, ", and ") + "."
 }
 
 // lineRows are the lines of a month, and rounded whether they miss their sum.
@@ -385,27 +399,46 @@ func (c costs) itemRows() (rows []ui.Row) {
 			} else if i.VMID > 0 {
 				name = number
 			}
-			rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", name, under), ui.Text(l.title()), ui.Text(l.amount(i.Quantity)), paid(i.Cost, l.Price, c.Currency)}})
+			rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", name, under), ui.Text(strings.TrimSpace(l.title() + " " + l.which())), ui.Text(l.amount(i.Quantity)), paid(i.Cost, l.Price, c.Currency)}})
 		}
 	}
 	return rows
 }
 
+// monthState says whether a month that is over stays as it is.
+func monthState(closed, incomplete bool) templ.Component {
+	switch {
+	case closed:
+		return ui.State(ui.On, "Final")
+	case incomplete:
+		return ui.State(ui.Care, "A part is missing")
+	}
+	return ui.State(ui.Off, "Can still change")
+}
+
+// whyOpen explains that.
+func (c costs) whyOpen() string {
+	switch {
+	case c.Closed:
+		return "It does not change any more, whatever things cost now."
+	case c.Incomplete:
+		return "It is never closed, so it can change with the prices."
+	case c.Total == nil:
+		return "It stays open until something of it has a price."
+	}
+	return "The provider can correct prices in the first days after a month. Then it stays as it is."
+}
+
 func (c costs) monthRows() (rows []ui.Row) {
 	for _, m := range c.Months {
-		to, state, cost := toCosts.To+"?month="+m.Month, ui.State(ui.Off, "Can still change"), templ.Component(ui.Unknown())
+		to, cost := toCosts.To+"?month="+m.Month, templ.Component(ui.Unknown())
 		if m.Month == c.Month {
 			to = "" // it is this page
-		}
-		if m.Closed {
-			state = ui.State(ui.On, "Final")
-		} else if m.Incomplete {
-			state = ui.State(ui.Care, "A part is missing")
 		}
 		if m.Total != nil {
 			cost = ui.Text(money(*m.Total, m.Currency))
 		}
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(to, monthWord(m.Month), ""), state, cost}})
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(to, monthWord(m.Month), ""), monthState(m.Closed, m.Incomplete), cost}})
 	}
 	return rows
 }

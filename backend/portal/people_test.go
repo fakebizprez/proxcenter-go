@@ -197,7 +197,7 @@ func TestPeoplePage(t *testing.T) {
 		s.Exec(`INSERT INTO api_tokens (id, tenant_id, name, token_hash, token_prefix, scopes, created_by_user_id, created_at, updated_at) VALUES ('d1', 'acme', 'nightly', 'd1', 'pxc_d1', '[]', 'dan', now(), now())`)
 		b := s.As(portaltest.Admin)
 		page := b.Open(people+"/members/dan").Follow("Take out of the tenant").Is(200).Has("Take Dan out of Acme GmbH?", "nightly", "is deleted")
-		page = page.Press("Take them out", "name", "dan").Is(422).Has("This is another name. Nothing was changed.")
+		page = page.Press("Take them out", "name", "dan").Is(422).Has("This is another address. Nothing was changed.")
 		page.Press("Take them out", "name", portaltest.Mail("dan"), "keys", "delete").At(people).Has("dan@example.test is not in Acme GmbH any more.", "Their access keys are deleted.")
 		if n := s.Count(`SELECT (SELECT count(*) FROM users WHERE id = 'dan') + (SELECT count(*) FROM api_tokens WHERE id = 'd1')`); n != 0 {
 			s.Error("the account or its key is still there")
