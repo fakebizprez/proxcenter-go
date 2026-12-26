@@ -433,6 +433,21 @@ func untouched(before []listener, listener string, t target) (target, bool) {
 	return target{}, false
 }
 
+// kept says whether a listener is the one that is stored, whatever its targets are by now.
+func kept(before []listener, l listener) (bool, error) {
+	at := slices.IndexFunc(before, func(old listener) bool { return old.ID == l.ID })
+	if at < 0 {
+		return false, nil
+	}
+	l.Targets = slices.Clone(l.Targets)
+	for i, t := range l.Targets {
+		if old, same := untouched(before, l.ID, t); same {
+			l.Targets[i] = old
+		}
+	}
+	return alike(before[at:at+1], []listener{l})
+}
+
 // atField says which of several values a refusal is about.
 func atField(err error, field string) error {
 	no := (*api.Refusal)(nil)
@@ -460,12 +475,24 @@ func wished(c *api.Call, f *field, before []listener, asked []port) ([]listener,
 		return nil, asField(err)
 	}
 	for i := range all {
+		same, err := kept(before, all[i])
+		if err != nil {
+			return nil, err
+		}
 		for j := range all[i].Targets {
 			t := &all[i].Targets[j]
+			old, stayed := untouched(before, all[i].ID, *t)
 			err := f.settle(c, t)
-			if old, same := untouched(before, all[i].ID, *t); same && refusedAs(err, http.StatusBadRequest) {
-				*t = old // see now, which leaves a dead one out
-			} else if err != nil {
+			if stayed && refusedAs(err, http.StatusBadRequest) {
+				// Nobody opens a guest further that he may not choose. A target that is none for
+				// anybody any more gets nothing, so it may stay whatever else changes.
+				if now := old; same || !errors.Is(err, errUnseen) && !f.serves(c.Context(), &now) {
+					*t, err = old, nil
+				} else {
+					err = errKeptOnly
+				}
+			}
+			if err != nil {
 				return nil, atField(err, fmt.Sprintf("listeners[%d].targets[%d]", i, j))
 			}
 		}

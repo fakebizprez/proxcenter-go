@@ -233,6 +233,7 @@ var inList = regexp.MustCompile(`^listeners\[(\d+)\]\.?(.*)$`)
 // targetSentences are what the route says about a target, as a person reads it.
 var targetSentences = []reading{
 	{like: regexp.MustCompile(`^There is no such guest`), say: "This machine has no address in the network of the load balancer.", do: "Choose another one, or type an address of it there."},
+	{like: regexp.MustCompile(`^This guest is a target already`), say: "You do not see this machine, so you cannot open it further.", do: "Leave the port as it is, empty this line, or close the port."},
 	{like: regexp.MustCompile(`^(\S+) is not in the network of the balancer, (\S+)`), say: "$1 is not in the network of the load balancer, $2.", do: "A target has to be in it."},
 	{like: regexp.MustCompile(`^(\S+) belongs to a balancer, or`), say: "$1 belongs to a load balancer, or to a machine that is just being made."},
 }

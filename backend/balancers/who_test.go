@@ -1,8 +1,10 @@
 package balancers
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -104,6 +106,85 @@ func TestWho(t *testing.T) {
 		t.Errorf("the name of a guest that the caller does not see: %s", b.Body)
 	}
 
+	t.Run("a target that the caller does not see", func(t *testing.T) {
+		shut := []string{"192.0.2.0/24"}
+		b := s.make(asked(pool, object{"name": "shut", "machines": 1, "listeners": []object{door(object{"sources": shut}), door(object{"port": 81, "sources": shut})}}))
+		at := mine + "/" + b.text("id")
+		vmid := s.machines(b.text("id"))[0]
+		before := s.loaded(vmid)
+		// asks sends what is there with a change of the first listener.
+		asks := func(user string, change func(first object)) reply {
+			t.Helper()
+			now := s.want(200, user, "GET", at, nil)
+			all := now.body["listeners"].([]any)
+			change(all[0].(object))
+			return s.ask(user, "PUT", at, object{"version": now.body["version"], "listeners": all})
+		}
+		own := object{"address": "10.0.0.20", "port": 80}
+		for name, change := range map[string]func(object){
+			"another port":     func(l object) { l["port"] = 8443 },
+			"other sources":    func(l object) { l["sources"] = []string{"0.0.0.0/0"} },
+			"another protocol": func(l object) { l["protocol"] = "tcp" },
+			"another limit":    func(l object) { l["limit"] = 7 },
+			"one more target":  func(l object) { l["targets"] = append(l["targets"].([]any), own) },
+		} {
+			if r := asks("pool", change); r.Code != 400 || r.text("field") != "listeners[0].targets[0]" {
+				t.Errorf("%s: %d %s", name, r.Code, r.Body)
+			}
+			// Who asks before it hears the same.
+			now := s.want(200, "pool", "GET", at, nil)
+			all := now.body["listeners"].([]any)
+			change(all[0].(object))
+			raw, _ := json.Marshal(all)
+			if r := s.ask("pool", "GET", at+"?listeners="+url.QueryEscape(string(raw)), nil); r.Code != 400 {
+				t.Errorf("%s, before it is done: %d %s", name, r.Code, r.Body)
+			}
+		}
+		// Its card is out for now. It could come back later, so nothing else is allowed.
+		s.lab.Change(105, func(g *lab.Guest) { g.Config["net0"] = "virtio=" + webMAC + ",bridge=back" })
+		if r := asks("pool", func(l object) { l["port"] = 8443 }); r.Code != 400 {
+			t.Errorf("another port while the guest is elsewhere: %d %s", r.Code, r.Body)
+		}
+		s.lab.Change(105, func(g *lab.Guest) { g.Config["net0"] = "virtio=" + webMAC + ",bridge=front,firewall=1" })
+		// Proxmox does not show the guest to anybody here, and says that its number is taken.
+		s.lab.Change(105, func(g *lab.Guest) { g.Hidden = true })
+		if r := asks("ann", func(l object) { l["port"] = 8443 }); r.Code != 400 {
+			t.Errorf("another port while nobody can see the guest: %d %s", r.Code, r.Body)
+		}
+		s.lab.Change(105, func(g *lab.Guest) { g.Hidden = false })
+		k8sruns.Of(s.Kit).Wait()
+		if after := s.loaded(vmid); after != before {
+			t.Errorf("the machine has\n%s", after)
+		}
+
+		// The rest can change, and what is his own.
+		now := s.want(200, "pool", "GET", at, nil)
+		all := now.body["listeners"].([]any)
+		all[0].(object)["targets"] = []object{own}
+		all[0].(object)["sources"] = []string{"0.0.0.0/0"}
+		s.want(202, "pool", "PUT", at, object{"version": now.body["version"], "listeners": append(all, door(object{"port": 82, "targets": []object{own}}))})
+		k8sruns.Of(s.Kit).Wait()
+		if file := s.loaded(vmid); strings.Count(file, "10.0.0.11:8080") != 1 || !strings.Contains(file, ":82\n") {
+			t.Errorf("the machine has\n%s", file)
+		}
+		now = s.want(200, "pool", "GET", at, nil)
+		all = now.body["listeners"].([]any)
+		s.want(202, "pool", "PUT", at, object{"version": now.body["version"], "listeners": []any{all[0], all[2]}})
+		k8sruns.Of(s.Kit).Wait()
+		if file := s.loaded(vmid); strings.Contains(file, "10.0.0.11") {
+			t.Errorf("he closed it, and the machine has\n%s", file)
+		}
+		// Who sees the guest does all of it.
+		s.want(202, "ann", "PUT", at, object{"version": s.want(200, "ann", "GET", at, nil).body["version"], "listeners": []object{door(object{"port": 8443})}})
+		k8sruns.Of(s.Kit).Wait()
+		if r := asks("ann", func(l object) { l["port"] = 8444 }); r.Code != 202 {
+			t.Errorf("another port by who sees the guest: %d %s", r.Code, r.Body)
+		}
+		k8sruns.Of(s.Kit).Wait()
+		if file := s.loaded(vmid); !strings.Contains(file, ":8444\n") || !strings.Contains(file, "10.0.0.11:8080") {
+			t.Errorf("then the machine has\n%s", file)
+		}
+	})
 	t.Run("something of another vDC", func(t *testing.T) {
 		before := s.names(`SELECT 'balancer ' || name FROM balancers UNION ALL SELECT 'address ' || address || owner_id FROM public_ips`)
 		s.lab.Changes()
