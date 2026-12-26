@@ -30,9 +30,9 @@ func init() {
 		pages: []page{
 			{show: accessKeys, asks: []string{"GET " + tokens, "GET " + programs}},
 			{at: "tokens/new", show: askToken, send: makeToken, asks: with("GET "+tokens+"/grantable-scopes", "POST "+tokens, "POST "+ofOne)},
-			{at: "tokens/{token}", show: oneToken, asks: []string{"GET " + tokens}},
-			{at: "tokens/{token}/renew", show: askRenewal, send: renewToken, asks: []string{"GET " + tokens, "POST " + token + "/rotate", "POST " + ofOne + "/{tokenId}/rotate"}},
-			{at: "tokens/{token}/delete", show: askTokenGone, send: deleteToken, asks: []string{"GET " + tokens, "DELETE " + token, "DELETE " + ofOne + "/{tokenId}"}},
+			{at: "tokens/{token}", show: oneToken, asks: with("GET " + tokens)},
+			{at: "tokens/{token}/renew", show: askRenewal, send: renewToken, asks: with("GET "+tokens, "POST "+token+"/rotate", "POST "+ofOne+"/{tokenId}/rotate")},
+			{at: "tokens/{token}/delete", show: askTokenGone, send: deleteToken, asks: with("GET "+tokens, "DELETE "+token, "DELETE "+ofOne+"/{tokenId}")},
 			{at: "accounts/new", show: askProgram, send: makeProgram, asks: []string{"POST " + programs}},
 			{at: "accounts/{account}", show: oneProgram, asks: with("GET " + ofOne)},
 			{at: "accounts/{account}/change", show: askProgramChange, send: changeProgram, asks: with("PATCH " + program)},
@@ -65,9 +65,11 @@ var keySentences = []reading{
 // apiToken is a token without its secret, which only its maker has seen.
 type apiToken struct {
 	ID, Name, Description string
+	Tenant                string `json:"tenantId"`
 	Prefix                string `json:"tokenPrefix"`
 	Scopes                []string
 	Expires               *time.Time             `json:"expiresAt"`
+	Revoked               *time.Time             `json:"revokedAt"`
 	Used                  *time.Time             `json:"lastUsedAt"`
 	UsedFrom              string                 `json:"lastUsedIp"`
 	Limit                 int                    `json:"rateLimitPerMin"`
@@ -76,13 +78,36 @@ type apiToken struct {
 	Made                  time.Time              `json:"createdAt"`
 	Program               string                 `json:"serviceAccountId"`
 	ProgramNamed          *struct{ Name string } `json:"serviceAccount"`
+
+	of *serviceAccount // nil for the token of a person, and when nobody could look
 }
 
 func (t apiToken) at(more ...string) string {
 	return address(append([]string{"access-keys", "tokens", t.ID}, more...)...)
 }
 
-func (t apiToken) ended() bool { return t.Expires != nil && t.Expires.Before(time.Now()) }
+const accountOff = "Its account is switched off"
+
+// stopped says why the server refuses a token, or nothing. One of a service account
+// that nobody could look at is not known to work either, see state.
+func (t apiToken) stopped() string {
+	switch {
+	case t.Revoked != nil:
+		return "Revoked"
+	case t.Expires != nil && t.Expires.Before(time.Now()):
+		return "Ended"
+	case t.of != nil && !t.of.Enabled:
+		return accountOff
+	}
+	return ""
+}
+
+// tokens returns the tokens of the tenant. The route answers a super admin with those
+// of every tenant, also while they are a guest in one.
+func (v *visit) tokens() ([]apiToken, *problem) {
+	all, no := ask[data[[]apiToken]](v, get("/api/v1/settings/api-tokens"))
+	return slices.DeleteFunc(all.Data, func(t apiToken) bool { return t.Tenant != v.tenant.ID }), no
+}
 
 // heldRole is a role that a service account has, by the id of its assignment.
 type heldRole struct{ ID, RoleName, ScopeType string }
@@ -110,18 +135,23 @@ func (a serviceAccount) roleNames() (out []string) {
 
 func accessKeys(v *visit) templ.Component {
 	var (
-		tokens               data[[]apiToken]
+		tokens               []apiToken
 		programs             data[[]serviceAccount]
 		noTokens, noPrograms *problem
 	)
 	atOnce(
-		func() { tokens, noTokens = ask[data[[]apiToken]](v, get("/api/v1/settings/api-tokens")) },
+		func() { tokens, noTokens = v.tokens() },
 		func() { programs, noPrograms = ask[data[[]serviceAccount]](v, get("/api/v1/service-accounts")) },
 	)
 	if noTokens != nil && noTokens.status == http.StatusForbidden {
 		return v.failed(noTokens)
 	}
-	return accessKeysPage(v, tokens.Data, noTokens, programs.Data, noPrograms)
+	for i, t := range tokens {
+		if at := slices.IndexFunc(programs.Data, func(a serviceAccount) bool { return a.ID == t.Program }); at >= 0 {
+			tokens[i].of = &programs.Data[at]
+		}
+	}
+	return accessKeysPage(v, tokens, noTokens, programs.Data, noPrograms)
 }
 
 // scopeWords says what a token may do, in the order of the form. A scope without words
@@ -294,14 +324,34 @@ func makeToken(v *visit) templ.Component {
 
 // token returns the token that a page is about, also that of a service account.
 func (v *visit) token() (apiToken, *problem) {
-	list, no := ask[data[[]apiToken]](v, get("/api/v1/settings/api-tokens"))
+	list, no := v.tokens()
 	if no != nil {
 		return apiToken{}, no
 	}
-	if i := slices.IndexFunc(list.Data, func(t apiToken) bool { return t.ID == v.param("token") }); i >= 0 {
-		return list.Data[i], nil
+	i := slices.IndexFunc(list, func(t apiToken) bool { return t.ID == v.param("token") })
+	if i < 0 {
+		return apiToken{}, v.gone()
 	}
-	return apiToken{}, v.gone()
+	t := list[i]
+	if t.Program != "" {
+		if of, no := v.program(t.Program); no == nil {
+			t.of = &of
+		}
+	}
+	return t, nil
+}
+
+// tokenToRenew is token for a new secret. One that is refused for another reason would
+// be refused with it too.
+func (v *visit) tokenToRenew() (apiToken, *problem) {
+	t, no := v.token()
+	if no == nil && t.stopped() != "" {
+		no = &problem{status: http.StatusConflict, kind: asPage, say: "A new secret would not help " + t.Name + ".", sure: true, link: ui.Link{Word: t.Name, To: t.at()}}
+		if no.do = "It is refused for another reason. Make another token instead."; t.stopped() == accountOff {
+			no.do, no.link = accountOff+". Switch that on first.", ui.Link{Word: t.of.Name, To: t.of.at()}
+		}
+	}
+	return t, no
 }
 
 func oneToken(v *visit) templ.Component {
@@ -314,7 +364,7 @@ func oneToken(v *visit) templ.Component {
 }
 
 func askRenewal(v *visit) templ.Component {
-	t, no := v.token()
+	t, no := v.tokenToRenew()
 	if no != nil {
 		return v.failed(no)
 	}
@@ -323,7 +373,7 @@ func askRenewal(v *visit) templ.Component {
 }
 
 func renewToken(v *visit) templ.Component {
-	t, no := v.token()
+	t, no := v.tokenToRenew()
 	if no != nil {
 		return v.failed(no)
 	}
@@ -398,6 +448,9 @@ func oneProgram(v *visit) templ.Component {
 		return v.failed(no)
 	}
 	v.title = a.Name
+	for i := range tokens.Data {
+		tokens.Data[i].of = &a
+	}
 	return programPage(v, a, tokens.Data, noTokens)
 }
 

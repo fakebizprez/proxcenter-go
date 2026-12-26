@@ -97,6 +97,38 @@ func TestAccessKeysPage(t *testing.T) {
 		}
 	})
 
+	s.Run("a token that the server refuses", func(s *portaltest.Stage) {
+		b := s.As(portaltest.Admin)
+		b.Open(keys+"/tokens/new").Press("Make it", "name", "old-one", "read", "vms:read").Is(200)
+		bot := b.Open(keys+"/accounts/new").Press("Make it", "name", "night-bot").Is(200).Address
+		b.Open(bot+"/roles").Press("Give it", "role_id", "role_tenant_viewer").Is(200)
+		b.Open(bot).Follow("New token").Press("Make it", "name", "nightly", "read", "vms:read").Is(200)
+		renews := func(name, why string) {
+			s.Helper()
+			page := b.Open(keys).Has(why).Follow(name).Is(200).Has(why).Lacks("Works Give", "Give it a new secret")
+			if strings.Contains(page.Text, name+" Works") {
+				s.Errorf("the page says that %s works: %s", name, page)
+			}
+			before := s.Count(`SELECT count(DISTINCT token_hash) FROM api_tokens WHERE updated_at = created_at`)
+			b.Open(page.Address + "/renew").Is(409).Lacks("Give it a new secret")
+			b.Post(page.Address+"/renew", "tenant", "acme").Is(409).Lacks("pxc_")
+			if s.Count(`SELECT count(DISTINCT token_hash) FROM api_tokens WHERE updated_at = created_at`) != before {
+				s.Errorf("%s got a secret that opens nothing", name)
+			}
+		}
+		b.Open(keys).Lacks("Revoked", "Ended", "Its account is switched off")
+		s.Exec(`UPDATE api_tokens SET revoked_at = now() WHERE name = 'old-one'`)
+		renews("old-one", "Revoked")
+		s.Exec(`UPDATE api_tokens SET revoked_at = NULL, expires_at = now() - interval '1 day' WHERE name = 'old-one'`)
+		renews("old-one", "Ended")
+		b.Open(keys).Follow("nightly").Has("nightly Works")
+		b.Open(bot).Press("Switch it off").Is(200).Has("Its account is switched off")
+		renews("nightly", "Its account is switched off")
+		b.Open(bot).Press("Switch it on").Is(200).Lacks("Its account is switched off")
+		b.Open(keys).Follow("nightly").Has("nightly Works", "Give it a new secret")
+		s.Exec(`DELETE FROM api_tokens`, `DELETE FROM users WHERE service_account AND tenant_id = 'acme'`)
+	})
+
 	s.Run("a service account", func(s *portaltest.Stage) {
 		b := s.As(portaltest.Admin)
 		page := b.Open(keys).Follow("New service account").At(keys + "/accounts/new")

@@ -201,10 +201,10 @@ func (t apiToken) scopeList() templ.Component {
 
 func (t apiToken) until() templ.Component {
 	switch {
+	case t.stopped() != "":
+		return t.state()
 	case t.Expires == nil:
 		return ui.Text("It is deleted")
-	case t.ended():
-		return ui.State(ui.Wrong, "Ended")
 	}
 	return ui.Time(*t.Expires)
 }
@@ -505,7 +505,7 @@ func tokenPage(v *visit, t apiToken) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Head{Title: t.Name, Back: v.back(), Under: []templ.Component{t.state()}, Acts: []ui.Button{{Word: "Give it a new secret", To: t.at("renew")}}}.Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ui.Head{Title: t.Name, Back: v.back(), Under: []templ.Component{t.state()}, Acts: t.headActs()}.Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -587,9 +587,22 @@ func tokenPage(v *visit, t apiToken) templ.Component {
 	})
 }
 
+func (t apiToken) headActs() []ui.Button {
+	if t.stopped() != "" {
+		return nil
+	}
+	return []ui.Button{{Word: "Give it a new secret", To: t.at("renew")}}
+}
+
 func (t apiToken) state() templ.Component {
-	if t.ended() {
-		return ui.State(ui.Wrong, "Ended")
+	why := t.stopped()
+	switch {
+	case why == accountOff:
+		return ui.State(ui.Off, why)
+	case why != "":
+		return ui.State(ui.Wrong, why)
+	case t.Program != "" && t.of == nil:
+		return ui.Unknown()
 	}
 	return ui.State(ui.On, "Works")
 }
