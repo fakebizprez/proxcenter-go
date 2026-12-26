@@ -27,7 +27,7 @@ templ recordsPart(v *visit, d domain, sets []recordSet, noSets *problem, may boo
 			if len(shown.sets) == 0 {
 				@ui.Empty{Title: "No record fits", Text: "Look for a part of it, such as www or MX."}
 			} else {
-				@ui.Table{Columns: []ui.Column{{Name: "Name", Mono: true}, {Name: "Type"}, {Name: "Records", Mono: true}, {Name: "TTL", Number: true}}, Rows: recordRows(v, d, shown.sets, may)}
+				@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "Type"}, {Name: "Records"}, {Name: "TTL", Number: true}}, Rows: recordRows(v, d, shown.sets, may)}
 				if shown.all > mostSets {
 					@v.pager("page", shown.page, mostSets, len(shown.sets), shown.all)
 				}
@@ -38,10 +38,10 @@ templ recordsPart(v *visit, d domain, sets []recordSet, noSets *problem, may boo
 
 func recordRows(v *visit, d domain, sets []recordSet, may bool) (rows []ui.Row) {
 	for _, r := range sets {
-		row := ui.Row{Of: r.Name + " " + r.Type, Cells: []templ.Component{ui.Name("", r.Name, ""), r.kind(), r.list(), ui.Text(strconv.Itoa(r.TTL))}}
+		row := ui.Row{Of: r.Name + " " + r.Type, Cells: []templ.Component{r.named(""), r.kind(), r.list(), ui.Text(strconv.Itoa(r.TTL))}}
 		if may && r.Writable {
 			if r.stays() == "" {
-				row.Cells[0] = ui.Name(r.at(v, d), r.Name, "")
+				row.Cells[0] = r.named(r.at(v, d))
 				row.Acts = append(row.Acts, ui.Button{Word: "Change", To: r.at(v, d)})
 			}
 			row.Acts = append(row.Acts, ui.Button{Word: "Delete", To: r.at(v, d, "delete"), Asks: true})
@@ -51,10 +51,17 @@ func recordRows(v *visit, d domain, sets []recordSet, may bool) (rows []ui.Row) 
 	return rows
 }
 
+// named is the name of a set. The records can be long, and would leave it no room.
+templ (r recordSet) named(to string) {
+	<span class={ "mono", templ.KV("whole", len(r.Name) <= 30) }>
+		@ui.Name(to, r.Name, "")
+	</span>
+}
+
 // kind is the type of a set, with a word for who does not know it.
 templ (r recordSet) kind() {
-	<span>
-		<span class="mono whole">{ r.Type }</span>
+	<span class="whole">
+		<span class="mono">{ r.Type }</span>
 		if brief := kindOf(r.Type).brief; brief != "" {
 			<span class="quiet small">{ brief }</span>
 		}

@@ -2,6 +2,7 @@ package portal
 
 import (
 	"strings"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
 )
@@ -88,6 +89,9 @@ func (d domain) head(v *visit, acts ...ui.Button) ui.Head {
 	if d.spelled() != "" {
 		under = append(under, ui.Mono(d.Name))
 	}
+	if d.waits() && d.Proof != nil && !d.ranOut() {
+		under = append(under, timeLeft(d.Proof.Until))
+	}
 	return ui.Head{Title: d.Shown, Back: v.back(), Under: under, Acts: acts}
 }
 
@@ -97,6 +101,13 @@ templ wholeDomain(d domain, contents templ.Component) {
 	@ui.Live{ID: "domain", Busy: d.isBusy(), Over: !d.isBusy()}.With() {
 		@contents
 	}
+}
+
+templ timeLeft(until time.Time) {
+	<span>
+		{ "Time until " }
+		@ui.Time(until)
+	</span>
 }
 
 templ busyDomainPage(v *visit, d domain) {
@@ -150,10 +161,10 @@ templ waitingDomainPage(v *visit, d domain, answers []asked) {
 			}
 			if may {
 				@ui.Form{Post: v.sends("", ui.Value{Name: "do", Value: "prove"}), Wrong: v.wrong(), Do: ui.Button{Word: "Check and create"}}.With() {
-					<p>Each name server of the domain is asked. There is time until { ui.Time(d.Proof.Until).String() }.</p>
+					<p>Each name server of the domain is asked, and more than half of them must answer.</p>
 				}
 			} else {
-				<p>Somebody who may change DNS here has to do that. There is time until { ui.Time(d.Proof.Until).String() }.</p>
+				<p>Somebody who may change DNS here has to do that.</p>
 			}
 		}
 		@ui.Part{Title: "3. Move the domain here"}.With() {
@@ -213,10 +224,15 @@ templ domainPage(v *visit, d domain, sets []recordSet, noSets *problem, to *poin
 				<p>Enter these at the registrar, the company where you registered the domain, and take all others out. Fill in the records before.</p>
 			}
 			@nameServerList(d)
+			if noSets == nil && !d.isBelow() && !hasOwn(sets) {
+				@ui.Note{Kind: ui.Care, Title: "There is no record of yours yet.", Text: "If the domain points here now, nobody finds its website or its mail."}
+			}
 			if to != nil {
 				@whereItPoints(d, *to)
 			}
-			@ui.Button{Word: "Look where it points", Post: v.sends(d.at(v), ui.Value{Name: "do", Value: "look"})}
+			if !d.isBelow() {
+				@ui.Button{Word: "Look where it points", Post: v.sends(d.at(v), ui.Value{Name: "do", Value: "look"})}
+			}
 		}
 		if noSets == nil {
 			@ui.Part{Title: "File"}.With() {

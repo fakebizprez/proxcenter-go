@@ -111,6 +111,18 @@ func Settle(ctx context.Context, k *api.Kit, kind, id string)           // right
 - The row says what we wrote. Only that is changed or taken out, and only while the set still is exactly that. Otherwise it shows as a conflict, and a person decides.
 - Such a set cannot be edited by hand. The page says what it follows, and offers to let go of it. Then it stays as it is. `Changed` only marks rows. So giving back an address never waits for a DNS server.
 
+## The pages of the portal
+
+They are in `backend/portal/dns.go` and `records.go`, and say “domain” where the routes say “zone”. `docs/portal.md` has what holds for all pages.
+
+- **A domain has one page**, with what comes next. While it waits, that is the record in a form to copy (name, value, and one line as in a zone file), the button “Check and create”, and the name servers for later. After a look that was not enough, each name server stands there with what it did. When a request went out and nobody knows its end, the page is read again until somebody does.
+- **Moving a domain is the last step**, and the page says so: first the records, then the name servers at the registrar. It looks where the domain points only when somebody presses the button, because a look takes up to five seconds and only one goes every ten. A domain below a parent domain has no such button.
+- **A set of records is one form**, one record in each line. The table shows all sets, also those of the provider and those that nobody can change here, with the reason.
+- **A new record at a name that has some of its type** leads to the form of the whole set, with the new one below the others. Nothing is written before a person has seen all of it.
+- **When somebody else was faster** (`LOOK_FIRST`), the form comes back as it was typed, with a list of what sending it would change now: what comes, and what goes that the other person wrote. A deletion shows the records of now and asks again.
+- **Two things about texts belong to the page**, because a form has lines. A text with a line break cannot be changed there, only deleted. One in quotes is refused unless it is there already: whoever copies it with them would get the quotes as a part of the text, and an SPF record like that counts for nobody. Two quotes with nothing between them stand for an empty text.
+- **Deleting** a domain needs its name typed, in either alphabet, and offers the file first. The form also carries the state that its question was about. If an attempt has become a domain meanwhile, the question comes again with other words. Records go after a question without a name, bound to the digest.
+
 ## Reverse names
 
 The tenant can set the name of a public address it holds, which mail servers need. The provider lists the reverse zones of its own on the server where that is allowed. Only whole IPv4 zones of `/24` and larger, only one PTR record, and only when the name already points to that address. Otherwise somebody could give their address the name of a bank. The record goes when the address is given back. This is the last step, and nothing else needs it.
@@ -211,6 +223,6 @@ First comes the groundwork of `docs/self-service.md`: the permissions with their
 9. **Delete.** `TestDeleteZone`: another mark, another name, gone already, a lost answer. `TestHeld`: a vDC with a limit of 1 that makes and deletes one name after the other has one, until the provider ends the hold. `TestKeptByZones` in `backend/vdcadmin`: nothing was sent to Proxmox, also with a guest in the pool that is gone.
 10. **Job.** `TestLooks`: each line of the table, a list that breaks off, a server that stopped in `making` and `removing`, and nothing sent to PowerDNS but questions. `TestDNSAlerts`.
 11. **Vouch.** `TestVouch`: a zone that exists, one with a foreign mark, a copy of a zone elsewhere, both also in the place of a zone we made, a name of another vDC, one that is held for another tenant, a vDC of another server, a server that is paused, the serial after a change, and no reason. `TestRealPowerDNSSecond`: two real servers with the kind `Master`, where the second one fetches each change, also of a zone made with `pdnsutil`.
-12. **Tokens and tools.** The entries in `backend/apitoken/ours_dns.go`, which `TestOwnEntries` checks by itself, those in `TestOnceRoutes` of `backend/server`, and the rows in `backend/mcp`. Then the harness, `docs/routes.md`, `docs/final-test.md` and `CLAUDE.md`. After that `TestDNSServersPage` in `desktop/app`, and the page of `backend/portal`.
+12. **Tokens and tools.** The entries in `backend/apitoken/ours_dns.go`, which `TestOwnEntries` checks by itself, those in `TestOnceRoutes` of `backend/server`, and the rows in `backend/mcp`. Then the harness, `docs/routes.md`, `docs/final-test.md` and `CLAUDE.md`. After that `TestDNSServersPage` in `desktop/app`, and `TestDNSPage` and `TestDNSRecordsPage` in `backend/portal`, which are done.
 13. **Follow.** `TestFollow`: an address that changes, one that goes, a set changed by hand, a DNS server that is off. Then the calls in `backend/publicips` and `backend/balancers`.
 14. **Reverse names.** `TestReverse`: an address of another vDC, a name that points elsewhere, an address that was given back.

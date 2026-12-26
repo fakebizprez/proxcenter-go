@@ -56,7 +56,7 @@ func TestDNSRecordsPage(t *testing.T) {
 			b := s.As(who)
 			list := b.Open(page).Is(200).Has("Records", "@ is the domain itself", "@ A address 203.0.113.10 3600", "@ MX mail 10 mx1.example.com 20 mx2.example.com 3600", "v=spf1 mx -all", `said "yes"`,
 				"www CNAME alias shop.cust.net 3600", "* A address 203.0.113.11 Switched off: 203.0.113.12", "ftp A address Switched off: 203.0.113.13",
-				"SOA about the domain", "@ NS name servers ns1.provider.com ns2.provider.com The provider looks after this record.",
+				"SOA the domain", "@ NS name servers ns1.provider.com ns2.provider.com The provider looks after this record.",
 				"old PTR", "Records of this type cannot be changed here.", "0/25 A", "One of these texts has a line break").Lacks("198.51.100.9")
 			for _, act := range []string{"New record", "Change of www CNAME", "Delete of www CNAME", "Delete of odd TXT"} {
 				if may {

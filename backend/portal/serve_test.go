@@ -2,6 +2,7 @@ package portal_test
 
 import (
 	"flag"
+	"strings"
 	"testing"
 	"time"
 
@@ -43,6 +44,16 @@ func TestServe(t *testing.T) {
 	s.Lab.Change(100, func(g *lab.Guest) {
 		g.Snapshots = []lab.Snapshot{{Name: "before-update", Description: "Goes when the shop runs.", Time: yesterday, Config: g.Config}}
 	})
+	// The proof for example.org is published, and that for any other domain is not.
+	names := openDNS(s)
+	names.lets(portaltest.Production, 5)
+	names.lets(portaltest.Staging, 5)
+	names.has(portaltest.Production, "shop", "shop.cust.net", records("shop.cust.net", "A", "203.0.113.10"), records("shop.cust.net", "MX", "10 mx1.example.com.", "20 mx2.example.com."),
+		records("shop.cust.net", "TXT", `"v=spf1 mx include:_spf.example.com -all"`), records("mail._domainkey.shop.cust.net", "TXT", `"v=DKIM1; k=rsa; p=`+strings.Repeat("MIIBIjANBgkqhkiG9w0B", 11)+`"`),
+		records("www.shop.cust.net", "CNAME", "shop.cust.net."), records("*.shop.cust.net", "A", "203.0.113.11", "off 203.0.113.12"), records("_sip._tcp.shop.cust.net", "SRV", "10 5 5060 sip.example.com."))
+	names.delegate("example.org", "ns.hoster.net", "_proxcenter-challenge.example.org TXT proxcenter-verification=0123456789abcdef")
+	names.delegate("late.org", "ns.hoster.net")
+	s.Exec(`INSERT INTO dns_zones (id, server_id, vdc_id, name, mark, state, basis, proof, until, created_at) VALUES ('example', '` + names.id + `', 'production', 'example.org', 'pxc-example', 'waiting', 'proof', 'proxcenter-verification=0123456789abcdef', now() + interval '7 days', now())`)
 	t.Logf("open %s/portal for %s, and sign in as %s with the password “%s”. The others are in portaltest.", s.URL, *serve, portaltest.Mail(portaltest.Admin), portaltest.Password)
 	time.Sleep(*serve)
 }

@@ -401,7 +401,17 @@ func (a allDomains) summary(v *visit) []templ.Component {
 	if !a.areOpen() {
 		return nil
 	}
-	return []templ.Component{ui.Text(strconv.Itoa(a.Used) + " of " + count(a.Most, "domain") + " in " + v.vdc.Name)}
+	out := []templ.Component{ui.Text(strconv.Itoa(a.Used) + " of " + count(a.Most, "domain") + " in " + v.vdc.Name)}
+	wait := 0
+	for _, d := range a.Zones {
+		if d.waits() {
+			wait++
+		}
+	}
+	if wait > 0 {
+		out = append(out, ui.Text(count(wait, "domain waits", "domains wait")+" and "+map[bool]string{true: "does", false: "do"}[wait == 1]+" not count yet"))
+	}
+	return out
 }
 
 // asksFor is the address of the form for a new domain, with a name in it.

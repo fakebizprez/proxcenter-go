@@ -48,7 +48,7 @@ func kindOf(of string) recordKind {
 	if i := slices.IndexFunc(recordKinds, func(k recordKind) bool { return k.of == of }); i >= 0 {
 		return recordKinds[i]
 	}
-	return recordKind{of: of, brief: map[string]string{"SOA": "about the domain"}[of]}
+	return recordKind{of: of, brief: map[string]string{"SOA": "the domain"}[of]}
 }
 
 // field is where people type the records.
@@ -82,6 +82,11 @@ type recordSet struct {
 
 func (r recordSet) at(v *visit, d domain, more ...string) string {
 	return d.at(v, append([]string{"records", r.Type, r.Name}, more...)...)
+}
+
+// hasOwn reports whether there is a record that is not the provider's.
+func hasOwn(sets []recordSet) bool {
+	return slices.ContainsFunc(sets, func(r recordSet) bool { return r.Type != "SOA" && !(r.Type == "NS" && r.Name == "@") })
 }
 
 func (r recordSet) isThere() bool { return len(r.Records)+len(r.Off) > 0 }

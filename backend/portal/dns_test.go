@@ -236,7 +236,7 @@ func TestDNSPage(t *testing.T) {
 				s.Errorf("nobody can copy %q: %s", copied, page.HTML)
 			}
 		}
-		b.Open(domains).Has("example.org", "Waits for the proof", "1 of 2 domains") // it does not count yet
+		b.Open(domains).Has("example.org", "Waits for the proof", "1 of 2 domains", "1 domain waits and does not count yet")
 		// Others see what is missing, and cannot do it.
 		s.As(portaltest.Viewer).Open(example).Has("_proxcenter-challenge.example.org").Withholds("Check and create", "Give it up")
 		s.As(portaltest.Viewer).Post(example, "tenant", "acme", "do", "prove").Is(403)
@@ -269,6 +269,9 @@ func TestDNSPage(t *testing.T) {
 		if d.Zone("example.org") == nil || d.state("example.org") != "active" {
 			s.Fatal("the domain is not there")
 		}
+		// Moving it now would take everything off the net.
+		page.Has("There is no record of yours yet.")
+		page.Follow("New record").Press("Write it", "name", "@", "A", "203.0.113.10").Is(200).At(example).Lacks("There is no record of yours yet.")
 		// The button of a page that is still open somewhere.
 		b.Post(example, "tenant", "acme", "do", "prove").Is(200).Has("Ready")
 	})
@@ -289,7 +292,7 @@ func TestDNSPage(t *testing.T) {
 			s.Error("a look changed something")
 		}
 		// Below a domain of the provider nothing is left to do.
-		b.Open(domains).Follow("shop.cust.net").Has("It is below a domain of the provider").Lacks("Enter these at the registrar")
+		b.Open(domains).Follow("shop.cust.net").Has("It is below a domain of the provider").Lacks("Enter these at the registrar").Withholds("Look where it points").Lacks("There is no record of yours yet.")
 	})
 
 	part("the limit", func(s *portaltest.Stage) {
