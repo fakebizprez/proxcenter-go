@@ -3,10 +3,12 @@ package publicips
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/backend/apitoken"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
+	"github.com/fakebizprez/proxcenter-go/backend/showback"
 )
 
 // An address costs from the moment it is taken until it is given back, on a guest or not.
@@ -50,6 +52,11 @@ func TestCount(t *testing.T) {
 	s.want(200, "ann", "DELETE", mine+"/"+idle, nil)
 	if got := len(count()); got != 3 {
 		t.Errorf("after one more was given back %d count", got)
+	}
+	// The provider can set a price, so the costs know the meter.
+	showback.Register(s.Kit)
+	if r := s.ask("root", "GET", "/admin/showback/meters", nil); r.Code != 200 || !strings.Contains(r.Body.String(), `"public-ip"`) {
+		t.Errorf("the meters are %d %s", r.Code, r.Body)
 	}
 }
 
