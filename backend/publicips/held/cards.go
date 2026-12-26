@@ -4,36 +4,46 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"net/http"
 	"net/netip"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/marked/known"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
 // Card is the network card of a guest that has a public address from here, from before
 // it is plugged in until it is surely gone.
 type Card struct {
-	Address string
-	VDC     string // whose address it is
-	Owner   string // the kind of thing that has the address, such as "balancer", or ""
-	Card    string // such as "net1"
-	MAC     string
-	State   string // attaching, attached or detaching
-	Way     string // public, own or shared, see “The way out” in the design
+	ID       string // of the row
+	Address  string
+	VDC      string // whose address it is
+	Tenant   string // of that virtual datacenter
+	Owner    string // the kind of thing that has the address, such as "balancer", or ""
+	Kind     string // of the guest, qemu or lxc
+	Identity string // what the guest is known by, see package known
+	Card     string // such as "net1"
+	MAC      string
+	State    string // attaching, attached or detaching
+	Way      string // public, own or shared, see “The way out” in the design
+
+	on Network
 }
 
-// On returns the public card of a guest, or nil. A guest has one at most.
-func On(ctx context.Context, db authz.Querier, connection string, vmid int) (*Card, error) {
+// On returns the public card that is written down for a guest, or nil. A guest has one at
+// most. A number is given again, so Of or At has to say whether it is still this guest.
+func On(ctx context.Context, db authz.Querier, connection, kind string, vmid int) (*Card, error) {
 	var c Card
-	err := db.QueryRow(ctx, `SELECT i.address, i.vdc_id, i.owner_kind, c.card, c.mac, c.state, c.way FROM public_ip_cards c JOIN public_ips i ON i.id = c.ip_id WHERE c.connection_id = $1 AND c.vmid = $2`, connection, vmid).
-		Scan(&c.Address, &c.VDC, &c.Owner, &c.Card, &c.MAC, &c.State, &c.Way)
+	err := db.QueryRow(ctx, `SELECT c.id, i.address, i.vdc_id, i.tenant_id, i.owner_kind, c.kind, c.identity, c.card, c.mac, c.state, c.way, p.name, p.network, p.bridge, p.tag, p.vnets
+		FROM public_ip_cards c JOIN public_ips i ON i.id = c.ip_id JOIN public_ip_pools p ON p.id = i.pool_id WHERE c.connection_id = $1 AND c.vmid = $2 AND c.kind = $3`, connection, vmid, kind).
+		Scan(&c.ID, &c.Address, &c.VDC, &c.Tenant, &c.Owner, &c.Kind, &c.Identity, &c.Card, &c.MAC, &c.State, &c.Way, &c.on.Pool, &c.on.Name, &c.on.Bridge, &c.on.VLAN, &c.on.VNets)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -43,38 +53,89 @@ func On(ctx context.Context, db authz.Querier, connection string, vmid int) (*Ca
 	return &c, nil
 }
 
-var netKey = regexp.MustCompile(`^net[0-9]+$`)
+// At is On for a guest that can be read. Its cluster is only asked when a card is written
+// down for its number. When it cannot be read, the card is returned beside the error.
+func At(ctx context.Context, k *api.Kit, conn proxmox.Connection, kind, node string, vmid int) (*Card, error) {
+	c, err := On(ctx, k.DB, conn.ID, kind, vmid)
+	if c == nil || err != nil {
+		return nil, err
+	}
+	config, err := proxmox.Get[map[string]any](ctx, k.Proxmox, conn, "/nodes/"+proxmox.Escape(node)+"/"+kind+"/"+strconv.Itoa(vmid)+"/config")
+	if err == nil && !c.Of(config) {
+		return nil, nil
+	}
+	return c, err
+}
+
+// Of reports whether a guest with some configurations may be the one that has the card. It
+// is false only when that is certain.
+func (c *Card) Of(configs ...map[string]any) bool {
+	return !Another(c.Identity, c.MAC, c.on, configs...)
+}
+
+// Another reports whether it is certain that a guest of the same kind is not the one that
+// got a public card: it is known by something else, and has neither the hardware address of
+// the card nor a card on the network. The first configuration is what it is known by. A
+// guest with that hardware address is never another one, because a container is known by its
+// cards, and those can be replaced.
+func Another(identity, mac string, on Network, configs ...map[string]any) bool {
+	id := known.Identity(configs[0])
+	if id == "" || known.Same(identity, id) {
+		return false
+	}
+	return !slices.ContainsFunc(configs, func(config map[string]any) bool { return Has(mac, on, config) })
+}
+
+// Has reports whether a configuration has the hardware address of a public card, or a card
+// on its network.
+func Has(mac string, on Network, config map[string]any) bool {
+	return slices.ContainsFunc(known.Cards(config), func(card string) bool {
+		return macOf(line(config, card)) == strings.ToUpper(mac) || on.Has(line(config, card))
+	})
+}
+
+// Called names the address for the people of a tenant. One that belongs to somebody else
+// stays without its number.
+func (c *Card) Called(tenant string) string {
+	if c.IsFor(tenant) {
+		return "the public address " + c.Address
+	}
+	return "a public address"
+}
+
+// IsFor reports whether a tenant may know the address: its own, or the provider.
+func (c *Card) IsFor(tenant string) bool { return tenant == authz.DefaultTenant || tenant == c.Tenant }
 
 // Stray names the cards in a configuration that are on a network of public addresses and
 // have none from here. The configuration is that of a guest with a number: the one it
 // has, or one that it would get from a clone, a backup or a snapshot. A card is the
 // guest's own when our row has its name and its hardware address. That one belongs to the
 // address while somebody has it, so an old copy of the card does not pass.
-func Stray(ctx context.Context, db authz.Querier, connection string, vmid int, config map[string]any) ([]string, error) {
-	_, strays, err := split(ctx, db, connection, vmid, config)
+func Stray(ctx context.Context, db authz.Querier, connection, kind string, vmid int, config map[string]any) ([]string, error) {
+	_, strays, err := split(ctx, db, connection, kind, vmid, config)
 	return strays, err
 }
 
 // Own names the card in a configuration that Stray takes for the guest's own, or "".
 // Everything else in it is not ours, whatever it is called.
-func Own(ctx context.Context, db authz.Querier, connection string, vmid int, config map[string]any) (string, error) {
-	own, _, err := split(ctx, db, connection, vmid, config)
+func Own(ctx context.Context, db authz.Querier, connection, kind string, vmid int, config map[string]any) (string, error) {
+	own, _, err := split(ctx, db, connection, kind, vmid, config)
 	return own, err
 }
 
-func split(ctx context.Context, db authz.Querier, connection string, vmid int, config map[string]any) (own string, strays []string, err error) {
+func split(ctx context.Context, db authz.Querier, connection, kind string, vmid int, config map[string]any) (own string, strays []string, err error) {
 	all, err := Networks(ctx, db, connection)
 	if err != nil || len(all) == 0 {
 		return "", nil, err
 	}
-	has, err := On(ctx, db, connection, vmid)
+	has, err := On(ctx, db, connection, kind, vmid)
 	if err != nil {
 		return "", nil, err
 	}
-	for _, name := range slices.Sorted(maps.Keys(config)) {
+	for _, name := range known.Cards(config) {
 		card := line(config, name)
 		switch {
-		case !netKey.MatchString(name) || !slices.ContainsFunc(all, func(n Network) bool { return n.Has(card) }):
+		case !slices.ContainsFunc(all, func(n Network) bool { return n.Has(card) }):
 		case has != nil && has.Card == name && macOf(card) == strings.ToUpper(has.MAC):
 			own = name
 		default:
@@ -89,8 +150,8 @@ func split(ctx context.Context, db authz.Querier, connection string, vmid int, c
 // those from here. A guest of the provider can have cards of its own there, such as a
 // router, and these are left alone: of them only one counts whose hardware address was
 // given out here once, or that has an address which somebody else has now.
-func Foreign(ctx context.Context, db authz.Querier, connection, pool string, vmid int, config map[string]any) ([]string, error) {
-	all, err := Stray(ctx, db, connection, vmid, config)
+func Foreign(ctx context.Context, db authz.Querier, connection, pool, kind string, vmid int, config map[string]any) ([]string, error) {
+	all, err := Stray(ctx, db, connection, kind, vmid, config)
 	if err != nil || len(all) == 0 {
 		return nil, err
 	}

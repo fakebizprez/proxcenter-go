@@ -202,6 +202,14 @@ func Attach(ctx context.Context, k *api.Kit, id string, by Owner, to Machine, p 
 	}
 	w.Name = nameOf(w.Kind, w.next)
 	if w.ID == "" {
+		if other, err := held.On(ctx, k.DB, w.Connection, w.Kind, w.VMID); err != nil {
+			return card, err
+		} else if other != nil && other.Of(w.next, w.runs) {
+			return card, errHasOne
+		}
+		if err := w.makeRoom(ctx); err != nil {
+			return card, err
+		}
 		var free bool
 		if w.Card, free = w.freeCard(); !free {
 			return card, unfitting("This machine has all the network cards it can have.")
@@ -261,11 +269,6 @@ func aimed(ctx context.Context, tx pgx.Tx, id string, by Owner, to Machine, way 
 	}
 	if len(all) >= most {
 		return a, p, refuse(http.StatusConflict, "PUBLIC_IP_ON_GUEST", "Other machines have this address. Take it off first.")
-	}
-	if other, err := held.On(ctx, tx, to.Connection, to.VMID); err != nil {
-		return a, p, err
-	} else if other != nil {
-		return a, p, errHasOne
 	}
 	p = a.plug
 	p.Connection, p.Kind, p.VMID, p.Way, p.Owned = to.Connection, to.Kind, to.VMID, way, true

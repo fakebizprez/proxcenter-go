@@ -69,7 +69,7 @@ func newStreet(t *testing.T) *street {
 func (s *street) address() {
 	s.Helper()
 	heldtest.Pool(s.T, s.Kit, "c")
-	heldtest.Give(s.T, s.Kit, "c", "v", "qemu", 100, onlyTook)
+	heldtest.Give(s.T, s.Kit, "c", "v", "qemu", 100, "web", onlyTook)
 }
 
 type said struct {

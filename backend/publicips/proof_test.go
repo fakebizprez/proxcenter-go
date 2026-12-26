@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fakebizprez/proxcenter-go/backend/firewall"
+	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/walls"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
@@ -63,7 +65,13 @@ func TestJobFreesOnlyWhatIsProven(t *testing.T) {
 			s.lab.Put(100, lab.Guest{Kind: "qemu", Node: "pve2", Status: "running", Pool: "vdc-acme-shop", Config: config})
 		}
 	}
-	const strange = "virtio=BC:24:11:00:09:09,"
+	box := func(config object) func(*stage) { // it has the number of the machine
+		return func(s *stage) {
+			s.lab.Drop(100)
+			s.lab.Put(100, lab.Guest{Kind: "lxc", Node: "pve1", Pool: "vdc-beta-two", Config: config})
+		}
+	}
+	const strange, taken = "virtio=BC:24:11:00:09:09,", "default: The number of the guest web (100)"
 	config := func(path string) bool { return strings.Contains(path, "/100/config") }
 	number := func(path string) bool { return path == "/cluster/nextid" }
 	for name, tt := range map[string]struct {
@@ -89,13 +97,15 @@ func TestJobFreesOnlyWhatIsProven(t *testing.T) {
 		"the machine of a balancer is another one": {happens: another(object{"name": "new", "smbios1": "uuid=new", "net0": strange + "bridge=front"}), alert: "default: The guest web (100) does not have the card", own: true},
 
 		// The number belongs to another guest.
-		"another machine has the number":         {happens: another(object{"name": "new", "smbios1": "uuid=new", "net0": strange + "bridge=front"}), state: "held"},
-		"another one that is on the network too": {happens: another(object{"name": "new", "smbios1": "uuid=new", "net3": strange + "bridge=pubnet"}), says: "Nobody can tell"},
-		"another one that nobody can tell apart": {happens: another(object{"name": "new", "net0": strange + "bridge=front"}), says: "Nobody can tell"},
-		"a container instead of the machine": {happens: func(s *stage) {
-			s.lab.Drop(100)
-			s.lab.Put(100, lab.Guest{Kind: "lxc", Node: "pve1", Config: object{"hostname": "new", "net0": "name=eth0,bridge=front,hwaddr=BC:24:11:00:09:09"}})
-		}, says: "does not list this guest"},
+		"another machine has the number":           {happens: another(object{"name": "new", "smbios1": "uuid=new", "net0": strange + "bridge=front"}), state: "held"},
+		"another one that is on the network too":   {happens: another(object{"name": "new", "smbios1": "uuid=new", "net3": strange + "bridge=pubnet"}), says: "Nobody can tell", alert: taken},
+		"another one that nobody can tell apart":   {happens: another(object{"name": "new", "net0": strange + "bridge=front"}), says: "Nobody can tell", alert: taken},
+		"a container instead of the machine":       {happens: box(object{"hostname": "new", "net0": "name=eth0,bridge=front,hwaddr=BC:24:11:00:09:09"}), state: "held"},
+		"a container that nothing is known of":     {happens: box(object{"hostname": "new"}), state: "held"},
+		"a container that is on the network too":   {happens: box(object{"hostname": "new", "net0": "name=eth0,bridge=pubnet,hwaddr=BC:24:11:00:09:09"}), says: "Another guest has the number", alert: taken},
+		"a container that is still being made":     {happens: box(object{"hostname": "new", "lock": "create"}), says: "Another guest has the number", alert: taken},
+		"a container that nobody may read":         {happens: both(box(object{"hostname": "new"}), answers(config, 403, "Permission check failed")), says: "Another guest has the number", alert: taken},
+		"a machine of a balancer, and a container": {happens: box(object{"hostname": "new"}), alert: "default: The guest web (100) does not have the card", own: true},
 		"a container with other cards has the number": {kind: "lxc", happens: func(s *stage) {
 			s.lab.Drop(101)
 			s.lab.Put(101, lab.Guest{Kind: "lxc", Node: "pve2", Pool: "vdc-acme-shop", Config: object{"hostname": "new", "net0": "name=eth0,bridge=front,hwaddr=BC:24:11:00:09:09"}})
@@ -103,7 +113,7 @@ func TestJobFreesOnlyWhatIsProven(t *testing.T) {
 
 		// The guest is there, whatever happened to it.
 		"it lost its identifier":               {happens: change(100, func(c object) { delete(c, "smbios1") })},
-		"it lost its identifier and the card":  {happens: change(100, func(c object) { delete(c, "smbios1"); delete(c, "net1") }), says: "Nobody can tell"},
+		"it lost its identifier and the card":  {happens: change(100, func(c object) { delete(c, "smbios1"); delete(c, "net1") }), says: "Nobody can tell", alert: taken},
 		"a container got another private card": {kind: "lxc", happens: change(101, func(c object) { c["net0"] = "name=eth0,bridge=front,hwaddr=BC:24:11:00:09:09,ip=10.0.0.4/24" })},
 		"it is locked":                         {happens: change(100, func(c object) { c["lock"] = "backup"; delete(c, "net1") })},
 		"nobody may read it":                   {happens: both(change(100, func(c object) { delete(c, "net1") }), answers(config, 403, "Permission check failed"))},
@@ -170,6 +180,88 @@ func TestJobFreesOnlyWhatIsProven(t *testing.T) {
 				t.Errorf("the guest is known by %q", known)
 			}
 		})
+	}
+}
+
+// A number is given again. Who gets it next hears nothing of the address that the guest
+// before it had, and can have one of its own at once.
+func TestNumberOfAnotherGuest(t *testing.T) {
+	for _, was := range []string{"qemu", "lxc"} {
+		for _, is := range []string{"qemu", "lxc"} {
+			t.Run(was+", then "+is, func(t *testing.T) {
+				t.Parallel()
+				s := newStage(t)
+				guests.Register(s.Kit)
+				firewall.Register(s.Kit)
+				s.guests()
+				s.exec(`INSERT INTO vdc_nodes (id, vdc_id, node_name) VALUES ('n', 'v2', 'pve1')`)
+				pool := s.pool(nil)
+				id, vmid := s.take(pool, "203.0.113.10"), map[string]int{"qemu": 100, "lxc": 101}[was]
+				s.on(id, vmid, "public")
+				s.lab.Drop(vmid)
+				s.lab.Put(vmid, lab.Guest{Kind: is, Node: "pve1", Pool: "vdc-beta-two", Config: map[string]object{
+					"qemu": {"name": "theirs", "smbios1": "uuid=THEIRS", "net0": "virtio=BC:24:11:00:0B:01,bridge=theirs"},
+					"lxc":  {"hostname": "theirs", "net0": "name=eth0,bridge=theirs,hwaddr=BC:24:11:00:0B:01,ip=10.7.0.4/24,gw=10.7.0.1"},
+				}[is]})
+				s.lab.Wall(vmid, object{}, object{"type": "in", "action": "ACCEPT", "comment": "[pc-public] left behind"})
+
+				const theirs = "/vdcs/v2/public-ips"
+				own := s.want(201, "bob", "POST", theirs, object{"pool": pool, "address": "203.0.113.11"}).text("id")
+				silent := func(what string, r reply) {
+					t.Helper()
+					if text := r.Body.String(); strings.Contains(text, "203.0.113.10") || strings.Contains(text, "PUBLIC_ADDRESS") || strings.Contains(text, "MANAGED_RULE") {
+						t.Errorf("%s: %d %s", what, r.Code, text)
+					}
+				}
+				at := fmt.Sprintf("/connections/c1/guests/%s/pve1/%d", is, vmid)
+				silent("a template", s.want(500, "bob", "POST", at+"/template", nil)) // which the stand-in does not know
+				silent("the rule", s.want(200, "root", "DELETE", fmt.Sprintf("/firewall/vms/c1/pve1/%s/%d/rules/0", is, vmid), nil))
+				plan := s.want(200, "bob", "GET", fmt.Sprintf("%s/%s/plan?type=%s&vmid=%d&way=public", theirs, own, is, vmid), nil)
+				if state := s.want(200, "ann", "GET", mine+"/"+id, nil).text("state"); state != "attached" {
+					t.Errorf("a look changed the address of the other one to %s", state)
+				}
+				silent("putting an address there", s.want(202, "bob", "POST", theirs+"/"+own+"/attach", object{"type": is, "vmid": vmid, "way": "public", "seen": plan.text("seen")}))
+				s.until(id, "held") // it was certain, so nobody had to wait for the job
+				if a := s.want(200, "bob", "GET", theirs+"/"+own, nil); a.text("state") != "attached" || !strings.Contains(fmt.Sprint(s.config(vmid)), "203.0.113.11/24") {
+					t.Errorf("the new guest has %v, and its address is %s", s.config(vmid), a.Body)
+				}
+				s.pass()
+				if got := s.alerts(); len(got) != 0 {
+					t.Errorf("people hear %q", got)
+				}
+			})
+		}
+	}
+}
+
+// Without a look at the other guest its deletion does not speak of the address either, and
+// while nobody can tell whose number it is, its tenant hears only that it has to wait.
+func TestNumberThatIsNotSettled(t *testing.T) {
+	s := newStage(t)
+	guests.Register(s.Kit)
+	s.guests()
+	s.exec(`INSERT INTO vdc_nodes (id, vdc_id, node_name) VALUES ('n', 'v2', 'pve1')`)
+	pool := s.pool(nil)
+	s.on(s.take(pool, "203.0.113.10"), 100, "public")
+	s.lab.Drop(100)
+	s.lab.Put(100, lab.Guest{Kind: "lxc", Node: "pve1", Pool: "vdc-beta-two", Config: object{"hostname": "theirs", "net0": "name=eth0,bridge=pubnet,hwaddr=BC:24:11:00:0B:01"}})
+	const theirs = "/vdcs/v2/public-ips"
+	own := s.want(201, "bob", "POST", theirs, object{"pool": pool}).text("id")
+	plan := s.want(200, "bob", "GET", theirs+"/"+own+"/plan?type=lxc&vmid=100&way=own", nil)
+	r := s.want(409, "bob", "POST", theirs+"/"+own+"/attach", object{"type": "lxc", "vmid": 100, "way": "own", "seen": plan.text("seen")})
+	if r.text("code") != "PUBLIC_IP_GUEST" || !r.says("number") || r.says("203.0.113.10") {
+		t.Errorf("its tenant hears %s", r.Body)
+	}
+	if got := s.alerts(); len(got) != 1 || !strings.HasPrefix(got[0], "default: The number of the guest web (100)") {
+		t.Errorf("people hear %q", got)
+	}
+	gone := s.want(200, "bob", "DELETE", "/connections/c1/guests/lxc/pve1/100", nil)
+	if text := gone.Body.String(); strings.Contains(text, "203.0.113.10") || strings.Contains(text, "publicAddress") {
+		t.Errorf("the deletion says %s", text)
+	}
+	s.pass()
+	if got := s.alerts(); len(got) != 0 {
+		t.Errorf("once the number is free people hear %q", got)
 	}
 }
 

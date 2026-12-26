@@ -126,7 +126,7 @@ func (j *job) isHeeded(ctx context.Context, n told) (bool, error) {
 	case aboutStart:
 		return w.runs != nil, nil
 	case aboutCard:
-		stray, err := held.Stray(ctx, j.DB, n.Connection, n.VMID, w.next)
+		stray, err := held.Stray(ctx, j.DB, n.Connection, n.Kind, n.VMID, w.next)
 		return len(stray) == 0, err
 	}
 	return w.hasWay() || w.asksForLease(), nil

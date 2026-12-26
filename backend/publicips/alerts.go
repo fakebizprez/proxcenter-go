@@ -43,8 +43,10 @@ func (m misfit) finding(alert string) (tenant string, f alerts.Finding) {
 		f.Message = fmt.Sprintf("Nothing holds the guest %s to its public address %s any more. Put the address on it again.", guest, m.Address)
 	case guestLeft:
 		f.Message = fmt.Sprintf("The guest %s has the public address %s of the virtual datacenter %s, and is not in it any more. Take the address off.", guest, m.Address, m.VDC)
+	case numberTaken:
+		f.Message = fmt.Sprintf("The number of the guest %s with the public address %s of the virtual datacenter %s may belong to another guest by now, and nobody can prove it. Look at it, and settle the address when no guest uses it.", guest, m.Address, m.VDC)
 	}
-	if m.Owned || alert == guestLeft {
+	if m.Owned || alert == guestLeft || alert == numberTaken {
 		return authz.DefaultTenant, f
 	}
 	return m.Tenant, f

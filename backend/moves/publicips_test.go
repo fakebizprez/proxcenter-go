@@ -50,7 +50,7 @@ func TestMoveWithAddress(t *testing.T) {
 	if blocked("root") {
 		t.Error("a machine without an address is held back")
 	}
-	heldtest.Give(t, s.kit, "one", "v1", "qemu", 100, `{}`)
+	heldtest.Give(t, s.kit, "one", "v1", "qemu", 100, "aa-1", `{}`)
 	s.changes()
 	for _, user := range []string{"ann", "root"} {
 		if !blocked(user) {

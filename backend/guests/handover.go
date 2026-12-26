@@ -263,7 +263,7 @@ func sharedStorage(c *api.Call) error {
 		return err
 	}
 	relevant := slices.ContainsFunc(proofs, func(p proof) bool { return p.OK || p.Reason != "local-type" && p.Reason != "no-candidate" })
-	no, err := p.leaves(p.ctx, c.DB)
+	no, err := p.leaves(c, p.from)
 	if err != nil {
 		return err
 	}
@@ -350,7 +350,7 @@ func (i *inventory) handover(c *api.Call) error {
 		return failed{Code: "SSH_REQUIRED", Message: "The move without copy writes the guest configuration over SSH: enable SSH on both connections",
 			Context: map[string]any{"source": loose.Text(p.fromSSH), "target": loose.Text(p.toSSH)}}.refusal()
 	}
-	if no, err := p.leaves(p.ctx, c.DB); err != nil {
+	if no, err := p.leaves(c, p.from); err != nil {
 		return err
 	} else if no != nil {
 		return no.refusal()

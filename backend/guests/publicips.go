@@ -8,7 +8,6 @@ import (
 	"strconv"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
-	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
@@ -19,15 +18,16 @@ import (
 
 func (g guest) number() int { n, _ := strconv.Atoi(g.vmid); return n }
 
-// publicCard returns the public card of the guest, or nil.
-func (g guest) publicCard(ctx context.Context, db authz.Querier) (*held.Card, error) {
-	return held.On(ctx, db, g.conn, g.number())
+// publicCard returns the public card of the guest, or nil. When the guest cannot be read,
+// it is returned beside the error.
+func (g guest) publicCard(ctx context.Context, k *api.Kit, conn proxmox.Connection) (*held.Card, error) {
+	return held.At(ctx, k, conn, g.kind, g.node, g.number())
 }
 
 // foreignCards names the cards of a configuration that are on a network of public
 // addresses and are not the guest's own.
 func (g guest) foreignCards(c *api.Call, conn proxmox.Connection, config object) ([]string, error) {
-	stray, err := held.Stray(c.Context(), c.DB, g.conn, g.number(), config)
+	stray, err := held.Stray(c.Context(), c.DB, g.conn, g.kind, g.number(), config)
 	if err != nil || len(stray) == 0 {
 		return nil, err
 	}
@@ -35,7 +35,7 @@ func (g guest) foreignCards(c *api.Call, conn proxmox.Connection, config object)
 	if err != nil {
 		return nil, err
 	}
-	return held.Foreign(c.Context(), c.DB, g.conn, pool, g.number(), config)
+	return held.Foreign(c.Context(), c.DB, g.conn, pool, g.kind, g.number(), config)
 }
 
 // poolOf returns the resource pool of the guest, or "".
@@ -80,33 +80,36 @@ func (g guest) keepsAddress(c *api.Call, conn proxmox.Connection, then object) e
 	if len(foreign) > 0 {
 		return held.Refuse("Rollback refused: the snapshot has %s, and the guest does not have that now.", held.Words(then, foreign))
 	}
-	own, err := held.Own(c.Context(), c.DB, g.conn, g.number(), then)
+	own, err := held.Own(c.Context(), c.DB, g.conn, g.kind, g.number(), then)
 	if err != nil || own == "" || firewallOn(loose.Text(then[own])) {
 		return err
 	}
 	return held.Refuse("Rollback refused: in the snapshot nothing holds %s to it, because the firewall of the card is off.", held.Words(then, []string{own}))
 }
 
-// lacksPublic returns the public address of the guest when a node does not have its
-// network, or "".
-func (m migration) lacksPublic(ctx context.Context, db authz.Querier) (string, error) {
-	card, err := m.publicCard(ctx, db)
+// lacksPublic names the public address of the guest when a node does not have its network.
+// Otherwise it is "".
+func (m migration) lacksPublic(c *api.Call) (string, error) {
+	card, err := m.publicCard(c.Context(), c.Kit, m.cluster)
 	if card == nil || err != nil {
 		return "", err
 	}
-	missing, err := held.MissingOn(ctx, db, card.Address)
+	missing, err := held.MissingOn(c.Context(), c.DB, card.Address)
 	if err != nil || !slices.Contains(missing, m.target) {
 		return "", err
 	}
-	return card.Address, nil
+	return card.Called(c.Caller.Tenant), nil
 }
 
 // leaves refuses to take a guest with a public address to another cluster.
-func (g guest) leaves(ctx context.Context, db authz.Querier) (*failed, error) {
-	card, err := g.publicCard(ctx, db)
+func (g guest) leaves(c *api.Call, from proxmox.Connection) (*failed, error) {
+	card, err := g.publicCard(c.Context(), c.Kit, from)
 	if card == nil || err != nil {
 		return nil, err
 	}
-	return &failed{Code: "PUBLIC_ADDRESS", Message: fmt.Sprintf("The guest has the public address %s, which belongs to this cluster. Take it off first. The virtual datacenter keeps it.", card.Address),
-		Context: map[string]any{"address": card.Address}}, nil
+	no := &failed{Code: "PUBLIC_ADDRESS", Message: fmt.Sprintf("The guest has %s, which belongs to this cluster. Take it off first. The virtual datacenter keeps it.", card.Called(c.Caller.Tenant)), Context: map[string]any{}}
+	if card.IsFor(c.Caller.Tenant) {
+		no.Context["address"] = card.Address
+	}
+	return no, nil
 }

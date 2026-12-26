@@ -98,7 +98,7 @@ func TestStray(t *testing.T) {
 	public := func(mac string) string { return "virtio=" + mac + ",bridge=vmbr1,tag=200,firewall=1" }
 	stray := func(connection string, vmid int, c config, want ...string) {
 		t.Helper()
-		if got, err := Stray(t.Context(), k.DB, connection, vmid, c); err != nil || !slices.Equal(got, want) {
+		if got, err := Stray(t.Context(), k.DB, connection, "qemu", vmid, c); err != nil || !slices.Equal(got, want) {
 			t.Errorf("guest %d of %s with %v: %q, %v, want %q", vmid, connection, c, got, err, want)
 		}
 	}
@@ -121,31 +121,58 @@ func TestStray(t *testing.T) {
 	stray("c1", 100, config{"net2": public(mac)}, "net2")
 	stray("c1", 100, config{"net1": public(mac), "net2": "virtio=" + mac + ",bridge=routed"}, "net2")
 	stray("c1", 900, config{"net1": public(mac)}) // of a balancer
+	// A container that has the number by now, with the card from an old backup.
+	if got, err := Stray(t.Context(), k.DB, "c1", "lxc", 100, config{"net1": "name=eth1,bridge=vmbr1,hwaddr=" + mac + ",tag=200"}); err != nil || len(got) != 1 {
+		t.Errorf("another guest with the number: %q, %v", got, err)
+	}
 	for _, state := range []string{"attaching", "detaching"} {
 		apitest.Exec(t, k, `UPDATE public_ip_cards SET state = '`+state+`'`)
 		stray("c1", 100, config{"net1": public(mac)})
 	}
 
-	card, err := On(t.Context(), k.DB, "c1", 100)
-	if want := (Card{Address: "203.0.113.10", VDC: "v", Card: "net1", MAC: mac, State: "detaching", Way: "public"}); err != nil || card == nil || *card != want {
-		t.Errorf("the card is %+v, %v", card, err)
+	card, err := On(t.Context(), k.DB, "c1", "qemu", 100)
+	if err != nil || card == nil || card.Address != "203.0.113.10" || card.VDC != "v" || card.Tenant != "t" || card.Kind != "qemu" || card.Identity != "x" || card.Card != "net1" || card.MAC != mac || card.State != "detaching" || card.Way != "public" {
+		t.Fatalf("the card is %+v, %v", card, err)
 	}
-	if card, err := On(t.Context(), k.DB, "c1", 900); err != nil || card == nil || card.Owner != "balancer" {
+	if card, err := On(t.Context(), k.DB, "c1", "qemu", 900); err != nil || card == nil || card.Owner != "balancer" {
 		t.Errorf("the card of a balancer is %+v, %v", card, err)
 	}
 	for _, guest := range []struct {
-		connection string
-		vmid       int
-	}{{"c1", 101}, {"c2", 100}} {
-		if card, err := On(t.Context(), k.DB, guest.connection, guest.vmid); err != nil || card != nil {
+		connection, kind string
+		vmid             int
+	}{{"c1", "qemu", 101}, {"c2", "qemu", 100}, {"c1", "lxc", 100}} {
+		if card, err := On(t.Context(), k.DB, guest.connection, guest.kind, guest.vmid); err != nil || card != nil {
 			t.Errorf("%v has %+v, %v", guest, card, err)
 		}
 	}
+	// It is the guest with the card until something says for certain that it is another one.
+	for name, tt := range map[string]struct {
+		config config
+		of     bool
+	}{
+		"the guest":                             {config{"smbios1": "uuid=X", "net1": public(mac)}, true},
+		"it lost the card":                      {config{"smbios1": "uuid=X"}, true},
+		"it lost its identifier":                {config{"net1": public(mac)}, true},
+		"it lost both":                          {config{"net0": "virtio=" + other + ",bridge=vmbr0"}, true},
+		"it has another identifier":             {config{"smbios1": "uuid=z", "net1": public(mac)}, true},
+		"another one that is on the network":    {config{"smbios1": "uuid=z", "net3": public(other)}, true},
+		"another one":                           {config{"smbios1": "uuid=z", "net1": "virtio=" + other + ",bridge=vmbr0"}, false},
+		"another one without any network cards": {config{"smbios1": "uuid=z"}, false},
+	} {
+		if got := card.Of(tt.config); got != tt.of {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+	for tenant, want := range map[string]string{"t": "the public address 203.0.113.10", "default": "the public address 203.0.113.10", "other": "a public address", "": "a public address"} {
+		if got := card.Called(tenant); got != want {
+			t.Errorf("%q hears of %s", tenant, got)
+		}
+	}
 	k.DB.Close()
-	if got, err := Stray(t.Context(), k.DB, "c1", 101, config{"net1": public(mac)}); err == nil {
+	if got, err := Stray(t.Context(), k.DB, "c1", "qemu", 101, config{"net1": public(mac)}); err == nil {
 		t.Errorf("without a database it says %q", got)
 	}
-	if card, err := On(t.Context(), k.DB, "c1", 100); err == nil {
+	if card, err := On(t.Context(), k.DB, "c1", "qemu", 100); err == nil {
 		t.Errorf("without a database it says %+v", card)
 	}
 }
@@ -173,10 +200,10 @@ func TestForeign(t *testing.T) {
 		"an address that somebody has now": {"", unknown, "203.0.113.11", true},
 	} {
 		for kind, c := range map[string]map[string]any{
-			"machine":   {"net3": "virtio=" + strings.ToLower(tt.mac) + ",bridge=vmbr1,tag=200", "ipconfig3": "ip=" + tt.address + "/24,gw=203.0.113.1"},
-			"container": {"net3": "name=eth3,bridge=vmbr1,hwaddr=" + tt.mac + ",ip=" + tt.address + "/24,tag=200"},
+			"qemu": {"net3": "virtio=" + strings.ToLower(tt.mac) + ",bridge=vmbr1,tag=200", "ipconfig3": "ip=" + tt.address + "/24,gw=203.0.113.1"},
+			"lxc":  {"net3": "name=eth3,bridge=vmbr1,hwaddr=" + tt.mac + ",ip=" + tt.address + "/24,tag=200"},
 		} {
-			got, err := Foreign(t.Context(), k.DB, "c1", tt.pool, 105, c)
+			got, err := Foreign(t.Context(), k.DB, "c1", tt.pool, kind, 105, c)
 			if err != nil || (len(got) == 1) != tt.foreign {
 				t.Errorf("%s of a %s: %q, %v", name, kind, got, err)
 			}

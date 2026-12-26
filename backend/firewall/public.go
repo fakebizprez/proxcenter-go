@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
-	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 )
 
@@ -18,20 +17,20 @@ func ofAddress(comment string) bool { return strings.HasPrefix(trimmed(comment),
 
 var errMarked = &api.Refusal{Status: http.StatusBadRequest, Body: object{"error": "A rule marked for a public address cannot be written here", "code": "INVALID"}}
 
-const ofAnAddress = "This rule belongs to the public address "
+const ofAnAddress = "This rule belongs to "
 
-// keptFor returns the address that a rule of a guest belongs to, or "". One that is left
+// keptFor names the address that a rule of a guest belongs to, or "". One that is left
 // behind, such as in a copy, belongs to nobody.
-func keptFor(ctx context.Context, db authz.Querier, connection, vmid string, rule object) (string, error) {
-	number, err := strconv.Atoi(vmid)
+func (e *executor) keptFor(ctx context.Context, on scope, rule object) (string, error) {
+	number, err := strconv.Atoi(on.vmid)
 	if err != nil || !ofAddress(field(rule, "comment")) {
 		return "", nil
 	}
-	card, err := held.On(ctx, db, connection, number)
+	card, err := held.At(ctx, e.kit, e.conn, on.vmType, on.node, number)
 	if card == nil || err != nil {
 		return "", err
 	}
-	return card.Address, nil
+	return card.Called(e.tenant), nil
 }
 
 // keepOurs refuses to change a rule of a public address. The change is bound to the list
@@ -39,7 +38,7 @@ func keptFor(ctx context.Context, db authz.Querier, connection, vmid string, rul
 func keepOurs(do func(*request) error) func(*request) error {
 	return func(r *request) error {
 		vmid, _ := strconv.Atoi(r.Param("vmid"))
-		card, err := held.On(r.Context(), r.DB, r.conn.ID, vmid)
+		card, err := held.At(r.Context(), r.Kit, r.conn, r.Param("vmType"), r.Param("node"), vmid)
 		if err != nil {
 			return err
 		}
@@ -51,7 +50,7 @@ func keepOurs(do func(*request) error) func(*request) error {
 			return err
 		}
 		if at, _ := strconv.Atoi(r.Param("pos")); at < len(rules) && ofAddress(field(rules[at], "comment")) {
-			return &api.Refusal{Status: http.StatusConflict, Body: object{"error": ofAnAddress + card.Address + ". Change what it lets in on the page of the address.", "code": "MANAGED_RULE"}}
+			return &api.Refusal{Status: http.StatusConflict, Body: object{"error": ofAnAddress + card.Called(r.Caller.Tenant) + ". Change what it lets in on the page of the address.", "code": "MANAGED_RULE"}}
 		}
 		if len(rules) > 0 {
 			r.digest = field(rules[0], "digest")

@@ -28,17 +28,17 @@ func Pool(t *testing.T, k *api.Kit, connection string) {
 		VALUES ('main', 'Main', '`+connection+`', 'vmbr1', 200, 'vmbr1', 200, '{"pubnet": 200}', '203.0.113.0/24', '203.0.113.1', '203.0.113.10', '203.0.113.20', 24, now() AT TIME ZONE 'UTC', '{bare}', now(), now())`)
 }
 
-// Give writes down that a guest of a virtual datacenter has the address at net1. took is
-// what its private card gave up, as public_ip_cards has it, such as
+// Give writes down that a guest of a virtual datacenter has the address at net1. identity
+// is what it is known by, as package known has it. took is what its private card gave up, as public_ip_cards has it, such as
 // {"gateways": [{"card": "net0", "bridge": "net", "ip": "10.0.0.3/24", "gateway": "10.0.0.1"}]}.
-func Give(t *testing.T, k *api.Kit, connection, vdc, kind string, vmid int, took string) {
+func Give(t *testing.T, k *api.Kit, connection, vdc, kind string, vmid int, identity, took string) {
 	t.Helper()
 	if _, err := k.DB.Exec(t.Context(), `INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, taken_at, busy)
 		SELECT 'address', $1, 'main', 'Main', v.id, v.name, v.tenant_id, v.tenant_id, $2, now(), true FROM vdcs v WHERE v.id = $3`, Address, MAC, vdc); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := k.DB.Exec(t.Context(), `INSERT INTO public_ip_cards (id, ip_id, connection_id, vmid, kind, identity, card, mac, state, way, took, created_at, updated_at)
-		VALUES ('card', 'address', $1, $2, $3, 'known', 'net1', $4, 'attached', 'public', $5, now(), now())`, connection, vmid, kind, MAC, took); err != nil {
+		VALUES ('card', 'address', $1, $2, $3, $6, 'net1', $4, 'attached', 'public', $5, now(), now())`, connection, vmid, kind, MAC, took, identity); err != nil {
 		t.Fatal(err)
 	}
 }

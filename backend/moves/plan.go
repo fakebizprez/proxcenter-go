@@ -209,9 +209,12 @@ func (m *machine) held(c *api.Call, r rules) ([]blocker, error) {
 	if err != nil {
 		return out, err
 	}
-	address, err := addressOf(c, m.conn, m.vmid)
-	if address != "" {
-		out = append(out, blocker{Code: "PUBLIC_ADDRESS", Context: object{"address": address}})
+	card, err := publicCard(c, m.at, "qemu", m.node, m.vmid)
+	if card != nil {
+		out = append(out, blocker{Code: "PUBLIC_ADDRESS", Context: object{}})
+		if card.IsFor(c.Caller.Tenant) {
+			out[len(out)-1].Context["address"] = card.Address
+		}
 	}
 	return out, err
 }

@@ -100,7 +100,7 @@ func (g guest) checkSnapshotNetworks(c *api.Call, conn proxmox.Connection, name 
 			return err
 		}
 	}
-	public, err := held.Own(c.Context(), c.DB, g.conn, g.number(), then)
+	public, err := held.Own(c.Context(), c.DB, g.conn, g.kind, g.number(), then)
 	if err != nil {
 		return err
 	}

@@ -93,11 +93,11 @@ Up to 20 openings for each address: `tcp`, `udp` or `icmp`, ports, and an IPv4 n
 
 The network of a pool is never among those a tenant may name (`guests.AllowedNetworks`), so creating, deploying and changing a card refuse it as today. These places need more. Each first asks the database whether the cluster has a pool, and does nothing new when it has none.
 
-They ask the package `backend/publicips/held`, which imports none of them. `held.On(ctx, db, connection, vmid)` returns the public card of a guest with its address and owner, or nil. `held.Stray(ctx, db, connection, vmid, config)` names the cards of a configuration that are on the network of a pool and are not the guest's own: that of a guest, or one from a clone, a backup or a snapshot. A card is the guest's own when our row has its number, its name and its MAC. The MAC belongs to the address while somebody has it, so an old copy does not pass. A card without a VLAN on the bridge of a pool counts too, because it gets every VLAN.
+They ask the package `backend/publicips/held`, which imports none of them. `held.On(ctx, db, connection, kind, vmid)` returns the public card that is written down for a guest, with its address and owner, or nil. A number is given again after a guest was deleted, so `Card.Of(config)` says whether it is still the guest that got the card, and `held.At` does both for a guest that can be read. `held.Stray(ctx, db, connection, kind, vmid, config)` names the cards of a configuration that are on the network of a pool and are not the guest's own: that of a guest, or one from a clone, a backup or a snapshot. A card is the guest's own when our row has its kind, its number, its name and its MAC. The MAC belongs to the address while somebody has it, so an old copy does not pass. A card without a VLAN on the bridge of a pool counts too, because it gets every VLAN.
 
 The provider can have guests of its own on this network, such as a router with a reserved address. `held.Foreign` is `held.Stray` for a guest in a resource pool or in none. In a vDC every card counts. Outside of every vDC, whose guests only the provider reaches, one counts only when its hardware address was given out here once, or when somebody has its address now. So a router starts, goes back to a snapshot and comes back from its backup with its card, and a guest that a tenant had before does not.
 
-A refusal has the code `PUBLIC_ADDRESS` and names the card and its address.
+A refusal has the code `PUBLIC_ADDRESS` and names the card and its address. The address of another tenant is never named: `Card.Called` says “a public address” then.
 
 | Route | With a pool |
 |---|---|
@@ -131,7 +131,9 @@ A job (lease `public-addresses`) reads every five minutes. It changes only our o
 
 - **The guest is there and has no such card**, and nothing else of the address either: no rule of ours, and nothing that walls know of it. Its identity is the stored one, it has no lock, and both configurations were read. When the card is missing and something is left, such as after a rollback, a person decides: put it on again, or take it off, which clears up. Nobody asked for that, so the job changes nothing at the guest.
 - **The number is free.** `/cluster/nextid?vmid=` says so, the cluster is quorate, all nodes are online, and it was the same ten minutes before (`missing_since`). When somebody has the number in between, or nobody can say, the ten minutes start anew.
-- **The number belongs to another guest now.** Its identity was read, is not empty, and `marked.Same` says that it differs. Both configurations were read, and neither has a card with our MAC or on the network of the pool.
+- **The number belongs to another guest now.** A number exists once in a cluster, whatever the kind. So a container with the number of a machine is another guest, and one of the same kind is when its identity was read, is not empty, and `known.Same` says that it differs. Both configurations were read, and neither has a card with our MAC or on the network of the pool, and nobody works on the new guest.
+
+Who has the number then is not held back by the old row: its tenant hears nothing of the address, and putting one on this guest first clears the old row up in the same way as the job. While that is not proven, it is refused without a word about the other guest, and the provider gets an alert. A plan changes nothing and does not say so yet.
 
 A guest with our MAC is never another guest: a container changes its identity when its private card is replaced. An empty identity, a list without the guest, a 403, a 595, a lock, or a number “outside the allowed range” prove nothing. Then the address stays where it is, and the page says why. The deletion of a guest frees nothing by itself. It only lets the job look sooner, half a minute later, so that the ten minutes begin.
 
@@ -147,6 +149,7 @@ The job reads the cards that are attached too. It writes only when something is 
 | our last rule or an opening is not at the guest any more | the tenant |
 | nothing holds the card to its address: its wall is gone or was changed by hand, or the firewall of the card is off | the tenant |
 | the guest left the vDC | the provider |
+| another guest may have the number, or a guest has lost all that it was known by, and nobody can prove whose it is | the provider |
 | one of the first three at a machine of a balancer | the provider |
 | a public card without a row, at a guest of a vDC or one that came from here | the provider. The hourly look finds it, and the pool shows it in `strays` |
 | a guest or a node uses an address that somebody has | the provider. The hourly look finds it too |

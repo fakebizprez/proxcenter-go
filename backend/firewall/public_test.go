@@ -47,7 +47,7 @@ func TestPublicRulesStay(t *testing.T) {
 			apitest.Exec(t, k, `INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('t', 't', 'T', 'iaas', now(), now())`,
 				`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v', 't', 'c', 'V', 'v', 'p')`)
 			if !tt.without {
-				heldtest.Give(t, k, "c", "v", "qemu", 100, `{}`)
+				heldtest.Give(t, k, "c", "v", "qemu", 100, "web", `{}`)
 			}
 			c.Wall(100, object{"enable": 1},
 				object{"type": "in", "action": "ACCEPT", "enable": 1, "iface": "net1", "proto": "tcp", "dport": "443", "comment": "[pc-public]"},

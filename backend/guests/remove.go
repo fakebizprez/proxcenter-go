@@ -46,8 +46,8 @@ func (i *inventory) remove(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	public, err := g.publicCard(c.Context(), c.DB)
-	if err != nil {
+	public, err := g.publicCard(c.Context(), c.Kit, conn)
+	if err != nil && public == nil {
 		return err
 	}
 
@@ -79,7 +79,7 @@ func (i *inventory) remove(c *api.Call) error {
 	if public != nil {
 		held.Deleting(c.Kit)
 	}
-	if public != nil && public.Owner == "" {
+	if public != nil && public.Owner == "" && public.IsFor(c.Caller.Tenant) {
 		answer["publicAddress"] = public.Address
 		answer["notice"] = "The virtual datacenter keeps the public address " + public.Address + ", and it still costs. Take it off and give it back when nobody needs it."
 	}

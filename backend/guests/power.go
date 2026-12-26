@@ -106,10 +106,10 @@ func template(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	if card, err := g.publicCard(c.Context(), c.DB); err != nil {
+	if card, err := g.publicCard(c.Context(), c.Kit, conn); err != nil {
 		return err
 	} else if card != nil {
-		return held.Refuse("This guest has the public address %s, and every copy of a template would have it too. Take it off first.", card.Address)
+		return held.Refuse("This guest has %s, and every copy of a template would have it too. Take it off first.", card.Called(c.Caller.Tenant))
 	}
 	result, err := change(c, conn, http.MethodPost, g.path("/template"), nil)
 	if err != nil {

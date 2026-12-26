@@ -302,7 +302,7 @@ func storageCheck(c *api.Call) error {
 }
 
 func (m migration) plan(c *api.Call) (plan, error) {
-	if address, err := m.lacksPublic(c.Context(), c.DB); err != nil {
+	if address, err := m.lacksPublic(c); err != nil {
 		return plan{}, err
 	} else if address != "" {
 		return plan{Kind: "blocked", Reason: noPublicNetwork, address: address}, nil
@@ -402,7 +402,7 @@ var planText = map[string]string{
 func (p plan) refusal(storage, target string) error {
 	var code, text string
 	if p.address != "" {
-		return held.Refuse("This guest has the public address %s, and the node %s does not have that network. Choose another node, or take the address off first.", p.address, target)
+		return held.Refuse("This guest has %s, and the node %s does not have that network. Choose another node, or take the address off first.", p.address, target)
 	}
 	switch p.Kind {
 	case "direct":

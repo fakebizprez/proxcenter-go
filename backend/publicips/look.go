@@ -160,7 +160,7 @@ func (p *pool) look(ctx context.Context, k *api.Kit) error {
 			}
 			continue
 		}
-		if key := (gift{f.VMID, f.Address.String(), f.mac}); !before[key] && !after[key] {
+		if key := (gift{f.Kind, f.VMID, f.Address.String(), f.mac}); !before[key] && !after[key] {
 			p.Found = append(p.Found, f)
 		}
 	}
@@ -180,12 +180,12 @@ func (p *pool) look(ctx context.Context, k *api.Kit) error {
 func (p *pool) isStray(ctx context.Context, k *api.Kit, f finding, before, after map[gift]bool) (bool, error) {
 	for _, all := range []map[gift]bool{before, after} {
 		for g := range all {
-			if g.VMID == f.VMID && g.MAC == f.mac {
+			if g.Kind == f.Kind && g.VMID == f.VMID && g.MAC == f.mac {
 				return false, nil
 			}
 		}
 	}
-	cards, err := held.Foreign(ctx, k.DB, p.Connection, f.pool, f.VMID, f.plugged)
+	cards, err := held.Foreign(ctx, k.DB, p.Connection, f.pool, f.Kind, f.VMID, f.plugged)
 	return len(cards) > 0, err
 }
 
@@ -210,12 +210,13 @@ func (p *pool) has(a netip.Addr) bool { return a.Is4() && !a.Less(p.First) && !p
 
 // gift is an address that a guest has from here.
 type gift struct {
+	Kind         string
 	VMID         int
 	Address, MAC string
 }
 
 func given(ctx context.Context, db authz.Querier, connection string) (map[gift]bool, error) {
-	rows, err := db.Query(ctx, `SELECT c.vmid, i.address, upper(c.mac) FROM public_ip_cards c JOIN public_ips i ON i.id = c.ip_id WHERE c.connection_id = $1`, connection)
+	rows, err := db.Query(ctx, `SELECT c.kind, c.vmid, i.address, upper(c.mac) FROM public_ip_cards c JOIN public_ips i ON i.id = c.ip_id WHERE c.connection_id = $1`, connection)
 	if err != nil {
 		return nil, err
 	}

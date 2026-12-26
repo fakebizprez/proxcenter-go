@@ -13,6 +13,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/marked/known"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
@@ -353,14 +354,7 @@ func (m *Machine) Calm(ctx context.Context, p *proxmox.Client) error {
 }
 
 // Cards lists the network cards of a configuration.
-func Cards(config map[string]any) (out []string) {
-	for _, key := range keys(config) {
-		if numbered(key, "net") {
-			out = append(out, key)
-		}
-	}
-	return out
-}
+func Cards(config map[string]any) []string { return known.Cards(config) }
 
 // Unplug takes out all network cards.
 func (m *Machine) Unplug(ctx context.Context, p *proxmox.Client) error {

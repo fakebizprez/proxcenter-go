@@ -21,12 +21,14 @@ import (
 // keepAddress refuses a change of the public card, of its address, and of what a machine is
 // known by.
 func (e *edit) keepAddress(c *api.Call) (err error) {
-	if e.public, err = held.On(c.Context(), c.DB, e.conn.ID, e.walled().VMID); err != nil || e.public == nil {
+	card, err := held.On(c.Context(), c.DB, e.conn.ID, e.kind, e.walled().VMID)
+	if err != nil || card == nil || !card.Of(e.now) {
 		return err
 	}
+	e.public = card
 	address := "ipconfig" + strings.TrimPrefix(e.public.Card, "net")
 	refuse := func(key string) error {
-		return held.Refuse("%s belongs to the public address %s of this guest, so it cannot change. Take the address off first.", key, e.public.Address)
+		return held.Refuse("%s belongs to %s of this guest, so it cannot change. Take the address off first.", key, card.Called(c.Caller.Tenant))
 	}
 	for _, key := range []string{e.public.Card, address} {
 		if e.body.Has(key) && text(e.body[key]) != text(e.now[key]) {
@@ -57,13 +59,13 @@ func gateways(kind string, config object) (cards []string) {
 
 // keepWay refuses a second way out for a guest with a public address. Answers would leave
 // by the wrong one. It looks at what is really sent.
-func (e *edit) keepWay(form proxmox.Form) error {
+func (e *edit) keepWay(c *api.Call, form proxmox.Form) error {
 	if e.public == nil {
 		return nil
 	}
 	had, will := gateways(e.kind, e.now), gateways(e.kind, e.after(form))
 	if len(will) > 1 && len(will) > len(had) {
-		return held.Refuse("This guest has the public address %s and can have one way out, but %s would have a gateway. Leave out the new one.", e.public.Address, strings.Join(will, " and "))
+		return held.Refuse("This guest has %s and can have one way out, but %s would have a gateway. Leave out the new one.", e.public.Called(c.Caller.Tenant), strings.Join(will, " and "))
 	}
 	return nil
 }
@@ -75,8 +77,8 @@ func withoutGateway(line string) string {
 // oneWay takes the gateway out of the addresses that ipam works out for a guest whose way
 // out is its public card.
 func (g guest) oneWay(ctx context.Context, k *api.Kit, config object, fixes map[string]string) error {
-	card, err := held.On(ctx, k.DB, g.conn.ID, g.walled().VMID)
-	if err != nil || card == nil || card.Way != "public" || config[card.Card] == nil {
+	card, err := held.On(ctx, k.DB, g.conn.ID, g.kind, g.walled().VMID)
+	if err != nil || card == nil || !card.Of(config) || card.Way != "public" || config[card.Card] == nil {
 		return err
 	}
 	for key, line := range fixes {
@@ -98,14 +100,16 @@ func (r *restoration) expectPublic(c *api.Call) error {
 		return api.Refuse(http.StatusServiceUnavailable, "The backup cannot be read now, so nobody can tell whether it brings a public address of somebody else")
 	}
 	vmid := r.walled().VMID
-	if r.public, err = held.On(c.Context(), c.DB, r.conn.ID, vmid); err != nil {
+	if card, err := held.On(c.Context(), c.DB, r.conn.ID, r.kind, vmid); err != nil {
 		return err
+	} else if card != nil && card.Of(saved) {
+		r.public = card
 	}
 	pool := r.pool
 	if r.vdc != nil {
 		pool = r.vdc.Pool
 	}
-	r.brought, err = publicips.Brings(c.Context(), c.Kit, r.conn.ID, pool, vmid, loose.Truthy(r.body["unique"]), saved)
+	r.brought, err = publicips.Brings(c.Context(), c.Kit, r.conn.ID, pool, r.kind, vmid, loose.Truthy(r.body["unique"]), saved)
 	if err != nil {
 		return err
 	}
@@ -136,5 +140,5 @@ func (r *restoration) begin(ctx context.Context, k *api.Kit, wrong error) error 
 
 // broughtBy finds out whether a copy brings the public card of its source.
 func (g guest) broughtBy(c *api.Call, pool string, source object) (*publicips.Brought, error) {
-	return publicips.Brings(c.Context(), c.Kit, g.conn.ID, pool, 0, true, source)
+	return publicips.Brings(c.Context(), c.Kit, g.conn.ID, pool, g.kind, 0, true, source)
 }

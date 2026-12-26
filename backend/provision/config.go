@@ -215,7 +215,7 @@ func change(c *api.Call) error {
 			return err
 		}
 	}
-	if err := e.keepWay(form); err != nil {
+	if err := e.keepWay(c, form); err != nil {
 		undo()
 		return err
 	}

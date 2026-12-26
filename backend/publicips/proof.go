@@ -6,29 +6,34 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/firewall"
+	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
 // What does not fit at a card that is attached. Each is an alert, see alerts.go, and
 // nothing of it is put right without a person.
 const (
-	cardGone  = "missing" // the guest does not have the card any more
-	rulesGone = "rules"   // the rule that closes the card is not there, or an opening
-	wallGone  = "wall"
-	guestLeft = "left" // it is not in the virtual datacenter any more
+	cardGone    = "missing" // the guest does not have the card any more
+	rulesGone   = "rules"   // the rule that closes the card is not there, or an opening
+	wallGone    = "wall"
+	guestLeft   = "left"   // it is not in the virtual datacenter any more
+	numberTaken = "number" // another guest may have the number, and nobody can prove it
 )
 
 const (
-	errUnknown = notYet("Nobody can tell whether this is still the same guest, because it has lost what it was known by. Only the provider can settle that.")
-	noClosing  = "The rule that closes the card "
-	lostCard   = "The guest lost its card, such as by going back to a snapshot. Put the address on it again."
+	errUnknown  = notYet("Nobody can tell whether this is still the same guest, because it has lost what it was known by. Only the provider can settle that.")
+	errReplaced = notYet("Another guest has the number of this one now, and it is not certain that it has nothing of the address. Only the provider can settle that.")
+	noClosing   = "The rule that closes the card "
+	lostCard    = "The guest lost its card, such as by going back to a snapshot. Put the address on it again."
 )
 
 // review looks at a card on which nobody works any more: a server stopped in the middle
@@ -47,7 +52,7 @@ func (w *work) review(ctx context.Context) error {
 	case !w.known() && w.foreign():
 		return w.over(ctx, "", false)
 	case !w.known():
-		return errUnknown
+		return w.unsettled(ctx, errUnknown)
 	case field(w.next, "lock") != "":
 		return waits()
 	case off && !w.there() && w.done(w.unplugging):
@@ -79,6 +84,14 @@ func (w *work) review(ctx context.Context) error {
 		return waits()
 	}
 	return w.over(ctx, strings.TrimSuffix(w.Problem, goOn), false)
+}
+
+// unsettled tells the provider that nobody can prove whose number it is, and returns why.
+func (w *work) unsettled(ctx context.Context, why error) error {
+	if err := w.store(ctx, `alerts = $4, missing_since = NULL`, []string{numberTaken}); err != nil {
+		return err
+	}
+	return why
 }
 
 // silent reports whether nobody can ask the node of a guest.
@@ -173,44 +186,57 @@ func (w *work) untouched(ctx context.Context) (bool, error) {
 	return err == nil && !given, err
 }
 
-// foreign reports whether it is certain that another guest has the number: it is known
-// by something else, and has neither our hardware address nor a card on our network. A
-// guest with our hardware address is never another one, because a container is known by
-// its cards, and those can be replaced.
+// foreign reports whether it is certain that another guest of the same kind has the number.
 func (w *work) foreign() bool {
-	id := marked.Identity(w.next)
-	if id == "" || marked.Same(w.Identity, id) {
-		return false
+	return held.Another(w.Identity, w.MAC, w.pool.Behind, w.next, w.runs)
+}
+
+// replaced looks for a guest of the other kind with the number. A number exists once in a
+// cluster, so the guest that got the card is gone then. certain says that the new one was
+// read, that nobody works on it, and that it has nothing of the address.
+func (w *work) replaced(ctx context.Context) (is, certain bool, err error) {
+	o := &work{engine: w.engine, conn: w.conn, plug: plug{Kind: "lxc", VMID: w.VMID}}
+	if w.Kind == "lxc" {
+		o.Kind = "qemu"
 	}
-	for _, config := range []object{w.next, w.runs} {
-		for _, card := range marked.Cards(config) {
-			line := loose.Text(config[card])
-			if macOf(w.Kind, line) == w.MAC || w.pool.Behind.Has(line) {
-				return false
-			}
-		}
+	if o.Node, err = guests.Locate(ctx, w.Proxmox, w.conn, o.Kind, strconv.Itoa(w.VMID)); err != nil || o.Node == "" {
+		return false, false, err
 	}
-	return true
+	switch err := o.see(ctx); {
+	case errors.Is(err, errGone):
+		return false, false, nil
+	case err != nil:
+		return true, false, nil
+	}
+	return true, field(o.next, "lock") == "" && !held.Has(w.MAC, w.pool.Behind, o.next) && !held.Has(w.MAC, w.pool.Behind, o.runs), nil
 }
 
 // sure is how long a number must have been free until its guest is taken for gone.
 const sure = 10 * time.Minute
 
 // buried frees the address of a guest that is certainly gone. That it is in no list
-// proves nothing: its number must be free, all nodes must be there, and it must have been
-// the same some time before.
+// proves nothing: a guest of the other kind must have its number, or the number must be
+// free, all nodes must be there, and it must have been the same some time before.
 func (w *work) buried(ctx context.Context) error {
+	switch is, certain, err := w.replaced(ctx); {
+	case err != nil:
+		return err
+	case certain:
+		return w.over(ctx, "", false)
+	case is:
+		return w.unsettled(ctx, errReplaced)
+	}
 	free, err := w.numberIsFree(ctx)
 	switch {
 	case err != nil:
 		return err
 	case !free:
-		if err := w.store(ctx, `missing_since = NULL`); err != nil {
+		if err := w.store(ctx, `missing_since = NULL, alerts = array_remove(alerts, '`+numberTaken+`')`); err != nil {
 			return err
 		}
 		return errMissing
 	case w.Missing == nil:
-		if err := w.store(ctx, `missing_since = $4`, now()); err != nil {
+		if err := w.store(ctx, `missing_since = $4, alerts = array_remove(alerts, '`+numberTaken+`')`, now()); err != nil {
 			return err
 		}
 		return errMissing

@@ -173,6 +173,18 @@ func TestConfigKeepsPublicCard(t *testing.T) {
 	}
 }
 
+// Who gets the number next has a card of that name for itself.
+func TestConfigOfTheNextGuest(t *testing.T) {
+	h := newHouse(t)
+	h.public(100, "public")
+	h.lab.Drop(100)
+	h.lab.Put(100, lab.Guest{Kind: "qemu", Status: "stopped", Config: object{"name": "next", "smbios1": "uuid=next", "net0": "virtio=BC:24:11:00:0C:01,bridge=bare"}})
+	h.made(h.ask("root", "PUT", guestsPath+"/qemu/a/100/config", `{"net1":"virtio,bridge=bare"}`))
+	if got := text(h.lab.Guest(100).Config["net1"]); !strings.Contains(got, "bridge=bare") {
+		t.Errorf("the next guest has the card %q", got)
+	}
+}
+
 // Without a pool a change asks the cluster for nothing more than before.
 func TestConfigWithoutPool(t *testing.T) {
 	h := newHouse(t)

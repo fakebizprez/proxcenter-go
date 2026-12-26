@@ -31,11 +31,11 @@ type Brought struct {
 // Brings looks at the configuration that a guest is about to get, or nil when it has no
 // public card of others. pool is the resource pool where the guest will be. fresh says that
 // its cards get new hardware addresses, so none of them can be its own.
-func Brings(ctx context.Context, k *api.Kit, connection, pool string, vmid int, fresh bool, config map[string]any) (*Brought, error) {
+func Brings(ctx context.Context, k *api.Kit, connection, pool, kind string, vmid int, fresh bool, config map[string]any) (*Brought, error) {
 	if fresh {
 		vmid = 0
 	}
-	cards, err := held.Foreign(ctx, k.DB, connection, pool, vmid, config)
+	cards, err := held.Foreign(ctx, k.DB, connection, pool, kind, vmid, config)
 	if err != nil || len(cards) == 0 {
 		return nil, err
 	}
@@ -79,13 +79,13 @@ func (w *work) takeOut(ctx context.Context, b *Brought) (pool string, err error)
 	if err := w.see(ctx); err != nil {
 		return pool, err
 	}
-	cards, err := held.Foreign(ctx, w.DB, w.Connection, pool, w.VMID, w.next)
+	cards, err := held.Foreign(ctx, w.DB, w.Connection, pool, w.Kind, w.VMID, w.next)
 	if err != nil {
 		return pool, err
 	}
 	// Outside of a virtual datacenter nobody sees by itself where the card of a clone comes
 	// from.
-	stray, err := held.Stray(ctx, w.DB, w.Connection, w.VMID, w.next)
+	stray, err := held.Stray(ctx, w.DB, w.Connection, w.Kind, w.VMID, w.next)
 	if err != nil {
 		return pool, err
 	}
@@ -191,7 +191,7 @@ func Restored(ctx context.Context, k *api.Kit, g walls.Guest) error {
 
 // attended does some work on the card of a guest, if it has one and nobody else works on it.
 func attended(ctx context.Context, k *api.Kit, g walls.Guest, do func(*work, context.Context) error) error {
-	all, err := plugs(ctx, k.DB, `WHERE c.connection_id = $2 AND c.vmid = $3 AND NOT c.owned`, g.Conn.ID, g.VMID)
+	all, err := plugs(ctx, k.DB, `WHERE c.connection_id = $2 AND c.vmid = $3 AND c.kind = $4 AND NOT c.owned`, g.Conn.ID, g.VMID, g.Kind)
 	if err != nil || len(all) == 0 {
 		return err
 	}

@@ -181,11 +181,6 @@ func (e *engine) aim(c *api.Call, v vdc.Place, t target) (*work, error) {
 	}
 	p := now.plug
 	if p.ID == "" {
-		if other, err := held.On(ctx, c.DB, v.Connection, t.VMID); err != nil {
-			return nil, err
-		} else if other != nil {
-			return nil, errHasOne
-		}
 		p.Connection, p.Kind, p.VMID, p.Way = v.Connection, t.Type, t.VMID, t.Way
 	}
 	p.Node = word(row["node"])
@@ -197,6 +192,14 @@ func (e *engine) aim(c *api.Call, v vdc.Place, t target) (*work, error) {
 		return nil, noGuest
 	} else if err != nil {
 		return nil, err
+	}
+	if w.ID != "" && w.foreign() { // it was at the guest that had the number before
+		w.plug = p.anew()
+	}
+	if other, err := held.On(ctx, c.DB, w.Connection, w.Kind, w.VMID); err != nil {
+		return nil, err
+	} else if other != nil && other.ID != w.ID && other.Of(w.next, w.runs) {
+		return nil, errHasOne
 	}
 	w.Name = nameOf(w.Kind, w.next)
 	if err := w.fits(ctx); err != nil {
@@ -285,7 +288,43 @@ func (o owns) takes(t target) error {
 	return nil
 }
 
-var errHasOne = unfitting("This guest has a public address already, and can have one at most.")
+var (
+	errHasOne = unfitting("This guest has a public address already, and can have one at most.")
+	errNumber = unfitting("The number of this guest belonged to another one, and that is not settled yet. Try again later, or ask the provider.")
+)
+
+// anew is the card of an address for the same guest, as if nobody had written it down yet.
+func (p plug) anew() plug {
+	return plug{IP: p.IP, Address: p.Address, VDC: p.VDC, VDCName: p.VDCName, Tenant: p.Tenant, Pool: p.Pool, Connection: p.Connection, Kind: p.Kind, VMID: p.VMID, Node: p.Node, MAC: p.MAC, Way: p.Way, Open: p.Open, Home: p.Home, Owned: p.Owned}
+}
+
+// makeRoom frees the number of a guest from the card of another one that had it before. That
+// is as certain as the job wants it, or the guest has to wait.
+func (w *work) makeRoom(ctx context.Context) error {
+	if w.ID != "" {
+		return nil
+	}
+	all, err := plugs(ctx, w.DB, `WHERE c.connection_id = $2 AND c.vmid = $3`, w.Connection, w.VMID)
+	if err != nil || len(all) == 0 {
+		return err
+	}
+	p := all[0]
+	if p.Owned {
+		return errNumber // only its owner takes it off
+	}
+	if mine, err := w.claim(ctx, &p); err != nil {
+		return err
+	} else if !mine {
+		return errNumber
+	}
+	if err := w.run(ctx, p, (*work).review); err != nil && !errors.Is(err, ErrNotYet) {
+		return err
+	}
+	if all, err = plugs(ctx, w.DB, `WHERE c.id = $2`, p.ID); err == nil && len(all) > 0 {
+		err = errNumber
+	}
+	return err
+}
 
 // hold gives a card to a new piece of work, and writes it down when there is none yet. From
 // here on nobody else can have the address.
@@ -355,6 +394,9 @@ func (e *engine) putOn(c *api.Call, v vdc.Place) error {
 		return lookFirst("Look first at what this does to the guest.", o)
 	default:
 		return lookFirst("Something has changed since you looked. Look at it again.", o)
+	}
+	if err := w.makeRoom(c.Context()); err != nil {
+		return err
 	}
 	if err := c.Tx(func(tx pgx.Tx) error {
 		if err := lock(c.Context(), tx, w.IP); err != nil {

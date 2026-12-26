@@ -199,7 +199,7 @@ func (m *move) run() (whole bool, err error) {
 
 // held looks for a public address, high availability and replication.
 func (m *move) held() error {
-	if no, err := m.leaves(m.ctx, m.c.DB); err != nil {
+	if no, err := m.leaves(m.c, m.from); err != nil {
 		return err
 	} else if no != nil {
 		m.add("error", no.Code, no.Message, "", no.Context, nil)

@@ -143,14 +143,14 @@ func (mv *mover) across(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	if address, err := addressOf(c, x.conn, x.vmid); err != nil {
-		return err
-	} else if address != "" {
-		return held.Refuse("The guest has the public address %s, which belongs to this cluster. Take it off first. The virtual datacenter keeps it.", address)
-	}
 	from, err := c.PVE(x.conn)
 	if err != nil {
 		return err
+	}
+	if card, err := publicCard(c, from, x.kind, x.node, x.vmid); err != nil {
+		return err
+	} else if card != nil {
+		return held.Refuse("The guest has %s, which belongs to this cluster. Take it off first. The virtual datacenter keeps it.", card.Called(c.Caller.Tenant))
 	}
 	to, err := c.PVE(x.target)
 	if err != nil {
