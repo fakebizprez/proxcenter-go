@@ -120,6 +120,9 @@ var (
 type desk struct {
 	*api.Call
 	place vdc.Place
+	// tells says that the caller is the provider and may hear why a name cannot be
+	// had.
+	tells bool
 }
 
 // at checks the permission on the vDC of the path.
@@ -129,7 +132,7 @@ func at(permission string, do func(desk) error) func(*api.Call) error {
 		if err != nil {
 			return err
 		}
-		return do(desk{c, p})
+		return do(desk{Call: c, place: p})
 	}
 }
 
@@ -387,6 +390,9 @@ func (z zone) sent() *time.Time {
 
 func (d desk) taken(z zone, why string) error {
 	d.Log.Info("a tenant cannot have a DNS zone", "name", z.Name, "vdc", z.VDC, "tenant", d.place.Tenant, "why", why)
+	if d.tells {
+		return coded(http.StatusConflict, nameTaken, "This virtual datacenter cannot have "+z.Name+": "+why)
+	}
 	return errTaken
 }
 
@@ -430,7 +436,7 @@ func (d desk) make(z *zone, fresh bool) error {
 	if err != nil {
 		return err
 	}
-	there, err := d.onServer(c, p, *z)
+	there, adopt, err := d.onServer(c, p, *z)
 	if err != nil {
 		return err
 	}
@@ -481,26 +487,40 @@ func (d desk) make(z *zone, fresh bool) error {
 		return err
 	}
 	once.Changed(d.Context())
+	if adopt {
+		return d.made(c, *z, c.mark(d.Context(), z.Name, z.Mark))
+	}
 	return d.made(c, *z, c.create(d.Context(), p.server, *z))
 }
 
 // onServer asks for the zones of the DNS server. A name below a parent domain is
-// also taken when the provider has a record there.
-func (d desk) onServer(c *client, p *permit, z zone) ([]remote, error) {
-	there, err := c.zones(d.Context())
-	if err != nil {
-		return nil, d.away(p.server, err)
+// also taken when the provider has a record there. adopt says that the zone is on
+// the server already, and that the provider gives it to the vDC. It is not in the
+// list then.
+func (d desk) onServer(c *client, p *permit, z zone) (there []remote, adopt bool, err error) {
+	if there, err = c.zones(d.Context()); err != nil {
+		return nil, false, d.away(p.server, err)
+	}
+	if i := slices.IndexFunc(there, func(r remote) bool { return r.Name == z.Name && r.Account != z.Mark }); i >= 0 && z.Basis == byProvider {
+		rows, err := zones(d.Context(), d.DB, `state <> 'waiting'`)
+		if err != nil {
+			return nil, false, err
+		}
+		if why := adoptable(there[i], rows); why != "" {
+			return nil, false, d.taken(z, why)
+		}
+		return slices.Delete(there, i, i+1), true, nil
 	}
 	for _, name := range (book{zones: there}).above(d.claim(p, z)) {
 		above, err := c.zone(d.Context(), name)
 		if err != nil {
-			return nil, d.away(p.server, err)
+			return nil, false, d.away(p.server, err)
 		}
 		if above != nil && above.occupied(z.Name) {
-			return nil, d.taken(z, "there is a record at or below it in "+name)
+			return nil, false, d.taken(z, "there is a record at or below it in "+name)
 		}
 	}
-	return there, nil
+	return there, false, nil
 }
 
 // away is the answer when nothing was changed because the DNS server cannot be
@@ -543,7 +563,7 @@ func (d desk) made(c *client, z zone, failed error) error {
 		return d.become(z, making, active, "")
 	case maybeDone(failed) || conflict && err != nil:
 		return errUnsure // the job looks again
-	case conflict || there != nil:
+	case conflict || there != nil && z.Basis != byProvider:
 		if err := d.become(z, making, waiting, nameTaken); err != nil {
 			return err
 		}

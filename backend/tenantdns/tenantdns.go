@@ -52,7 +52,12 @@ func Register(k *api.Kit) {
 		"DELETE": {Do: provider(changeVDCs, removeGrant), Audit: logged("dns_grant", "vdcId", "")},
 	})
 
-	k.Path(servers+"/{id}/zones", map[string]api.Route{"GET": {Do: provider(seeSettings, listOnServer)}})
+	k.Path(servers+"/{id}/test", map[string]api.Route{"POST": {Do: provider(seeSettings, testServer), NoAudit: "It asks the server and changes nothing."}})
+	k.Path(servers+"/{id}/zones", map[string]api.Route{
+		"GET": {Do: provider(seeSettings, listOnServer)},
+		"POST": {Do: provider(changeVDCs, vouchZone), Audit: &audit.Route{Category: "dns", ResourceType: "dns_zone", ResourceNameBodyField: "name", Action: "vouch"},
+			Once: &once.Route{Right: changeVDCs, Makes: makes("DNS zone")}},
+	})
 	k.Path(servers+"/{id}/held/{name}", map[string]api.Route{"DELETE": {Do: provider(changeVDCs, endHold), Audit: &audit.Route{Category: "dns", ResourceType: "dns_zone", ResourceParam: "name", Action: "release"}}})
 
 	const zones = "/api/v1/vdcs/{id}/dns/zones"

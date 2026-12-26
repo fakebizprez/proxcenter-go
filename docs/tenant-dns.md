@@ -42,7 +42,7 @@ When somebody presses the button:
 5. **Every server on either list that answers must show the value, and more than half of the delegated ones must answer.** So one server that somebody else took over is not enough.
 
 - **Only public addresses are asked**, because the tenant chooses the name servers. The check is made on the very address that is dialed. A name server in a private network, one without an address and one that is silent all get the same words. Otherwise a tenant could find out which names exist inside the provider's network.
-- **The domain points to our name servers already**, as the zone above says. Then nobody can publish the record, and that is right: the old holder may have left it so, and anyone could claim it. The answer is `DNS_POINTS_HERE`. **The provider can vouch** for a name, with a reason that goes into the audit log. The same route gives a vDC a zone that is on the server already.
+- **The domain points to our name servers already**, as the zone above says. Then nobody can publish the record, and that is right: the old holder may have left it so, and anyone could claim it. The answer is `DNS_POINTS_HERE`. **The provider can vouch** for a name, with a reason that goes into the audit log. The same route gives a vDC a zone that is on the server already: only the field `account` changes, and its records stay. That works for a zone without a mark, for one with a mark of ProxCenter that no row has, and for one of this vDC whose mark somebody replaced. A zone with any other text in that field belongs to another program and is refused, and so is a copy of a zone elsewhere. Vouching stands for the proof and for the list of labels. All other rules hold, also the limit, and here the answer says why a name cannot be had.
 - One look every 10 seconds for a zone, 8 name servers at most for one zone, two addresses of each, 5 seconds in all. A server that was silent once is not asked again in the same look. Only `prove` and `look` count for the 10 seconds. A vDC can have 10 names that wait.
 - The proof shows who can change the domain at this moment. It is not checked again. If somebody proves a domain that another tenant has here, the name is taken, and the provider has to decide.
 
@@ -64,7 +64,7 @@ All below `/api/v1/servers/{serverId}`, with `X-API-Key`:
 
 | What | Request |
 |---|---|
-| Test, list | GET of the server itself, and `/zones?dnssec=false`. The test then asks each name server over TCP for the SOA of one of our zones |
+| Test, list | GET of the server itself, and `/zones?dnssec=false`. The test then asks each name server over TCP for the SOA of one zone in the list, and warns when a parent domain is in a signed zone |
 | Make | POST `/zones`: name, `kind`, `account`, `nameservers`, `soa_edit_api: "DEFAULT"`, and the SOA. Without one, PowerDNS takes its own setting, which names `a.misconfigured.dns.server.invalid` until somebody changes it |
 | Read | GET `/zones/{name}`, always the whole of it. PowerDNS can filter with `rrset_name`, but 4.8.3 then leaves out the records that are switched off, and the next change would delete them |
 | Change | PATCH `/zones/{name}`, one set with `REPLACE` or `DELETE`. It names no comments, so those of others stay, until the whole set is deleted. Records that are switched off are sent along as they are |
@@ -123,7 +123,7 @@ The tenant can set the name of a public address it holds, which mail servers nee
 | GET, PUT, DELETE `…/{id}` | the same, `paused` | the server with its grants, the last look and its problem |
 | POST `…/{id}/test` | | `{"version", "checks": [{"id", "state", "text"}]}` |
 | PUT, DELETE `…/{id}/grants/{vdcId}` | `{"most": 5, "parents": ["example.net"]}` | the grant |
-| GET, POST `…/{id}/zones` | `{"name", "vdcId", "reason"}` | all zones with what does not fit and the held names, or the one vouched for |
+| GET, POST `…/{id}/zones` | `{"name", "vdcId", "reason"}` | `{"zones", "held", "problem"}`: all zones, each with its `problems` in words, and the held names. While the server does not answer, those we know and the `problem`. Or the one vouched for |
 | DELETE `…/{id}/held/{name}` | | the hold is over |
 | GET, POST `/api/v1/vdcs/{id}/dns/zones` | `{"name": "example.org"}` | `{"most", "used", "held": [{"name", "until"}], "parents", "nameServers", "paused", "zones"}`, or the zone, 201 |
 | GET, DELETE `…/{zoneId}` | DELETE: `?name=example.org` | the zone |
