@@ -147,7 +147,7 @@ The list of tenants also names what is wrong: no prices, another currency for ca
 
 - Two new permissions. `costs.view`: see what own vDCs cost. `costs.manage`: set their budget. Tenant Admin gets both, Tenant Operator and Tenant Viewer get `costs.view`. A tenant can make a role with only `costs.view` for its bookkeeping: it does not need `vm.view`.
 - The costs are those of the whole vDC. So the right must cover it: for the whole tenant, its connection or its pool. `vdc.May` asks exactly that, for every new feature. A right on one guest, one node or a tag is not enough. The usage history of today is more generous there.
-- `vdc.May` knows only a vDC that is there. A deleted one is found by its id in the usage history, and the same is asked about the tenant, the connection and the pool it had last. It has no budget any more.
+- `vdc.May` knows only a vDC that is there, and for its tenant only one that is switched on. While the provider has it off, its costs go on and are shown again afterwards. A deleted one is found by its id in the usage history, and the same is asked about the tenant, the connection and the pool it had last. It has no budget any more.
 - A vDC of another tenant and one that does not exist give the same refusal, so nobody learns which ids exist. When costs are not shown, the tenant gets a 404 with the code `COSTS_NOT_SHOWN`, so that the portal hides the page.
 - Every change is in the audit log: that of the budget at the tenant, the others at the provider. API tokens reach only the two GET routes, with the scope `costs:read`.
 

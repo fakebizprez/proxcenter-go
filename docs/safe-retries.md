@@ -155,7 +155,7 @@ A job in `backend/upkeep` (lease `once`) deletes rows after `expires_at` every h
 ## Rules for a new route
 
 - Best is a route that stores its row and its run in one transaction as the last thing that can fail, and leaves the rest to the run. Then a request is never `unknown` unless the server stops.
-- It announces every change that goes neither through the Proxmox client nor through `Call.Tx`. `Start` of `backend/k8sruns` opens a transaction of its own today, and changes to `Call.Tx` for this, together with the kinds that show their runs themselves.
+- It announces every change that goes neither through the Proxmox client nor through `Call.Tx`. `Start` of `backend/k8sruns` uses `Call.Tx`.
 - `c.DB.Exec` is not seen. That is right for a row that is written before Proxmox is asked, and that the route deletes itself when Proxmox surely refused (`!proxmox.MaybeDone`): the reserved addresses of a new guest, and its waiting wall (`docs/guest-walls.md`). With `Call.Tx`, a refusal such as “105 is taken” would leave `unknown` for 7 days.
 - It answers with JSON, and with the id of what it made. A secret is never in that answer, because it would be kept for a day. A route that must answer with one gets no key.
 

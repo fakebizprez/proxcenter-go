@@ -103,7 +103,7 @@ func (b *Bucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err != nil || most > 1000 {
 		most = 1000
 	}
-	_, _ = io.WriteString(w, `<ListBucketResult>`)
+	_, _ = io.WriteString(w, `<?xml version="1.0" encoding="UTF-8"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">`)
 	for _, key := range slices.Sorted(maps.Keys(b.files)) {
 		if most > 0 && strings.HasPrefix(key, r.URL.Query().Get("prefix")) {
 			most--

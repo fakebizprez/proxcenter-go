@@ -54,7 +54,7 @@ Each database has one address from the range of the platform, which stays as lon
 
 - A network can be chosen only while its subnet overlaps no subnet of another tenant in `vdc_subnets` and no NAT address of the platform. A NAT address inside a chosen network is refused as well.
 - While a database lets in a network, no other tenant gets one that overlaps it, also not when the provider makes it. The answer is 409 with “This range cannot be used here”, and names nobody.
-- Both checks run under the lock of `vdcnet.Alone`, so neither misses the other. An alert names overlaps that are there already, such as after an import.
+- Both checks run under the lock of `vdcnet.Alone`, so neither misses the other. It comes before the transaction that stores the choice, and never inside it (“What still holds something” in `docs/public-addresses.md`). An alert names overlaps that are there already, such as after an import.
 
 What else holds for all three:
 
@@ -142,7 +142,7 @@ One work at a time, each a run of `backend/k8sruns` with steps. A second request
 
 ## Who
 
-- Two new permissions in the category `database`, checked with `vdc.May`, so a role for this vDC alone counts too. `database.view`: Tenant Admin, Tenant Operator, Tenant Viewer. `database.manage`: Tenant Admin only, because it shows the password. A vDC of another tenant gives 404.
+- Two new permissions in the category `database`, checked with `vdc.May`, so a role for this vDC alone counts too. `database.view`: Tenant Admin, Tenant Operator, Tenant Viewer. `database.manage`: Tenant Admin only, because it shows the password. A vDC of another tenant gives 404, and so does one that the provider switched off.
 - `{database}` is always looked up together with the `{id}` of the path: the vDC under `V`, the platform under `A`. So are the addresses and networks in `allowed`, together with the vDC. What belongs to another one gets the same 404 as what does not exist.
 - The provider can do the same for any vDC, except for the password: 403, also for a super admin. That is a rule and no wall, see above. Platforms need `admin.settings.view` to look and `admin.settings.vdcs` to change, both at the provider, and `k8s.manage` over the whole tenant, because keys of the bucket go into the cluster.
 - The names of the cluster, its nodes, namespaces, storage and bucket never reach a tenant. The tenant reads which step failed, in our words.
@@ -173,7 +173,7 @@ Three meters: `database-vcpu`, `database-ram` and `database-storage`, times the 
 
 | Where | What |
 |---|---|
-| `backend/k8s` | `WriteSecret` keeps labels that it is given. Today it drops them, and the operator would miss a new password |
+| `backend/k8s` | `WriteSecret` keeps labels that it is given. Without its label, the operator would miss a new password |
 | `backend/k8stargets` | a target of the provider for a call of a tenant (`OfProvider`), deleting a folder (`ClearFolder`), and new keys in every namespace. While databases use a target, only its keys can change |
 | `backend/k8sbricks`, `backend/k8sbuild` | `HandsOut` returns all ranges, so no new worker gets an address of a database |
 | `backend/k8sclusters`, `backend/k8sprojects`, `backend/k8scharts` | a platform cluster cannot be removed, gets no projects, and its namespaces are protected |
@@ -186,7 +186,9 @@ Three meters: `database-vcpu`, `database-ram` and `database-storage`, times the 
 
 - `folder` is the part below the folder of the target. Its last name needs at least 10 characters and must be one that the server made with random letters. An empty or half name would stand for the files of others, so it is refused before the bucket is asked.
 - Nothing is deleted when the bucket lists a file outside the folder, or one with `.` or `..` in its way.
-- When files are still there afterwards, or new ones came, the code is `not_empty`. The database must be gone before.
+- It ends well only when the bucket says with a list that the folder is empty. Anything else with status 200, such as a page to sign in, is `bad_response`.
+- The bucket lists in the order of the names. A file that is not behind all that went before did not go or is new, and the code is `not_empty`. A new file whose name comes later, such as the next one of the log, is deleted like the others, and nobody says so. The database must be gone before.
+- A folder without files is a success with 0 deleted, because a call may come again. A target that points to another bucket or folder by now looks the same. That is why only its keys can change while databases use it.
 - A bucket that keeps old versions hides the files and keeps them until its own rules delete them. The provider's page says so, because nobody can see it from here.
 
 ## The comparison with Node
@@ -197,6 +199,7 @@ Nothing here sends anything to Proxmox, and no recorded route changes: making or
 
 - All of it was read in the source and documentation of CloudNativePG, its plugin, MetalLB and Kubernetes. It is built against a stand-in that plays the operator. No real cluster has run it.
 - That the address moves with the primary in time, and that both filters see the address of the client. `externalTrafficPolicy: Local` should do both. Kubernetes leaves it open whether a policy sees an address before or after it is translated. Whether the network of a cluster that ProxCenter did not build applies policies at all, the check cannot see. k3s does.
+- That a real S3 server takes the signed deletions of `ClearFolder`. The stand-in checks no signature, and the examples of AWS that `TestSign` compares with only read.
 - That the pods with the sidecar of the plugin pass `restricted`, how long a restart takes with the storage driver of Proxmox, and a growth of a full disk. `docs/final-test.md` gets: make, connect from an allowed and from a foreign machine, fill the disk, restore to a time, kill the node of a primary, delete, and look for volumes that stay. `backend/databases` joins the list to review.
 
 ## Left out on purpose

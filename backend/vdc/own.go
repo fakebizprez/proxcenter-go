@@ -17,11 +17,12 @@ type Place struct {
 	ID, Name, Tenant, Connection, Pool string
 	Nodes                              []string
 	Gone                               bool // deleted, known from its usage samples
+	Off                                bool // switched off by the provider
 }
 
 const (
-	livePlace = `SELECT id, name, tenant_id, connection_id, pve_pool_name, ARRAY(SELECT node_name FROM vdc_nodes WHERE vdc_id = v.id), false FROM vdcs v WHERE id = $1`
-	gonePlace = `SELECT vdc_id, vdc_name, tenant_id, connection_id, pve_pool_name, '{}'::text[], true FROM vdc_usage_history WHERE vdc_id = $1 ORDER BY sampled_at DESC LIMIT 1`
+	livePlace = `SELECT id, name, tenant_id, connection_id, pve_pool_name, ARRAY(SELECT node_name FROM vdc_nodes WHERE vdc_id = v.id), false, enabled IS NOT TRUE FROM vdcs v WHERE id = $1`
+	gonePlace = `SELECT vdc_id, vdc_name, tenant_id, connection_id, pve_pool_name, '{}'::text[], true, false FROM vdc_usage_history WHERE vdc_id = $1 ORDER BY sampled_at DESC LIMIT 1`
 )
 
 var errNoVDC = api.Refuse(http.StatusNotFound, "vDC not found")
@@ -81,15 +82,16 @@ func own(c *api.Call, alsoGone bool) (Place, error) {
 }
 
 // May returns a vDC on which the caller holds a permission: over the whole tenant,
-// on its connection or on its pool. A right on one node or guest is not enough. The
-// provider may work on every vDC. One of another tenant gets the answer of one that
-// does not exist, and so does one that was deleted.
+// on its connection or on its pool. A right on one node or guest is not enough. One of
+// another tenant gets the answer of one that does not exist, and so does one that was
+// deleted. A vDC that the provider switched off is not there for its tenant either, by
+// session or by token. The provider may work on every vDC, and Off tells it.
 func May(c *api.Call, permission, id string) (Place, error) {
 	if err := c.Tenants.CheckTenant(c.Context(), c.TenantCaller()); err != nil {
 		return Place{}, err
 	}
 	p, err := ByID(c.Context(), c.DB, id)
-	if err == nil && (p.Gone || c.Caller.Tenant != authz.DefaultTenant && c.Caller.Tenant != p.Tenant) {
+	if err == nil && (p.Gone || c.Caller.Tenant != authz.DefaultTenant && (p.Off || c.Caller.Tenant != p.Tenant)) {
 		err = errNoVDC
 	}
 	if err == nil {

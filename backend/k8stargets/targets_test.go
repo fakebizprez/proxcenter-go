@@ -290,6 +290,19 @@ func TestClearFolder(t *testing.T) {
 			return true
 		}
 	}
+	says := func(text string) func(http.ResponseWriter, *http.Request) bool {
+		return func(w http.ResponseWriter, _ *http.Request) bool { _, _ = io.WriteString(w, text); return true }
+	}
+	// meanwhile stores a file while others are being deleted.
+	meanwhile := func(key string) func(http.ResponseWriter, *http.Request) bool {
+		var once sync.Once
+		return func(_ http.ResponseWriter, r *http.Request) bool {
+			if r.Method == http.MethodDelete {
+				once.Do(func() { bucket.Put(key, "x") })
+			}
+			return false
+		}
+	}
 	inside := "pxc/" + own + "/"
 	for name, tt := range map[string]struct {
 		trouble func(http.ResponseWriter, *http.Request) bool
@@ -301,7 +314,15 @@ func TestClearFolder(t *testing.T) {
 		"a dot":                   {list(inside + "./x"), badAnswer, 0},
 		"a file that does not go": {list(inside+"a", inside+"b"), notEmpty, 2},
 		"no list":                 {func(w http.ResponseWriter, _ *http.Request) bool { w.WriteHeader(403); return true }, noAccess, 0},
-		"something else than XML": {func(w http.ResponseWriter, _ *http.Request) bool { _, _ = io.WriteString(w, "hello"); return true }, badAnswer, 0},
+		"something else than XML": {says("hello"), badAnswer, 0},
+		// All of these come with status 200, and none says that the folder is empty.
+		"a page to sign in":    {says(`<html><body>Sign in</body></html>`), badAnswer, 0},
+		"an error":             {says(`<?xml version="1.0"?><Error><Code>SlowDown</Code></Error>`), badAnswer, 0},
+		"a list of buckets":    {says(`<ListAllMyBucketsResult></ListAllMyBucketsResult>`), badAnswer, 0},
+		"a list that goes on":  {says(`<ListBucketResult><IsTruncated>true</IsTruncated></ListBucketResult>`), badAnswer, 0},
+		"no order, and no end": {list(inside+"b", inside+"a"), notEmpty, 2},
+		"a new file before":    {meanwhile(inside + "a"), notEmpty, 3},
+		"a new file behind":    {meanwhile(inside + "x"), "", 4},
 		"no right to delete": {func(w http.ResponseWriter, r *http.Request) bool {
 			if r.Method == http.MethodDelete {
 				w.WriteHeader(http.StatusForbidden)
@@ -313,7 +334,9 @@ func TestClearFolder(t *testing.T) {
 		fill(3)
 		took()
 		with(tt.trouble)
-		n, code, err := target.ClearFolder(t.Context(), c, own)
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+		n, code, err := target.ClearFolder(ctx, c, own)
+		cancel()
 		with(nil)
 		tried := len(slices.DeleteFunc(took(), func(method string) bool { return method != http.MethodDelete }))
 		if err != nil || code != tt.code || tt.deletes >= 0 && (tried != tt.deletes || n != tt.deletes) || tt.deletes < 0 && n != 0 {
@@ -323,6 +346,9 @@ func TestClearFolder(t *testing.T) {
 			if !slices.Contains(bucket.Keys(), key) {
 				t.Errorf("%s: %s is gone", name, key)
 			}
+		}
+		if _, code, err := target.ClearFolder(t.Context(), c, own); err != nil || code != "" || !slices.Equal(bucket.Keys(), stay) {
+			t.Errorf("%s, and again: %q, %v, and %q is there", name, code, err, bucket.Keys())
 		}
 	}
 

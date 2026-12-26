@@ -360,10 +360,7 @@ func (w networks) removeMember(network, vdcID string, undo bool) ([]zoneSync, er
 	if err != nil && !(undo && errors.Is(err, errMaybeInUse)) {
 		return nil, err
 	}
-	if err := pve.deleteVNet(pveName); err != nil {
-		return nil, err
-	}
-	if _, err := w.DB.Exec(w.ctx, `DELETE FROM vdc_vnets WHERE id = $1`, vnetID); err != nil {
+	if err := w.drop(pve, vnetID, pveName); err != nil {
 		return nil, err
 	}
 	pve.applyOrLog(pveName)
