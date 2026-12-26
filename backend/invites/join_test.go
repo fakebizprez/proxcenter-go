@@ -22,7 +22,7 @@ func join(t *testing.T, o *office, k *api.Kit, token string, cookie *http.Cookie
 func chose(t *testing.T, k *api.Kit, user string) {
 	t.Helper()
 	hash := signin.HashPassword(goodPassword)
-	apitest.Exec(t, k, `UPDATE users SET password = '`+hash+`' WHERE id = '`+user+`'`, `INSERT INTO own_passwords (user_id, password_print, set_at) VALUES ('`+user+`', '`+signin.PasswordPrint(hash)+`', now()) ON CONFLICT (user_id) DO UPDATE SET password_print = excluded.password_print`)
+	apitest.Exec(t, k, `UPDATE users SET password = '`+hash+`' WHERE id = '`+user+`'`, `INSERT INTO own_passwords (user_id, password_print, set_at, mailed) VALUES ('`+user+`', '`+signin.PasswordPrint(hash)+`', now(), false) ON CONFLICT (user_id) DO UPDATE SET password_print = excluded.password_print`)
 }
 
 func tenantsOf(t *testing.T, k *api.Kit, user string) string {
@@ -99,7 +99,7 @@ func TestAccountsThatCannotJoin(t *testing.T) {
 		"a provider admin":                           {`UPDATE rbac_user_roles SET role_id = 'role_provider_admin' WHERE user_id = 'x'`, "PROTECTED_ACCOUNT"},
 		"the inviter":                                {`UPDATE invites SET inviter_id = 'x', inviter_tenant = 'beta'; UPDATE rbac_user_roles SET role_id = 'role_tenant_admin' WHERE user_id = 'x'; UPDATE invites SET tenant_id = 'beta'`, "OWN_INVITE"},
 		"whose password somebody else set":           {`UPDATE users SET password = 'x' WHERE id = 'x'`, "PASSWORD_NOT_OWN"},
-		"whose password somebody else set since":     {`INSERT INTO own_passwords VALUES ('x', 'another', now()); UPDATE users SET password = 'x' WHERE id = 'x'`, "PASSWORD_NOT_OWN"},
+		"whose password somebody else set since":     {`INSERT INTO own_passwords VALUES ('x', 'another', now(), true); UPDATE users SET password = 'x' WHERE id = 'x'`, "PASSWORD_NOT_OWN"},
 		"of a directory, with a password":            {`UPDATE users SET auth_provider = 'ldap', password = 'x' WHERE id = 'x'`, "PASSWORD_NOT_OWN"},
 		"that signs in another way than they must":   {`INSERT INTO oidc_config (id, tenant_id, client_id, enabled, issuer_url, show_local_login, created_at, updated_at) VALUES ('acme', 'acme', 'cid', true, 'https://idp', false, now(), now())`, "SIGN_IN_THERE"},
 		"disabled": {`UPDATE users SET enabled = false WHERE id = 'x'`, "SIGN_IN"},
@@ -210,4 +210,129 @@ func TestJoinEndsSessions(t *testing.T) {
 			t.Errorf("%s: bea is signed out: %d %s", name, got.status, got.raw)
 		}
 	}
+}
+
+// An administrator who made the account can change its password with the old one,
+// and can accept a link that was passed on by hand. While letters go out, neither
+// shows that the person has the mailbox.
+func TestPasswordNeedsLetter(t *testing.T) {
+	o, k := stage(t)
+	users.Register(k)
+	signin.Register(k)
+	o.register(k)
+	bea, boss := apitest.SignIn(t, k, "bea"), apitest.SignIn(t, k, "boss")
+	invite := func(by *http.Cookie, email string) string {
+		t.Helper()
+		got := send(t, k, "POST", "/api/v1/invites", `{"email":"`+email+`","role":"role_tenant_viewer"}`, by)
+		if got.status != 201 {
+			t.Fatalf("%d %s", got.status, got.raw)
+		}
+		return got.Link
+	}
+	id := func(email string) string { return one[string](t, k, `SELECT id FROM users WHERE email = $1`, email) }
+	change := func(email, old, next string) {
+		t.Helper()
+		if got := send(t, k, "POST", "/api/v1/auth/password", `{"password":"`+old+`","new":"`+next+`"}`, apitest.SignIn(t, k, id(email))); got.status != 200 {
+			t.Fatalf("%d %s", got.status, got.raw)
+		}
+	}
+	joins := func(token, email string) told {
+		t.Helper()
+		return send(t, k, "POST", "/api/v1/invites/accept", `{"token":"`+token+`"}`, apitest.SignIn(t, k, id(email)))
+	}
+	refused := func(what string, got told, way string) {
+		t.Helper()
+		if got.status != 409 || got.Code != "PASSWORD_NOT_OWN" || !strings.Contains(got.raw, `"way":"`+way+`"`) {
+			t.Errorf("%s: %d %s", what, got.status, got.raw)
+		}
+	}
+
+	made := func(email string) {
+		t.Helper()
+		if got := send(t, k, "POST", "/api/v1/users", `{"email":"`+email+`","password":"bea knows this","name":"V"}`, bea); got.status != 200 {
+			t.Fatalf("%d %s", got.status, got.raw)
+		}
+	}
+	made("one@corp.test")
+	made("two@corp.test")
+	byHand := tokenIn(t, invite(bea, "hand@corp.test"), invitePage)
+	if got := accept(t, o, k, byHand, "H", goodPassword); got.status != 200 {
+		t.Fatalf("%d %s", got.status, got.raw)
+	}
+
+	// Without a mail server there is no better proof.
+	refused("a password that bea set", joins(tokenIn(t, invite(boss, "one@corp.test"), invitePage), "one@corp.test"), "account")
+	change("one@corp.test", "bea knows this", "bea knows that")
+	for _, email := range []string{"one@corp.test", "hand@corp.test"} {
+		apitest.Exec(t, k, `DELETE FROM invites`)
+		if got := joins(tokenIn(t, invite(boss, email), invitePage), email); got.status != 200 {
+			t.Errorf("%s without a mail server: %d %s", email, got.status, got.raw)
+		}
+		apitest.Exec(t, k, `DELETE FROM user_tenants WHERE tenant_id = 'acme' AND user_id = '`+id(email)+`'`)
+	}
+
+	letters := post(t, k)
+	mailed := func(by *http.Cookie, email string) string {
+		t.Helper()
+		if link := invite(by, email); link != "" {
+			t.Fatalf("the link is in the answer: %s", link)
+		}
+		return tokenIn(t, next(t, letters).text, invitePage)
+	}
+	change("two@corp.test", "bea knows this", "bea knows that")
+	for _, email := range []string{"one@corp.test", "two@corp.test", "hand@corp.test"} {
+		token := mailed(boss, email)
+		refused(email, joins(token, email), "letter")
+		if got := tenantsOf(t, k, id(email)); got != "beta*" {
+			t.Errorf("%s is in %s", email, got)
+		}
+		// The letter is the way out, and the invitation is still open.
+		o.asked.by = nil
+		forgets(t, o, k, email)
+		if got := resets(t, o, k, tokenIn(t, next(t, letters).text, passwordPage), "only they know this"); got.status != 200 {
+			t.Fatalf("%d %s", got.status, got.raw)
+		}
+		next(t, letters)
+		// What they change after that is theirs too.
+		change(email, "only they know this", "and only they know that")
+		if got := joins(token, email); got.status != 200 || tenantsOf(t, k, id(email)) != "acme beta*" {
+			t.Errorf("%s after the letter: %d %s", email, got.status, got.raw)
+		}
+	}
+
+	// Who came with a mailed link is asked for nothing.
+	if got := accept(t, o, k, mailed(bea, "mailed@corp.test"), "M", goodPassword); got.status != 200 {
+		t.Fatalf("%d %s", got.status, got.raw)
+	}
+	if got := joins(mailed(boss, "mailed@corp.test"), "mailed@corp.test"); got.status != 200 {
+		t.Errorf("after a mailed invitation: %d %s", got.status, got.raw)
+	}
+	// A letter that did not go out was passed on by hand.
+	working := one[string](t, k, `SELECT value::text FROM settings WHERE key = 'alert_messages'`)
+	_, port := apitest.MailServer(t)
+	mailTo(t, k, port, "starttls")
+	if got := accept(t, o, k, tokenIn(t, invite(bea, "failed@corp.test"), invitePage), "F", goodPassword); got.status != 200 {
+		t.Fatalf("%d %s", got.status, got.raw)
+	}
+	if _, err := k.DB.Exec(t.Context(), `UPDATE settings SET value = $1::jsonb WHERE key = 'alert_messages'`, working); err != nil {
+		t.Fatal(err)
+	}
+	refused("after a letter that failed", joins(mailed(boss, "failed@corp.test"), "failed@corp.test"), "letter")
+
+	// Somebody who may change something at the provider gets no letter with a link.
+	apitest.Exec(t, k, `INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('acts', 'Acts', false, now(), now())`, `INSERT INTO rbac_role_permissions (role_id, permission_id) VALUES ('acts', 'vm.start')`)
+	person(t, k, "ada", "default", "acts", "")
+	apitest.Exec(t, k, `UPDATE users SET password = '`+signin.HashPassword("first password")+`' WHERE id = 'ada'`)
+	token := mailed(boss, "ada@example.test")
+	refused("of the provider", joins(token, "ada@example.test"), "account")
+	change("ada@example.test", "first password", "second password")
+	if got := joins(token, "ada@example.test"); got.status != 200 {
+		t.Errorf("of the provider, with their own: %d %s", got.status, got.raw)
+	}
+	// Neither way is open to an account of the directory that has a password here.
+	person(t, k, "lea", "beta", "role_tenant_viewer", "")
+	chose(t, k, "lea")
+	apitest.Exec(t, k, `UPDATE users SET auth_provider = 'ldap' WHERE id = 'lea'`)
+	refused("of the directory", joins(mailed(boss, "lea@example.test"), "lea@example.test"), "provider")
+	noMore(t, letters)
 }

@@ -76,7 +76,11 @@ func changePassword(c *api.Call) error {
 		if tag.RowsAffected() == 0 {
 			return withCode(http.StatusConflict, "PASSWORD_CHANGED", "The password was changed at this moment. Nothing was changed by this request.")
 		}
-		if err := KeepOwnPassword(ctx, tx, user, fresh); err != nil {
+		mailed, err := IsOwnPassword(ctx, tx, user, hash, true)
+		if err != nil {
+			return err
+		}
+		if err := KeepOwnPassword(ctx, tx, user, fresh, mailed); err != nil {
 			return err
 		}
 		if ended, err = EndSessions(ctx, tx, user, c.Caller.SessionID, "password changed"); err != nil {

@@ -113,7 +113,7 @@ func TestAcceptNew(t *testing.T) {
 	if name != "Ann" || !signin.CheckPassword(goodPassword, hash) || via != "credentials" || !enabled || tenants != "acme true" {
 		t.Errorf("%s %s %v %s", name, via, enabled, tenants)
 	}
-	if own, err := signin.IsOwnPassword(t.Context(), k.DB, user, hash); err != nil || !own {
+	if own, err := signin.IsOwnPassword(t.Context(), k.DB, user, hash, false); err != nil || !own {
 		t.Errorf("the password is not theirs: %v", err)
 	}
 	// The role holds in the one virtual datacenter and nowhere else, for its

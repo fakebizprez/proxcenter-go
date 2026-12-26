@@ -49,11 +49,13 @@ CREATE TABLE "password_resets" (
 CREATE UNIQUE INDEX "password_resets_token_hash_key" ON "password_resets"("token_hash");
 
 -- Which passwords people set themselves. A row whose print does not fit the
--- password of now says nothing.
+-- password of now says nothing. mailed says that it was set with the link of a
+-- letter, or by somebody who knew one that was: so they have the mailbox.
 CREATE TABLE "own_passwords" (
     "user_id" TEXT NOT NULL,
     "password_print" TEXT NOT NULL,
     "set_at" TIMESTAMP(3) NOT NULL,
+    "mailed" BOOLEAN NOT NULL,
 
     CONSTRAINT "own_passwords_pkey" PRIMARY KEY ("user_id")
 );

@@ -71,8 +71,8 @@ func TestChangeOwnPassword(t *testing.T) {
 	}
 
 	expect("the right one", change(here, "first password", "", "second password"), 200, "")
-	if !CheckPassword("second password", hashOfUser(t, k, "ann")) || !own("ann") {
-		t.Error("the new password is not stored as hers")
+	if !CheckPassword("second password", hashOfUser(t, k, "ann")) || !own("ann") || mailedPassword(t, k, "ann") {
+		t.Error("the new password is not stored as hers, or as one that came with a letter")
 	}
 	if !alive(here) || alive(there) || !alive(root) {
 		t.Errorf("this session %v, the other one %v, that of root %v", alive(here), alive(there), alive(root))
@@ -97,12 +97,24 @@ func TestChangeOwnPassword(t *testing.T) {
 	expect("no code", change(here, "second password", "", "third password"), 400, "TOTP_REQUIRED")
 	expect("a wrong code", change(here, "second password", "abc", "third password"), 403, "WRONG_PASSWORD")
 	expect("a right code and a wrong password", change(here, "not the password", now(), "third password"), 403, "WRONG_PASSWORD")
+	// She knew a password that came with a letter, so the next one is as good.
+	apitest.Exec(t, k, `UPDATE own_passwords SET mailed = true`)
 	expect("both", change(here, "second password", now(), "third password"), 200, "")
+	if !mailedPassword(t, k, "ann") {
+		t.Error("the next password does not go back to the letter")
+	}
 
 	// An account that something else signs in.
 	apitest.Exec(t, k, `UPDATE users SET auth_provider = 'oidc' WHERE id = 'ann'`)
 	expect("of an identity provider", change(here, "third password", now(), "fourth password"), 409, "PASSWORD_ELSEWHERE")
 	apitest.Exec(t, k, `UPDATE users SET auth_provider = 'credentials', totp_enabled = false WHERE id = 'ann'`)
+
+	// Another password in between breaks the chain back to the letter.
+	apitest.Exec(t, k, `UPDATE users SET password = '`+HashPassword("known to root")+`' WHERE id = 'ann'`)
+	expect("one that root set", change(here, "known to root", "", "third password"), 200, "")
+	if !own("ann") || mailedPassword(t, k, "ann") {
+		t.Error("a password after one that root set goes back to the letter")
+	}
 
 	// Guessing ends, also with the right one.
 	apitest.Exec(t, k, `DELETE FROM login_throttles`)

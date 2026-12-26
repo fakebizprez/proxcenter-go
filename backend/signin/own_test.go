@@ -83,12 +83,22 @@ func ownStage(t *testing.T) (k *api.Kit, own func(user string) bool) {
 		if err := k.DB.QueryRow(t.Context(), `SELECT password FROM users WHERE id = $1`, user).Scan(&hash); err != nil {
 			t.Fatal(err)
 		}
-		yes, err := IsOwnPassword(t.Context(), k.DB, user, hash)
+		yes, err := IsOwnPassword(t.Context(), k.DB, user, hash, false)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return yes
 	}
+}
+
+// mailedPassword says whether the password of a user goes back to a letter.
+func mailedPassword(t *testing.T, k *api.Kit, user string) bool {
+	t.Helper()
+	yes, err := IsOwnPassword(t.Context(), k.DB, user, hashOfUser(t, k, user), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return yes
 }
 
 func hashOfUser(t *testing.T, k *api.Kit, user string) (hash string) {
@@ -101,12 +111,13 @@ func hashOfUser(t *testing.T, k *api.Kit, user string) (hash string) {
 
 func TestOwnPassword(t *testing.T) {
 	k, own := ownStage(t)
-	keep := func(hash string) {
+	keepAs := func(hash string, mailed bool) {
 		t.Helper()
-		if err := pgx.BeginFunc(t.Context(), k.DB, func(tx pgx.Tx) error { return KeepOwnPassword(t.Context(), tx, "ann", hash) }); err != nil {
+		if err := pgx.BeginFunc(t.Context(), k.DB, func(tx pgx.Tx) error { return KeepOwnPassword(t.Context(), tx, "ann", hash, mailed) }); err != nil {
 			t.Fatal(err)
 		}
 	}
+	keep := func(hash string) { t.Helper(); keepAs(hash, false) }
 	signIn := func(password string) {
 		t.Helper()
 		if _, err := withPassword(apitest.Call(t, k, ""), "ann@example.test", password, ""); err != nil {
@@ -134,6 +145,17 @@ func TestOwnPassword(t *testing.T) {
 	signIn("old password")
 	if !own("ann") {
 		t.Error("a sign-in that changes nothing lost it")
+	}
+	if mailedPassword(t, k, "ann") {
+		t.Error("it came with no letter")
+	}
+	for _, mailed := range []bool{true, false} { // the last one counts
+		apitest.Exec(t, k, `UPDATE users SET password = '`+old+`' WHERE id = 'ann'`)
+		keepAs(old, mailed)
+		signIn("old password")
+		if !own("ann") || mailedPassword(t, k, "ann") != mailed {
+			t.Errorf("set with a letter: %v, and after a new hash it is %v", mailed, mailedPassword(t, k, "ann"))
+		}
 	}
 
 	send := func(by, method, path, body string) {

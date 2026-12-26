@@ -78,14 +78,16 @@ The server looks up the token first. Then it asks whether the inviter could stil
 
 Whoever has `admin.users` in a tenant makes accounts for any address, with a password of their own choice. They can also set a new one while the account is only in their tenant. If such an account joined a second tenant, that administrator could sign in as this person and would be in there too. So the table `own_passwords` says which passwords a person set themselves.
 
-- A row has the user, a fingerprint of the password hash, and the time. Three places write it, in the transaction that stores the password: accepting an invitation as a new person, the link for a new password, and `POST /api/v1/auth/password` (see `docs/portal.md`).
+- A row has the user, a fingerprint of the password hash, the time, and whether it goes back to a letter (`mailed`). Three places write it, in the transaction that stores the password: accepting an invitation as a new person, the link for a new password, and `POST /api/v1/auth/password` (see `docs/portal.md`).
+- **While letters go out, only a row that goes back to a letter counts.** An administrator who made the account knows its password, so they can change it with the old one. They can also accept a link that they passed on by hand. Only a link that was mailed shows that the person has the mailbox. `mailed` is true for the link for a new password and for an invitation that was mailed, and after a change with the old password if it was true for that one. So a person with a password from before is asked for one letter, once.
+- Without a mail server there is no better proof, and every row that fits counts. The same holds for those who get no link by mail (see the table there).
 - The routes under “Users” write none, because their rows in the database are recorded. After a change there the fingerprint no longer fits, also when people change their own password that way.
 - A sign-in can store the same password again with a stronger hash. A row that fitted before gets the new fingerprint then.
-- When there is no row, or it does not fit the hash of now, somebody else set the password. “Join” then answers 409 `PASSWORD_NOT_OWN`, and the invitation stays open. The page offers the letter from “Forgotten passwords”. After the new password all old sessions are over, the person signs in, and “Join” works. When the cookie with the token has run out, they open the invitation once more.
-- Without a mail server, and for those who get no link (see the table there), the page leads to “Account”, where they change the password with the old one.
+- When no row counts, “Join” answers 409 `PASSWORD_NOT_OWN`, and the invitation stays open. `way` in the answer says how the person goes on. With `letter` the page offers the letter from “Forgotten passwords”. After the new password all old sessions are over, the person signs in, and “Join” works. When the cookie with the token has run out, they open the invitation once more.
+- With `account` the page leads to “Account”, where they change the password with the old one.
 - The account is locked while this is checked and the membership is written. So no administrator can set a password in between, and afterwards the account is shared, which `PATCH /api/v1/users/{id}` refuses to them.
 - An account without a password here is not asked. But somebody may still be signed in with a password it had before the provider's identity provider or directory took it over. So taking an account over ends its sessions when it takes the password away, and joining ends all sessions but the one that joins, for every account. Both also take back the personal access to Kubernetes clusters, as every other way of signing somebody out does. The person signs in again elsewhere.
-- An account that signs in through the provider's identity provider or directory, and has a password here as well, can use neither of the two ways. The provider adds it by hand.
+- An account that signs in through the provider's identity provider or directory, and has a password here as well, can use neither of the two ways. If no row counts, `way` is `provider`, and the provider adds it by hand.
 
 ## What the public routes tell
 
@@ -164,7 +166,7 @@ The link for a new password and `POST /api/v1/auth/password` refuse the password
 
 - `invites`: `id`, `tenant_id`, `email`, `role_id`, `role_name`, `role_print`, `scope_type`, `scope_target`, `inviter_id`, `inviter_email`, `inviter_tenant`, `token_hash` (gone when it ends), `by_hand`, `created_at`, `sent_at`, `expires_at`, `ended_at`, `outcome`, `user_id`, `problem`. One open row for each tenant and address. It goes with its tenant.
 - `password_resets`: `user_id`, `token_hash`, `password_print`, `created_at`, `expires_at`. One row for each user. It goes with its user.
-- `own_passwords`: `user_id`, `password_print`, `set_at`. One row for each user. It goes with its user.
+- `own_passwords`: `user_id`, `password_print`, `set_at`, `mailed`. One row for each user. It goes with its user.
 
 `password_print` is the SHA-256 of the stored hash, which has a salt of its own.
 
@@ -191,7 +193,7 @@ A job (lease `invites`) deletes invitations that ended or ran out 30 days ago, a
 - Not proven without a real mail server: that letters arrive and are not taken for spam. Not proven without a real identity provider: the way back to the invitation.
 - An administrator who makes accounts for `name+1`, `name+2` and so on can have letters about a password sent to each of them, 3 an hour for each account. They do not count as one mailbox, because then somebody could use up the letters of another person.
 - An invitation that was passed on by hand does not prove that the person owns the address. An account made under “Users” does not either.
-- A row in `own_passwords` proves that somebody with the link or the old password chose the new one. An administrator who accepts a link that was passed on by hand, or signs in with the password they gave and changes it under “Account”, leaves a row too. If they then pass that password on and the person keeps it, joining another tenant does not notice. Only a link by mail shows that the person has the mailbox.
+- Without a mail server, a row in `own_passwords` proves only that somebody with the link or the old password chose the new one. An administrator who accepts a link that was passed on by hand, or signs in with the password they gave and changes it under “Account”, leaves a row too. If they then pass that password on and the person keeps it, joining another tenant does not notice. The same holds with a mail server for those who get no link by mail: they change things for the provider, and got into its tenant by hand.
 
 Left out on purpose: a message from the inviter, invitations for several addresses at once, roles that end at a date, a button to decline, resetting a second factor by mail, and changing the address of an account.
 
@@ -210,7 +212,7 @@ Steps 1 to 12 are built. Steps 13 and 14 are not, so a link leads to a page that
 7. `TestAcceptRefuses`: every reason above, each with the same bytes, and each reason in the right log and nowhere else. `TestLinkGuessing`: 429 after 20, also for passwords, and no row. A right token works over the limit, also when no address of a client is known.
 8. `TestInviteRequests` sends whole requests: no token in `audit_logs` or in the log of the server, `no-store`, no API token, nothing from another site, and no row for a form with mistakes.
 9. Forgotten passwords. `TestForgotTellsNothing`, `TestForgotLetters` with the table above and each kind of account in its last row, and a member of the provider's tenant who may only look, who gets the link. `TestForgotLimits`: when no address of a client is known, a stranger who asks for many addresses stops the letter of nobody else.
-10. `TestReset`: sessions and kubectl access end, the second factor stays, and the link is dead after its use, after an hour, after another change of the password, and for an account that was disabled or since belongs to one of the kinds in the last row. An account that got `PASSWORD_NOT_OWN` joins after it. `TestResetOnce` for two at once. `TestResetGuesses` guesses while other guesses still wait.
+10. `TestReset`: sessions and kubectl access end, the second factor stays, and the link is dead after its use, after an hour, after another change of the password, and for an account that was disabled or since belongs to one of the kinds in the last row. An account that got `PASSWORD_NOT_OWN` joins after it. `TestPasswordNeedsLetter` has an administrator who changes the password with the old one or accepts a link by hand, with a mail server and without one, and all three ways out. `TestResetOnce` for two at once. `TestResetGuesses` guesses while other guesses still wait.
 11. `TestOldInvites`: only what is old goes, and only with the lease.
 12. `backend/server/invites.go`, `docs/routes.md`, `docs/security-fixes.md`, `docs/final-test.md` and `CLAUDE.md`. `go test ./harness -run 'TestHarness/go_matches'` passes without a change.
 13. The pages in `backend/portal`: `TestInvitePage` and `TestPasswordPage` check that the token is in no address, that the pages send `Referrer-Policy: same-origin` as all pages of the portal, and that `Kit.Ask` passes on the address of the client, so that not everybody shares one limit. With `no-referrer` a browser would send `Origin: null` with a form, and over plain HTTP the server would refuse it. `TestInvitePage` also goes to a new password and back to the invitation.

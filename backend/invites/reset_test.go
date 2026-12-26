@@ -63,7 +63,7 @@ func TestReset(t *testing.T) {
 	if got.status != 200 || len(got.header.Values("Set-Cookie")) != 0 || !passwordIs(t, k, "carl", newPassword) {
 		t.Fatalf("%d %s", got.status, got.raw)
 	}
-	if own, err := signin.IsOwnPassword(t.Context(), k.DB, "carl", one[string](t, k, `SELECT password FROM users WHERE id = 'carl'`)); err != nil || !own {
+	if own, err := signin.IsOwnPassword(t.Context(), k.DB, "carl", one[string](t, k, `SELECT password FROM users WHERE id = 'carl'`), true); err != nil || !own {
 		t.Errorf("the password is not theirs: %v", err)
 	}
 	if l := next(t, letters); l.to != "carl@example.test" || !strings.Contains(l.text, "was changed") || !strings.Contains(l.text, "API tokens") || strings.Contains(l.text, "#") {

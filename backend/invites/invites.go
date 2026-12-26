@@ -151,7 +151,8 @@ func bad(message string) error { return api.Refuse(http.StatusBadRequest, messag
 type refusal struct {
 	Error string `json:"error"`
 	Code  string `json:"code"`
-	ID    string `json:"id,omitempty"` // of the invitation that is in the way
+	ID    string `json:"id,omitempty"`  // of the invitation that is in the way
+	Way   string `json:"way,omitempty"` // to a password of one's own: letter, account or provider
 }
 
 func refuse(status int, code, message string) error {
@@ -338,7 +339,7 @@ func (o *office) create(c *api.Call) error {
 		var same string
 		err := tx.QueryRow(ctx, `SELECT id FROM invites WHERE tenant_id = $1 AND email = $2 AND ended_at IS NULL`, of.Tenant, of.Email).Scan(&same)
 		if err == nil {
-			return &api.Refusal{Status: http.StatusConflict, Body: refusal{"This address has an open invitation. Send that one again, or revoke it.", "ALREADY_INVITED", same}}
+			return &api.Refusal{Status: http.StatusConflict, Body: refusal{Error: "This address has an open invitation. Send that one again, or revoke it.", Code: "ALREADY_INVITED", ID: same}}
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err

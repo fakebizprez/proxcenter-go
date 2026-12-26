@@ -114,7 +114,7 @@ func (o *office) reset(c *api.Call) error {
 		if _, err := tx.Exec(ctx, `UPDATE users SET password = $2, updated_at = $3 WHERE id = $1`, user, hash, now()); err != nil {
 			return fmt.Errorf("set a password: %w", err)
 		}
-		if err := signin.KeepOwnPassword(ctx, tx, user, hash); err != nil {
+		if err := signin.KeepOwnPassword(ctx, tx, user, hash, true); err != nil {
 			return err
 		}
 		// Whoever stole a session loses it too, with the access to clusters.

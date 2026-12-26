@@ -44,6 +44,7 @@ type promise struct {
 	tenant, roleName, print  string
 	inviter, address, worked string // who invited: the id, the address, and the tenant they worked in
 	enabled                  bool   // the tenant
+	byHand                   bool   // the inviter knew the link
 	ends                     time.Time
 	way                      signin.WayIn
 }
@@ -81,9 +82,9 @@ const acceptAction = "invite.accept"
 // find looks for the open invitation of a token.
 func (o *office) find(c *api.Call, token string) (*promise, error) {
 	p := promise{hash: hashOf(token)}
-	err := c.DB.QueryRow(c.Context(), `SELECT i.id, i.tenant_id, i.email, i.role_id, i.scope_type, i.scope_target, t.name, t.enabled, i.role_name, i.role_print, i.inviter_id, i.inviter_email, i.inviter_tenant, i.expires_at
+	err := c.DB.QueryRow(c.Context(), `SELECT i.id, i.tenant_id, i.email, i.role_id, i.scope_type, i.scope_target, t.name, t.enabled, i.role_name, i.role_print, i.inviter_id, i.inviter_email, i.inviter_tenant, i.expires_at, i.by_hand
 		FROM invites i JOIN tenants t ON t.id = i.tenant_id WHERE i.token_hash = $1 AND i.ended_at IS NULL AND i.expires_at > $2`, p.hash, now()).
-		Scan(&p.id, &p.Tenant, &p.Email, &p.Role, &p.Scope.Type, &p.Scope.Target, &p.tenant, &p.enabled, &p.roleName, &p.print, &p.inviter, &p.address, &p.worked, &p.ends)
+		Scan(&p.id, &p.Tenant, &p.Email, &p.Role, &p.Scope.Type, &p.Scope.Target, &p.tenant, &p.enabled, &p.roleName, &p.print, &p.inviter, &p.address, &p.worked, &p.ends, &p.byHand)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, o.wrong(c, audit.Entry{Action: acceptAction, Category: category}, errLink)
 	}
@@ -265,7 +266,7 @@ func (o *office) welcome(c *api.Call, p *promise, name, password string) error {
 		if err != nil {
 			return fmt.Errorf("add a user: %w", err)
 		}
-		if err := signin.KeepOwnPassword(ctx, tx, user, hash); err != nil {
+		if err := signin.KeepOwnPassword(ctx, tx, user, hash, !p.byHand); err != nil {
 			return err
 		}
 		return o.admit(c, tx, p, user, true)
@@ -290,7 +291,18 @@ var (
 	errProvider    = refuse(http.StatusConflict, "OTHER_PROVIDER", "The identity provider of another tenant signs you in, and whoever runs it could get in here too. The provider of this platform can add you.")
 	errDesk        = refuse(http.StatusConflict, "SERVICE_DESK_ACCOUNT", "This is an account of the service desk. The provider assigns it to tenants.")
 	errHigh        = refuse(http.StatusConflict, "PROTECTED_ACCOUNT", "An administrator of the provider joins no tenant with a link")
-	errNotOwn      = refuse(http.StatusConflict, "PASSWORD_NOT_OWN", "Somebody else set the password of your account and may know it. Set one of your own, then accept again.")
+)
+
+// notOwn refuses an account whose password somebody else may know. way says how
+// its owner gets out of that.
+func notOwn(way, message string) error {
+	return &api.Refusal{Status: http.StatusConflict, Body: refusal{Error: message, Code: "PASSWORD_NOT_OWN", Way: way}}
+}
+
+var (
+	errNeedsLetter   = notOwn("letter", "Somebody else may know the password of your account. Ask for a letter with a link to set a new one, then accept again.")
+	errNeedsChange   = notOwn("account", "Somebody else set the password of your account and may know it. Change it, then accept again.")
+	errNeedsProvider = notOwn("provider", "Somebody else may know the password that your account has here beside its identity provider. The provider of this platform can add you.")
 )
 
 // join adds the account that is signed in. Everybody else who is signed in with
@@ -306,11 +318,15 @@ func (o *office) join(c *api.Call, p *promise) error {
 		return err
 	}
 	audit.SetActor(ctx, audit.Actor{UserID: u.ID, Email: u.Email, Tenant: u.Tenant})
+	letters, err := canMail(ctx, c.Kit)
+	if err != nil {
+		return err
+	}
 	err = c.Tx(func(tx pgx.Tx) error {
 		if err := p.end(ctx, tx, u.ID); err != nil {
 			return err
 		}
-		if err := mayJoin(ctx, tx, p, u.ID); err != nil {
+		if err := mayJoin(ctx, tx, p, u.ID, letters); err != nil {
 			return err
 		}
 		if _, err := signin.EndSessions(ctx, tx, u.ID, u.Session, "joined another tenant"); err != nil {
@@ -333,8 +349,8 @@ func (o *office) join(c *api.Call, p *promise) error {
 // mayJoin refuses an account that may not take an invitation. The account stays
 // locked until the end of the transaction. So nobody sets its password between
 // the look at whose it is and the membership, and after that it belongs to two
-// tenants, and neither of them can.
-func mayJoin(ctx context.Context, tx pgx.Tx, p *promise, user string) error {
+// tenants, and neither of them can. letters says that links are mailed.
+func mayJoin(ctx context.Context, tx pgx.Tx, p *promise, user string, letters bool) error {
 	var email, via, connection, hash string
 	err := tx.QueryRow(ctx, `SELECT email, auth_provider, coalesce(oidc_connection_id, ''), coalesce(password, '') FROM users WHERE id = $1 AND enabled AND NOT service_account FOR UPDATE`, user).Scan(&email, &via, &connection, &hash)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -367,12 +383,31 @@ func mayJoin(ctx context.Context, tx pgx.Tx, p *promise, user string) error {
 	if hash == "" {
 		return nil
 	}
-	if own, err := signin.IsOwnPassword(ctx, tx, user, hash); err != nil {
-		return err
-	} else if !own {
-		return errNotOwn
+	return ownPassword(ctx, tx, user, via, hash, letters)
+}
+
+// ownPassword refuses an account whose password somebody else may know. An
+// administrator who made the account could change the password with the old one,
+// and accept a link that was passed on by hand. So while letters go out, only the
+// link of one counts. Whoever gets no such letter needs the old password.
+func ownPassword(ctx context.Context, tx pgx.Tx, user, via, hash string, letters bool) error {
+	if letters {
+		far, err := reachesFar(ctx, tx, user)
+		if err != nil {
+			return fmt.Errorf("look for the rights of an account: %w", err)
+		}
+		letters = !far
 	}
-	return nil
+	own, err := signin.IsOwnPassword(ctx, tx, user, hash, letters)
+	switch {
+	case err != nil || own:
+		return err
+	case !(account{via: via}).local():
+		return errNeedsProvider
+	case letters:
+		return errNeedsLetter
+	}
+	return errNeedsChange
 }
 
 func joined(c *api.Call, p *promise, fresh bool) error {

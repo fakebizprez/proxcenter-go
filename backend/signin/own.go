@@ -30,10 +30,11 @@ func PasswordPrint(hash string) string {
 }
 
 // KeepOwnPassword notes that a user set the password themselves that is stored
-// as hash. It belongs into the transaction that stores the password.
-func KeepOwnPassword(ctx context.Context, tx pgx.Tx, user, hash string) error {
-	_, err := tx.Exec(ctx, `INSERT INTO own_passwords (user_id, password_print, set_at) VALUES ($1, $2, $3)
-		ON CONFLICT (user_id) DO UPDATE SET password_print = excluded.password_print, set_at = excluded.set_at`, user, PasswordPrint(hash), now())
+// as hash. mailed says that they came with the link of a letter, and so have the
+// mailbox too. It belongs into the transaction that stores the password.
+func KeepOwnPassword(ctx context.Context, tx pgx.Tx, user, hash string, mailed bool) error {
+	_, err := tx.Exec(ctx, `INSERT INTO own_passwords (user_id, password_print, set_at, mailed) VALUES ($1, $2, $3, $4)
+		ON CONFLICT (user_id) DO UPDATE SET password_print = excluded.password_print, set_at = excluded.set_at, mailed = excluded.mailed`, user, PasswordPrint(hash), now(), mailed)
 	if err != nil {
 		return fmt.Errorf("note whose password it is: %w", err)
 	}
@@ -41,9 +42,10 @@ func KeepOwnPassword(ctx context.Context, tx pgx.Tx, user, hash string) error {
 }
 
 // IsOwnPassword reports whether a user set the password themselves that is
-// stored as hash.
-func IsOwnPassword(ctx context.Context, db authz.Querier, user, hash string) (yes bool, err error) {
-	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM own_passwords WHERE user_id = $1 AND password_print = $2)`, user, PasswordPrint(hash)).Scan(&yes); err != nil {
+// stored as hash. With mailed only one counts that goes back to a letter: an
+// administrator who made the account knew the old password too.
+func IsOwnPassword(ctx context.Context, db authz.Querier, user, hash string, mailed bool) (yes bool, err error) {
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM own_passwords WHERE user_id = $1 AND password_print = $2 AND (mailed OR NOT $3))`, user, PasswordPrint(hash), mailed).Scan(&yes); err != nil {
 		return false, fmt.Errorf("find out whose password it is: %w", err)
 	}
 	return yes, nil

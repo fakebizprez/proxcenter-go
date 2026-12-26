@@ -24,7 +24,7 @@ func TestOldInvites(t *testing.T) {
 	}
 	apitest.Exec(t, k, `INSERT INTO password_resets (user_id, token_hash, password_print, created_at, expires_at) VALUES
 		('boss', 'a', '', now(), now() AT TIME ZONE 'UTC' + interval '1 minute'), ('carl', 'b', '', now(), now() AT TIME ZONE 'UTC' - interval '1 minute')`,
-		`INSERT INTO own_passwords (user_id, password_print, set_at) VALUES ('carl', 'x', '2020-01-01')`)
+		`INSERT INTO own_passwords (user_id, password_print, set_at, mailed) VALUES ('carl', 'x', '2020-01-01', false)`)
 	left := func() string {
 		return one[string](t, k, `SELECT (SELECT string_agg(id, ', ' ORDER BY id) FROM invites) || '; ' || (SELECT string_agg(user_id, ', ' ORDER BY user_id) FROM password_resets) || '; ' || (SELECT count(*) FROM own_passwords)`)
 	}
