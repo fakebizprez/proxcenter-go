@@ -198,6 +198,10 @@ func (v *visit) place() (instead templ.Component, stop bool) {
 	if len(v.vdcs) > 0 {
 		v.vdc = v.vdcs[max(i, 0)]
 	}
+	if v.form.Has("person") && v.form.Get("person") != v.person.ID {
+		v.status, v.title = http.StatusConflict, "This form belongs to somebody else"
+		return otherPersonPage(v), true
+	}
 	// A form of another tenant is about none of the things here.
 	if v.form != nil && v.form.Get("tenant") != v.tenant.ID {
 		v.status, v.title = http.StatusConflict, "This form belongs to another tenant"
