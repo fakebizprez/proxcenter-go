@@ -25,8 +25,13 @@ func (w *window) reads(label string) string {
 // signsIn signs in on the page that shows after signing out.
 func (w *window) signsIn(password string) {
 	w.t.Helper()
+	w.signsInAs("ada@example.test", password)
+}
+
+func (w *window) signsInAs(email, password string) {
+	w.t.Helper()
 	w.until("Other server", true)
-	w.overwrite("Email", "ada@example.test")
+	w.overwrite("Email", email)
 	w.fill("Password", password)
 	w.click("Sign in")
 }

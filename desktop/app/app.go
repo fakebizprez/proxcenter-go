@@ -70,8 +70,10 @@ type App struct {
 	post   func(func()) // to the main thread
 	notify func(string)
 	warn   func(string) // stays until somebody has read it
+	unwarn func()       // closes all of these
 	client *client.Client
 	kept   kept
+	last   string // the id of who was signed in last
 
 	stage     *ui.Signal[Stage]
 	busy      *ui.Signal[bool]
@@ -96,6 +98,7 @@ type App struct {
 	followed  string                // the migration or batch to show once its page opens
 	cluster   string                // the cluster to show once a page of one cluster opens
 	blocked   *ui.Signal[*client.Blocked]
+	link      *ui.Signal[*client.Invited] // of an invitation that nobody mailed
 	inventory *ui.Signal[*client.Inventory]
 	read      *ui.Signal[time.Time] // when the inventory was read
 	stale     *ui.Signal[string]    // why it is old, or ""
@@ -126,13 +129,13 @@ func New(h Host) *App {
 		h.Go = func(f func()) { go f() }
 	}
 	return &App{
-		host: h, post: func(f func()) { f() }, notify: func(string) {}, warn: func(string) {},
+		host: h, post: func(f func()) { f() }, notify: func(string) {}, warn: func(string) {}, unwarn: func() {},
 		stage: ui.NewSignal(Connecting), busy: ui.NewSignal(false), problem: ui.NewSignal(""), address: ui.NewSignal(""), untrusted: ui.NewSignal(""), changed: ui.NewSignal(false),
 		options: ui.NewSignal(client.Options{Local: true}), name: ui.NewSignal(""), email: ui.NewSignal(""), password: ui.NewSignal(""), token: ui.NewSignal(""),
 		code: ui.NewSignal(""), needCode: ui.NewSignal(false), user: ui.NewSignal(client.User{}),
 		keys:      ui.NewSignalFunc([]*sealed.Key(nil), nil),
 		transfers: ui.NewSignalFunc([]*transfer(nil), nil),
-		page:      ui.NewSignal("overview"), directory: ui.NewSignal(0), unfolded: newSections(), search: ui.NewSignal(""), opened: ui.NewSignal([2]string{}), inventory: ui.NewSignal[*client.Inventory](nil), blocked: ui.NewSignal[*client.Blocked](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
+		page:      ui.NewSignal("overview"), directory: ui.NewSignal(0), unfolded: newSections(), search: ui.NewSignal(""), opened: ui.NewSignal([2]string{}), inventory: ui.NewSignal[*client.Inventory](nil), blocked: ui.NewSignal[*client.Blocked](nil), link: ui.NewSignal[*client.Invited](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
 	}
 }
 
@@ -304,6 +307,10 @@ func (a *App) enter(u client.User) {
 	a.password.Set("")
 	a.code.Set("")
 	a.needCode.Set(false)
+	if a.last != u.ID { // what somebody else should read
+		a.unwarn()
+	}
+	a.last = u.ID
 	a.user.Set(u)
 	a.save(a.client.Cookies())
 	if u.Enroll {
@@ -342,18 +349,31 @@ func (a *App) save(cookies []*client.Cookie) {
 	})
 }
 
-// leave goes back to the sign-in page. The session is over or given up.
-func (a *App) leave(why string) {
+// clear forgets what belongs to who is signed in and to the tenant they work in.
+// The next one may not see it.
+func (a *App) clear() {
 	a.Close()
-	a.stopSending()
-	a.lockNotes()
 	a.host.CloseWindows()
-	a.user.Set(client.User{})
 	a.inventory.Set(nil)
-	a.stale.Set("")
 	a.search.Set("")
 	a.opened.Set([2]string{})
+	a.blocked.Set(nil)
+	if v := a.link.Peek(); v != nil {
+		a.linkGone(v.Email)
+		a.link.Set(nil)
+	}
+	a.followed, a.cluster = "", ""
 	a.page.Set("overview")
+}
+
+// leave goes back to the sign-in page. The session is over or given up.
+func (a *App) leave(why string) {
+	a.client.EndTurn()
+	a.stopSending()
+	a.lockNotes()
+	a.clear()
+	a.user.Set(client.User{})
+	a.stale.Set("")
 	a.save(nil)
 	a.problem.Set(why)
 	a.stage.Set(SignIn)

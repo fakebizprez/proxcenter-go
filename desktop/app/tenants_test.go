@@ -91,8 +91,8 @@ func adaOn(t *testing.T, server *httptest.Server, db *pgxpool.Pool, connection m
 	return w, c, made.Data.ID
 }
 
-// customer makes a user in a tenant and opens their window.
-func customer(t *testing.T, c *client.Client, tenant client.Tenant, email, role string) *window {
+// member makes a user in a tenant.
+func member(t *testing.T, c *client.Client, tenant client.Tenant, email, role string) {
 	t.Helper()
 	ctx := t.Context()
 	if err := c.AddAccount(ctx, "", email, password); err != nil {
@@ -106,6 +106,13 @@ func customer(t *testing.T, c *client.Client, tenant client.Tenant, email, role 
 	if err := c.AddMember(ctx, tenant, all[at].ID, role, true); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// customer makes a user in a tenant and opens their window.
+func customer(t *testing.T, c *client.Client, tenant client.Tenant, email, role string) *window {
+	t.Helper()
+	ctx := t.Context()
+	member(t, c, tenant, email, role)
 	stranger, err := client.New(c.Server(), "")
 	if err != nil {
 		t.Fatal(err)

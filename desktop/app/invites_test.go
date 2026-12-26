@@ -1,9 +1,14 @@
 package app
 
 import (
+	"maps"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
@@ -81,6 +86,43 @@ func TestInvitesPage(t *testing.T) {
 		t.Errorf("the second letter is %s", again)
 	}
 	w.until("A letter to bob@example.test is on its way", true)
+
+	// Into a tenant whose identity provider makes no accounts, which a letter does not
+	// help. Then the mail server takes no letter any more.
+	acme := tenantCalled(t, c, "Acme")
+	sso, err := c.SSO(ctx, acme)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sso.Enabled, sso.Name, sso.Issuer, sso.ClientID, sso.Trusted, sso.Provision, sso.Passwords = true, "Acme SSO", "http://10.0.0.5/realms/acme", "proxcenter", true, false, false
+	if err := c.SaveSSO(ctx, acme, sso, "hush"); err != nil {
+		t.Fatal(err)
+	}
+	intoAcme := func(email string) {
+		t.Helper()
+		w.click("Invite someone")
+		w.fill("Email", email)
+		w.takes("Into", "Acme")
+		w.takes("Role", "Tenant Viewer")
+		w.click("Invite")
+	}
+	const closed = "The identity provider of this tenant makes no accounts by itself, so nobody new can sign in through it."
+	intoAcme("cat@acme.test")
+	<-letters
+	w.until("A letter to cat@acme.test is on its way", true)
+	w.until(closed, true)
+	w.picture("invite-warning")
+	w.click("Close")
+	w.until(closed, false)
+	if err := c.SetMessages(ctx, client.Messages{Severity: "warning", Mail: client.Mail{On: true, Host: "127.0.0.1", Port: 1, Security: "none", From: "px@example.test", To: []string{"ops@example.test"}}}); err != nil {
+		t.Fatal(err)
+	}
+	intoAcme("dan@acme.test")
+	w.until("Pass the link on to dan@acme.test", true)
+	w.until("The mail server did not take the letter, so nobody has the link but you. The log of the server says why.", true)
+	w.until(closed, true)
+	w.picture("invite-not-mailed")
+	w.click("I have kept it")
 	w.tracked()
 
 	// Who has no right to it sees why.
@@ -88,6 +130,74 @@ func TestInvitesPage(t *testing.T) {
 	eve.click("Users")
 	eve.click("Invitations")
 	eve.until("admin.users.view", true)
+}
+
+// The answer to an invitation can take long, and its link shows only once.
+func TestInviteLinkIsNotLost(t *testing.T) {
+	server, db := servertest.StartDB(t)
+	var held atomic.Pointer[chan struct{}]
+	front := servertest.Front(t, server, func(w http.ResponseWriter, r *http.Request, on http.Handler) {
+		if hold := held.Load(); hold != nil && r.Method == http.MethodPost && r.URL.Path == "/api/v1/invites" {
+			answer := httptest.NewRecorder()
+			on.ServeHTTP(answer, r)
+			<-*hold
+			maps.Copy(w.Header(), answer.Header())
+			w.WriteHeader(answer.Code)
+			_, _ = w.Write(answer.Body.Bytes())
+			return
+		}
+		on.ServeHTTP(w, r)
+	})
+	w, _, _ := adaOn(t, front, db, servertest.NewCluster(t).Connection())
+	invite := func(email string) (goOn func()) {
+		t.Helper()
+		hold := make(chan struct{})
+		held.Store(&hold)
+		w.click("Users")
+		w.click("Invitations")
+		w.click("Invite someone")
+		w.fill("Email", email)
+		w.takes("Role", "Viewer")
+		w.click("Invite")
+		w.until("Invite someone", true)
+		return func() { close(hold) }
+	}
+	// She goes to another page meanwhile.
+	goOn := invite("ann@example.test")
+	w.click("Back")
+	w.click("Guests")
+	goOn()
+	w.until("Pass the link on to ann@example.test", true)
+	w.click("Copy the link")
+	if link := w.Clipboard(); !strings.Contains(link, "/portal/invite#") {
+		t.Errorf("copied %q", link)
+	}
+	w.click("I have kept it")
+	w.until("Pass the link on", false)
+
+	// She signs out meanwhile. Nobody else may see the link.
+	goOn = invite("bea@example.test")
+	w.click("Sign out")
+	w.until("Other server", true)
+	goOn()
+	const gone = "The invitation for bea@example.test is made, but its link cannot show any more. “Send again” makes a new one."
+	w.until(gone, true)
+	w.signsIn(password)
+	w.until("Guests running", true)
+	w.until(gone, true)
+	w.click("Close")
+	w.until("Pass the link on", false)
+
+	// Her session ends before she has kept it.
+	invite("cat@example.test")()
+	w.until("Pass the link on to cat@example.test", true)
+	w.app.leave(sessionOver)
+	w.until("The invitation for cat@example.test is made, but its link cannot show any more.", true)
+	w.Advance(time.Second) // the dialog fades out
+	w.signsIn(password)
+	w.until("Guests running", true)
+	w.until("Pass the link on", false)
+	w.tracked()
 }
 
 func TestForgotPassword(t *testing.T) {

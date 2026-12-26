@@ -77,13 +77,32 @@ func (l *loaded[T]) shows(empty string) {
 	})
 }
 
+// asker remembers who asks the server for something. The answer can come when
+// somebody else is here, and may not show to them.
+type asker struct {
+	user string
+	live context.Context
+}
+
+func (a *App) asking() asker { return asker{a.user.Peek().ID, a.live} }
+
+// theirs reports whether the one who asked is still here, also in another tenant.
+func (a *App) theirs(q asker) bool { return a.user.Peek().ID == q.user }
+
+// here reports whether nothing has changed since: neither who is here, nor their
+// tenant, nor their session.
+func (a *App) here(q asker) bool { return a.theirs(q) && a.live == q.live }
+
 // change asks the server for something and says how it went.
 func (a *App) change(done string, f func(context.Context, *client.Client) error, after func()) {
-	c := a.client
+	c, q := a.client, a.asking()
 	a.work(func(ctx context.Context) error { return f(ctx, c) }, func(err error) {
 		unsure := errors.As(err, new(*client.Unsure))
-		if unsure {
+		if unsure { // also to who just left, because somebody has to look
 			a.warn(err.Error())
+		}
+		if !a.theirs(q) || client.SignedOut(err) && !a.here(q) {
+			return
 		}
 		blocked := client.BlockedBy(err)
 		switch {
@@ -92,7 +111,7 @@ func (a *App) change(done string, f func(context.Context, *client.Client) error,
 			return
 		case errors.Is(err, client.ErrNotApplied):
 			a.warn(done + ", but a cluster does not use it yet, because somebody else is changing its network. It does once that is applied on the page “Networks”.")
-		case blocked != nil:
+		case blocked != nil && a.here(q):
 			a.blocked.Set(blocked)
 			if !blocked.Made() {
 				return
@@ -114,7 +133,7 @@ func (a *App) change(done string, f func(context.Context, *client.Client) error,
 // the thing once, whatever happens to the answers and however often somebody
 // clicks.
 func (a *App) once() *client.Once {
-	return client.NewOnce(func(what string) {
+	return a.client.Once(func(what string) {
 		a.post(func() {
 			a.notify("No answer yet about " + what + ". The server is asked again, which can take some minutes.")
 		})

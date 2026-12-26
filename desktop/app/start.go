@@ -22,8 +22,16 @@ var (
 func (a *App) View() {
 	c := ui.Current()
 	a.post, a.notify = c.Post, func(text string) { c.Toast(text) }
+	var warnings []string
 	a.warn = func(text string) {
+		warnings = append(warnings, text)
 		c.AddToast(ui.Toast{ID: text, Title: text, Type: "error", Timeout: -1, Action: "Close"})
+	}
+	a.unwarn = func() {
+		for _, text := range warnings {
+			c.CloseToast(text)
+		}
+		warnings = nil
 	}
 	// In the corner, where notices do not cover the buttons of a dialog.
 	ui.ToastViewport(func(v ui.Element) {

@@ -63,7 +63,7 @@ func TestImages(t *testing.T) {
 		First:    FirstStart{User: "ada", Password: "secret 1", Keys: "ssh-ed25519 AAAA ada", Servers: "9.9.9.9"}}
 	order.First.SetAddress("10.0.0.5/24", "10.0.0.1")
 	pve.Calls()
-	numbers, err := c.Deploy(ctx, NewOnce(nil), order)
+	numbers, err := c.Deploy(ctx, c.Once(nil), order)
 	if err != nil || len(numbers) != 1 {
 		t.Fatal(numbers, err)
 	}

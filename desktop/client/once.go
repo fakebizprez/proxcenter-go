@@ -35,19 +35,42 @@ const (
 type Once struct {
 	key  string
 	lost func(what string)
+	turn context.Context // of who wants it
 
 	mu      sync.Mutex
 	numbers []int
 }
 
-// NewOnce returns one with a fresh key. lost hears when the server is asked
-// again because an answer got lost, which can take minutes. It may be nil.
-func NewOnce(lost func(what string)) *Once { return &Once{key: rand.Text(), lost: lost} }
+// Once returns one with a fresh key, for who is signed in now. lost hears when the
+// server is asked again because an answer got lost, which can take minutes. It may
+// be nil.
+func (c *Client) Once(lost func(what string)) *Once {
+	return &Once{key: rand.Text(), lost: lost, turn: c.turn.Load().Context}
+}
 
 // part is one of several things that are made together.
 func (o *Once) part(i int) *Once {
-	return &Once{key: fmt.Sprintf("%s-%d", o.key, i+1), lost: o.lost}
+	return &Once{key: fmt.Sprintf("%s-%d", o.key, i+1), lost: o.lost, turn: o.turn}
 }
+
+// turn is the time in which one user is signed in and works in one tenant. A key
+// belongs to both. For anybody else the server does not know it, and would make the
+// thing anew in their name.
+type turn struct {
+	context.Context
+	end context.CancelFunc
+}
+
+func newTurn() *turn {
+	ctx, end := context.WithCancel(context.Background())
+	return &turn{ctx, end}
+}
+
+// EndTurn ends the turn of who is signed in, before the cookies or the tenant
+// change. What they wanted once is not asked again.
+func (c *Client) EndTurn() { c.turn.Swap(newTurn()).end() }
+
+var errTurn = errors.New("somebody else has signed in since, or you work in another tenant, so nothing was made")
 
 // guests returns the numbers of some new guests, which stay the same.
 func (o *Once) guests(ctx context.Context, c *Client, cluster string, n int) (ids []int, err error) {
@@ -80,7 +103,7 @@ func (e *Unsure) Unwrap() error { return e.Reason }
 // After a lost answer it sends the same again with the same key, and the server
 // makes no second one. It gives up after some minutes. When the thing may be
 // there all the same, the error is an *Unsure with what, which names it. After
-// any other error it is not there.
+// any other error it is not there. It stops when the turn of who wants it ends.
 //
 // It is only for routes that know keys. Another route would make a second one.
 func SendOnce[T any](ctx context.Context, c *Client, o *Once, what, path string, body any) (out T, err error) {
@@ -88,13 +111,21 @@ func SendOnce[T any](ctx context.Context, c *Client, o *Once, what, path string,
 	if err != nil {
 		return out, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, c.patience)
+	if o.turn.Err() != nil {
+		return out, errTurn
+	}
+	own, cancel := context.WithTimeout(o.turn, c.patience)
 	defer cancel()
+	defer context.AfterFunc(ctx, cancel)()
+	ctx = own
 	maybe := false // it may be there already
 	for {
 		answer, lost, err := c.askOnce(ctx, o.key, path, raw)
 		if err == nil {
-			return parse[T](answer, path)
+			if out, err = parse[T](answer, path); err != nil { // such as the page of a hotel. It does not say that nothing was made
+				err = &Unsure{what, "", err}
+			}
+			return out, err
 		}
 		if lost && !maybe && o.lost != nil {
 			o.lost(what)
@@ -129,7 +160,7 @@ func (c *Client) askOnce(ctx context.Context, key, path string, body []byte) (an
 		header: map[string]string{onceHeader: key}, lost: func() { lost = true }})
 	if err != nil {
 		var no *Error
-		return nil, lost || errors.As(err, &no) && no.fromProxy(), err
+		return nil, lost || errors.As(err, &no) && no.lost(), err
 	}
 	answer, err = whole(res)
 	return answer, err != nil, err
@@ -140,9 +171,9 @@ func (c *Client) askOnce(ctx context.Context, key, path string, body []byte) (an
 func (e *Error) about(maybe bool) (again, may bool) {
 	counted := e.header.Get(onceCounts) != ""
 	switch {
-	case e.Code == onceRunning:
+	case e.Code == onceRunning, e.lost():
 		return true, true
-	case e.Code == onceNotStored, e.fromProxy(), maybe && !counted && e.Status >= 500: // it did not come to the key
+	case e.Code == onceNotStored, maybe && !counted && e.Status >= 500: // it did not come to the key
 		return true, maybe
 	case strings.HasPrefix(e.Code, "ONCE_"):
 		return false, true
@@ -152,10 +183,11 @@ func (e *Error) about(maybe bool) (again, may bool) {
 	return false, maybe
 }
 
-// fromProxy reports whether a refusal comes from something before the server,
-// which got no answer. The server itself always says why.
-func (e *Error) fromProxy() bool {
-	return e.Message == "" && e.Status >= http.StatusBadGateway && e.Status <= http.StatusGatewayTimeout
+// lost reports whether a refusal says nothing about what the server did: its end is
+// missing, or it comes from something before the server, which got no answer. The
+// server itself always says why, in JSON.
+func (e *Error) lost() bool {
+	return e.cut || e.Message == "" && e.Status >= http.StatusInternalServerError || e.header.Get(onceCounts) != "" && !json.Valid(e.Body)
 }
 
 // wait is how long the server wants to have peace.

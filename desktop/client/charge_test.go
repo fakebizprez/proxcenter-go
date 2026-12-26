@@ -87,7 +87,7 @@ func TestTheServerInChargeChanges(t *testing.T) {
 	}
 	creation := "/api/v1/connections/" + made.Data.ID + "/guests/qemu/pve1"
 	falls.Store(&creation)
-	number, err := app.Create(ctx, NewOnce(nil), Plan{Cluster: made.Data.ID, Node: "pve1", Kind: "qemu", Name: "web", Cores: 1, Memory: 512, Disk: 4, Storage: "disks"})
+	number, err := app.Create(ctx, app.Once(nil), Plan{Cluster: made.Data.ID, Node: "pve1", Kind: "qemu", Name: "web", Cores: 1, Memory: 512, Disk: 4, Storage: "disks"})
 	if err != nil || number != 100 || app.Server() != doors[1].URL || falls.Load() != nil {
 		t.Errorf("made %d at %s: %v", number, app.Server(), err)
 	}

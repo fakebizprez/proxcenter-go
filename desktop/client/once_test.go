@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -68,7 +69,7 @@ func TestSendOnce(t *testing.T) {
 	var told []string
 	tells := func() *Once {
 		told = nil
-		return NewOnce(func(what string) { told = append(told, what) })
+		return c.Once(func(what string) { told = append(told, what) })
 	}
 	plan := Plan{Cluster: id, Node: "pve1", Kind: "qemu", Name: "web", Cores: 1, Memory: 512, Disk: 4, Storage: "disks"}
 
@@ -118,6 +119,19 @@ func TestSendOnce(t *testing.T) {
 		}
 	}
 	there("from an image", 100, 101, 102, 103, 104)
+
+	way.Loses("/backup-jobs", 1, true)
+	job := map[string]any{"storage": "files", "schedule": "02:30", "selectionMode": "all", "enabled": true, "comment": "Nightly"}
+	if err := c.AddJob(ctx, tells(), id, job); err != nil {
+		t.Errorf("a backup job: %v", err)
+	}
+	each("a backup job", 1, 2)
+	if jobs, missing, err := c.Jobs(ctx); err != nil || len(missing) > 0 || len(jobs) != 1 || jobs[0].Comment != "Nightly" {
+		t.Errorf("the backup jobs are %+v %v %v", jobs, missing, err)
+	}
+	if !slices.Equal(told, []string{"the backup job “Nightly”"}) {
+		t.Errorf("told %q", told)
+	}
 
 	// Two clicks at the same time.
 	way.Loses("/guests/qemu/pve1", 0, false)
@@ -174,7 +188,14 @@ func TestSendOnceAnswers(t *testing.T) {
 		"trouble of the server":      {[]string{`500 {"error":"Internal server error"}`}, 1, "Internal server error", true},
 		"that trouble after a loss":  {[]string{"", `500 {"error":"Internal server error"}`, `200 {"data":"UPID"}`}, 3, "", true},
 		"a proxy without a server":   {[]string{`502 <html>Bad Gateway</html>`, `200 {"data":"UPID"}`}, 2, "", true},
-		"something else than a JSON": {[]string{`200 <html>Sign in to the hotel</html>`}, 1, "the server answered /make with something else than expected", true},
+		"something else than a JSON": {[]string{`200 <html>Sign in to the hotel</html>`}, 1, unsure, false},
+		"that after a loss":          {[]string{"", `200 <html>Sign in to the hotel</html>`}, 2, unsure, false},
+		"an error that breaks off":   {[]string{`500+ {"error":"The storage does not answer","code":"ONCE_UNKNOWN"~`, nobody}, 2, unsure, false},
+		"one without its end":        {[]string{`500+ {"error":"The storage does not answer","code":"ONCE_UNK`, nobody}, 2, unsure, false},
+		"one that nobody knows of":   {[]string{"", `409 {"error":"Nobody knows whether guest 100 was made.","code":"ONCE_UNKNOWN"~`, nobody}, 3, unsure, false},
+		"a proxy that waited":        {[]string{`524 <html>A timeout occurred</html>`, nobody}, 2, unsure, false},
+		"a proxy with trouble":       {[]string{`500 <html>Internal Server Error</html>`, `200 {"data":"UPID"}`}, 2, "", true},
+		"a proxy that lets nobody":   {[]string{`403 <html>Forbidden</html>`}, 1, "the server answered 403", true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -201,8 +222,16 @@ func TestSendOnceAnswers(t *testing.T) {
 				if strings.Contains(text, "RUNNING") {
 					w.Header().Set("Retry-After", "1")
 				}
+				text, breaks := strings.CutSuffix(text, "~")
+				if breaks {
+					w.Header().Set("Content-Length", strconv.Itoa(len(text)+1))
+				}
 				w.WriteHeader(code)
 				_, _ = io.WriteString(w, text)
+				if breaks {
+					_ = http.NewResponseController(w).Flush()
+					panic(http.ErrAbortHandler)
+				}
 			}))
 			defer s.Close()
 			s.Config.SetKeepAlivesEnabled(false) // on a connection that was used before, Go itself sends a request again
@@ -210,7 +239,7 @@ func TestSendOnceAnswers(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			out, err := SendOnce[data[string]](t.Context(), c, NewOnce(nil), "guest 100 “web”", "/make", map[string]any{"vmid": 100})
+			out, err := SendOnce[data[string]](t.Context(), c, c.Once(nil), "guest 100 “web”", "/make", map[string]any{"vmid": 100})
 			var no *Unsure
 			switch {
 			case tt.want == "" && (err != nil || out.Data != "UPID"):
@@ -233,7 +262,7 @@ func TestSendOnceAnswers(t *testing.T) {
 			t.Fatal(err)
 		}
 		begun := time.Now()
-		_, err = SendOnce[any](t.Context(), c, NewOnce(nil), "guest 100", "/make", json.RawMessage(`{}`))
+		_, err = SendOnce[any](t.Context(), c, c.Once(nil), "guest 100", "/make", json.RawMessage(`{}`))
 		if err == nil || errors.As(err, new(*Unsure)) || time.Since(begun) > time.Second {
 			t.Errorf("nothing was sent, and it says %v after %s", err, time.Since(begun))
 		}
@@ -246,9 +275,93 @@ func TestSendOnceAnswers(t *testing.T) {
 			t.Fatal(err)
 		}
 		ctx, cancel := context.WithCancel(t.Context())
-		_, err = SendOnce[any](ctx, c, NewOnce(func(string) { cancel() }), "guest 100", "/make", nil)
+		_, err = SendOnce[any](ctx, c, c.Once(func(string) { cancel() }), "guest 100", "/make", nil)
 		if !errors.As(err, new(*Unsure)) {
 			t.Errorf("it may be there, and it says %v", err)
 		}
 	})
+}
+
+// What somebody asked for is asked again only for them, and only in their tenant.
+// For anybody else the server does not know the key, and would make it anew.
+func TestSendOnceForOne(t *testing.T) {
+	way := servertest.NewShaky(t, servertest.Start(t))
+	c, ctx := trusted(t, way.Server), t.Context()
+	if err := c.Setup(ctx, servertest.SetupToken, "Ada", "ada@example.test", password); err != nil {
+		t.Fatal(err)
+	}
+	ada := func() {
+		t.Helper()
+		if _, err := c.SignIn(ctx, "ada@example.test", password, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ada()
+	pve := lab.New(t, "pve1", nil)
+	made, err := Send[data[struct{ ID string }]](ctx, c, http.MethodPost, "/api/v1/connections", pve.Connection("lab"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.AddAccount(ctx, "Bob", "bob@example.test", password); err != nil {
+		t.Fatal(err)
+	}
+	all, err := c.Accounts(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.GiveRole(ctx, all[slices.IndexFunc(all, func(v Account) bool { return v.Email == "bob@example.test" })].ID, "role_vm_admin", Everywhere, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SaveTenant(ctx, Tenant{Name: "Acme", Slug: "acme", Kind: Datacenters}); err != nil {
+		t.Fatal(err)
+	}
+	acme := theTenant(ctx, t, c, "acme").ID
+	plan := Plan{Cluster: made.Data.ID, Node: "pve1", Kind: "qemu", Name: "web", Cores: 1, Memory: 512, Disk: 4, Storage: "disks"}
+
+	number := 100
+	for name, next := range map[string]func() error{
+		"somebody else signs in": func() error {
+			if err := c.SignOut(ctx); err != nil {
+				return err
+			}
+			_, err := c.SignIn(ctx, "bob@example.test", password, "")
+			return err
+		},
+		"the session is given up": func() error { c.EndTurn(); return nil },
+		"another tenant":          func() error { return c.WorkIn(ctx, acme) },
+	} {
+		way.Loses("/guests/qemu/pve1", 1, true)
+		var did error
+		once := c.Once(func(string) { did = next() })
+		_, err := c.Create(ctx, once, plan)
+		if did != nil {
+			t.Fatalf("%s: %v", name, did)
+		}
+		if want := fmt.Sprintf("Nobody knows whether guest %d “web” was made. Look whether it is there before you make it again.", number); !errors.As(err, new(*Unsure)) || err.Error() != want {
+			t.Errorf("%s: %v, want %s", name, err, want)
+		}
+		if n := len(way.Sent()); n != 1 {
+			t.Errorf("%s: asked %d times", name, n)
+		}
+		// Neither does what was not asked yet begin in the next one's name.
+		if _, err := c.Create(ctx, once, plan); err == nil || errors.As(err, new(*Unsure)) || !strings.Contains(err.Error(), "nothing was made") {
+			t.Errorf("%s: asked anew: %v", name, err)
+		}
+		if n := len(way.Sent()); n != 1 {
+			t.Errorf("%s: asked anew, %d times", name, n)
+		}
+		ada()
+		if err := c.WorkIn(ctx, Provider); err != nil {
+			t.Fatal(err)
+		}
+		if got := len(pve.Numbers()); got != number-99 {
+			t.Errorf("%s: the guests are %v", name, pve.Numbers())
+		}
+		number++
+	}
+	// Moving to the server that is in charge now is no other turn: see
+	// TestTheServerInChargeChanges.
+	if made, err := c.Create(ctx, c.Once(nil), plan); err != nil || made != number {
+		t.Errorf("afterwards: %d %v", made, err)
+	}
 }

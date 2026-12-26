@@ -14,7 +14,8 @@ import (
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
-// Each dialog that makes guests makes them once, although answers get lost.
+// Each dialog that makes something which could be there twice makes it once,
+// although answers get lost.
 func TestDialogsMakeOnce(t *testing.T) {
 	way := servertest.NewShaky(t, servertest.Start(t))
 	c, fingerprint := connected(t, way.Server)
@@ -25,7 +26,7 @@ func TestDialogsMakeOnce(t *testing.T) {
 	if _, err := c.SignIn(ctx, "ada@example.test", password, ""); err != nil {
 		t.Fatal(err)
 	}
-	pve := lab.New(t, "pve1", nil)
+	pve := lab.New(t, "pve1", map[string]*lab.Vault{"vault": {}})
 	pve.Put(100, lab.Guest{Kind: "qemu", Status: "running", Config: map[string]any{"name": "web", "memory": 1024, "scsi0": "disks:vm-100-disk-0,size=4G"}})
 	pve.Library("files", "import/house.qcow2")
 	made, err := client.Send[struct{ Data struct{ ID string } }](ctx, c, http.MethodPost, "/api/v1/connections", pve.Connection("lab"))
@@ -115,6 +116,19 @@ func TestDialogsMakeOnce(t *testing.T) {
 	w.click("Make it")
 	w.until("2 guests are being made", true)
 	check("two from an image", 3, 100, 101, 102, 103, 104, 105)
+
+	w.click("Backup jobs")
+	w.until("Reading…", false)
+	way.Loses("/backup-jobs", 1, true)
+	w.click("New job")
+	w.until("Choose a storage.", false)
+	w.fill("Comment", "Nightly")
+	w.click("Save")
+	w.until("The backup job is saved", true)
+	check("a backup job", 2, 100, 101, 102, 103, 104, 105)
+	if jobs, _, err := c.Jobs(ctx); err != nil || len(jobs) != 1 || jobs[0].Comment != "Nightly" {
+		t.Errorf("the backup jobs are %+v %v", jobs, err)
+	}
 
 	// When nobody knows, a person has to look. The message stays until somebody has
 	// read it, and what is there shows.

@@ -39,6 +39,7 @@ type Client struct {
 	moving   sync.Mutex
 	known    []*url.URL    // where the server in charge may be
 	patience time.Duration // how long SendOnce asks
+	turn     atomic.Pointer[turn]
 }
 
 // ErrAddress says that the address of a server cannot be used.
@@ -61,6 +62,7 @@ func New(server, fingerprint string) (*Client, error) {
 	}
 	c := &Client{jar: jar, known: []*url.URL{{Scheme: u.Scheme, Host: u.Host}}, patience: asksFor}
 	c.base.Store(c.known[0])
+	c.turn.Store(newTurn())
 	c.http = &http.Client{Jar: jar, Transport: &lanes{fingerprint: fingerprint, to: map[string]*http.Transport{}}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	return c, nil
 }
@@ -117,6 +119,7 @@ type Error struct {
 	// Location is where the server sends a browser instead.
 	Location string
 	header   http.Header
+	cut      bool // the end of the answer is missing
 }
 
 func (e *Error) Error() string {
@@ -172,8 +175,8 @@ func (c *Client) do(ctx context.Context, q request) (*http.Response, error) {
 	}
 	defer func() { _ = res.Body.Close() }()
 	e := &Error{Status: res.StatusCode, Location: res.Header.Get("Location"), header: res.Header}
-	raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
-	e.Body = raw
+	raw, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	e.Body, e.cut = raw, err != nil
 	var said struct {
 		Error, Message, Code, URL any
 		Details                   struct {

@@ -24,7 +24,6 @@ func (a *App) invites(back func()) {
 	id := func(v client.Invite) string { return v.ID }
 	chosen, inviting, q := ui.NewSignal(""), ui.NewSignal(false), questions()
 	current := ui.NewMemoFunc(func() *client.Invite { return pick(l.list.Get(), id, chosen.Get()) }, nil)
-	send := a.sendInvites(l.again)
 	ui.Row().Style(bar).Children(func() {
 		ui.Button("Back").OnClick(back)
 		ui.Text("Invitations").Style(title, push)
@@ -32,7 +31,7 @@ func (a *App) invites(back func()) {
 		ui.Button("Send again").Disabled(func() bool { v := current.Get(); return v == nil || !v.Again() }).OnClick(func() {
 			v := *current.Peek()
 			q.ask("Send the invitation for "+v.Email+" again?", "It gets a new link, and the old one stops working. The invitation is yours from then on, and counts only as long as you may give this role.", func() {
-				send(v.Email, func(ctx context.Context, c *client.Client) (client.Invited, error) { return c.InviteAgain(ctx, v.ID) })
+				a.sendInvite(v.Email, func(ctx context.Context, c *client.Client) (client.Invited, error) { return c.InviteAgain(ctx, v.ID) }, l.again)
 			})
 		})
 		ui.Button("Revoke").Disabled(func() bool { v := current.Get(); return v == nil || v.State != client.InviteOpen }).OnClick(func() {
@@ -78,7 +77,7 @@ func (a *App) invites(back func()) {
 		}
 	}).Select(chosen).RowLabel(func(v client.Invite) string { return v.Email }).Label("Invitations").Style(s.Grow(1))
 	ui.Show(more.Get, func() { ui.Text("There are more. Only the newest show.").Style(muted, s.Padding(6, 12)) })
-	a.inviting(inviting, send)
+	a.inviting(inviting, l.again)
 }
 
 func inviteState(v client.Invite) string {
@@ -91,11 +90,10 @@ func inviteState(v client.Invite) string {
 	return cmp.Or(map[string]string{client.InviteAccepted: "accepted", client.InviteRevoked: "revoked"}[v.State], v.State) + " " + dated(v.Ended)
 }
 
-// sendInvites adds the dialog with a link that nobody mailed. send sends an
-// invitation and shows that dialog if it is needed.
-func (a *App) sendInvites(after func()) (send func(to string, f func(context.Context, *client.Client) (client.Invited, error))) {
-	made := ui.NewSignal[*client.Invited](nil)
-	ui.DialogFor(made, func(v *client.Invited, panel ui.Element) {
+// passOn is the dialog with a link that nobody mailed. It belongs to no page, because
+// the answer can take long, and nobody can read the link again.
+func (a *App) passOn() {
+	ui.DialogFor(a.link, func(v *client.Invited, panel ui.Element) {
 		panel.Label("Pass the link on").Style(s.Width(560))
 		ui.Text("Pass the link on to " + v.Email).Style(title)
 		if v.Mail == client.MailFailed {
@@ -110,35 +108,50 @@ func (a *App) sendInvites(after func()) (send func(to string, f func(context.Con
 		}
 		ui.Row().Style(buttons).Children(func() {
 			ui.Button("Copy the link").OnClick(a.copies(v.Link, "The link is copied"))
-			ui.PrimaryButton("I have kept it").OnClick(func() { made.Set(nil) })
+			ui.PrimaryButton("I have kept it").OnClick(func() { a.link.Set(nil) })
 		})
 	})
-	return func(to string, f func(context.Context, *client.Client) (client.Invited, error)) {
-		c := a.client
-		var got client.Invited
-		a.work(func(ctx context.Context) (err error) { got, err = f(ctx, c); return err }, func(err error) {
+}
+
+func (a *App) linkGone(to string) {
+	a.warn("The invitation for " + to + " is made, but its link cannot show any more. “Send again” makes a new one.")
+}
+
+// sendInvite sends an invitation, and shows its link when nobody mailed it.
+func (a *App) sendInvite(to string, f func(context.Context, *client.Client) (client.Invited, error), after func()) {
+	c, q := a.client, a.asking()
+	var got client.Invited
+	a.work(func(ctx context.Context) (err error) { got, err = f(ctx, c); return err }, func(err error) {
+		if !a.here(q) {
 			switch {
-			case client.SignedOut(err):
-				a.leave(sessionOver)
-				return
-			case err != nil:
+			case got.Link != "" && (a.theirs(q) || a.stage.Peek() == SignIn):
+				a.linkGone(to)
+			case err != nil && a.theirs(q):
 				a.notify(err.Error())
-				return
-			case got.Link != "":
-				made.Set(&got)
-			default:
-				a.notify("A letter to " + to + " is on its way")
-				if got.Warning != "" {
-					a.warn(got.Warning + ".")
-				}
 			}
-			after()
-		})
-	}
+			return
+		}
+		switch {
+		case client.SignedOut(err):
+			a.leave(sessionOver)
+			return
+		case err != nil:
+			a.notify(err.Error())
+			return
+		case got.Link != "":
+			a.link.Set(&got)
+		default:
+			a.notify("A letter to " + to + " is on its way")
+			if got.Warning != "" {
+				a.warn(got.Warning + ".")
+			}
+		}
+		after()
+	})
 }
 
 // inviting is the dialog for a new invitation.
-func (a *App) inviting(open *ui.Signal[bool], send func(string, func(context.Context, *client.Client) (client.Invited, error))) {
+func (a *App) inviting(open *ui.Signal[bool], after func()) {
 	ui.Dialog(open, func(panel ui.Element) {
 		panel.Label("Invite someone").Style(s.Width(480))
 		email, role, days := ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal("7")
@@ -226,7 +239,7 @@ func (a *App) inviting(open *ui.Signal[bool], send func(string, func(context.Con
 					i.Hold = where.Peek()
 				}
 				open.Set(false)
-				send(i.Email, func(ctx context.Context, c *client.Client) (client.Invited, error) { return c.Invite(ctx, i) })
+				a.sendInvite(i.Email, func(ctx context.Context, c *client.Client) (client.Invited, error) { return c.Invite(ctx, i) }, after)
 			})
 		})
 	})
