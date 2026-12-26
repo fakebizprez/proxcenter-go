@@ -15,7 +15,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
 )
 
-func followPage(v *visit, d domain, all []ui.Option) templ.Component {
+func followPage(v *visit, d domain, all []leader) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -37,7 +37,7 @@ func followPage(v *visit, d domain, all []ui.Option) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if len(all) == 0 {
-			templ_7745c5c3_Err = ui.Empty{Title: "You have no public address yet", Text: "Take one first. Then a name here can follow it.", Do: ui.Button{Word: "Public addresses", To: toPublicIPs.To}}.Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = nothingToFollow(v).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -70,7 +70,7 @@ func followPage(v *visit, d domain, all []ui.Option) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = v.field(ui.Field{Name: "address", Label: "Public address", Value: all[0].Value, Options: all}).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = v.field(ui.Field{Name: "address", Label: "What it follows", Value: all[0].ID, Options: leaderOptions(all)}).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -82,7 +82,7 @@ func followPage(v *visit, d domain, all []ui.Option) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = ui.Part{Title: "The record", Under: "It leads to the address, and goes when you give the address back."}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Part{Title: "The record", Under: "It leads to the address, and goes when you give the address back or delete the load balancer."}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -91,8 +91,28 @@ func followPage(v *visit, d domain, all []ui.Option) templ.Component {
 	})
 }
 
-// followInsteadPage asks before an address takes the place of records that are there.
-func followInsteadPage(v *visit, d domain, set recordSet, a publicIP) templ.Component {
+func leaderOptions(all []leader) (out []ui.Option) {
+	for _, l := range all {
+		out = append(out, ui.Option{Value: l.ID, Word: l.word})
+	}
+	return out
+}
+
+func nothingToFollow(v *visit) ui.Empty {
+	ips, balancers := ui.Button{Word: "Public addresses", To: toPublicIPs.To}, ui.Button{Word: "Load balancers", To: toBalancers.To}
+	switch {
+	case v.followsIPs() && v.followsBalancers():
+		return ui.Empty{Title: "You have no public address and no load balancer yet", Text: "Take an address or make a load balancer first. Then a name here can follow it.", Do: ips}
+	case v.followsIPs():
+		return ui.Empty{Title: "You have no public address yet", Text: "Take one first. Then a name here can follow it.", Do: ips}
+	case v.followsBalancers():
+		return ui.Empty{Title: "You have no load balancer yet", Text: "Make one first. Then a name here can follow it.", Do: balancers}
+	}
+	return ui.Empty{Title: "You see no public address and no load balancer here", Text: "So there is nothing that a name could follow."}
+}
+
+// followInsteadPage asks before something takes the place of records that are there.
+func followInsteadPage(v *visit, d domain, set recordSet, to leader) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -110,10 +130,10 @@ func followInsteadPage(v *visit, d domain, set recordSet, a publicIP) templ.Comp
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		templ_7745c5c3_Err = ui.Question{
-			Title:   "Let " + set.whole(d) + " follow " + a.Address + "?",
+			Title:   "Let " + set.whole(d) + " follow " + to.short() + "?",
 			Back:    d.link(v),
-			Changes: set.gives(a.Address),
-			Post:    v.sends("", ui.Value{Name: "name", Value: set.Name}, ui.Value{Name: "address", Value: a.ID}, ui.Value{Name: "seen", Value: set.Seen}),
+			Changes: set.gives(to),
+			Post:    v.sends("", ui.Value{Name: "name", Value: set.Name}, ui.Value{Name: "address", Value: to.ID}, ui.Value{Name: "seen", Value: set.Seen}),
 			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Follow it", Look: ui.Main},
 			Leave:   ui.Link{Word: "Leave it as it is", To: d.at(v)},
@@ -125,13 +145,13 @@ func followInsteadPage(v *visit, d domain, set recordSet, a publicIP) templ.Comp
 	})
 }
 
-// gives says what comes and goes when an address takes the place of a set.
-func (r recordSet) gives(address string) ui.Changes {
-	out := r.changes([]string{address}, 0)
+// gives says what comes and goes when something takes the place of a set.
+func (r recordSet) gives(to leader) ui.Changes {
+	out := r.changes([]string{to.Address}, 0)
 	if r.Follows != nil {
 		out = append(out, ui.Change{Is: ui.Text("It does not follow " + r.Follows.called() + " any more."), Sign: ui.Goes})
 	}
-	return append(out, ui.Change{Is: ui.Text("The record goes when you give " + address + " back.")})
+	return append(out, ui.Change{Is: ui.Text("The record goes when " + to.ends() + ".")})
 }
 
 func letGoPage(v *visit, d domain, set recordSet) templ.Component {
@@ -154,7 +174,7 @@ func letGoPage(v *visit, d domain, set recordSet) templ.Component {
 		templ_7745c5c3_Err = ui.Question{
 			Title:   "Let go of " + set.Follows.called() + "?",
 			Back:    d.link(v),
-			Changes: ui.Changes{{Is: ui.Text("T" + strings.TrimPrefix(set.called(d), "t") + " stay as they are now, and you can change or delete them.")}, {Is: ui.Text("Nothing changes them any more when the address goes. Whoever has it then answers for this name."), Sign: ui.Wakes}},
+			Changes: ui.Changes{{Is: ui.Text("T" + strings.TrimPrefix(set.called(d), "t") + " stay as they are now, and you can change or delete them.")}, {Is: ui.Text("Nothing changes them any more when " + set.Follows.what() + " goes. Whoever has the address then answers for this name."), Sign: ui.Wakes}},
 			Post:    v.sends("", ui.Value{Name: "seen", Value: set.Seen}),
 			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Let go", Look: ui.Main},
@@ -192,7 +212,7 @@ func (r recordSet) follows() templ.Component {
 		var templ_7745c5c3_Var7 string
 		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs("Follows " + r.Follows.called() + ".")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `records_follow.templ`, Line: 60, Col: 66}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `records_follow.templ`, Line: 80, Col: 66}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 		if templ_7745c5c3_Err != nil {
@@ -210,7 +230,7 @@ func (r recordSet) follows() templ.Component {
 			var templ_7745c5c3_Var8 string
 			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(text)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `records_follow.templ`, Line: 63, Col: 28}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `records_follow.templ`, Line: 83, Col: 28}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 			if templ_7745c5c3_Err != nil {

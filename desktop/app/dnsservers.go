@@ -146,7 +146,7 @@ func (a *App) dnsEditing(open *ui.Signal[*client.DNSServer], done func()) {
 		once, fresh := a.once(), v.ID == ""
 		name, address, key, ca, id := ui.NewSignal(v.Name), ui.NewSignal(v.Address), ui.NewSignal(""), ui.NewSignal(v.CA), ui.NewSignal(v.ServerID)
 		hosts, kind, contact := ui.NewSignal(strings.Join(v.NameServers, ", ")), ui.NewSignal(v.Kind), ui.NewSignal(v.Start.Contact)
-		parents, reserved := ui.NewSignal(strings.Join(v.Parents, ", ")), ui.NewSignal(strings.Join(v.Reserved, ", "))
+		parents, reserved, reverse := ui.NewSignal(strings.Join(v.Parents, ", ")), ui.NewSignal(strings.Join(v.Reserved, ", ")), ui.NewSignal(strings.Join(v.ReverseZones, ", "))
 		numbers := map[string]*ui.Signal[string]{}
 		number := func(label string, n int) func() {
 			text := ui.NewSignal("")
@@ -174,6 +174,7 @@ func (a *App) dnsEditing(open *ui.Signal[*client.DNSServer], done func()) {
 				ui.Field("Contact", func() { ui.TextInput(contact).Placeholder("hostmaster@example.net") }).Description("An e-mail address. It stands in each new zone, where everybody can read it.")
 				ui.Field("Parent domains", func() { ui.TextInput(parents).Placeholder("none") }).Description("Such as customers.example.net. A tenant gets a name right below one without a proof. Never one that ProxCenter itself is in.")
 				ui.Field("Names that nobody gets", func() { ui.TextInput(reserved).Placeholder("none") }).Description("A domain, with all above and below it, or a word that nobody gets below a parent domain.")
+				ui.Field("Reverse zones", func() { ui.TextInput(reverse).Placeholder("none") }).Description("Each tenant with a public address in them can set its reverse name, once that name leads to the address. Only zones of whole networks, such as 113.0.203.in-addr.arpa for 203.0.113.0/24, or of a /16 or /8. They must be on this server already: ProxCenter writes names into them, and does not make them.")
 				heading("Times")
 				beside(number("Shortest TTL", v.Keep.Least), number("Longest TTL", v.Keep.Most), number("Days", v.HoldDays))
 				ui.Text("The TTL is in seconds, and holds for the records of tenants. For so many days only its last tenant gets a name below a parent domain that was given back.").Style(muted)
@@ -205,6 +206,7 @@ func (a *App) dnsEditing(open *ui.Signal[*client.DNSServer], done func()) {
 				next.Name, next.Address, next.CA, next.ServerID = strings.TrimSpace(name.Peek()), strings.TrimSpace(address.Peek()), strings.TrimSpace(ca.Peek()), strings.TrimSpace(id.Peek())
 				next.NameServers, next.Kind, next.Start.Contact = commas(hosts.Peek()), kind.Peek(), strings.TrimSpace(contact.Peek())
 				next.Parents, next.Reserved = append([]string{}, commas(parents.Peek())...), append([]string{}, commas(reserved.Peek())...)
+				next.ReverseZones = append([]string{}, commas(reverse.Peek())...)
 				hidden := key.Peek()
 				open.Set(nil)
 				a.change("“"+next.Name+"” is saved", func(ctx context.Context, c *client.Client) error { return c.SaveDNSServer(ctx, once, next, hidden) }, done)

@@ -29,13 +29,16 @@ type DNSServer struct {
 		Least int `json:"least"`
 		Most  int `json:"most"`
 	} `json:"ttl"` // how long others may remember a record, in seconds
-	Parents  []string   `json:"parents"`  // tenants get names right below them without a proof
-	Reserved []string   `json:"reserved"` // nobody gets these
-	HoldDays int        `json:"holdDays"` // for a name below a parent domain that was given back
-	Paused   bool       `json:"paused"`   // nothing is written to it
-	Looked   *time.Time `json:"lookedAt"`
-	Problem  string     `json:"problem"`
-	Grants   []DNSGrant `json:"grants"` // only when one server is read
+	Parents  []string `json:"parents"`  // tenants get names right below them without a proof
+	Reserved []string `json:"reserved"` // nobody gets these
+	// ReverseZones are those of the provider in which tenants can name their addresses, such as
+	// 113.0.203.in-addr.arpa. nil keeps them as they are.
+	ReverseZones []string   `json:"reverseZones"`
+	HoldDays     int        `json:"holdDays"` // for a name below a parent domain that was given back
+	Paused       bool       `json:"paused"`   // nothing is written to it
+	Looked       *time.Time `json:"lookedAt"`
+	Problem      string     `json:"problem"`
+	Grants       []DNSGrant `json:"grants"` // only when one server is read
 }
 
 // DNSGrant lets a virtual datacenter have domains on a server.
