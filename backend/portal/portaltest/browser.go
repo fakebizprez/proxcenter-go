@@ -1,6 +1,7 @@
 package portaltest
 
 import (
+	"cmp"
 	"crypto/hmac"
 	"crypto/sha1"
 	"encoding/base32"
@@ -30,6 +31,7 @@ type Browser struct {
 
 	header http.Header // of the next request
 	stay   bool        // it does not go where an answer leads
+	sent   string      // what led to the next address, as Sec-Fetch-Site says it. Empty is somebody who typed it.
 }
 
 // Nobody returns a browser without a sign-in.
@@ -68,10 +70,18 @@ func (b *Browser) Open(address string) *Page {
 	return b.follow("GET", address, nil)
 }
 
+// Lured goes to an address as a link on a page of another site does.
+func (b *Browser) Lured(address string) *Page {
+	b.s.Helper()
+	b.sent, b.header = "cross-site", http.Header{"Referer": {"https://evil.example/"}}
+	defer func() { b.header = nil }()
+	return b.follow("GET", address, nil)
+}
+
 // Refresh reads a page again as the script does to keep a part of it fresh.
 func (b *Browser) Refresh(address string) *Page {
 	b.s.Helper()
-	b.header = http.Header{"X-Portal-Live": {"1"}}
+	b.sent, b.header = "same-origin", http.Header{"X-Portal-Live": {"1"}}
 	defer func() { b.header = nil }()
 	return b.follow("GET", address, nil)
 }
@@ -80,7 +90,7 @@ func (b *Browser) Refresh(address string) *Page {
 // datacenter the page is about.
 func (p *Page) Refresh() *Page {
 	p.b.s.Helper()
-	p.b.header = http.Header{"X-Portal-Live": {"1"}}
+	p.b.sent, p.b.header = "same-origin", http.Header{"X-Portal-Live": {"1"}}
 	for n := range p.root.Descendants() {
 		if in := attr(n, "data-in"); n.Data == "main" && in != "" {
 			p.b.header.Set("X-Portal-In", url.PathEscape(in))
@@ -104,7 +114,10 @@ type Page struct {
 
 func (b *Browser) follow(method, address string, form url.Values) *Page {
 	b.s.Helper()
-	sent := method == "POST"
+	sent, site := method == "POST", cmp.Or(b.sent, "none")
+	if b.sent = ""; sent {
+		site = "same-origin"
+	}
 	var trail []string
 	for range 10 {
 		body := io.Reader(nil)
@@ -117,11 +130,11 @@ func (b *Browser) follow(method, address string, form url.Values) *Page {
 		}
 		r.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0")
 		r.Header.Set("X-Forwarded-For", b.From)
+		r.Header.Set("Sec-Fetch-Site", site)
 		maps.Copy(r.Header, b.header)
 		if method == "POST" {
 			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			r.Header.Set("Origin", b.s.URL)
-			r.Header.Set("Sec-Fetch-Site", "same-origin")
 		}
 		res, err := b.client.Do(r)
 		if err != nil {
@@ -252,6 +265,7 @@ func (p *Page) Follow(link string) *Page {
 	p.b.s.Helper()
 	for n := range p.root.Descendants() {
 		if n.Data == "a" && words(n) == link {
+			p.b.sent = "same-origin"
 			return p.b.follow("GET", p.b.at(p, attr(n, "href")), nil)
 		}
 	}
@@ -341,6 +355,7 @@ func (p *Page) Press(button string, typed ...string) *Page {
 		values.Set(typed[i], typed[i+1])
 	}
 	if attr(form, "method") != "post" {
+		p.b.sent = "same-origin"
 		return p.b.follow("GET", attr(form, "action")+"?"+values.Encode(), nil)
 	}
 	return p.b.follow("POST", p.b.at(p, attr(form, "action")), values)

@@ -12,12 +12,13 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
 func init() {
 	add(area{path: "sign-in", title: "Sign in", open: true, words: signInWords, lost: "Try again.", pages: []page{
-		{show: askSignIn, send: signIn, asks: []string{"GET /api/auth/session", "GET /api/v1/auth/providers", "GET /api/auth/csrf", "POST /api/auth/callback/{provider}"}},
-		{at: "with/{provider}", show: signOn, asks: []string{"GET /api/auth/csrf", "POST /api/auth/signin/{provider}"}},
+		{show: askSignIn, send: signIn, asks: []string{"GET /api/auth/session", "GET /api/v1/auth/providers", "GET /api/auth/csrf", "POST /api/auth/callback/{provider}", "POST /api/auth/signin/{provider}"}},
+		{at: "with/{provider}", show: signOn, asks: []string{"GET /api/auth/session", "GET /api/v1/auth/providers", "GET /api/auth/csrf", "POST /api/auth/signin/{provider}"}},
 	}})
 	first := func(v *visit) templ.Component { return v.goTo(home) }
 	add(area{path: "sign-out", title: "Sign out", open: true, lost: "Try again.", pages: []page{
@@ -26,10 +27,13 @@ func init() {
 }
 
 const (
-	// slugCookie keeps the tenant whose way in the page shows. Only the address
-	// names it, see "Signing in" in docs/portal.md.
-	slugCookie = "pc_portal_at"
-	slugLife   = 365 * 24 * time.Hour
+	// slugCookie keeps the tenant through whose identity provider somebody has signed
+	// in here. Any link can name a tenant, so until that has worked it is only in
+	// triedCookie, see "Signing in" in docs/portal.md.
+	slugCookie  = "pc_portal_at"
+	slugLife    = 365 * 24 * time.Hour
+	triedCookie = "pc_portal_tried"
+	triedLife   = 15 * time.Minute // as long as the server waits for the way back
 	// outCookie is there from a sign-out to the next sign-in. Meanwhile nobody is
 	// sent to an identity provider at once, which would sign them in again.
 	outCookie = "pc_portal_out"
@@ -37,6 +41,9 @@ const (
 	totp        = "TOTP_REQUIRED"
 	locks       = "After several wrong tries an account is locked for a while."
 	failedThere = "OAuthCallback"
+
+	// shared is the identity provider of the installation. All others belong to a tenant.
+	shared = "oidc"
 )
 
 // slugs is what the server takes as the short name of a tenant.
@@ -88,10 +95,17 @@ func askSignIn(v *visit) templ.Component {
 	if session, _ := ask[session](v, get("/api/auth/session")); session.User != nil && trouble == "" {
 		return v.goTo(wanted)
 	}
-	slug := v.cookie(slugCookie)
-	if at := v.given("at"); slugs.MatchString(at) {
+	known, slug := v.cookie(slugCookie), ""
+	switch at := v.given("at"); {
+	case slugs.MatchString(at):
 		slug = at
-		v.setCookie(slugCookie, slug, home, slugLife)
+	case v.r.URL.Query().Has("at"): // it is empty in the link of otherWay
+		v.setCookie(slugCookie, "", home, 0)
+		v.setCookie(triedCookie, "", home, 0)
+	case trouble != "" && slugs.MatchString(v.cookie(triedCookie)):
+		slug = v.cookie(triedCookie)
+	default:
+		slug = known
 	}
 	// While the server cannot read its stored secrets it does not say how to sign
 	// in. A password works even then.
@@ -102,8 +116,11 @@ func askSignIn(v *visit) templ.Component {
 	// Neither a form that ends up here nor the script may go on to another site: a
 	// browser stops both, and nobody would read that the session has ended.
 	may := v.form == nil && v.query("stay") == "" && !v.live()
-	if how.SSO && how.AtOnce && trouble == "" && may && v.cookie(outCookie) == "" {
-		return v.goTo(v.signOnAddress(how.Provider, wanted))
+	// The identity provider of a tenant belongs to a customer, and the address can come
+	// from anybody. So only one that has worked here is asked without a click.
+	trusted := how.Provider == shared || slug != "" && slug == known
+	if how.SSO && how.AtOnce && trusted && trouble == "" && may && v.cookie(outCookie) == "" {
+		return v.leadOn(how.Provider, wanted, slug)
 	}
 	if trouble != "" && v.no == nil {
 		w, known := signInWords[trouble]
@@ -115,10 +132,28 @@ func askSignIn(v *visit) templ.Component {
 	return signInPage(v, how, wanted, slug)
 }
 
-func (v *visit) signOnAddress(provider, wanted string) string {
-	out := address("sign-in", "with", provider)
+// signOnAddress is where the sign-in at an identity provider starts. slug is the
+// tenant that it belongs to, if the page knows it.
+func (v *visit) signOnAddress(provider, wanted, slug string) string {
+	with := url.Values{}
 	if wanted != home {
-		out += "?to=" + url.QueryEscape(wanted)
+		with.Set("to", wanted)
+	}
+	if slug != "" && provider != shared {
+		with.Set("at", slug)
+	}
+	out := address("sign-in", "with", provider)
+	if len(with) > 0 {
+		out += "?" + with.Encode()
+	}
+	return out
+}
+
+// otherWay leads to the sign-in without the tenant that the browser remembers.
+func otherWay(wanted string) string {
+	out := address("sign-in") + "?at="
+	if wanted != home {
+		out += "&to=" + url.QueryEscape(wanted)
 	}
 	return out
 }
@@ -164,6 +199,7 @@ func signIn(v *visit) templ.Component {
 	reason := v.reason(a)
 	if a.Status == http.StatusOK && reason == "" {
 		v.setCookie(outCookie, "", home, 0)
+		v.setCookie(triedCookie, "", home, 0)
 		return v.goTo(within(v.typed("to")))
 	}
 	if reason == "" {
@@ -215,29 +251,73 @@ func (v *visit) ours(u *url.URL) bool {
 
 // signOn leads to an identity provider. It is a link and no form, because a
 // browser stops a form that is sent on to another site.
+//
+// A customer can be behind the identity provider, and could answer at once with an
+// account of their own. Whoever follows a prepared link would then work in the tenant of
+// somebody else without knowing it. So nobody leaves who is signed in, and nobody else
+// without a click on a page of the portal.
 func signOn(v *visit) templ.Component {
-	failed := func() templ.Component {
-		to := address("sign-in") + "?error=OAuthSignin"
-		if wanted := within(v.query("to")); wanted != home {
-			to += "&to=" + url.QueryEscape(wanted)
-		}
-		return v.goTo(to)
-	}
-	form, no := v.csrf("callbackUrl", within(v.query("to")))
+	provider, wanted, slug := v.param("provider"), within(v.query("to")), v.query("at")
+	signed, no := ask[session](v, get("/api/auth/session"))
 	if no != nil {
-		return failed()
+		return v.noSignOn(wanted)
 	}
-	a, err := v.call(post("/api/auth/signin/", v.param("provider")).typed(form))
+	if signed.User != nil {
+		v.note(ui.Note{Kind: ui.Care, Title: "You are signed in as " + signed.User.Email + ".", Text: "To use another account, sign out first."})
+		return v.goTo(wanted)
+	}
+	// The tenant in the address counts only when the provider is its own.
+	how := ways{}
+	if slugs.MatchString(slug) {
+		how, _ = ask[ways](v, get("/api/v1/auth/providers").where("tenant", slug))
+	}
+	if !how.SSO || how.Provider != provider {
+		how.Name, slug = "", ""
+	}
+	if !web.FromOwnPage(v.r, v.p.public) {
+		return signOnPage(v, how.Name, v.publicly(v.signOnAddress(provider, wanted, slug)), otherWay(wanted))
+	}
+	return v.leadOn(provider, wanted, slug)
+}
+
+// leadOn goes to an identity provider. slug is the tenant that it belongs to.
+func (v *visit) leadOn(provider, wanted, slug string) templ.Component {
+	form, no := v.csrf("callbackUrl", wanted)
+	if no != nil {
+		return v.noSignOn(wanted)
+	}
+	a, err := v.call(post("/api/auth/signin/", provider).typed(form))
 	if err != nil || a.Status != http.StatusOK {
-		return failed()
+		return v.noSignOn(wanted)
 	}
 	next := v.next(a)
 	if next == nil || next.Scheme != "https" && next.Scheme != "http" || v.ours(next) && (strings.HasSuffix(next.Path, "/error") || strings.HasSuffix(next.Path, "/signin")) {
-		return failed()
+		return v.noSignOn(wanted)
 	}
 	v.setCookie(outCookie, "", home, 0)
+	if provider == shared {
+		slug = ""
+	}
+	v.setCookie(triedCookie, slug, home, triedLife)
 	v.to = next.String()
 	return nil
+}
+
+func (v *visit) noSignOn(wanted string) templ.Component {
+	to := address("sign-in") + "?error=OAuthSignin"
+	if wanted != home {
+		to += "&to=" + url.QueryEscape(wanted)
+	}
+	return v.goTo(to)
+}
+
+// cameBack remembers the tenant through whose identity provider somebody has just
+// signed in.
+func (v *visit) cameBack() {
+	if slug := v.cookie(triedCookie); slugs.MatchString(slug) {
+		v.setCookie(slugCookie, slug, home, slugLife)
+		v.setCookie(triedCookie, "", home, 0)
+	}
 }
 
 // signOut ends the session here, and leads to the identity provider so that it

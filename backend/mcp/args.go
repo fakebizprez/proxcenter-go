@@ -111,6 +111,7 @@ var (
 	guestForm = regexp.MustCompile(`^[^:]+:(qemu|lxc):[^:]+:[1-9][0-9]{0,8}$`)
 	sizeForm  = regexp.MustCompile(`^[1-9][0-9]*[MGT]$`)
 	errLong   = errors.New("is longer than 4,000 characters.")
+	errZero   = errors.New("has a character that no text can have.") // the database takes no zero byte
 )
 
 // check returns the value of an argument in its own type.
@@ -119,6 +120,9 @@ func (a arg) check(v any) (any, error) {
 	case string:
 		if utf8.RuneCountInString(v) > longestArg {
 			return nil, errLong
+		}
+		if strings.Contains(v, "\x00") {
+			return nil, errZero
 		}
 	case []any, map[string]any:
 		if raw, err := json.Marshal(v); err != nil || utf8.RuneCount(raw) > longestArg {
@@ -159,6 +163,9 @@ func (a arg) check(v any) (any, error) {
 		list, ok := v.([]any)
 		if !ok || slices.ContainsFunc(list, func(v any) bool { _, is := v.(string); return !is }) {
 			return nil, errors.New("must be a list of texts.")
+		}
+		if slices.ContainsFunc(list, func(v any) bool { return strings.Contains(v.(string), "\x00") }) {
+			return nil, errZero
 		}
 		return list, nil
 	case object:

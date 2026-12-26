@@ -1,13 +1,17 @@
 package publicips
 
 import (
+	"context"
+	"maps"
 	"net/http"
 	"net/netip"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
@@ -31,11 +35,46 @@ type tenure struct {
 	GivenBackAt *web.Time `json:"givenBackAt"`
 	GivenBackBy *string   `json:"givenBackBy"`
 	Rests       *web.Time `json:"restsUntil"`
+	Cards       []seat    `json:"cards" db:"-"`
+}
+
+// seat is a guest that has a card for an address, as it was seen last. The tenant of a
+// balancer does not get to know its machines.
+type seat struct {
+	place
+	Name     string   `json:"name"`
+	State    string   `json:"state"`
+	Problems []string `json:"problems"`
+}
+
+// seated adds the cards of the addresses.
+func seated(ctx context.Context, db authz.Querier, all []tenure) error {
+	at := map[string]int{}
+	for i := range all {
+		at[all[i].ID], all[i].Cards = i, []seat{}
+	}
+	cards, err := plugs(ctx, db, `WHERE c.ip_id = ANY($2) ORDER BY c.created_at, c.id`, slices.Collect(maps.Keys(at)))
+	if err != nil {
+		return err
+	}
+	for _, p := range cards {
+		v := seat{place{p.Kind, p.Node, p.VMID, p.Card}, p.Name, p.State, []string{}}
+		if p.Problem != "" {
+			v.Problems = append(v.Problems, p.Problem)
+		}
+		for _, alert := range p.Alerts {
+			v.Problems = append(v.Problems, misfit{VMID: p.VMID, Name: p.Name, Owned: p.Owned, Address: p.Address.String(), VDC: p.VDCName}.says(alert))
+		}
+		t := &all[at[p.IP]]
+		t.Cards = append(t.Cards, v)
+	}
+	return nil
 }
 
 // whoHadIt says who has the addresses of a pool. With an address it tells its whole
 // history, the last holder first and whatever pool it was in then. With a time it says
-// who had it at that moment, which is what a report of abuse asks for.
+// who had it at that moment, which is what a report of abuse asks for. It says when there
+// are more than it tells, because the one that somebody looks for may be among those.
 func whoHadIt(c *api.Call) error {
 	p, err := poolByID(c.Context(), c.DB, c.Param("id"), "")
 	if err != nil {
@@ -62,7 +101,7 @@ func whoHadIt(c *api.Call) error {
 		FROM public_ips i LEFT JOIN users t ON t.id = i.taken_by LEFT JOIN users g ON g.id = i.given_back_by
 		WHERE ($2 = i.address OR $2 = '' AND i.pool_id = $3) AND ($4::timestamp IS NOT NULL OR $2 <> '' OR i.busy AND (i.given_back_at IS NULL OR i.rest_until > $1))
 			AND ($4::timestamp IS NULL OR i.taken_at <= $4 AND (i.given_back_at IS NULL OR i.given_back_at > $4))
-		ORDER BY i.address::inet, i.taken_at DESC, i.id LIMIT $5`, now(), ip, p.ID, when, mostTold)
+		ORDER BY i.address::inet, i.taken_at DESC, i.id LIMIT $5`, now(), ip, p.ID, when, mostTold+1)
 	if err != nil {
 		return err
 	}
@@ -73,5 +112,10 @@ func whoHadIt(c *api.Call) error {
 	if all == nil {
 		all = []tenure{}
 	}
-	return c.JSON(http.StatusOK, data{all})
+	more := len(all) > mostTold
+	all = all[:min(len(all), mostTold)]
+	if err := seated(c.Context(), c.DB, all); err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, object{"data": all, "more": more})
 }

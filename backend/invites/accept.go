@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 	"unicode"
-	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -27,7 +26,6 @@ import (
 
 const (
 	tokenHeader  = "X-Invite-Token"
-	longestName  = 200
 	guessWindow  = 10 * time.Minute
 	mostGuesses  = 20  // wrong tokens of a client
 	mostTogether = 200 // of all clients, when the server does not know them
@@ -246,8 +244,8 @@ func (o *office) welcome(c *api.Call, p *promise, name, password string) error {
 	switch {
 	case !p.way.Password:
 		return o.hidden(c, p, "Somebody new sent a password, and the identity provider of the tenant knows the address", errSignInThere)
-	case name == "" || utf8.RuneCountInString(name) > longestName || strings.ContainsFunc(name, unicode.IsControl):
-		return signin.RefuseField("name", "NAME", fmt.Sprintf("Enter a name of up to %d characters.", longestName))
+	case name == "" || session.LongName(name) || strings.ContainsFunc(name, unicode.IsControl):
+		return signin.RefuseField("name", "NAME", fmt.Sprintf("Enter a name of up to %d characters.", session.LongestName))
 	}
 	if err := signin.CheckNewPassword(ctx, c.DB, "password", password); err != nil {
 		return err

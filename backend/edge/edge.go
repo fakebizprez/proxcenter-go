@@ -66,12 +66,14 @@ type State struct {
 
 // Edge holds the listeners.
 type Edge struct {
-	log     *slog.Logger
-	getenv  func(string) string
-	next    http.Handler
-	shared  *shared
-	policy  atomic.Pointer[Policy]
-	current atomic.Pointer[tls.Certificate]
+	log    *slog.Logger
+	getenv func(string) string
+	next   http.Handler
+	shared *shared
+	// patience is how long a client may let the server wait for a body, see inTime.
+	patience time.Duration
+	policy   atomic.Pointer[Policy]
+	current  atomic.Pointer[tls.Certificate]
 
 	mu     sync.Mutex
 	plain  *http.Server
@@ -83,7 +85,7 @@ type Edge struct {
 // what gets through. lost says that the stored secrets cannot be read: then an
 // administrator repairs this very node.
 func New(log *slog.Logger, getenv func(string) string, lost func() bool, next http.Handler) *Edge {
-	e := &Edge{log: log, getenv: getenv, next: next, shared: newShared(getenv, lost)}
+	e := &Edge{log: log, getenv: getenv, next: next, shared: newShared(getenv, lost), patience: 30 * time.Second}
 	e.policy.Store(&Policy{Port: 443})
 	return e
 }
@@ -197,7 +199,7 @@ func (e *Edge) server(h http.Handler) *http.Server {
 		idle = time.Duration(ms) * time.Millisecond
 	}
 	return &http.Server{
-		Handler: h, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: idle,
+		Handler: e.inTime(h), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: idle,
 		TLSNextProto: map[string]func(*http.Server, *tls.Conn, http.Handler){}, // HTTP/1.1 only: consoles need it
 		ErrorLog:     slog.NewLogLogger(e.log.Handler(), slog.LevelWarn),
 	}

@@ -93,6 +93,7 @@ func TestReplicationAndRecovery(t *testing.T) {
 	w.until("There is no recovery plan yet.", true)
 	w.click("New plan")
 	w.until("Network of a rehearsal", true)
+	w.until("A public address stays with its cluster, so the copy of a guest has none.", true)
 	w.fill("Name", "Site")
 	w.tick("Guests", "100 db", "101 web")
 	w.click("Add a network")

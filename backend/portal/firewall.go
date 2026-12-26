@@ -24,10 +24,7 @@ const firewallRight = "vm.firewall"
 
 const firewallRoute = "/api/v1/firewall/vms/{connection}/{node}/{type}/{vmid}"
 
-var (
-	readsFirewall   = []string{"GET " + firewallRoute}
-	changesFirewall = []string{"GET " + firewallRoute, "POST " + firewallRoute, "PUT " + firewallRoute, "PUT " + firewallRoute + "/rules/{place}", "DELETE " + firewallRoute + "/rules/{place}"}
-)
+var changesFirewall = []string{"GET " + firewallRoute, "POST " + firewallRoute, "PUT " + firewallRoute, "PUT " + firewallRoute + "/rules/{place}", "DELETE " + firewallRoute + "/rules/{place}"}
 
 var firewallPages = []page{
 	onMachine(page{at: "firewall", show: askFirewall, send: setFirewall, asks: append([]string{"GET " + wallRoute}, changesFirewall...)}),

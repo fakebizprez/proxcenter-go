@@ -72,19 +72,14 @@ func (o Owner) check() error {
 	return nil
 }
 
-// told writes the audit row of what an owner does. Without a request behind it, it goes
-// into the log of the tenant.
+// told writes the audit row of what an owner does into the log of the tenant, and into that
+// of the provider too when it asked for it.
 func (o Owner) told(ctx context.Context, tx pgx.Tx, action string, a owns, more object) error {
 	details := object{"vdcId": a.VDC, "vdc": a.VDCName, "owner": o.Kind, "ownerId": o.ID}
 	for key, v := range more {
 		details[key] = v
 	}
-	e := audit.Entry{Action: action, Category: "sdn", ResourceType: "public_ip", ResourceID: a.IP, ResourceName: a.Address.String(), Details: details}
-	if !audit.Asked(ctx) {
-		e.Tenant = a.Tenant
-	}
-	_, err := audit.RecordTx(ctx, tx, e)
-	return err
+	return audit.RecordFor(ctx, tx, a.Tenant, audit.Entry{Action: action, Category: "sdn", ResourceType: "public_ip", ResourceID: a.IP, ResourceName: a.Address.String(), Details: details})
 }
 
 // Take gives an address to an owner. The vDC and then the address are locked until the

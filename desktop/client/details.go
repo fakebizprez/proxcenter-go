@@ -224,8 +224,9 @@ func (c *Client) Finish(ctx context.Context, cluster, node, task string) error {
 const taskEvery = 2 * time.Second
 
 // Delete deletes a guest with its disks, and takes it out of backup jobs and high
-// availability. The guest must be stopped.
-func (c *Client) Delete(ctx context.Context, r Ref) error {
-	_, err := Send[struct{}](ctx, c, http.MethodDelete, r.path()+"?purge=1", nil)
-	return err
+// availability. The guest must be stopped. notice is what stays and still costs, such as
+// a public address, or "".
+func (c *Client) Delete(ctx context.Context, r Ref) (notice string, err error) {
+	a, err := Send[struct{ Notice string }](ctx, c, http.MethodDelete, r.path()+"?purge=1", nil)
+	return a.Notice, err
 }

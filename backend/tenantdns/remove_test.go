@@ -145,7 +145,7 @@ func TestDeleteZone(t *testing.T) {
 			t.Error("it is not held, or still there")
 		}
 	})
-	if got := one[string](s, `SELECT string_agg(resource_name, ' ' ORDER BY resource_name) FROM audit_logs WHERE resource_type = 'dns_zone' AND action = 'delete' AND status = 'success'`); got != "gone.org late.org late.org late.org lost.org mark.org never.org never2.org one.org sub.cust.net wait.org" {
+	if got := one[string](s, `SELECT string_agg(resource_name, ' ' ORDER BY resource_name) FROM audit_logs WHERE resource_type = 'dns_zone' AND action = 'delete' AND status = 'success' AND tenant_id = 'acme'`); got != "gone.org late.org late.org late.org lost.org mark.org never.org never2.org one.org sub.cust.net wait.org" {
 		t.Errorf("the log has %q", got)
 	}
 }

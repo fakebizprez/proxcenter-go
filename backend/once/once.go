@@ -283,7 +283,7 @@ func (w *Work) Context(ctx context.Context) context.Context {
 // client for Proxmox nor through Call.Tx. Without a key it does nothing.
 func Changed(ctx context.Context) { note(ctx, true) }
 
-// PutBack says that a route has surely undone everything it changed.
+// PutBack says that a route has surely undone everything it changed. No route needs it yet.
 func PutBack(ctx context.Context) { note(ctx, false) }
 
 func note(ctx context.Context, changed bool) {

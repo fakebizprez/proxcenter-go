@@ -489,7 +489,7 @@ func (e *edit) write(want rrset) error {
 func (e *edit) record(action string, after rrset) {
 	entry := audit.Entry{Action: action, Category: "dns", ResourceType: "dns_record", ResourceID: e.zone.ID, ResourceName: canon(after.Name) + " " + after.Type,
 		Details: map[string]any{"zone": e.zone.Name, "vdcId": e.zone.VDC, "before": brief(e.before), "after": brief(after)}}
-	if _, err := e.Audit.Record(e.Context(), entry); err != nil {
+	if err := e.Audit.RecordFor(e.Context(), e.DB, e.place.Tenant, entry); err != nil {
 		e.Log.Error("cannot write the audit row of a DNS record", "zone", e.zone.Name, "error", err)
 	}
 }

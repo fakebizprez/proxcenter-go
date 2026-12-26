@@ -139,6 +139,19 @@ func TestPausedVDC(t *testing.T) {
 		`INSERT INTO vdc_pbs_namespaces (id, vdc_id, pbs_connection_id, datastore, namespace, mode) SELECT 'x', id, 'b1', 'main', 'a', 'manual' FROM vdcs`)
 	c.Pool("vdc-acme-a", 999)
 	foreign(true)
+	// What holds it is named first, and nobody asks the cluster anything.
+	apitest.Exec(t, k, `INSERT INTO settings (key, tenant_id, value) SELECT 'test.holds.' || id, 'default', '"203.0.113.10"' FROM vdcs`)
+	c.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+		t.Errorf("delete a vDC in use: asked %s %s", method, path)
+		return nil
+	}
+	_, err = answered(t, k, remove, "", "id", id)
+	var used *api.Refusal
+	if !errors.As(err, &used) || used.Status != 409 || !strings.Contains(fmt.Sprint(used.Body), "IN_USE") || !strings.Contains(fmt.Sprint(used.Body), "203.0.113.10") {
+		t.Errorf("delete a vDC in use while the cluster is paused: %v", err)
+	}
+	c.Trouble = nil
+	apitest.Exec(t, k, `DELETE FROM settings WHERE key LIKE 'test.holds.%'`)
 	_, err = answered(t, k, remove, "", "id", id)
 	paused(t, "delete a vDC", err)
 	unchanged(t, "delete a vDC", c)
