@@ -69,6 +69,28 @@ func TestApply(t *testing.T) {
 	}
 }
 
+// A copy that was restored over a database that is newer leaves the tables that came
+// since, and the list of migrations from before.
+func TestSaysThatTwoFormsAreMixed(t *testing.T) {
+	db := pgtest.Start(t).Create(t, "")
+	for _, later := range []string{`CREATE TABLE b (n INT);`, `ALTER TABLE a ADD COLUMN m INT;`, `CREATE TYPE c AS ENUM ('x');`, `ALTER TABLE a ADD CONSTRAINT d CHECK (n > 0);`} {
+		all := files("1_a", `CREATE TABLE a (n INT);`, "2_b", later)
+		if _, err := db.Exec(t.Context(), `DROP TABLE IF EXISTS a, b, schema_migrations`); err != nil {
+			t.Fatal(err)
+		}
+		if err := migrate.Apply(t.Context(), db, quiet, all); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(t.Context(), `DELETE FROM schema_migrations WHERE name = '2_b'`); err != nil {
+			t.Fatal(err)
+		}
+		err := migrate.Apply(t.Context(), db, quiet, all)
+		if err == nil || !strings.Contains(err.Error(), "2_b") || !strings.Contains(err.Error(), "restored over a newer one") || !strings.Contains(err.Error(), "docs/install.md") || names(t, db) != "1_a" {
+			t.Errorf("%s: %v", later, err)
+		}
+	}
+}
+
 func TestTakesOverFromPrisma(t *testing.T) {
 	db := pgtest.Start(t).Create(t, "")
 	exec := func(sql string) {
