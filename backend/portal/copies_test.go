@@ -189,6 +189,45 @@ func TestCopy(t *testing.T) {
 	}
 }
 
+// TestSealedIsForOne sends what the server sealed for somebody else: a form that can
+// be sent once more, and the host of a new machine.
+func TestSealedIsForOne(t *testing.T) {
+	s := portaltest.New(t)
+	s.Person("second", "acme", "role_tenant_admin")
+	at := time.Now()
+	s.Vaults[portaltest.Production].Add(lab.Archive{Kind: "qemu", VMID: 100, Time: at.Unix(), Config: s.Lab.Guest(100).Config})
+	first, second := s.As(portaltest.Admin), s.As("second")
+	sends := func(p *portaltest.Page, button string, more ...string) *portaltest.Page {
+		t.Helper()
+		var values []string
+		for name, all := range p.Form(button) {
+			values = append(values, name, all[0])
+		}
+		s.Lab.Changes()
+		page := second.Post(p.Address, append(values, more...)...)
+		if got := s.Lab.Changes(); len(got) > 0 && page.Status != 200 {
+			t.Errorf("the cluster was asked for %q", got)
+		}
+		return page
+	}
+
+	s.Lab.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+		if method == "POST" && strings.HasSuffix(path, "/clone") {
+			return &lab.Trouble{Lost: true}
+		}
+		return nil
+	}
+	again := first.Open(web+"/copy").Press("Make the copy", "name", "web-02").Offers("It is not there, make it")
+	s.Lab.Trouble = nil
+	sends(again, "It is not there, make it").Is(400).Has("This page is too old")
+
+	fresh := func(b *portaltest.Browser) *portaltest.Page {
+		return b.Open(web).Follow("Restore of " + at.UTC().Format("2 January 2006, 15:04 UTC")).Follow("Make a new machine of it")
+	}
+	sends(fresh(first), "Make the machine").Is(400).Has("This page is too old")
+	sends(fresh(second), "Make the machine").Is(200).Has("web-01-restored is being restored.")
+}
+
 func TestDeleteNeedsTheName(t *testing.T) {
 	s := portaltest.New(t)
 	s.Vaults[portaltest.Production].Add(lab.Archive{Kind: "qemu", VMID: 101, Time: time.Now().Unix(), Config: s.Lab.Guest(101).Config})
