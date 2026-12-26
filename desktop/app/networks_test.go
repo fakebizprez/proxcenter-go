@@ -1,10 +1,13 @@
 package app
 
 import (
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
@@ -134,4 +137,76 @@ func TestPausedNetworks(t *testing.T) {
 	if u := w.Untracked(); len(u) > 0 {
 		t.Errorf("read once: %v", u)
 	}
+}
+
+// Each reason why a change does not come to the network of a cluster has its own
+// words, and a change that is made in part shows in the list.
+func TestPausesSayWhy(t *testing.T) {
+	server, db := servertest.StartDB(t)
+	var says atomic.Pointer[string] // instead of what the server answers to the next new network
+	front := servertest.Front(t, server, func(w http.ResponseWriter, r *http.Request, on http.Handler) {
+		if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/vnets") {
+			if text := says.Swap(nil); text != nil {
+				on.ServeHTTP(httptest.NewRecorder(), r)
+				w.WriteHeader(http.StatusConflict)
+				_, _ = io.WriteString(w, *text)
+				return
+			}
+		}
+		on.ServeHTTP(w, r)
+	})
+	pve := lab.New(t, "z1", nil)
+	pve.Shared()
+	w, c, cluster := adaOn(t, front, db, pve.Connection("zeta"))
+	ctx := t.Context()
+	if err := c.SaveTenant(ctx, client.Tenant{Name: "Acme", Slug: "acme", Kind: client.Datacenters}); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SaveVDC(ctx, client.VDC{Tenant: tenantCalled(t, c, "Acme").ID, Cluster: cluster, Name: "Lab", Slug: "lab", Nodes: []string{"z1"}, Storage: "disks", Edge: "tenant", Processors: client.Processors{Mode: "unrestricted", Advanced: true}}); err != nil {
+		t.Fatal(err)
+	}
+	w.click("Virtual datacenters")
+	w.until("Lab", true)
+	w.click("Lab")
+	w.click("Details")
+	w.click("Its networks")
+	w.until("No networks.", true)
+	add := func(name string) {
+		t.Helper()
+		w.click("New network")
+		w.fill("Name", name)
+		w.click("Make it")
+		w.until("Network changes are paused", true)
+	}
+
+	pve.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
+		if strings.HasSuffix(path, "/cluster/sdn/controllers") {
+			return &lab.Trouble{Status: 500, Message: "the disk of the cluster is full"}
+		}
+		return nil
+	}
+	add("dark")
+	w.until("The cluster “zeta” does not say whether somebody else is changing its network, so nothing was changed.", true)
+	w.until("the disk of the cluster is full", true)
+	w.picture("paused-dark")
+	w.click("Close")
+	w.until("Network changes are paused", false)
+	w.until("No networks.", true)
+	pve.Trouble = nil
+
+	for name, tt := range map[string]struct{ code, text string }{
+		"some":  {"NETWORK_PARTLY_CHANGED", "Only some of the virtual datacenters have the change, because the network of “zeta” could not be changed any more."},
+		"waits": {"NETWORK_CHANGE_WAITS", "The change is written down, but “zeta” does not use it yet."},
+	} {
+		text := `{"error":"paused","code":"` + tt.code + `","connectionId":"` + cluster + `","digest":"d","waiting":[{"kind":"zone","id":"late","state":"new"}],"unread":[]}`
+		says.Store(&text)
+		add(name)
+		w.until(tt.text, true)
+		w.until("late", true)
+		w.picture("paused-" + name)
+		w.click("Close")
+		w.until("Network changes are paused", false)
+		w.exactly(name) // it is there, so the list was read again
+	}
+	w.tracked()
 }

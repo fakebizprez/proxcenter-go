@@ -436,7 +436,9 @@ func (a *App) resuming(v client.VDC, open *ui.Signal[*client.VDCWalls], again fu
 				}
 				ui.Column().Style(s.Gap(2), s.Padding(6, 0)).Children(func() {
 					ui.Text(labelled(g.VMID, g.Name)).Style(s.FontWeight(s.Bold))
-					if len(g.Changes) == 0 {
+					if g.Unseen {
+						ui.Text("Its wall rests on, because nobody knows yet what would change.").Style(muted)
+					} else if len(g.Changes) == 0 {
 						ui.Text("Nothing changes.").Style(muted)
 					}
 					for _, text := range g.Changes {
@@ -452,7 +454,11 @@ func (a *App) resuming(v client.VDC, open *ui.Signal[*client.VDCWalls], again fu
 			ui.Button("Cancel").OnClick(func() { open.Set(nil) })
 			ui.PrimaryButton("Let them go on").OnClick(func() {
 				open.Set(nil)
-				a.change("The walls of “"+v.Name+"” go on", func(ctx context.Context, c *client.Client) error {
+				done := "The walls of “" + v.Name + "” go on"
+				if n := w.Unseen(); n > 0 {
+					done = "The walls of “" + v.Name + "” go on, but not yet those of " + counted(n, "guest", "guests")
+				}
+				a.change(done, func(ctx context.Context, c *client.Client) error {
 					err := c.ResumeWalls(ctx, v, w.Seen)
 					if err != nil { // it may be another list by now
 						a.post(again)

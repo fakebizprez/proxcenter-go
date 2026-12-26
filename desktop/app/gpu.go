@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -167,6 +168,20 @@ func monthName(month string) string {
 func thisMonth() string { return time.Now().UTC().Format("2006-01") }
 
 func oneDigit(v float64) string { return strconv.FormatFloat(v, 'f', 1, 64) }
+
+// howMuch writes a quantity with one digit, and a small one with as many as say
+// something: an address for a day is 0.0329 months, and costs money.
+func howMuch(v float64) string {
+	digits := 1
+	for n := math.Abs(v); n > 0 && n < 10; n *= 10 {
+		digits++
+	}
+	text := strings.TrimRight(strconv.FormatFloat(v, 'f', digits, 64), "0")
+	if strings.HasSuffix(text, ".") {
+		text += "0"
+	}
+	return text
+}
 
 func money(v float64, currency string) string { return fmt.Sprintf("%.2f %s", v, currency) }
 

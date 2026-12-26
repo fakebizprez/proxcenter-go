@@ -133,7 +133,7 @@ func (a *App) costsOf(v client.Costs, tenant *ui.Signal[string]) {
 					if k.Storage != "" {
 						what += " on " + k.Storage
 					}
-					lines = append(lines, costLine{t.ID + d.ID + k.Kind + k.Storage, "", what, oneDigit(k.Quantity) + " " + cmp.Or(kind[1], k.Unit), money(k.Cost, v.Currency), 2})
+					lines = append(lines, costLine{t.ID + d.ID + k.Kind + k.Storage, "", what, howMuch(k.Quantity) + " " + cmp.Or(kind[1], k.Unit), money(k.Cost, v.Currency), 2})
 				}
 			}
 		}

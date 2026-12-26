@@ -172,3 +172,77 @@ func TestCostsForTenants(t *testing.T) {
 	w.until("lab-address", false)
 	w.tracked()
 }
+
+// What the running month will cost, what is used up of a budget that the tenant set,
+// and its graphics cards.
+func TestRunningMonth(t *testing.T) {
+	server, db := servertest.StartDB(t)
+	w, c, cluster := adaOn(t, server, db, servertest.NewCluster(t).Connection())
+	ctx := t.Context()
+	if err := c.SaveTenant(ctx, client.Tenant{Name: "Acme", Slug: "acme", Kind: client.Datacenters}); err != nil {
+		t.Fatal(err)
+	}
+	acme := tenantCalled(t, c, "Acme")
+	servertest.Billed(t, db, acme.ID, cluster)
+	p, err := c.Prices(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hour := 0.02
+	p.Usual.CPU = &hour
+	if err := c.SetPrices(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	cards, err := c.CardPrices(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cards.Counting, cards.Prices = true, []client.CardPrice{{Model: "0x10de:0x2204", Name: "GeForce RTX 3090", Running: 1.5, Reserved: 0.5}}
+	if err := c.SetCardPrices(ctx, cards); err != nil {
+		t.Fatal(err)
+	}
+	for _, sql := range []string{
+		`INSERT INTO vdc_usage_history (id, vdc_id, vdc_name, tenant_id, tenant_name, connection_id, pve_pool_name, sampled_at, used_vcpus, used_ram_mb, used_storage_mb, used_vms, used_snapshots, used_backups, used_storage_by_storage, interval_minutes)
+			SELECT 'now', vdc_id, vdc_name, tenant_id, tenant_name, connection_id, pve_pool_name, greatest(date_trunc('month', now() AT TIME ZONE 'UTC'), now() AT TIME ZONE 'UTC' - interval '1 minute'), 4, 8192, 102400, 2, 0, 0, '{}', 60 FROM vdc_usage_history WHERE id = 'billed0'`,
+		`INSERT INTO gpu_usage_hours (id, hour, connection_id, connection_name, node, vmid, vm_name, device_key, model_key, model_name, vdc_id, vdc_name, tenant_id, tenant_name, running_seconds, reserved_seconds)
+			SELECT 'card' || n, date_trunc('hour', now() AT TIME ZONE 'UTC') - n * interval '1 hour', connection_id, 'lab', 'pve1', 100, 'web', 'lab:pve1:0000:01:00', '0x10de:0x2204', 'GeForce RTX 3090', vdc_id, vdc_name, tenant_id, tenant_name, 3600, 0 FROM vdc_usage_history, generate_series(0, 1) n WHERE id = 'now'`,
+		`INSERT INTO settings (key, tenant_id, value) VALUES ('gpu.billing.lastPass', 'default', to_jsonb(to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'))) ON CONFLICT (key, tenant_id) DO UPDATE SET value = excluded.value`,
+		`INSERT INTO vdc_budgets (vdc_id, amount, currency, updated_at) VALUES ('v1', 1000, 'EUR', now())`,
+	} {
+		if _, err := db.Exec(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	w.click("Costs")
+	w.until("What tenants see", true)
+	w.click("What tenants see")
+	w.until("Acme", true)
+	w.click("Acme")
+	w.click("Look as the tenant")
+	w.exactly("Shop")
+	w.until("So far ", true)
+	w.until(" EUR for the whole month, if nothing changes. It has graphics cards, and a guest that stops pays another price for them. It is more, because something has no price.", true)
+	w.until("The tenant set a budget of 1000.00 EUR a month. ", true)
+	w.until(" % of it are used.", true)
+	w.until("Graphics card GeForce RTX 3090, guest running", true)
+	w.until("hours of a card", true)
+	w.picture("costs-running-month")
+	if _, err := db.Exec(ctx, `UPDATE vdc_budgets SET currency = 'USD'`); err != nil {
+		t.Fatal(err)
+	}
+	w.click("Earlier")
+	w.until("The month is closed.", true)
+	w.until("for the whole month", false)
+	w.click("Later")
+	w.until("This budget is in USD, and the prices are in EUR now.", true)
+	w.tracked()
+}
+
+func TestHowMuch(t *testing.T) {
+	for n, want := range map[float64]string{0: "0.0", 24.0 / 730: "0.0329", 0.1: "0.1", 0.0004: "0.0004", 1.0 / 3: "0.333", 1.04: "1.04", 9.999: "10.0", 9.5: "9.5", 10: "10.0", 192: "192.0", 1234.56: "1234.6"} {
+		if got := howMuch(n); got != want {
+			t.Errorf("%v shows as %q, want %q", n, got, want)
+		}
+	}
+}

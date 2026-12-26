@@ -347,9 +347,9 @@ func statement(v client.Statement) {
 	var lines []line
 	for i, l := range v.Lines {
 		name, unit := costKind(l)
-		lines = append(lines, line{itoa(i), name, oneDigit(l.Quantity) + " " + unit, price(l.Price), client.Amount{Total: l.Cost, Currency: v.Currency}.Words()})
+		lines = append(lines, line{itoa(i), name, howMuch(l.Quantity) + " " + unit, price(l.Price), client.Amount{Total: l.Cost, Currency: v.Currency}.Words()})
 		for j, one := range l.Items {
-			lines = append(lines, line{itoa(i) + " " + itoa(j), "   " + one.Name, oneDigit(one.Quantity) + " " + unit, "", client.Amount{Total: one.Cost, Currency: v.Currency}.Words()})
+			lines = append(lines, line{itoa(i) + " " + itoa(j), "   " + one.Name, howMuch(one.Quantity) + " " + unit, "", client.Amount{Total: one.Cost, Currency: v.Currency}.Words()})
 		}
 	}
 	ui.Table(ui.NewSignalFunc(lines, nil), func(l line) string { return l.key }, []ui.TableColumn{{Title: "What", MinWidth: 220}, {Title: "How much", MinWidth: 200, Align: s.End}, {Title: "Price of one", Width: 110, Align: s.End}, {Title: "Cost", Width: 130, Align: s.End}}, func(l line, col int) {

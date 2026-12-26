@@ -1,6 +1,8 @@
 package app
 
 import (
+	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -127,13 +129,35 @@ func TestWallsPage(t *testing.T) {
 	w.click("Block it: the guest answers who calls it, and opens no connection itself")
 	w.click("Look at the changes")
 	w.until("What the guest sends is not blocked any more.", true)
+	w.until("It is forgotten that the guest may open connections to 198.51.100.0/24 with tcp port 443.", true)
+	w.picture("walls-forgets")
 	w.click("Do it")
 	w.until("It may open connections to everybody.", true)
 
 	w.click("Let it use any address")
 	w.until("Let “web” send from any address?", true)
+	w.until("The extra address 10.0.0.9 of net0 (shared) is forgotten. Somebody else can get it.", true)
 	w.click("Do it")
 	w.until("It can send from any address, also from that of another guest or of the gateway.", true)
+
+	// An order that breaks off has done a part, and the page shows it by itself.
+	pve.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+		if method == http.MethodPut && strings.HasSuffix(path, "/qemu/100/firewall/options") {
+			return &lab.Trouble{Status: 500, Message: "got no lock"}
+		}
+		return nil
+	}
+	w.click("Hold it to its addresses")
+	w.until("net0 may send only from 10.0.0.3.", true)
+	w.click("Do it")
+	w.until("Its wall is not whole yet.", true)
+	w.until("got no lock", true)
+	w.picture("walls-half")
+	pve.Trouble = nil
+	w.click("Hold it to its addresses")
+	w.until("The filter for addresses goes on.", true)
+	w.click("Do it")
+	w.until("It can send only from its own addresses.", true)
 	w.tracked()
 
 	// A tenant may put a wall up, and not take it away.
@@ -242,4 +266,26 @@ func TestWallsOfVDC(t *testing.T) {
 	if strings.Contains(strings.Join(w.Texts(), " "), "rests") {
 		t.Errorf("a wall still rests: %q", w.Texts())
 	}
+
+	// One that the server has not looked at since the import rests on.
+	w.click("100 web")
+	w.click("Hold it to its addresses")
+	w.until("Hold “web” to its own addresses?", true)
+	w.click("Do it")
+	w.until("“web” is held to its own addresses", true)
+	exec(`UPDATE guest_walls SET state = 'paused', shown = CASE vmid WHEN 102 THEN '{"state": "paused", "changes": ["net0 may send from 10.0.0.6, too."]}'::jsonb END`)
+	w.click("Refresh")
+	w.until("so the walls of 2 guests rest.", true)
+	w.click("Let walls go on")
+	w.until("net0 may send from 10.0.0.6, too.", true)
+	w.until("The server has not looked at this guest since the import.", true)
+	w.until("Its wall rests on, because nobody knows yet what would change.", true)
+	w.picture("vdc-walls-unseen")
+	if w.HasText("Nothing changes.") {
+		t.Errorf("it knows more than the server: %q", w.Texts())
+	}
+	w.click("Let them go on")
+	w.until("The walls of “Shop” go on, but not yet those of 1 guest", true)
+	w.until("so the walls of 1 guest rest.", true)
+	w.tracked()
 }
