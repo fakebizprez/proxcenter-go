@@ -413,7 +413,9 @@ func TestWhoSettlesPlatforms(t *testing.T) {
 		looks        bool
 	}{
 		{"GET", base, nil, true}, {"GET", base + "/p", nil, true}, {"POST", base, wish(), false}, {"POST", base + "/check", wish(), false}, {"PUT", base + "/p", wish(), false},
-		{"PUT", base + "/p/grants/shop", grant, false}, {"DELETE", base + "/p/grants/shop", nil, false}, {"DELETE", base + "/p", nil, false},
+		{"PUT", base + "/p/grants/shop", grant, false}, {"DELETE", base + "/p/grants/shop", nil, false},
+		{"GET", base + "/p/databases", nil, true}, {"GET", base + "/p/databases/x", nil, true}, {"POST", base + "/p/databases/x/settle", obj{"name": "x", "as": "gone"}, false},
+		{"DELETE", base + "/p/databases/x?name=x", nil, false}, {"DELETE", base + "/p/databases/x/backups?name=x", nil, false}, {"DELETE", base + "/p", nil, false},
 	} {
 		for _, user := range []string{"", "tenant", "looks", "changes", "both"} {
 			status, out := f.ask(user, r.method, r.path, r.body)
