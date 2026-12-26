@@ -15,6 +15,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/gpu"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
@@ -125,8 +126,18 @@ func nextID(c *api.Call) error {
 			for _, g := range guests {
 				promised[g.VMID] = true
 			}
-			for promised[int(n)] {
-				n++
+			// The list has only the guests that the account sees, and the cluster can keep
+			// its numbers to a range or give none twice. So Proxmox has the last word.
+			for state := marked.Taken; state != marked.Vacant; {
+				for n++; promised[int(n)]; {
+					n++
+				}
+				if state, err = marked.Ask(c.Context(), c.Proxmox, conn, int(n)); err != nil {
+					return err
+				}
+				if state == marked.Outside {
+					return api.Refuse(http.StatusConflict, "The cluster has no free VM ID left in its range")
+				}
 			}
 		}
 		return c.JSON(http.StatusOK, vmid{ID: n, Available: true})

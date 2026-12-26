@@ -181,6 +181,13 @@ func TestOwnTemplates(t *testing.T) {
 	if got := s.list("root")[0]; got["ready"] != true {
 		t.Errorf("with templates on both nodes: %v", got)
 	}
+	// One that was moved is found where it is now, and stays the same row.
+	before := s.names(`SELECT id FROM balancer_templates WHERE vmid = 9100`)
+	own(9100, "pve2", "", whole)
+	s.want(200, "root", "PUT", one, settings(object{"ownTemplates": []int{9100, 9101}}))
+	if rows := s.names(`SELECT id || ' ' || node FROM balancer_templates WHERE vmid = 9100`); !slices.Equal(rows, []string{before[0] + " pve2"}) {
+		t.Errorf("a template that was moved: %q, before %q", rows, before)
+	}
 	s.exec(`INSERT INTO balancer_templates (id, connection_id, node, vmid, name, ours, state, created_at) VALUES ('ours', 'c1', 'pve1', 9000, 'x', true, 'ready', now())`)
 	s.want(200, "root", "PUT", one, settings(object{"ownTemplates": []int{9101}}))
 	if rows := s.names(`SELECT vmid || ' ' || node || ' ' || ours || ' ' || state FROM balancer_templates`); !slices.Equal(rows, []string{"9000 pve1 true ready", "9101 pve2 false ready"}) {

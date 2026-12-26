@@ -224,6 +224,11 @@ var (
 	errAccount = errors.New("the address has an account")
 )
 
+// lapsed is why an invitation stopped to count while somebody accepted it.
+type lapsed string
+
+func (l lapsed) Error() string { return "the invitation does not count any more: " + string(l) }
+
 // end takes an invitation. Only one transaction can do that, and it must be the
 // first thing it does.
 func (p *promise) end(ctx context.Context, tx pgx.Tx, user string) error {
@@ -236,6 +241,13 @@ func (p *promise) end(ctx context.Context, tx pgx.Tx, user string) error {
 		return errTaken
 	}
 	return nil
+}
+
+// letIn runs the transaction of somebody who accepts, one at a time.
+func (o *office) letIn(c *api.Call, f func(pgx.Tx) error) error {
+	o.admitting.Lock()
+	defer o.admitting.Unlock()
+	return c.Tx(f)
 }
 
 // welcome makes the account of somebody new. It signs nobody in.
@@ -252,7 +264,7 @@ func (o *office) welcome(c *api.Call, p *promise, name, password string) error {
 	}
 	// Before anybody looks for an account, so that the time tells nothing.
 	hash, user, at := signin.HashPassword(password), ids.Nano(21), now()
-	err := c.Tx(func(tx pgx.Tx) error {
+	err := o.letIn(c, func(tx pgx.Tx) error {
 		if err := p.end(ctx, tx, user); err != nil {
 			return err
 		}
@@ -269,7 +281,10 @@ func (o *office) welcome(c *api.Call, p *promise, name, password string) error {
 		}
 		return o.admit(c, tx, p, user, true)
 	})
+	var gone lapsed
 	switch {
+	case errors.As(err, &gone):
+		return o.broken(c, p, string(gone))
 	case errors.Is(err, errTaken):
 		return o.wrong(c, audit.Entry{Action: acceptAction, Category: category}, errLink)
 	case errors.Is(err, errAccount):
@@ -320,7 +335,7 @@ func (o *office) join(c *api.Call, p *promise) error {
 	if err != nil {
 		return err
 	}
-	err = c.Tx(func(tx pgx.Tx) error {
+	err = o.letIn(c, func(tx pgx.Tx) error {
 		if err := p.end(ctx, tx, u.ID); err != nil {
 			return err
 		}
@@ -332,6 +347,10 @@ func (o *office) join(c *api.Call, p *promise) error {
 		}
 		return o.admit(c, tx, p, u.ID, false)
 	})
+	if gone := lapsed(""); errors.As(err, &gone) {
+		audit.SetActor(ctx, audit.Actor{}) // the log of the tenant does not tell who has an account
+		return o.broken(c, p, string(gone))
+	}
 	if errors.Is(err, errTaken) {
 		return o.wrong(c, audit.Entry{Action: acceptAction, Category: category}, errLink)
 	}
@@ -417,9 +436,15 @@ func joined(c *api.Call, p *promise, fresh bool) error {
 }
 
 // admit makes a user a member with the role. Somebody who is a member of another
-// tenant goes on working there.
+// tenant goes on working there. It looks once more whether the invitation counts, because
+// that can have changed since find.
 func (o *office) admit(c *api.Call, tx pgx.Tx, p *promise, user string, fresh bool) error {
 	ctx := c.Context()
+	if reason, err := o.stands(c, p); err != nil {
+		return err
+	} else if reason != "" {
+		return lapsed(reason)
+	}
 	if _, err := tx.Exec(ctx, `INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ($1, $2, NOT EXISTS (SELECT 1 FROM user_tenants WHERE user_id = $1), $3) ON CONFLICT DO NOTHING`, user, p.Tenant, now()); err != nil {
 		return fmt.Errorf("add a user to a tenant: %w", err)
 	}

@@ -178,3 +178,65 @@ func TestLinkGuessing(t *testing.T) {
 		t.Errorf("%d %s", got.status, got.raw)
 	}
 }
+
+// The rights of the inviter count at the moment the role is given, not when the link was
+// looked up.
+func TestAcceptLooksAgain(t *testing.T) {
+	for name, tc := range map[string]struct{ email, sql, reason string }{
+		"somebody new, and the inviter lost a right": {"new@example.test", `UPDATE rbac_user_roles SET role_id = 'role_tenant_operator' WHERE user_id = 'amy'`, "admin.users"},
+		"somebody new, and the role gives more":      {"new@example.test", `INSERT INTO rbac_role_permissions (role_id, permission_id) VALUES ('starter', 'vm.stop')`, "something else"},
+		"an account, and the inviter lost a right":   {"carl@example.test", `UPDATE rbac_user_roles SET role_id = 'role_tenant_operator' WHERE user_id = 'amy'`, "admin.users"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			o, k := stage(t)
+			person(t, k, "amy", "acme", "role_tenant_admin", "")
+			chose(t, k, "carl")
+			token, _ := invited(t, o, k, "amy", "acme", `{"email":"`+tc.email+`","role":"starter"}`)
+			carl := apitest.SignIn(t, k, "carl")
+			apitest.Exec(t, k, `DELETE FROM audit_logs`)
+
+			// This keeps the row, so whoever accepts waits after the first look.
+			tx, err := k.DB.Begin(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := tx.Exec(t.Context(), `SELECT FROM invites FOR UPDATE`); err != nil {
+				t.Fatal(err)
+			}
+			changed := make(chan error, 1)
+			go func() {
+				changed <- func() error {
+					defer func() { _ = tx.Rollback(t.Context()) }()
+					for waits := false; !waits; time.Sleep(5 * time.Millisecond) {
+						if err := k.DB.QueryRow(t.Context(), `SELECT EXISTS (SELECT FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE 'UPDATE invites SET ended_at%')`).Scan(&waits); err != nil {
+							return err
+						}
+					}
+					_, err := k.DB.Exec(t.Context(), tc.sql)
+					return err
+				}()
+			}()
+			var got told
+			if tc.email == "carl@example.test" {
+				got = join(t, o, k, token, carl)
+			} else {
+				got = accept(t, o, k, token, "Ann", goodPassword)
+			}
+			if err := <-changed; err != nil {
+				t.Fatal(err)
+			}
+			if got.status != 404 || got.Code != "LINK_UNUSABLE" {
+				t.Errorf("%d %s", got.status, got.raw)
+			}
+			if n := one[int](t, k, `SELECT count(*) FROM rbac_user_roles WHERE role_id = 'starter'`) + one[int](t, k, `SELECT count(*) FROM users WHERE email = 'new@example.test'`); n != 0 {
+				t.Error("somebody joined")
+			}
+			if state := one[string](t, k, `SELECT coalesce(outcome, 'open') || ' ' || problem FROM invites`); !strings.HasPrefix(state, "open ") || !strings.Contains(state, tc.reason) {
+				t.Errorf("the invitation: %q", state)
+			}
+			if row := one[string](t, k, `SELECT string_agg(tenant_id || ' ' || status || ' ' || coalesce(user_id, 'nobody'), '; ') FROM audit_logs WHERE action = 'invite.accept'`); row != "acme failure nobody" {
+				t.Errorf("the log has %q", row)
+			}
+		})
+	}
+}

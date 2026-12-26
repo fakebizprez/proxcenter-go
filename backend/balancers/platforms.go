@@ -434,8 +434,14 @@ func (p *platform) save(ctx context.Context, c *api.Call, tx pgx.Tx, name string
 	numbers := []int{}
 	for _, t := range own {
 		numbers = append(numbers, t.VMID)
-		if _, err := tx.Exec(ctx, `INSERT INTO balancer_templates (id, connection_id, node, vmid, name, ours, uuid, shared, state, created_at) SELECT $1, $2, $3, $4, $5, false, $6, $7, 'ready', $8
-			WHERE NOT EXISTS (SELECT FROM balancer_templates WHERE connection_id = $2 AND vmid = $4 AND NOT ours AND uuid = $6)`, ids.UUID(), p.Connection, t.Node, t.VMID, t.Name, t.uuid, t.Shared, now()); err != nil {
+		known, err := tx.Exec(ctx, `UPDATE balancer_templates SET node = $3, name = $4, shared = $5 WHERE connection_id = $1 AND vmid = $2 AND NOT ours AND uuid = $6`, p.Connection, t.VMID, t.Node, t.Name, t.Shared, t.uuid)
+		if err != nil {
+			return err
+		}
+		if known.RowsAffected() > 0 {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO balancer_templates (id, connection_id, node, vmid, name, ours, uuid, shared, state, created_at) VALUES ($1, $2, $3, $4, $5, false, $6, $7, 'ready', $8)`, ids.UUID(), p.Connection, t.Node, t.VMID, t.Name, t.uuid, t.Shared, now()); err != nil {
 			return err
 		}
 	}

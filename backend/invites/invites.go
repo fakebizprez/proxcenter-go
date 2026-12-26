@@ -46,6 +46,10 @@ type office struct {
 	letters counts           // by tenant, and by tenant and address
 	guesses counts           // links that do not work, by client, rows about an invitation or an account, and guesses at a password
 
+	// admitting lets one person in at a time. That transaction asks for the rights of the
+	// inviter over other connections, and many at once could wait for each other's.
+	admitting sync.Mutex
+
 	asked     counts         // for a new password, by client
 	forgotten counts         // letters about a password, by user
 	after     sync.WaitGroup // work that goes on after an answer

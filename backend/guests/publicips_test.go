@@ -306,6 +306,18 @@ func TestMigrateWithAddress(t *testing.T) {
 	if r := s.ask("root", "POST", one(100)+"/migrate", object{"target": "bare"}); r.status != 409 || !strings.Contains(r.text, heldtest.Address) || !strings.Contains(r.text, "bare") || len(s.lab.Changes()) != 0 {
 		t.Errorf("to a node without it: %d %s", r.status, r.text)
 	}
+	whole := s.lab.Trouble
+	s.lab.Trouble = func(method, path string, form url.Values) *lab.Trouble {
+		if method == "GET" && path == "/nodes/pve1/qemu/100/config" {
+			return &lab.Trouble{Status: 500, Message: "no"}
+		}
+		return whole(method, path, form)
+	}
+	s.calls()
+	if r := s.ask("root", "POST", one(100)+"/migrate", object{"target": "bare"}); r.status < 500 || strings.Contains(fmt.Sprint(s.calls()), "POST ") {
+		t.Errorf("when nobody can say whether it may go there: %d %s", r.status, r.text)
+	}
+	s.lab.Trouble = whole
 	s.calls()
 	r := s.ask("root", "POST", one(100)+"/migrate", object{"target": "pve2"})
 	if !strings.Contains(fmt.Sprint(s.calls()), "POST /nodes/pve1/qemu/100/migrate") { // which the stand-in does not know

@@ -449,6 +449,12 @@ func migrate(c *api.Call) error {
 		}
 		return &api.Refusal{Status: http.StatusConflict, Body: map[string]any{"error": strings.Join(text, " "), "code": "SNAPSHOTS_BLOCK_MIGRATION", "blockers": held}}
 	}
+	// Proxmox knows nothing of public addresses, so without this check nothing starts.
+	if address, err := m.lacksPublic(c); err != nil {
+		return err
+	} else if address != "" {
+		return plan{address: address}.refusal(m.storage, m.target)
+	}
 	if p, err := m.plan(c); err != nil {
 		c.Log.Warn("migration starts without the check of its storage", "connection", m.conn, "vmid", m.vmid, "error", err)
 	} else if err := p.refusal(m.storage, m.target); err != nil {

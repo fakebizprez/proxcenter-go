@@ -2,9 +2,14 @@ package cluster
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
@@ -56,5 +61,31 @@ func TestNextIDOfAPromisedNumber(t *testing.T) {
 	}
 	if _, free := next("t", "vmid=102"); free {
 		t.Error("102 is free in a range while it is being made")
+	}
+}
+
+// What comes after a promised number must be one that Proxmox takes, too.
+func TestNextIDAsksProxmox(t *testing.T) {
+	k, pve := apitest.New(t), lab.New(t, "pve1", nil)
+	apitest.Connect(t, k, "c", pve.URL, lab.Token)
+	promise := func(vmid int) {
+		apitest.Exec(t, k, `DELETE FROM deployments`, fmt.Sprintf(`INSERT INTO deployments (id, connection_id, node, vmid, status, created_at, updated_at) VALUES ('now', 'c', 'pve1', %d, 'downloading', now() AT TIME ZONE 'UTC', now())`, vmid))
+	}
+	next := func() (string, error) {
+		c := apitest.Call(t, k, "", "id", "c")
+		err := nextID(c)
+		return c.W.(*httptest.ResponseRecorder).Body.String(), err
+	}
+	pve.GivesNumbers(lab.NextID{Enforce: true, Unique: true, Lower: 100, Upper: 103})
+	pve.Put(101, lab.Guest{Kind: "qemu", Config: map[string]any{}})
+	pve.Drop(101) // so nobody gets the number again
+	promise(100)
+	if text, err := next(); err != nil || !strings.Contains(text, `"data":102,"available":true`) {
+		t.Errorf("after a number that was used before: %s %v", text, err)
+	}
+	pve.GivesNumbers(lab.NextID{Enforce: true, Lower: 100, Upper: 101})
+	var no *api.Refusal
+	if text, err := next(); !errors.As(err, &no) || no.Status != http.StatusConflict {
+		t.Errorf("at the end of the range: %s %v", text, err)
 	}
 }
