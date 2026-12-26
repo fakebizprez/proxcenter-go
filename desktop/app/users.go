@@ -24,16 +24,18 @@ func (a *App) users() {
 			a.accounts(func(v client.Account) {
 				who = v
 				opened.Set(v.ID)
-			}, func() { opened.Set("sessions") })
+			}, func() { opened.Set("sessions") }, func() { opened.Set("invites") })
 		case "sessions":
 			a.signedIn(func() { opened.Set("") })
+		case "invites":
+			a.invites(func() { opened.Set("") })
 		default:
 			a.roles(who, func() { opened.Set("") })
 		}
 	})
 }
 
-func (a *App) accounts(open func(client.Account), sessions func()) {
+func (a *App) accounts(open func(client.Account), sessions, invites func()) {
 	l := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.Account, error) { return c.Accounts(ctx) })
 	q := questions()
 	chosen, adding, password, demanding := ui.NewSignal(""), ui.NewSignal(false), ui.NewSignal(client.Account{}), ui.NewSignal(client.Account{})
@@ -44,6 +46,7 @@ func (a *App) accounts(open func(client.Account), sessions func()) {
 		ui.Text("Users").Style(title)
 		ui.Box().Style(push)
 		ui.Button("Who is signed in").OnClick(sessions)
+		ui.Button("Invitations").OnClick(invites)
 		ui.Button("Add a user").OnClick(func() { adding.Set(true) })
 		ui.Button("Refresh").OnClick(l.again)
 	})

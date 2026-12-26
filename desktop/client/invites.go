@@ -39,6 +39,12 @@ const (
 // Again reports whether it can be sent again.
 func (i Invite) Again() bool { return i.State == InviteOpen || i.State == InviteExpired }
 
+// ByLink reports whether an invitation can give a role. None makes a super admin or a
+// provider admin, and roles of the help desk are given elsewhere.
+func (r Role) ByLink() bool {
+	return r.ID != "role_super_admin" && r.ID != "role_provider_admin" && r.Audience != ForDesk
+}
+
 // Inviting is an invitation to send. The role holds where it says itself, unless
 // Hold or VDC name a place.
 type Inviting struct {

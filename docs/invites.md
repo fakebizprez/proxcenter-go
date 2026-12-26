@@ -201,7 +201,7 @@ Left out on purpose: a message from the inviter, invitations for several address
 
 No recorded route changes, so no scenario needs `Step.Intended`. There is no new permission, no scope for API tokens and no key for retries. From the groundwork in `docs/self-service.md` this needs `Kit.Ask` for the pages in step 13. `vdc.May` was not there when step 5 was built, so its test asks the grants what `vdc.May` asks them: a permission on the connection together with the pool. `POST /api/v1/auth/password` came together with these routes (`backend/signin/change.go`), and `TestChangeOwnPassword` checks that it writes its row. `TestPasswordChangesDuringChange` has an administrator who sets a password at the same moment, and theirs stays.
 
-Steps 1 to 12 are built. Steps 13 and 14 are not, so a link leads to a page that is not there yet.
+Steps 1 to 12 and 14 are built. Step 13 is not, so a link leads to a page that is not there yet.
 
 1. `backend/rbac/give.go`: the fingerprint of a role, reading a scope with the checks above, and giving a role once. `TestFingerprint` changes with a permission and a default scope. `TestGive` gives twice and finds one row.
 2. `backend/signin/wayin.go`: which ways in a tenant has for an address. `TestWayIn` has the lines of the table on single sign-on.
@@ -216,4 +216,4 @@ Steps 1 to 12 are built. Steps 13 and 14 are not, so a link leads to a page that
 11. `TestOldInvites`: only what is old goes, and only with the lease.
 12. `backend/server/invites.go`, `docs/routes.md`, `docs/security-fixes.md`, `docs/final-test.md` and `CLAUDE.md`. `go test ./harness -run 'TestHarness/go_matches'` passes without a change.
 13. The pages in `backend/portal`: `TestInvitePage` and `TestPasswordPage` check that the token is in no address, that the pages send `Referrer-Policy: same-origin` as all pages of the portal, and that `Kit.Ask` passes on the address of the client, so that not everybody shares one limit. With `no-referrer` a browser would send `Origin: null` with a form, and over plain HTTP the server would refuse it. `TestInvitePage` also goes to a new password and back to the invitation.
-14. The page “Users” of the app: `TestInvites` in `desktop/client` against the real server. “Forgot password?” opens the portal. `TestUnknownClients` in `desktop/app`: the page with the security policies warns when the number of proxies is 0.
+14. The page “Users” of the app has “Invitations”: `TestInvites` in `desktop/client` against the real server, and `TestInvitesPage` in `desktop/app`. A link that nobody mailed shows once, to copy. “Forgot password?” opens `/portal/password` of the server in the browser (`TestForgotPassword`), and does not show while somebody signs in with the directory. `TestUnknownClients` in `desktop/app`: the page with the security policies warns when the number of proxies is 0, and says that 1 is right without a proxy.

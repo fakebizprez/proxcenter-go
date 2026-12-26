@@ -142,6 +142,8 @@ func (a *App) askSignIn() {
 		ui.Show(a.needCode, func() {
 			ui.Field("Code", func() { ui.TextInput(a.code).OnSubmit(a.signIn).Focus() }).Description("From your authenticator app.")
 		})
+		// The password of a directory is not kept here.
+		ui.Show(func() bool { return !a.inDirectory() }, func() { ui.Link("Forgot password?", "").OnClick(a.forgot) })
 	})
 	ui.Show(func() bool { return a.options.Get().SSO }, func() {
 		ui.Button(func() string { return "Sign in with " + a.options.Get().SSOName }).Disabled(a.busy).OnClick(a.signInWith)
@@ -152,6 +154,17 @@ func (a *App) askSignIn() {
 			a.ask("Sign in", a.signIn, a.other)
 		} else {
 			ui.Row().Style(buttons).Children(a.other)
+		}
+	})
+}
+
+// forgot opens the page where somebody asks for a link to a new password. It is in
+// the browser, because the link in the letter opens there too.
+func (a *App) forgot() {
+	at := a.client.ForgotPassword()
+	ui.Current().OpenURLThen(at, func(err error) {
+		if err != nil {
+			a.problem.Set("The browser did not open. Go to " + at + " yourself.")
 		}
 	})
 }
