@@ -470,6 +470,10 @@ func TestNextFree(t *testing.T) {
 	if ip := next(); ip != "10.0.0.4" { // 10.0.0.3 is in the configuration of web
 		t.Errorf("the next free address is %s", ip)
 	}
+	apitest.Exec(t, s.k, `UPDATE vdc_subnets SET dns_servers = '1.1.1.1, 10.0.0.4'`)
+	if ip := next(); ip != "10.0.0.5" {
+		t.Errorf("the next free address of a network with the name server 10.0.0.4 is %s", ip)
+	}
 }
 
 // The job stops when another server has its lease.
