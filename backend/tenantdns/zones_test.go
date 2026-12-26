@@ -82,6 +82,9 @@ func TestMakeZone(t *testing.T) {
 	})
 	t.Run("look", func(t *testing.T) {
 		id := s.proven("ann", "v1", "look.org")
+		if r := s.want(200, "vic", "POST", under("v1")+"/"+one[string](s, `SELECT id FROM dns_zones WHERE name = 'shop.cust.net'`)+"/look", nil); r.body["pointsHere"] != true || r.body["found"].([]any)[0] != "ns1.provider.com" {
+			t.Errorf("a zone below a parent domain: %s", r.Body)
+		}
 		if r := s.want(200, "vic", "POST", under("v1")+"/"+id+"/look", nil); r.body["pointsHere"] != false || r.body["found"].([]any)[0] != "ns.hoster.net" {
 			t.Errorf("%s", r.Body)
 		}
