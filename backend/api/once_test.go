@@ -250,12 +250,25 @@ func TestOnce(t *testing.T) {
 		m.runs(t, 0)
 	})
 
+	// The server knows only that it did nothing this time. The guest may be there
+	// since the request was sent the first time.
 	t.Run("not stored", func(t *testing.T) {
 		m.do = made
+		m.post(t, body, "sent-before").is(t, "the first", 201, "", "false")
+		m.runs(t, 1)
 		m.sql(t, `ALTER TABLE once_requests RENAME TO gone`)
-		defer m.sql(t, `ALTER TABLE gone RENAME TO once_requests`)
-		m.post(t, body, "lost").is(t, "without its table", 503, "ONCE_NOT_STORED", "")
+		for _, key := range []string{"sent-before", "never-sent"} {
+			a := m.post(t, body, key)
+			a.is(t, key, 503, "ONCE_NOT_STORED", "")
+			if text, _ := a.body["error"].(string); !strings.Contains(text, "this time") || !strings.Contains(text, "may have been done") {
+				t.Errorf("%s: it says more than the server knows: %q", key, text)
+			}
+		}
+		m.sql(t, `ALTER TABLE gone RENAME TO once_requests`)
 		m.runs(t, 0)
+		m.post(t, body, "sent-before").is(t, "once the database is back", 201, "", "true")
+		m.post(t, body, "never-sent").is(t, "once the database is back", 201, "", "false")
+		m.runs(t, 1)
 	})
 }
 

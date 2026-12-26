@@ -26,7 +26,7 @@ A key is 1 to 255 visible ASCII characters, but no quote and no backslash. The d
 - The words in capitals are the field `code`, beside `error`.
 - When the key counted, the answer has the header `Idempotency-Replayed`, `true` or `false`. `true` stands only on an answer of then. A request that is refused before, such as one without a sign-in or with a bad key, does not have it, and neither has 413 or 503. A route that does not know keys ignores them, as today.
 - `look` says what to look at, for a person and for a program: `{"kind":"guest","id":"105","name":"web-1","connectionId":"…","node":"pve1"}`. It holds only what the request itself named.
-- A body with a key may have 1 MiB, otherwise 413. If the key cannot be stored, the answer is 503 with `ONCE_NOT_STORED`, and nothing was done.
+- A body with a key may have 1 MiB, otherwise 413. If the key cannot be stored or looked up, the answer is 503 with `ONCE_NOT_STORED`. Nothing was done this time, but the same request may have been done before. So the client sends it again with the same key.
 
 The answer is that of then. A guest that was deleted since still shows as made, and a task that failed since still shows as started. So a key stands for the request and not for the task behind it. A client follows the task or the deployment as always. When that failed, the next try is a new request with a new key, because a failed task may have left something.
 

@@ -53,11 +53,12 @@ The requests go through `Kit.Ask` (`docs/mcp.md`) with the cookie, and never wit
 | 409 `ONCE_RUNNING` | “This is still being done”, and it looks again after `Retry-After` |
 | 409 `ONCE_UNKNOWN`, `ONCE_NO_ANSWER` | the thing from `look` with a link, and a second button “It is not there, make it”, which takes a new key |
 | 429 | how long to wait |
-| 503 with a code, 409 `NETWORK_PAUSED` or `BALANCERS_PAUSED` | “Not possible at the moment. Nothing was changed.”, and the sentence of the route. The button tries again with the same form |
+| 503 `ONCE_NOT_STORED` | “Nothing was done this time. If you sent this before, it may have been done then.” The button tries again with the same form and its key |
+| 503 with another code, 409 `NETWORK_PAUSED` or `BALANCERS_PAUSED` | “Not possible at the moment. Nothing was changed.”, and the sentence of the route. The button tries again with the same form |
 | 5xx or nothing, for a part of a page | “This could not be read”, with a link to try again |
 | 5xx or nothing, for a change | “Nobody knows whether this was done. Look at the tasks before you try again.” It is never sent again by itself |
 
-- “Nothing was changed” stands only where that is sure: 401, 403, 422, and the codes in our list. Another refusal shows its own sentence without it, because a route may have done a part before it refused, and `NETWORK_CHANGE_WAITS` says that something is written down.
+- “Nothing was changed” stands only where that is sure: 401, 403, 422, and the codes in our list. A form with a key may have been sent before, so there it is “Nothing was changed this time.” Another refusal shows its own sentence without it, because a route may have done a part before it refused, and `NETWORK_CHANGE_WAITS` says that something is written down.
 - Words of Proxmox that people meet often have a sentence of their own, such as a machine that is locked by a backup, runs already, or does not run. Others name hosts, so the page does not show them. It shows a number that is in the log of the server with the route, the status and the text.
 
 ## Forms
