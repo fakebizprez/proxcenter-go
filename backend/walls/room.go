@@ -223,7 +223,7 @@ func (r row) mayUse(subnet string, ip netip.Addr) bool {
 // the networks.
 func (w *work) claimOwn(ctx context.Context, config object) error {
 	for name, a := range w.plan(config, nil, settings{Spoofing: true}).Allowed {
-		n := w.nets[bridgeOf(config, name)]
+		n := w.nets.of(config, name)
 		for _, u := range a.Uses {
 			if u.Why != Configuration || n == nil || n.Subnet == "" {
 				continue
@@ -257,7 +257,7 @@ func (w *work) coming(want settings) (out []claim) {
 		config = w.next
 	}
 	for name, a := range w.plan(config, nil, want).Allowed {
-		n := w.nets[bridgeOf(config, name)]
+		n := w.nets.of(config, name)
 		for _, u := range a.Uses {
 			if n == nil || n.Subnet == "" || !u.Net.IsValid() || !u.Net.IsSingleIP() || !n.Range.Contains(u.Net.Addr()) || u.Why == GivenOut {
 				continue
@@ -299,7 +299,7 @@ func (w *work) forgetOwn(ctx context.Context, config object) error {
 	keep := []string{}
 	for _, c := range w.claims {
 		// While nobody manages its network, a card keeps its list and its address.
-		if had, there := w.before(c.Card); c.of(w.g) && there && had.Subnet == c.Subnet && had.Bridge == bridgeOf(config, c.Card) && w.nets[had.Bridge] == nil {
+		if had, there := w.before(c.Card); c.of(w.g) && there && had.Subnet == c.Subnet && had.Bridge == bridgeOf(config, c.Card) && w.nets.of(config, c.Card) == nil {
 			keep = append(keep, c.Card+" "+c.Net.String())
 		}
 	}

@@ -187,6 +187,66 @@ func TestAllowRefuses(t *testing.T) {
 	}
 }
 
+// A card that may send everything goes on doing so while the guest is changed, also from
+// link-local addresses, which need entries of their own.
+func TestOpenCardStaysOpen(t *testing.T) {
+	s := standing(t)
+	g := s.guest(100)
+	if err := Allow(t.Context(), s.k, g, "net1", For{Kind: Public, ID: "p1"}, ip("203.0.113.10")); err != nil {
+		t.Fatal(err)
+	}
+	s.lab.Changes()
+	s.lab.Changed = func(call string) {
+		if got := s.lab.Leaves(lab.Packet{VMID: 100, From: "fe80::1", To: "ff02::1", Proto: "udp", Port: 5353}); got != lab.All {
+			t.Errorf("after %s a link-local address gets through %s", call, got)
+		}
+	}
+	change, err := Begin(t.Context(), s.k, g, s.lab.Guest(100).Config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	change.End(t.Context(), false, nil)
+	if did := s.lab.Changes(); len(did) != 0 {
+		t.Errorf("a change of nothing changed %q", did)
+	}
+}
+
+// Whoever takes an address back calls until it worked. A call that failed at any change
+// is finished by the next one, and the guest is as it was before.
+func TestRevokeGoesOn(t *testing.T) {
+	s := standing(t)
+	g, who := s.guest(100), For{Kind: Public, ID: "p1"}
+	lists, options := fmt.Sprint(s.lab.Sets(100)), fmt.Sprint(s.lab.WallOptions(100))
+	for at, failed := 1, true; failed; at++ {
+		if err := Allow(t.Context(), s.k, g, "net1", who, ip("203.0.113.10")); err != nil {
+			t.Fatal(err)
+		}
+		n := 0
+		failed = false
+		s.lab.Trouble = func(method, _ string, _ url.Values) *lab.Trouble {
+			if method != "GET" {
+				n++
+			}
+			if n != at || method == "GET" {
+				return nil
+			}
+			failed = true
+			return &lab.Trouble{Status: 500, Message: "no"}
+		}
+		err := Revoke(t.Context(), s.k, g, who)
+		s.lab.Trouble = nil
+		if (err != nil) != failed {
+			t.Errorf("change %d failed: %t, and it says %v", at, failed, err)
+		}
+		if err := Revoke(t.Context(), s.k, g, who); err != nil {
+			t.Fatal(err)
+		}
+		if a, b := fmt.Sprint(s.lab.Sets(100)), fmt.Sprint(s.lab.WallOptions(100)); a != lists || b != options || s.stored(100) != "none" {
+			t.Fatalf("after change %d failed there is %s %s, and the wall is %s", at, a, b, s.stored(100))
+		}
+	}
+}
+
 // When an address cannot be taken from everybody else, nothing is left of the attempt,
 // and the job does not finish it either.
 func TestAllowNeedsRoom(t *testing.T) {

@@ -95,6 +95,24 @@ func (l *Log) RecordTx(ctx context.Context, tx pgx.Tx, e Entry) (string, error) 
 	return l.record(ctx, tx, e)
 }
 
+type logKey struct{}
+
+// With returns a context that knows the log, for code that is only given a context and
+// a transaction. Those of requests and of background work know it already.
+func (l *Log) With(ctx context.Context) context.Context {
+	return context.WithValue(ctx, logKey{}, l)
+}
+
+// RecordTx is Log.RecordTx with the log that the context knows. Without one the row is
+// written all the same, and only nobody is told about it.
+func RecordTx(ctx context.Context, tx pgx.Tx, e Entry) (string, error) {
+	l, _ := ctx.Value(logKey{}).(*Log)
+	if l == nil {
+		l = &Log{}
+	}
+	return l.record(ctx, tx, e)
+}
+
 // querier is the pool or a transaction. A row in a transaction makes its
 // lookups there too: with a second connection, as many transactions as the
 // pool has connections would wait for each other.

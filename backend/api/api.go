@@ -94,6 +94,7 @@ func Shared[T any](k *Kit, make func() *T) *T {
 
 // Run does the background work and returns when all of it has stopped.
 func (k *Kit) Run(ctx context.Context) {
+	ctx = k.Audit.With(ctx)
 	var wg sync.WaitGroup
 	for _, job := range k.jobs {
 		wg.Go(func() { job(ctx) })
@@ -256,7 +257,9 @@ func (k *Kit) handler(route Route) http.Handler {
 		return k.Audit.Wrap(*route.Audit, h)
 	}
 	attach := func(h http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.ServeHTTP(w, audit.Attach(r)) })
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, audit.Attach(r.WithContext(k.Audit.With(r.Context()))))
+		})
 	}
 	var h http.Handler
 	if route.Public != "" {

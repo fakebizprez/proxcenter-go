@@ -304,6 +304,9 @@ func readRule(v any, some bool) (map[string]string, error) {
 	if ofWall(out["comment"]) {
 		return nil, errors.New("a rule marked for the wall of a guest cannot be written here")
 	}
+	if ofAddress(out["comment"]) {
+		return nil, errors.New("a rule marked for a public address cannot be written here")
+	}
 	return out, nil
 }
 

@@ -19,6 +19,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/pveform"
 	"github.com/fakebizprez/proxcenter-go/backend/quota"
 )
@@ -146,6 +147,11 @@ func (mv *mover) across(c *api.Call) error {
 	if err != nil {
 		return err
 	}
+	if card, err := publicCard(c, from, x.kind, x.node, x.vmid); err != nil {
+		return err
+	} else if card != nil {
+		return held.Refuse("The guest has %s, which belongs to this cluster. Take it off first. The virtual datacenter keeps it.", card.Called(c.Caller.Tenant))
+	}
 	to, err := c.PVE(x.target)
 	if err != nil {
 		return err
@@ -253,10 +259,10 @@ func (mv *mover) across(c *api.Call) error {
 			j.mine = mv.pulse(own, move)
 		}
 		j.from, j.to = from, to
-		held := hold
+		kept := hold
 		hold = quota.Hold{}
 		go mv.guarded(own, move, func() {
-			defer held.Release()
+			defer kept.Release()
 			mv.accompany(own, j, move)
 		})
 	}

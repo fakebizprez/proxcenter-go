@@ -15,6 +15,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips"
 	"github.com/fakebizprez/proxcenter-go/backend/pveform"
 	"github.com/fakebizprez/proxcenter-go/backend/quota"
 	s "github.com/fakebizprez/proxcenter-go/backend/settings/schema"
@@ -159,6 +160,10 @@ func (p *progress) clone(c *api.Call) error {
 		}
 	}
 
+	brought, err := copied.broughtBy(c, pool, source)
+	if err != nil {
+		return err
+	}
 	original := g.walled()
 	wall, err := walls.Expect(c.Context(), c.Kit, copied.walled(), source, &original)
 	if err != nil {
@@ -172,7 +177,7 @@ func (p *progress) clone(c *api.Call) error {
 		wall.Failed(c.Context(), err)
 		return err
 	}
-	p.follow(c, g, copied, in, task, managed, wall, policies)
+	p.follow(c, g, copied, in, task, brought, managed, wall, policies)
 
 	details := object{"newVmId": in.vmid}
 	if in.body.Has("name") {
@@ -300,11 +305,15 @@ func managedCards(ctx context.Context, k *api.Kit, connection string, config obj
 	return cards, nil
 }
 
-// follow finishes a copy when its task has ended: its addresses, its wall, the
-// limits of its disks and high availability. The copy itself always stays. High
-// availability starts it, so it comes last, and not without the wall.
-func (p *progress) follow(c *api.Call, from, copied guest, in cloneInput, task string, managed bool, wall *walls.New, policies map[string]tenant.StoragePolicy) {
+// follow finishes a copy when its task has ended: the public card of its source goes, then
+// come its addresses, its wall, the limits of its disks and high availability. The copy
+// itself always stays. High availability starts it, so it comes last, and not with that
+// card or without the wall.
+func (p *progress) follow(c *api.Call, from, copied guest, in cloneInput, task string, brought *publicips.Brought, managed bool, wall *walls.New, policies map[string]tenant.StoragePolicy) {
 	var steps []string
+	if brought != nil {
+		steps = append(steps, "public-card")
+	}
 	if managed {
 		steps = append(steps, "ipam")
 	}
@@ -335,6 +344,16 @@ func (p *progress) follow(c *api.Call, from, copied guest, in cloneInput, task s
 		return k.Proxmox.WaitForTask(ctx, from.conn, from.node, task, w)
 	}
 	go func() {
+		var public error
+		if brought != nil {
+			if public = wait(proxmox.TaskWait{AcceptWarnings: true}); public == nil {
+				public = publicips.TakeOut(ctx, k, copied.walled(), brought)
+			}
+			if public != nil {
+				public = errors.New(firewall.Said(public))
+			}
+			done("public-card", public)
+		}
 		if managed {
 			err := wait(proxmox.TaskWait{})
 			if err == nil {
@@ -363,7 +382,11 @@ func (p *progress) follow(c *api.Call, from, copied guest, in cloneInput, task s
 		}
 		if in.HA {
 			err := wait(proxmox.TaskWait{AcceptWarnings: true})
-			if err == nil && open != nil {
+			switch {
+			case err != nil:
+			case public != nil:
+				err = errors.New("the copy was not started, because it may still have the public card of its source")
+			case open != nil:
 				err = errors.New("the copy was not started, because it has no wall")
 			}
 			if err == nil {
@@ -428,6 +451,9 @@ func (g guest) syncAddresses(ctx context.Context, k *api.Kit, name string, confi
 		host = &name
 	}
 	fixes, _, err := addressPool(k, g.conn).Sync(ctx, vmid, host, nil, config)
+	if err == nil {
+		err = g.oneWay(ctx, k, config, fixes)
+	}
 	if err == nil && len(fixes) > 0 {
 		form := proxmox.Form{}
 		for _, key := range sorted(fixes) {

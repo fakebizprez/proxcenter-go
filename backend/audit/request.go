@@ -72,6 +72,9 @@ func attach(r *http.Request) *http.Request {
 	return r.WithContext(context.WithValue(r.Context(), scopeKey{}, s))
 }
 
+// Asked reports whether a request is behind the context, so that a row knows its actor.
+func Asked(ctx context.Context) bool { return scopeOf(ctx) != nil }
+
 // HasRow tells Wrap that the request leaves a row of its own, so that Wrap
 // writes none. A change made with an API token does: the guard of the token
 // writes it.

@@ -3,6 +3,7 @@ package walls
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"net/netip"
@@ -35,8 +36,15 @@ func (e inTheWay) Error() string {
 	return fmt.Sprintf("Somebody made the list %s of this guest by hand. Take it away in Proxmox first", e.name)
 }
 
+// ByHand reports whether an error says that a list which somebody made by hand is in the
+// way. Its text is for people.
+func ByHand(err error) bool {
+	var e inTheWay
+	return errors.As(err, &e)
+}
+
 func (w *work) change(ctx context.Context, next func(context.Context) (*firewall.Write, error)) error {
-	return firewall.Change(ctx, w.k.Proxmox, w.g.Conn, settling, func(ctx context.Context) (*firewall.Write, error) {
+	return firewall.Change(ctx, w.k.Proxmox, w.g.Conn, Settling, func(ctx context.Context) (*firewall.Write, error) {
 		one, err := next(ctx)
 		if one != nil {
 			w.changed = true
@@ -399,9 +407,9 @@ func (w *work) giveBack(p plan) (out []string) {
 // managed here, and whether new guests there are held by themselves.
 func (w *work) managed(config object) (is, automatic bool) { return managed(w.nets, config) }
 
-func managed(nets map[string]*network, config object) (is, automatic bool) {
+func managed(nets places, config object) (is, automatic bool) {
 	for _, card := range marked.Cards(config) {
-		if n := nets[bridgeOf(config, card)]; n != nil && !n.Public {
+		if n := nets.of(config, card); n != nil && !n.Public {
 			is, automatic = true, automatic || n.Automatic
 		}
 	}

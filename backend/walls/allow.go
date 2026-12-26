@@ -6,8 +6,12 @@ import (
 	"fmt"
 	"net/netip"
 	"slices"
+	"strings"
+
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 )
@@ -30,7 +34,7 @@ func (w *work) would(card string, who For, addresses []netip.Prefix) (q question
 	if name := w.foreign(); name != "" {
 		return q, inTheWay{name}
 	}
-	n := w.nets[bridgeOf(w.Config, card)]
+	n := w.nets.of(w.Config, card)
 	if err := w.mayHave(n, who, addresses); err != nil {
 		return q, err
 	}
@@ -85,7 +89,7 @@ func (w *work) mayHave(n *network, who For, addresses []netip.Prefix) error {
 // something else would take effect, unless a person agreed.
 func Allow(ctx context.Context, k *api.Kit, g Guest, card string, who For, addresses ...netip.Prefix) error {
 	w, free, done, err := deskOf(k).enter(ctx, g, nil, func(w *work) []string {
-		if subnet := w.nets[bridgeOf(w.Config, card)].subnet(); subnet != "" {
+		if subnet := w.nets.of(w.Config, card).subnet(); subnet != "" {
 			return []string{subnet}
 		}
 		return nil
@@ -102,7 +106,7 @@ func Allow(ctx context.Context, k *api.Kit, g Guest, card string, who For, addre
 	if len(q.Wakes) > 0 && !who.Agreed {
 		return &Wakes{q.Wakes}
 	}
-	n := w.nets[bridgeOf(w.Config, card)]
+	n := w.nets.of(w.Config, card)
 	if w.row != nil {
 		q.Wakes = append(q.Wakes, w.row.Agreed...)
 	}
@@ -169,6 +173,38 @@ func (w *work) require(ctx context.Context, card string, who For, all []claim) e
 	return w.stored(ctx)
 }
 
+// Given reports whether somebody still needs an address at a card of a guest, or has not
+// cleared up after it: Revoke still has something to do then.
+func Given(ctx context.Context, db authz.Querier, g Guest, who For) (is bool, err error) {
+	err = db.QueryRow(ctx, `SELECT EXISTS (SELECT FROM guest_wall_addresses WHERE connection_id = $1 AND vmid = $2 AND who_kind = $3 AND who_id = $4)`, g.Conn.ID, g.VMID, who.Kind, who.ID).Scan(&is)
+	if err != nil {
+		return false, fmt.Errorf("look up who needs an address: %w", err)
+	}
+	return is, nil
+}
+
+// Broken says what is wrong with the wall at the cards of a guest that somebody needs an
+// address at, or "". It goes by what the job saw last, and asks no cluster.
+func Broken(ctx context.Context, db authz.Querier, g Guest, who For) (string, error) {
+	r, err := rowOf(ctx, db, g)
+	if err != nil {
+		return "", err
+	}
+	claims, err := claimsOf(ctx, db, g, nil)
+	if err != nil {
+		return "", err
+	}
+	switch {
+	case r == nil || r.Gone != nil || !slices.ContainsFunc(claims, func(c claim) bool { return c.of(g) && c.Who.is(who) && c.Net.IsValid() }):
+		return "The guest has no wall.", nil
+	case r.Shown != nil && r.Shown.State == "changed":
+		return strings.Join(r.Shown.Problems, " "), nil
+	case r.State == waiting:
+		return r.Problem, nil // empty while the job has only not come to it yet
+	}
+	return "", nil
+}
+
 // Revoke takes back what somebody needed at the cards of a guest. A card of a
 // feature may send nothing from then on. Called again when the card is gone, it also
 // takes its list away, and the firewall if nobody else needs it. It can be called
@@ -190,7 +226,9 @@ func Revoke(ctx context.Context, k *api.Kit, g Guest, who For) error {
 			cards[c.Card] = c.Subnet
 		}
 	}
-	if len(cards) == 0 || w.row.another(w.g.Kind, marked.Identity(w.Config)) {
+	// Without a card there is only something left to do when an earlier call failed.
+	begun := w.row != nil && w.row.State != listed && w.row.State != paused && !w.has().any() && !w.featured()
+	if len(cards) == 0 && !begun || w.row.another(w.g.Kind, marked.Identity(w.Config)) {
 		return nil
 	}
 	for card, subnet := range cards {
@@ -210,4 +248,18 @@ func Revoke(ctx context.Context, k *api.Kit, g Guest, who For) error {
 	}
 	// When nothing needs lists any more, the filter goes off before they go.
 	return w.put(ctx, !w.has().Spoofing && !w.featured())
+}
+
+// Abandon is Revoke for a guest that nobody can reach. Its card may send nothing any more,
+// should it come back, and Revoke clears up then.
+func Abandon(ctx context.Context, db execer, g Guest, who For) error {
+	if _, err := db.Exec(ctx, `UPDATE guest_wall_addresses SET address = NULL WHERE connection_id = $1 AND vmid = $2 AND who_kind = $3 AND who_id = $4`, g.Conn.ID, g.VMID, who.Kind, who.ID); err != nil {
+		return fmt.Errorf("take an address back from a guest that cannot be reached: %w", err)
+	}
+	return nil
+}
+
+// execer is the pool or a transaction.
+type execer interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }

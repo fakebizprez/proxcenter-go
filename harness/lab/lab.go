@@ -103,8 +103,9 @@ type Guest struct {
 	// Snapshots are its snapshots, the oldest first.
 	Snapshots []Snapshot
 
-	runs obj      // the configuration it runs with, when that is another one
-	off  []string // the volumes that it gives up at its next start
+	runs   obj      // the configuration it runs with, when that is another one
+	parent string   // the last snapshot
+	off    []string // the volumes that it gives up at its next start
 }
 
 func (g *Guest) copy() *Guest {
@@ -182,6 +183,7 @@ type Cluster struct {
 	pools   map[string][]int
 	typed   map[int][]uint32
 	down    map[string]bool
+	split   bool // it has no quorum
 	tb      testing.TB
 }
 
@@ -355,6 +357,8 @@ func (c *Cluster) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var answer any
 	if trouble.Status != 0 {
 		answer = refusal{trouble.Status, trouble.Message}
+	} else if r.Method != http.MethodGet && c.lost() {
+		answer = refuse(500, "cluster not ready - no quorum?")
 	} else {
 		c.mu.Lock()
 		if r.Method != http.MethodGet {
@@ -573,9 +577,10 @@ func (c *Cluster) cluster(method string, path []string, form url.Values) any {
 	case call == "GET resources":
 		return c.resources(form.Get("type"))
 	case call == "GET status":
-		out := []any{obj{"type": "cluster", "id": "cluster", "name": "lab", "nodes": len(c.nodes), "quorate": 1, "version": 3}}
+		number := map[bool]int{true: 1}
+		out := []any{obj{"type": "cluster", "id": "cluster", "name": "lab", "nodes": len(c.nodes), "quorate": number[!c.split], "version": 3}}
 		for i, n := range c.nodes {
-			out = append(out, obj{"type": "node", "id": "node/" + n, "name": n, "nodeid": i + 1, "ip": "127.0.0.1", "online": 1, "local": 1})
+			out = append(out, obj{"type": "node", "id": "node/" + n, "name": n, "nodeid": i + 1, "ip": "127.0.0.1", "online": number[!c.down[n]], "local": 1})
 		}
 		return out
 	case call == "GET nextid" && form.Get("vmid") == "":
