@@ -1,6 +1,8 @@
 package lab
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"slices"
@@ -22,8 +24,15 @@ func (c *Cluster) Pool(name string, members ...int) {
 	}
 }
 
-// Library adds a storage for files, such as "import/debian.qcow2" or
-// "iso/setup.iso".
+// Next is the number that the cluster would offer now.
+func (c *Cluster) Next() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.next()
+}
+
+// Library adds a storage for files, such as "import/debian.qcow2", "iso/setup.iso",
+// or "9000/vm-9000-disk-0.qcow2" for the disk of a guest.
 func (c *Cluster) Library(name string, files ...string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -58,12 +67,12 @@ func (c *Cluster) inPools(method, name string) any {
 }
 
 // next is the lowest number that no guest has.
-func (c *Cluster) next() string {
+func (c *Cluster) next() int {
 	n := 100
 	for c.guests[n] != nil {
 		n++
 	}
-	return strconv.Itoa(n)
+	return n
 }
 
 // size is what the list of a cluster says a guest holds. Like Proxmox it knows only
@@ -117,8 +126,12 @@ func (c *Cluster) kept(store, content string) []any {
 	out := []any{}
 	for _, name := range c.files[store] {
 		kind, _, _ := strings.Cut(name, "/")
-		if content == "" || content == kind {
-			out = append(out, obj{"volid": store + ":" + name, "content": kind, "format": name[strings.LastIndexByte(name, '.')+1:], "size": imageSize << 30, "ctime": 1})
+		row := obj{"volid": store + ":" + name, "format": name[strings.LastIndexByte(name, '.')+1:], "size": imageSize << 30, "ctime": 1}
+		if owner, err := strconv.Atoi(kind); err == nil {
+			row["vmid"], kind = owner, "images"
+		}
+		if row["content"] = kind; content == "" || content == kind {
+			out = append(out, row)
 		}
 	}
 	return out
@@ -137,6 +150,23 @@ func (c *Cluster) fetch(node, store string, form url.Values, trouble Trouble) an
 	return c.task(node, "download", 0, trouble, func() {
 		c.files[store] = append(c.files[store], form.Get("content")+"/"+form.Get("filename"))
 	}, nil)
+}
+
+// fields are the parameters of a call, which come as a form or as JSON.
+func fields(kind string, body []byte) url.Values {
+	if kind != "application/json" {
+		form, _ := url.ParseQuery(string(body))
+		return form
+	}
+	var sent obj
+	d := json.NewDecoder(bytes.NewReader(body))
+	d.UseNumber() // as they were written
+	_ = d.Decode(&sent)
+	form := url.Values{}
+	for key, v := range sent {
+		form.Set(key, fmt.Sprint(v))
+	}
+	return form
 }
 
 // rights says that the token may do everything.

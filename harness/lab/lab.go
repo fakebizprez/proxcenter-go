@@ -244,7 +244,7 @@ func (c *Cluster) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body, _ := io.ReadAll(r.Body)
-	form, _ := url.ParseQuery(string(body))
+	form := fields(r.Header.Get("Content-Type"), body)
 	path := strings.TrimPrefix(r.URL.Path, "/api2/json")
 	if r.Method == http.MethodGet || r.Method == http.MethodDelete {
 		form = r.URL.Query()
@@ -442,7 +442,7 @@ func (c *Cluster) cluster(method string, path []string, form url.Values) any {
 		}
 		return out
 	case call == "GET nextid" && !form.Has("vmid"):
-		return c.next()
+		return strconv.Itoa(c.next())
 	case call == "GET nextid":
 		n, _ := strconv.Atoi(form.Get("vmid"))
 		if c.guests[n] != nil {

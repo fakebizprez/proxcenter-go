@@ -1,6 +1,8 @@
 package lab
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"slices"
 	"strings"
@@ -63,6 +65,21 @@ func TestImageIntoAPool(t *testing.T) {
 	}
 	if got := files("iso"); !slices.Equal(got, []string{"files:iso/setup.iso"}) {
 		t.Errorf("the discs are %q", got)
+	}
+
+	// Proxmox takes JSON as well.
+	r, err := http.NewRequestWithContext(t.Context(), "POST", c.URL+"/api2/json/nodes/pve1/qemu", strings.NewReader(`{"vmid": 104, "name": "json", "cores": 3, "start": 1, "scsi0": "disks:8"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Authorization", "PVEAPIToken="+Token)
+	w := httptest.NewRecorder()
+	if c.ServeHTTP(w, r); w.Code != http.StatusOK {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	if g := c.Guest(104); g == nil || g.Status != "running" || g.Config["cores"] != "3" || g.Config["scsi0"] != "disks:vm-104-disk-0,size=8G" {
+		t.Errorf("made from JSON it is %v", g)
 	}
 
 	// A copy that could not be made is not in the pool.
