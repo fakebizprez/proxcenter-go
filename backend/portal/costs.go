@@ -6,6 +6,7 @@ import (
 	"math"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -273,10 +274,12 @@ func paid(cost, price *float64, currency string) templ.Component {
 	case cost == nil:
 		return ui.Unknown()
 	case *cost == 0 && price != nil && *price > 0:
-		return ui.Text("under " + money(.01, currency))
+		return ui.Text(underACent(currency))
 	}
 	return ui.Text(money(*cost, currency))
 }
+
+func underACent(currency string) string { return "under " + money(.01, currency) }
 
 // unpriced names what has no price, and so is not in the sums. It is empty when they
 // have everything, and when nothing at all has a price.
@@ -340,10 +343,18 @@ func (c costs) expected() string {
 	return money(c.Forecast.Total, c.Currency)
 }
 
+// priceless reports whether nobody knows a price for anything that is held now. Then
+// what the days to come cost is not known either.
+func (c costs) priceless() bool {
+	return c.Forecast.PerHour == 0 && slices.Contains(c.Forecast.Approximate, "noPrice")
+}
+
 // rate says what the forecast is made of.
 func (c costs) rate() string {
 	rate := price(c.Forecast.PerHour, c.Currency)
 	switch hours := int(math.Round(c.Forecast.HoursLeft)); {
+	case c.priceless():
+		return "No price is known for what you hold now, or it costs nothing."
 	case c.Forecast.PerHour == 0:
 		return "Nothing that you hold now costs anything."
 	case hours <= 1:
@@ -444,7 +455,7 @@ func (c costs) monthRows() (rows []ui.Row) {
 }
 
 // diagram has the cost of each day of the month, and what is expected of those to
-// come. top is the highest day in words, gaps whether a day before has no bar, and
+// come. top names the highest in words, gaps whether a day before has no bar, and
 // late whether there are days to come.
 func (c costs) diagram() (g ui.Graph, top string, gaps, late bool) {
 	first, err := time.Parse(monthForm, c.Month)
@@ -461,28 +472,38 @@ func (c costs) diagram() (g ui.Graph, top string, gaps, late bool) {
 		}
 	}
 	last := c.Until.UTC().Format(time.DateOnly) // the day that is being counted
-	most := 0.
+	most, many := 0., false
 	g.Label = "Costs for each day of " + first.Format(monthName)
 	for at := first; at.Month() == first.Month(); at = at.AddDate(0, 0, 1) {
 		day := at.Format(time.DateOnly)
 		n, known := of[day]
+		n = math.Round(n*100) / 100 // the kinds are added in any order, which changes the last digits
 		name := at.Format("2 January")
 		switch {
 		case known:
 			if n > most {
-				most, top = n, name+" with "+money(n, c.Currency)
+				most, many, top = n, false, "The highest bar is "+name+" with "+money(n, c.Currency)+"."
+			} else if n == most {
+				many = true
 			}
 			if c.Forecast != nil && day == last {
 				name += ", so far"
 			}
 			g.Days = append(g.Days, ui.Day{Value: n, Says: name + ": " + money(n, c.Currency)})
-		case c.Forecast != nil && day > last:
+		case c.Forecast != nil && day > last && !c.priceless():
 			late, n = true, 24*c.Forecast.PerHour
-			g.Days = append(g.Days, ui.Day{Value: n, Expected: true, Says: name + ": " + money(n, c.Currency) + " expected"})
+			says := money(n, c.Currency)
+			if n > 0 && n < .005 {
+				says = underACent(c.Currency)
+			}
+			g.Days = append(g.Days, ui.Day{Value: n, Expected: true, Says: name + ": " + says + " expected"})
 		default:
 			gaps = gaps || day <= last || c.Until.IsZero()
 			g.Days = append(g.Days, ui.Day{Unknown: true})
 		}
+	}
+	if top != "" && many {
+		top = "The highest bars are " + money(most, c.Currency) + "."
 	}
 	return g, top, gaps && len(of) > 0, late
 }

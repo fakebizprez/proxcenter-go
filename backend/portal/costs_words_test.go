@@ -2,6 +2,7 @@ package portal
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -48,6 +49,10 @@ var costsSaid = []struct {
 		has: []string{"So far not known", "Nothing was counted yet in this month", "Expected €74.40", "What you hold now costs €0.10 an hour, and 744 hours of the month are left."}, hasNot: []string{"€0.00", "about"}},
 	{name: "nothing is held", answer: `"month":"2026-12","closed":false,"measuredUntil":"2026-12-03T09:45:00.000Z","currency":"EUR","note":"","total":0,"noPrice":[],"lines":[],"days":[],"forecast":{"total":0,"perHour":0,"hoursLeft":700,"approximate":[]},"months":[]`,
 		has: []string{"So far €0.00", "Expected €0.00", "Nothing that you hold now costs anything", "Nothing was held in this month."}, hasNot: []string{"not known", "<table"}},
+	{name: "something small is held", answer: `"month":"2026-12","closed":false,"measuredUntil":"2026-12-03T09:45:00.000Z","currency":"EUR","note":"","total":0.02,"noPrice":["ram"],"lines":[{"kind":"ram","unit":"GiB-Hours","quantity":57},{"kind":"storage","storageId":"slow","unit":"GiB-Months","quantity":0.6,"price":0.03,"cost":0.02}],"days":[{"day":"2026-12-01","costs":{"storage":0.01}},{"day":"2026-12-02","costs":{"storage":0.01}}],"forecast":{"total":0.05,"perHour":0.000041,"hoursLeft":686.25,"approximate":["noPrice"]},"months":[]`,
+		has: []string{"So far €0.02", "Expected about €0.05", "What you hold now costs €0.000041 an hour, and 686 hours of the month are left.", "not everything has a price", "The highest bars are €0.01."}, hasNot: []string{"Nothing that you hold", "<title>4 December: €0.00", "or it costs nothing"}},
+	{name: "what is held has no price", answer: `"month":"2026-12","closed":false,"measuredUntil":"2026-12-03T09:45:00.000Z","currency":"EUR","note":"","total":5,"noPrice":["ram"],"lines":[{"kind":"vcpu","unit":"Core-Hours","quantity":5,"price":1,"cost":5},{"kind":"ram","unit":"GiB-Hours","quantity":57}],"days":[{"day":"2026-12-02","costs":{"vcpu":5}}],"forecast":{"total":5,"perHour":0,"hoursLeft":686.25,"approximate":["noPrice"]},"months":[]`,
+		has: []string{"So far €5.00", "Expected about €5.00", "No price is known for what you hold now, or it costs nothing.", "It is a rough figure, because not everything has a price.", "The highest bar is 2 December with €5.00."}, hasNot: []string{"Nothing that you hold", "€0.00", "expected</title>", "<title>4 December", "The faint bars"}},
 	{name: "one hour is left", answer: `"month":"2026-12","closed":false,"measuredUntil":"2026-12-31T23:30:00.000Z","currency":"EUR","note":"","total":10,"noPrice":[],"lines":[{"kind":"vcpu","unit":"Core-Hours","quantity":1,"price":10,"cost":10}],"days":[{"day":"2026-12-31","costs":{"vcpu":10}}],"incomplete":true,"forecast":{"total":10.05,"perHour":0.1,"hoursLeft":0.4,"approximate":["noPrice"]},"months":[]`,
 		has: []string{"What you hold now costs €0.10 an hour, and the month is nearly over.", "It is a rough figure, because not everything has a price.", "Processors 1 core-hour €10.00", "A part of what was counted in this month was deleted"}, hasNot: []string{"the 0 hours", "faint"}},
 	{name: "a budget in another currency", answer: `"month":"2026-12","closed":false,"measuredUntil":"2026-12-03T09:45:00.000Z","currency":"CHF","note":"","total":5,"noPrice":[],"lines":[{"kind":"vcpu","unit":"Core-Hours","quantity":1,"price":5,"cost":5}],"days":[],"months":[],"budget":{"amount":150,"currency":"EUR","problem":"This budget is in EUR, and the prices are in CHF now. It rests until somebody sets it again."}`,
@@ -130,6 +135,26 @@ func TestCostsAreWorded(t *testing.T) {
 				t.Errorf("%s: %q is in %s", tt.name, no, page)
 			}
 		}
+	}
+}
+
+// TestHighestDays has a vDC that costs the same on every day. Which of them comes first
+// must not depend on the order in which the kinds are added up.
+func TestHighestDays(t *testing.T) {
+	var days []string
+	for day := 1; day <= 12; day++ {
+		days = append(days, fmt.Sprintf(`{"day":"2026-12-%02d","costs":{"vcpu":7.2,"ram":4.61,"storage":3.07}}`, day))
+	}
+	answer := `"month":"2026-12","closed":false,"measuredUntil":"2026-12-13T00:00:00.000Z","currency":"EUR","note":"","total":178.56,"noPrice":[],"lines":[],"days":[` + strings.Join(days, ",") + `],"months":[]`
+	s := costsStage(t, &answer, nil)
+	for range 40 {
+		if page := text(s.visits("/portal/costs", nil).Body.String()); !strings.Contains(page, "The highest bars are €14.88.") || strings.Contains(page, "The highest bar is") {
+			t.Fatalf("one of many equal days is the highest: %s", page)
+		}
+	}
+	answer = strings.Replace(answer, `"2026-12-07","costs":{"vcpu":7.2`, `"2026-12-07","costs":{"vcpu":7.21`, 1)
+	if page := text(s.visits("/portal/costs", nil).Body.String()); !strings.Contains(page, "The highest bar is 7 December with €14.89.") {
+		t.Errorf("the highest day is another one: %s", page)
 	}
 }
 

@@ -52,6 +52,18 @@ func letterIn(t *testing.T, letters <-chan string) (to []string, text string) {
 	}
 }
 
+// The figure never says more than there is. At 100 percent the budget is used up, and
+// the letter goes out, and at 99.9 it is not and none does.
+func TestUsedPercent(t *testing.T) {
+	for _, tt := range []struct{ total, amount, want float64 }{
+		{0, 150, 0}, {84, 150, 56}, {119.99, 150, 79}, {120, 150, 80}, {149.5, 150, 99}, {149.99, 150, 99}, {150, 150, 100}, {150.01, 150, 100}, {301, 150, 200}, {0.07, 0.1, 70}, {0.29, 0.29, 100}, {1.1, 1.1, 100},
+	} {
+		if got := percentOf(tt.total, tt.amount); got != tt.want {
+			t.Errorf("%v of %v are %v percent, want %v", tt.total, tt.amount, got, tt.want)
+		}
+	}
+}
+
 func TestBudgetLetters(t *testing.T) {
 	k := stage(t)
 	letters, port := apitest.MailServer(t)
@@ -108,11 +120,17 @@ func TestBudgetLetters(t *testing.T) {
 	}
 	pass()
 	quiet("without a budget")
-	set(12.66) // 79 percent
+	set(12.65) // 79 percent
 	pass()
 	quiet("at 79 percent")
 	if n := percent(); n != 79 {
 		t.Errorf("%v percent", n)
+	}
+	set(12.55) // 79.7
+	pass()
+	quiet("nearly at 80 percent")
+	if n := percent(); n != 79 {
+		t.Errorf("%v percent, and no letter went out about 80", n)
 	}
 	set(12.5)
 	pass()

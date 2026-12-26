@@ -163,7 +163,7 @@ func TestCostsPage(t *testing.T) {
 
 	s.Run("a budget", func(s *portaltest.Stage) {
 		b := s.As(portaltest.Admin)
-		page := b.Open(costs).Follow("Set a budget").Is(200).At(costs+"/production/budget").Has("Budget of Production", "80 percent", "Nothing is stopped")
+		page := b.Open(costs).Follow("Set a budget").Is(200).At(costs+"/production/budget").Has("Budget of Production", "80 percent", "Nothing is stopped").Lacks("You are not one of them.")
 		for _, wrong := range []string{"", " ", "abc", "149,50", "1,500", "0", "0.001", "-5", "inf", "NaN", "1e13", "€150"} {
 			answer := page.Press("Set the budget", "amount", wrong)
 			if answer.Status != 400 && answer.Status != 422 {
@@ -213,6 +213,11 @@ func TestCostsPage(t *testing.T) {
 		one.Open(costs + "/staging/budget").Is(404)
 		one.Post(costs+"/staging/budget", "tenant", "acme", "amount", "1").Is(404)
 		one.Open(costs + "/staging/file").Is(404)
+		// The letters go to those with the right in the whole tenant, and not to a guest.
+		one.Open(costs + "/production/budget").Has("a letter goes to everybody in the tenant who may set the budget of every virtual datacenter. You are not one of them.")
+		root := s.As(portaltest.Root)
+		root.Open("/portal/tenants").Press("Enter of Acme GmbH")
+		root.Open(costs + "/production/budget").Is(200).Has("You are not one of them.")
 		one.Open(costs+"/production/budget").Press("Set the budget", "amount", "7777.77").Is(200)
 
 		// The other tenant sees nothing of this one, and nothing of itself before somebody shows it.
