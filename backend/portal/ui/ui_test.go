@@ -153,6 +153,11 @@ func TestFocus(t *testing.T) {
 	lacks(t, "nothing is wrong", page(Field{Name: "a"}), "autofocus")
 }
 
+func TestPart(t *testing.T) {
+	has(t, "a part", render(t, Part{Title: "Size"}.With()), `<section class="part"><header><h2>Size</h2>`)
+	has(t, "one with a wide table", render(t, Part{Title: "What ran", Wide: true}.With()), `<section class="part wide">`)
+}
+
 func TestQuestion(t *testing.T) {
 	q := Question{Title: "Delete web-01?", Do: Button{Word: "Delete web-01", Look: Danger}, Name: "web-01"}
 	html := render(t, q.With())
@@ -178,9 +183,4 @@ func TestPages(t *testing.T) {
 	first := render(t, Pages{From: 1, To: 50, After: "/portal/a?page=2&q=b"})
 	has(t, "the first page", first, "1 to 50<", `href="/portal/a?page=2&amp;q=b">Next</a>`)
 	lacks(t, "the first page", first, "Previous")
-}
-
-func TestPart(t *testing.T) {
-	has(t, "a part", render(t, Part{Title: "Size"}.With()), `<section class="part"><header><h2>Size</h2>`)
-	has(t, "one with a wide table", render(t, Part{Title: "What ran", Wide: true}.With()), `<section class="part wide">`)
 }
