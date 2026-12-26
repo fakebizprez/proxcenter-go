@@ -163,7 +163,7 @@ func TestWallsPage(t *testing.T) {
 	// A tenant may put a wall up, and not take it away.
 	bob := customer(t, c, tenantCalled(t, c, "Acme"), "bob@example.test", "role_tenant_admin")
 	bob.click("Guests")
-	bob.until("box", true)
+	bob.exactly("box")
 	bob.click("box")
 	bob.click("Details")
 	bob.tab("Walls")
@@ -178,7 +178,7 @@ func TestWallsPage(t *testing.T) {
 	quiet("by a tenant")
 	vic := customer(t, c, tenantCalled(t, c, "Acme"), "vic@example.test", "role_tenant_viewer")
 	vic.click("Guests")
-	vic.until("app", true)
+	vic.exactly("app")
 	vic.click("app")
 	vic.click("Details")
 	vic.tab("Walls")
