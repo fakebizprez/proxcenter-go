@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
@@ -384,6 +385,74 @@ func TestLook(t *testing.T) {
 	}
 	if r := s.put("admin", 101, add(`{"spoofing":{"on":false}}`, `"look":true`)); r.status != http.StatusForbidden {
 		t.Errorf("a tenant looks at switching it off: %d %s", r.status, r.text)
+	}
+}
+
+// A program looks with a GET, because each PUT of a token counts as a change and leaves a
+// row. It hears the same as from a PUT that only looks, and needs the same right.
+func TestLookInTheAddress(t *testing.T) {
+	s := standing(t)
+	s.lab.NameServers("192.0.2.53")
+	s.person("viewer", "acme", "role_tenant_viewer", "global", "")
+	s.person("admin", "acme", "role_tenant_admin", "global", "")
+	all := principal.Connections{All: true}
+	walls, reads := s.token("acme", all, "walls:write"), s.token("acme", all, "vms:read")
+	rows := func() (n int) {
+		if err := s.k.DB.QueryRow(t.Context(), `SELECT count(*) FROM audit_logs WHERE action <> 'apitoken.denied'`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	look := func(user, token string, fields ...string) reply {
+		t.Helper()
+		q := url.Values{}
+		for i := 0; i < len(fields); i += 2 {
+			q.Set(fields[i], fields[i+1])
+		}
+		var headers []string
+		if token != "" {
+			headers = []string{"Authorization", token}
+		}
+		return s.ask(user, "GET", s.path(100)+"?"+q.Encode(), "", headers...)
+	}
+	s.on(100)
+	s.lab.Changes()
+	was, before := s.asWas(100), rows()
+	const extra = `[{"card":"net0","address":"10.0.0.9","note":"shared"}]`
+	for order, fields := range map[string][]string{
+		block: {"outbound.blocked", "true"},
+		`{"outbound":{"blocked":true,"dns":["192.0.2.7"],"allowed":[{"to":"192.0.2.1","proto":"tcp","ports":"443","note":"shop"}]}}`: {"outbound.blocked", "true", "outbound.dns", `["192.0.2.7"]`, "outbound.allowed", `[{"to":"192.0.2.1","proto":"tcp","ports":"443","note":"shop"}]`},
+		`{"spoofing":{"extra":` + extra + `}}`: {"spoofing.extra", extra},
+		`{"spoofing":{"on":false}}`:            {"spoofing.on", "false"},
+	} {
+		want := s.put("root", 100, strings.TrimSuffix(order, "}")+`,"look":true}`)
+		if r := look("root", "", fields...); r.status != http.StatusOK || r.text != want.text || len(r.Data.Changes) == 0 || r.Data.Seen == s.get(100).Seen {
+			t.Errorf("%s: %d %s\nwant %s", order, r.status, r.text, want.text)
+		}
+	}
+	if r := look("", walls, "outbound.blocked", "true"); r.status != http.StatusOK || !strings.Contains(fmt.Sprint(r.Data.Changes), "192.0.2.53") || r.Data.Name != "web" {
+		t.Errorf("a token for walls: %d %s", r.status, r.text)
+	}
+	if changes := s.lab.Changes(); len(changes) != 0 || s.asWas(100) != was || rows() != before {
+		t.Errorf("looks changed %q and left %d rows", changes, rows()-before)
+	}
+	// Who only looks at guests sees how one is, and not what an order would do.
+	for name, r := range map[string]reply{
+		"a viewer": look("viewer", "", "outbound.blocked", "true"), "a token that reads": look("", reads, "outbound.blocked", "true"),
+		"a tenant who switches it off": look("admin", "", "spoofing.on", "false"),
+	} {
+		if r.status != http.StatusForbidden {
+			t.Errorf("%s: %d %s", name, r.status, r.text)
+		}
+	}
+	if r := look("viewer", "", "other", "x"); r.status != http.StatusOK || r.Data.Name != "web" {
+		t.Errorf("a viewer without an order: %d %s", r.status, r.text)
+	}
+	// What the order would be refused for, and what nobody knows.
+	for _, fields := range [][]string{{"outbound.block", "true"}, {"outbound.blocked", "yes"}, {"outbound.blocked", ""}, {"spoofing", "true"}, {"spoofing.extra", `[{"card":"net0","address":"10.0.0.1"}]`}} {
+		if r := look("root", "", fields...); r.status != http.StatusBadRequest {
+			t.Errorf("%q: %d %s", fields, r.status, r.text)
+		}
 	}
 }
 

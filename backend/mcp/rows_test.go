@@ -95,16 +95,21 @@ func (t *tool) wrong(others []*tool) (found []string) {
 	// How it asks.
 	q := t.asks
 	say(q.says == "", "its question is empty")
-	target := false
+	target, said := false, map[string]bool{}
 	for _, m := range braces.FindAllStringSubmatch(q.says, -1) {
-		name, isArg := strings.CutPrefix(m[1], "args.")
-		a, known := names[name]
-		target = target || !isArg
-		say(isArg && !known || !isArg && !strings.HasPrefix(m[1], "data."), "its question has %s", m[0])
-		say(isArg && a.secret, "its question shows the secret %s", name)
+		for i, part := range strings.Split(m[1], "|") {
+			name, isArg := strings.CutPrefix(part, "args.")
+			a, known := names[name]
+			ofTarget := strings.HasPrefix(part, "data.") || strings.HasPrefix(part, "target.")
+			target, said[name] = target || ofTarget, said[name] || isArg
+			say(isArg && !known || !isArg && !ofTarget && i == 0, "its question has %s", m[0])
+			say(isArg && a.secret, "its question shows the secret %s", name)
+			// Only a target that was read with an argument can say it in other words.
+			say(isArg && i > 0 && !slices.Contains(q.with, name), "its question can leave out %s", name)
+		}
 	}
 	for _, a := range t.args {
-		say(!a.secret && !inPath(e.Path, a.place()) && a.is != guest && !strings.Contains(q.says, "{args."+a.name+"}"), "its question does not name %s", a.name)
+		say(!a.secret && !inPath(e.Path, a.place()) && a.is != guest && !said[a.name], "its question does not name %s", a.name)
 	}
 	if q.look == "" {
 		say(len(q.same)+len(q.with)+len(q.send) > 0, "it looks at nothing and compares it")
@@ -121,6 +126,7 @@ func (t *tool) wrong(others []*tool) (found []string) {
 	say(!target, "its question does not name the target")
 	for _, name := range q.with {
 		say(names[name].name == "", "it looks with %s", name)
+		say(names[name].hides(), "%s would be in an address", name)
 	}
 	for place := range q.send {
 		say(places[place], "%s is an argument and comes from the target too", place)
@@ -161,7 +167,7 @@ func (a arg) hides() bool { return a.secret || slices.ContainsFunc(a.of, arg.hid
 
 // opens reports whether an argument lets somebody in, or has a field that does.
 func (a arg) opens() bool {
-	return slices.Contains(opening, a.place()) || slices.ContainsFunc(a.of, arg.opens)
+	return slices.ContainsFunc(strings.Split(a.place(), "."), func(part string) bool { return slices.Contains(opening, part) }) || slices.ContainsFunc(a.of, arg.opens)
 }
 
 // TestRows checks every tool, so a feature that adds one has nothing to write
@@ -254,6 +260,11 @@ func TestRows(t *testing.T) {
 			r.asks.says += "{args.password}"
 			return r
 		},
+		"its question can leave out snapshot": func() tool {
+			r := remove()
+			r.asks.says = `Delete {data.snapshot|args.snapshot} of "{data.name}".`
+			return r
+		},
 		"its question names what it did not look at":        func() tool { r := add(); r.asks.says += "{data.name}"; return r },
 		"it looks with nothing":                             func() tool { r := remove(); r.asks.with = []string{"nothing"}; return r },
 		"name is an argument and comes from the target too": func() tool { r := remove(); r.asks.send = map[string]string{"name": "data.name"}; return r },
@@ -263,6 +274,16 @@ func TestRows(t *testing.T) {
 		if want == "" && got != nil || want != "" && !slices.Contains(got, want) {
 			t.Errorf("want %q, found %q", want, got)
 		}
+	}
+	inside, secret := start(), remove()
+	inside.args = append(inside.args, arg{name: "way", at: "outbound.way", about: "X."})
+	if got := inside.wrong(tools); !slices.Equal(got, []string{"it opens something and does not ask"}) {
+		t.Errorf("a field of an object that lets somebody in: %q", got)
+	}
+	secret.args = append(secret.args, arg{name: "key", about: "X.", is: object, of: []arg{{name: "a", about: "X.", secret: true}}})
+	secret.asks.with, secret.asks.says = []string{"key"}, secret.asks.says+"{args.key}"
+	if got := secret.wrong(tools); len(got) != 2 || got[0] != "key would be in an address" || got[1] != got[0] {
+		t.Errorf("a secret in the query of a look: %q", got)
 	}
 	for name, r := range map[string]tool{"remove": remove(), "add": add()} {
 		if got := r.wrong(tools); got != nil {

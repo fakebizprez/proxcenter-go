@@ -140,7 +140,7 @@ func TestEveryToolHasItsRoute(t *testing.T) {
 	_, started := use("start_guest", guest)
 	upid, _ := started["data"].(string)
 	args := map[string]map[string]any{
-		"get_guest": guest, "get_guest_status": guest, "get_guest_notes": guest, "list_snapshots": guest, "list_guest_tasks": guest, "get_guest_firewall": guest,
+		"get_guest": guest, "get_guest_status": guest, "get_guest_notes": guest, "list_snapshots": guest, "list_guest_tasks": guest, "get_guest_firewall": guest, "get_guest_walls": guest,
 		"get_deployment": {"deployment": "d"}, "get_free_guest_number": {"connection": "c1"},
 		"get_costs": {"vdc": "v"}, "list_vdc_networks": {"vdc": "v"}, "list_network_addresses": {"vdc": "v", "network": "net"},
 		"list_backups": {"server": "pbs"}, "list_backup_jobs": {"connection": "c1"}, "get_task": {"connection": "c1", "node": "a", "task": upid},

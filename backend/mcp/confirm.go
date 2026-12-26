@@ -283,20 +283,21 @@ func valueAt(v any, path string) any {
 
 var hole = regexp.MustCompile(`\{[^{}]+\}`)
 
-// fill puts the target and the arguments into the question.
+// fill puts the target and the arguments into the question. Of the parts between
+// bars it takes the first that is there.
 func (q *asks) fill(t *tool, g given, target any, hide []string) string {
 	return hole.ReplaceAllStringFunc(q.says, func(m string) string {
-		name := strings.Trim(m, "{}")
-		if arg, ok := strings.CutPrefix(name, "args."); ok {
-			v, there := g.args[arg]
-			if missing := t.missing(arg); !there || v == "" && missing != "" {
-				return cmp.Or(missing, "not given")
+		for part := range strings.SplitSeq(strings.Trim(m, "{}"), "|") {
+			if arg, ok := strings.CutPrefix(part, "args."); ok {
+				v, there := g.args[arg]
+				if missing := t.missing(arg); !there || v == "" && missing != "" {
+					return cmp.Or(missing, "not given")
+				}
+				return plain(v, hide)
 			}
-			return plain(v, hide)
-		}
-		for path := range strings.SplitSeq(name, "|") {
-			if !strings.HasPrefix(path, "data.") {
-				return path
+			path, top := strings.CutPrefix(part, "target.")
+			if !top && !strings.HasPrefix(part, "data.") {
+				return part
 			}
 			if v := valueAt(target, path); v != nil && v != "" {
 				if s, ok := v.(string); ok {

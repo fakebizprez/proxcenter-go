@@ -171,11 +171,21 @@ func allOf(args []arg, in string, names map[string]bool) {
 func usedOf(args map[string]any, in string, names map[string]bool) {
 	for name, v := range args {
 		delete(names, in+" "+name)
-		if fields, ok := v.(map[string]any); ok {
-			usedOf(fields, in+" "+name, names)
+		all, isList := v.([]any)
+		if !isList {
+			all = []any{v}
+		}
+		for _, one := range all {
+			if fields, ok := one.(map[string]any); ok {
+				usedOf(fields, in+" "+name, names)
+			}
 		}
 	}
 }
+
+// elsewhere has the tools of features that try each argument in a test of their own, by its
+// name.
+var elsewhere = map[string][]string{}
 
 // TestChangesReachProxmox calls every tool that changes something, with each of its
 // arguments, through the real routes. So an argument that goes to a field the
@@ -218,7 +228,8 @@ func TestChangesReachProxmox(t *testing.T) {
 	scopes := map[string]bool{"storage:read": true} // for the file of the first settings
 	left := map[string]bool{}                       // arguments that were not tried
 	for _, tool := range tools {
-		if !tool.reads() {
+		own := slices.ContainsFunc(slices.Collect(maps.Values(elsewhere)), func(names []string) bool { return slices.Contains(names, tool.name) })
+		if !tool.reads() && !own {
 			allOf(tool.args, tool.name, left)
 			scopes[tool.Scopes[0]] = true
 		}

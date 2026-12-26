@@ -6,6 +6,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -376,5 +377,76 @@ func TestQuestionsOfOtherRows(t *testing.T) {
 	}
 	if n := s.count(`SELECT count(*) FROM audit_logs WHERE details::text LIKE '%hunter%' OR error_message LIKE '%hunter%'`); n != 0 {
 		t.Errorf("%d rows have a secret", n)
+	}
+}
+
+// TestQuestionsAboutAChange has rows whose target is read together with what is wanted, so
+// that it says what would happen. One route answers in "data" and one does not.
+func TestQuestionsAboutAChange(t *testing.T) {
+	const change = "vdc-vnet-update" // which has no tool yet
+	why := never[change]
+	delete(never, change)
+	t.Cleanup(func() { never[change] = why })
+	aVDC, aThing := arg{name: "vdc", at: "id", about: "Where."}, arg{name: "thing", at: "vnet", about: "Which."}
+	more := []arg{aVDC, aThing, {name: "ways", at: "outbound.allowed", is: objects, optional: true, missing: "as before", about: "Who gets through.", of: []arg{{name: "to", about: "Where to."}}},
+		{name: "names", is: texts, optional: true, about: "Some names."}, {name: "count", is: number, optional: true, about: "How many."}, {name: "on", is: yesNo, optional: true, about: "Whether."}}
+	with(t,
+		tool{name: "change_thing", entry: change, about: "Change a thing.", args: more,
+			asks: &asks{look: "vdc-vnet-get", with: []string{"ways", "names", "count", "on"}, same: []string{"seen"}, send: map[string]string{"seen": "seen"},
+				says: `Change "{target.name}" ({target.of.kind|a thing}): {target.says|args.ways}, {args.names}, {args.count}, {args.on}. Before: {target.before}. Notes: {target.note|none}.`}})
+	r := tools[len(tools)-1]
+	if got := r.wrong(tools); got != nil {
+		t.Fatalf("%q", got)
+	}
+	var got []string
+	target := `{"name":"web","says":["the way to b"],"before":[],"seen":"s1"}`
+	s := newStand(t, func(k *api.Kit) {
+		heard := func(answer func() string) func(*api.Call) error {
+			return func(c *api.Call) error {
+				sent, _ := io.ReadAll(c.R.Body)
+				query, _ := url.QueryUnescape(c.R.URL.RequestURI())
+				got = append(got, strings.TrimSpace(c.R.Method+" "+query+" "+string(sent)))
+				_, _ = io.WriteString(c.W, answer())
+				return nil
+			}
+		}
+		k.Path("/api/v1/vdcs/{id}/vnets/{vnet}", map[string]api.Route{"GET": {Token: "vdc-vnet-get", Do: heard(func() string { return target })},
+			"PUT": {Token: change, NoAudit: "a test", Do: heard(func() string { return `{"success":true}` })}})
+	})
+	id, secret := s.token("default", "root", nil, "network:write")
+	s.open(id, askDangerous)
+	a := s.agent(secret)
+
+	args := map[string]any{"vdc": "v", "thing": "t", "ways": []any{map[string]any{"to": "a&b"}}, "names": []any{"x", "y z"}, "count": 3, "on": false}
+	q := question(t, s.use(a, "change_thing", args))
+	if want := `Change "web" (a thing): ["the way to b"], ["x","y z"], 3, no. Before: []. Notes: none.`; q.Will != want {
+		t.Errorf("asks %s\nwant %s", q.Will, want)
+	}
+	args["confirm"] = q.Confirm
+	if r := s.use(a, "change_thing", args); r.IsError {
+		t.Errorf("with the confirmation: %s", textOf(r))
+	}
+	look := `GET /api/v1/vdcs/v/vnets/t?count=3&names=["x","y z"]&on=false&outbound.allowed=[{"to":"a\u0026b"}]`
+	if want := []string{look, look, `PUT /api/v1/vdcs/v/vnets/t {"count":3,"names":["x","y z"],"on":false,"outbound":{"allowed":[{"to":"a\u0026b"}]},"seen":"s1"}`}; !slices.Equal(got, want) {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+
+	// The target says nothing about what was not asked, and about what it does not know the
+	// argument itself is shown.
+	target = `{"name":"web","seen":"s1"}`
+	args = map[string]any{"vdc": "v", "thing": "t"}
+	if q := question(t, s.use(a, "change_thing", args)); q.Will != `Change "web" (a thing): as before, not given, not given, not given. Before: ?. Notes: none.` {
+		t.Errorf("without arguments it asks %s", q.Will)
+	}
+	args["ways"] = []any{map[string]any{"to": "c"}}
+	q = question(t, s.use(a, "change_thing", args))
+	if !strings.Contains(q.Will, `: [{"to":"c"}], `) {
+		t.Errorf("it asks %s", q.Will)
+	}
+	// What the change would do is another thing by now.
+	target = strings.Replace(target, "s1", "s2", 1)
+	args["confirm"] = q.Confirm
+	if r := s.use(a, "change_thing", args); !r.IsError || !strings.Contains(textOf(r), "has changed") {
+		t.Errorf("another target: %s", textOf(r))
 	}
 }

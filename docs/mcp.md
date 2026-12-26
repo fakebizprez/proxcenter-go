@@ -68,7 +68,7 @@ func (k *Kit) Ask(ctx context.Context, from *http.Request, q Question) *Answered
 
 ## Tools
 
-A tool is a row, and says which entry of `backend/apitoken/allowlist.go` it calls. The method, the path and the scopes come from there and are not written again. The row adds what a model needs: a name, a description, the arguments, and where each one goes. An argument the tool does not know is refused with the list of those it knows. If it were ignored, the model would take the answer for the one it asked for. For the same reason `TestChangesReachProxmox` uses every tool that changes something with each of its arguments, through the real routes, and looks at what a stand-in cluster is told.
+A tool is a row, and says which entry of `backend/apitoken/allowlist.go` it calls. The method, the path and the scopes come from there and are not written again. The row adds what a model needs: a name, a description, the arguments, and where each one goes. An argument the tool does not know is refused with the list of those it knows. If it were ignored, the model would take the answer for the one it asked for. For the same reason `TestChangesReachProxmox` uses every tool that changes something with each of its arguments, through the real routes, and looks at what a stand-in cluster is told. Features that need more around them do it in a test of their own, which is named in `elsewhere`.
 
 A guest is named by one text, `connection:type:node:number`, as `list_guests` gives it. The row takes it apart for the path. A value that goes into a path cannot have a slash, a percent sign or an invisible character. What is wrong with an argument is said with its name, and never with its value.
 
@@ -166,13 +166,13 @@ The row says the rest in fields:
 | `pages` | for a route that cuts its list itself, by `page` and `pageSize`: where it says how many entries there are. The route is then asked for little more than the part that is shown |
 | `drop` | fields to leave out, such as `data.clusters.nodes.guests` |
 | `foreign` | the answer has text of others. Almost every tool that reads has it |
-| `asks` | the question: `look` is the entry that reads the target, `with` the arguments for its query, `same` what must stay the same, and `says` the text. `{data.a}` comes from the target, `{data.a\|data.b}` takes the first that is there, `{data.a\|none}` says none when nothing is, and `{args.a}` is an argument. `send` are fields of the request that come from the target: the name to type again, or `seen` |
+| `asks` | the question: `look` is the entry that reads the target, `with` the arguments for its query, where everything but a text is JSON, `same` what must stay the same, and `says` the text. `{data.a}` comes from the target, or `{target.a}` when its answer has no `data`. `{data.a\|data.b}` takes the first that is there, `{data.a\|none}` says none when nothing is, and `{args.a}` is an argument. `{data.a\|args.a}` has the words of a target that was read with the argument, for one that is only an id. `send` are fields of the request that come from the target: the name to type again, or `seen` |
 | `harmless` | why a change need not ask. A change has either this or `asks` |
 | `new`, `noKey` | it makes something, and why its route takes no key |
 
 Whatever the routes of a feature have that agents must not use gets its reason in the same file, with `without`.
 
-`TestRows` checks every row, and makes each mistake once itself. The entry is there, and each part of the path has one argument or a fixed value. Every DELETE asks, and so does every tool with a field that opens ports, puts a public address on something, lets networks in or sets tags. A question names every argument that is no part of the path, and never a secret one. Whoever may use the tool may also use the entry it looks with. The route of a row with `new` takes the key of `docs/safe-retries.md`, or the row says in `noKey` why not. `TestMakersTakeTheKey` calls each tool with a key twice, and `TestEveryToolHasItsRoute` in `backend/server` looks for the route of each and uses those that read. A new tool that reads needs its arguments there, and one that changes something needs a call in `TestChangesReachProxmox`, which misses each argument that was never given.
+`TestRows` checks every row, and makes each mistake once itself. The entry is there, and each part of the path has one argument or a fixed value. Every DELETE asks, and so does every tool with a field that opens ports, puts a public address on something, lets networks in or sets tags. A question names every argument that is no part of the path, and never a secret one. Whoever may use the tool may also use the entry it looks with. The route of a row with `new` takes the key of `docs/safe-retries.md`, or the row says in `noKey` why not. `TestMakersTakeTheKey` calls each tool with a key twice, and `TestEveryToolHasItsRoute` in `backend/server` looks for the route of each and uses those that read. A new tool that reads needs its arguments there, and one that changes something needs a call in `TestChangesReachProxmox` or in the test of its feature, such as `TestWallTools`. Both miss each argument that was never given.
 
 The entry that a question looks with must be open to the scope that changes, and not only to the one that reads. Node's entries for guests are like that too.
 
@@ -184,6 +184,8 @@ A change needs three things: a scope of the token that opens the route, the swit
 2. The tool is called again with the same arguments and `confirm`. The server checks the signature, reads the target again, and runs the route.
 
 A question says all that a person must know, also what stops: they agree to it, and do not see what the tool told the model.
+
+Sometimes only the route knows what a change does. Then the target is read together with what is wanted, and says so: `GET …/walls` takes the order in its query, and answers with every change and with what else takes effect. A route that takes a look as part of its change, such as `"look": true` in the `PUT` of walls, is not for this: each `PUT` of a token leaves a row that something was changed.
 
 With "Every change", a tool that is not dangerous asks with its name and arguments: Use change_guest on "web-01" (c1:qemu:pve1:101), with cores = 4. It names the guest when the scope of the tool also shows guests.
 
@@ -272,4 +274,4 @@ Each step starts with the test that fails. The first two belong to the groundwor
 13. `TestTheSameRequestMakesOneGuest`: the answer to a clone is lost, and the same call with the same `request_id` gets the first answer, also with "Every change". Then `TestMakersTakeTheKey` for every tool that makes something.
 14. `TestEveryToolHasItsRoute` in `backend/server`: every row reaches a route that is registered, and is offered to a token with every scope. Each tool that reads is used once on stand-ins, so that its list is where the row says. `TestChangesReachProxmox` in `backend/mcp` does it for those that change something.
 15. The part "AI agents" in the app, with a test on `desktop/servertest`. Then `docs/routes.md`.
-16. For each new feature, once its routes are there: its two files. `TestOwnEntries` checks its entries by itself, and its rows get their tests in `TestRows`.
+16. For each new feature, once its routes are there: its two files. `TestOwnEntries` checks its entries by itself, and its rows get their tests in `TestRows`. `TestQuestionsAboutAChange` for a target that is read together with the change. `TestWallTools` and `TestWallsSayWhatWakes`.

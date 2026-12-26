@@ -39,8 +39,10 @@ type asks struct {
 	with []string // the arguments that go into the query of look
 	same []string // what of the target must be the same when the answer comes
 	// says is the question. {data.name} is from the target and {args.name} an
-	// argument. {data.name|data.hostname} takes the first one there is, and
-	// {data.tags|none} says none when there is nothing.
+	// argument. A target whose answer has no "data" has {target.name}.
+	// {data.name|data.hostname} takes the first one there is, and {data.tags|none}
+	// says none when there is nothing. {data.who|args.who} has the words of a target
+	// that was read with the argument, for one that has only ids.
 	says string
 	// send are fields of the request that come from the target, such as the name
 	// to type again, or what it was when it was read.
