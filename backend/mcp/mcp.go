@@ -33,7 +33,7 @@ type server struct {
 	room  room
 }
 
-// Register serves the tools.
+// Register serves the tools, and the setting of a token.
 func Register(k *api.Kit) {
 	s := &server{Kit: k}
 	speaker := sdk.NewServer(&sdk.Implementation{Name: "proxcenter", Title: "ProxCenter", Version: k.Version}, &sdk.ServerOptions{
@@ -55,6 +55,7 @@ func Register(k *api.Kit) {
 		DisableLocalhostProtection: true,
 	})
 	k.Door(path, s)
+	s.registerSetting()
 }
 
 // shown is a tool as the protocol describes it.

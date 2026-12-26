@@ -65,10 +65,14 @@ func (s *stand) member(user, tenant, role string) {
 		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at) VALUES ('`+user+`', '`+user+`', '`+role+`', 'global', '`+tenant+`', now())`)
 }
 
+func call(tool string, args map[string]any) *sdk.CallToolParams {
+	return &sdk.CallToolParams{Name: tool, Arguments: args}
+}
+
 // use calls a tool.
 func (s *stand) use(a *sdk.ClientSession, tool string, args map[string]any) *sdk.CallToolResult {
 	s.Helper()
-	r, err := a.CallTool(s.Context(), &sdk.CallToolParams{Name: tool, Arguments: args})
+	r, err := a.CallTool(s.Context(), call(tool, args))
 	if err != nil {
 		s.Fatalf("%s: %v", tool, err)
 	}
@@ -188,7 +192,7 @@ func TestHiddenIsRefused(t *testing.T) {
 		if slices.Contains(names(t, a), tt.tool) {
 			t.Errorf("%s: it is in the list", name)
 		}
-		r, err := a.CallTool(t.Context(), &sdk.CallToolParams{Name: tt.tool, Arguments: tt.args})
+		r, err := a.CallTool(t.Context(), call(tt.tool, tt.args))
 		if err == nil || !strings.Contains(err.Error(), `unknown tool "`+tt.tool+`"`) {
 			t.Errorf("%s: %+v, %v", name, r, err)
 		}

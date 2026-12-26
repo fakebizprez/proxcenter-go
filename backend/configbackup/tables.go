@@ -44,7 +44,7 @@ var sections = []section{
 		table{name: "vdc_pbs_namespaces", after: []string{"Connection"}}, table{name: "vdc_pbs_pve_storages"})},
 	{"access", slices.Concat(plain("users", "user_tenants", "user_totp_recovery_codes", "rbac_roles"),
 		[]table{{name: "rbac_role_permissions", imported: knownPermission}, {name: "rbac_user_roles"}, {name: "rbac_user_permissions", imported: knownPermission}},
-		plain("api_tokens", "ldap_config", "oidc_config", "security_policies"))},
+		plain("api_tokens", "api_token_mcp", "ldap_config", "oidc_config", "security_policies"))},
 	{"catalog", plain("custom_images", "blueprints", "catalog_grants")},
 	{"monitoring", plain("alert_rules", "alert_rule_owners", "alert_silences", "event_rules", "notification_channels", "report_schedules", "report_mailings", "compliance_profiles", "compliance_profile_checks", "compliance_risk_acceptances", "broadcast_messages", "sla_policies", "sla_maintenance_windows")},
 	{"automation", plain("setting_records", "affinity_rule_records", "replication_jobs", "recovery_plans", "recovery_plan_guests", "restore_drill_schedules", "restore_drill_settings", "sflow_expected_agents",

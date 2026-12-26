@@ -274,28 +274,23 @@ func TestTheListIsPrivate(t *testing.T) {
 
 // Over HTTP a crash ends one request. In a tool it would end the server.
 func TestACrashEndsOneCall(t *testing.T) {
-	s := newStand(t, guests.Register)
-	_, secret := s.token("default", "root", nil, "vms:read")
-	a := s.agent(secret)
-	s.DB = nil // the route of the list asks it
+	s, a, route := tester(t, tool{foreign: true, args: []arg{{name: "x", is: kind(-1), optional: true}}})
+	route(func(*api.Call) error { panic("boom") })
 	for range 2 {
-		r, err := a.CallTool(t.Context(), &sdk.CallToolParams{Name: "list_guests"})
-		if err != nil || !r.IsError || !strings.HasPrefix(textOf(r), "HTTP 500: ") {
-			t.Fatalf("%+v, %v", r, err)
+		if r := s.use(a, "test_answer", nil); !r.IsError || textOf(r) != "HTTP 500: Server error" {
+			t.Fatalf("%+v", r)
 		}
 	}
-	broken := find("list_guests")
-	whole := *broken
-	t.Cleanup(func() { *broken = whole })
-	broken.args = []arg{{name: "x", is: kind(-1)}}
-	if r, err := a.CallTool(t.Context(), &sdk.CallToolParams{Name: "list_guests", Arguments: map[string]any{"x": 1}}); err != nil || !r.IsError {
-		t.Errorf("a crash of our own: %+v, %v", r, err)
+	// A mistake of our own, such as a kind of argument that is not there.
+	if r := s.use(a, "test_answer", map[string]any{"x": 1}); !r.IsError || textOf(r) != "HTTP 500: Server error" {
+		t.Errorf("%+v", r)
 	}
 	if !strings.Contains(s.log.String(), "a tool broke off") {
 		t.Errorf("the log does not say it: %s", s.log)
 	}
-	if got := names(t, a); !slices.Contains(got, "list_guests") {
-		t.Errorf("after it: %v", got)
+	route(func(c *api.Call) error { return c.JSON(200, map[string]any{}) })
+	if r := s.use(a, "test_answer", nil); r.IsError {
+		t.Errorf("after it: %s", textOf(r))
 	}
 }
 

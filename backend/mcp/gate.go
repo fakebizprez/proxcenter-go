@@ -154,23 +154,3 @@ func (s *server) unknown(err error) error {
 	s.Log.Error("cannot find out which tools a token has", "error", err)
 	return &jsonrpc.Error{Code: jsonrpc.CodeInternalError, Message: "Server error"}
 }
-
-// offered returns the tools a token can use.
-func (s *server) offered(ctx context.Context, v *visit) (map[string]bool, error) {
-	var entries []string
-	for _, t := range tools {
-		entries = append(entries, t.entry)
-		if t.asks != nil && t.asks.look != "" {
-			entries = append(entries, t.asks.look)
-		}
-	}
-	opens, err := s.Tokens.Opens(ctx, v.caller, entries)
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]bool{}
-	for _, t := range tools {
-		out[t.name] = opens[t.entry] && t.reads() && (t.asks == nil || t.asks.look == "" || opens[t.asks.look])
-	}
-	return out, nil
-}
