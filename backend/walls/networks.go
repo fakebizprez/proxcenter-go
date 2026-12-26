@@ -10,15 +10,20 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/ipam"
+	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/marked"
 )
 
 // network is one that a card is on, and that has rules of its own.
 type network struct {
-	Subnet  string // whose addresses are managed here
-	Range   netip.Prefix
-	Gateway netip.Addr
-	Given   []given
-	Public  bool // it belongs to a pool of public addresses, and has no Subnet
+	Subnet    string // whose addresses are managed here
+	VDC       string
+	Automatic bool // new guests of the vDC are held by themselves
+	Range     netip.Prefix
+	Gateway   netip.Addr
+	Given     []given
+	Public    bool // it belongs to a pool of public addresses, and has no Subnet
 }
 
 // given is an address that ProxCenter gave out. No guest number means that it is
@@ -27,6 +32,26 @@ type given struct {
 	Connection, MAC string
 	VMID            int
 	IP              netip.Addr
+}
+
+// networksOf finds the networks behind the cards of some configurations, by the
+// name of the bridge.
+func networksOf(ctx context.Context, db authz.Querier, connection string, configs ...object) (map[string]*network, error) {
+	out := map[string]*network{}
+	for _, config := range configs {
+		for _, name := range marked.Cards(config) {
+			bridge, _ := ipam.Line(loose.Text(config[name]))
+			if _, known := out[bridge]; known {
+				continue
+			}
+			n, err := networkOf(ctx, db, connection, bridge)
+			if err != nil {
+				return nil, err
+			}
+			out[bridge] = n
+		}
+	}
+	return out, nil
 }
 
 // networkOf finds the network behind the bridge of a card, or nil when its
@@ -39,11 +64,11 @@ func networkOf(ctx context.Context, db authz.Querier, connection, bridge string)
 	var n network
 	var cidr, gateway string
 	// A network stretched over clusters keeps its addresses in one place.
-	err := db.QueryRow(ctx, `SELECT coalesce(shared.id, s.id), s.cidr, s.gateway
-		FROM vdc_vnets n JOIN vdcs v ON v.id = n.vdc_id JOIN vdc_subnets s ON s.vnet_id = n.id
+	err := db.QueryRow(ctx, `SELECT coalesce(shared.id, s.id), s.cidr, s.gateway, v.id, coalesce(a.automatic, true)
+		FROM vdc_vnets n JOIN vdcs v ON v.id = n.vdc_id JOIN vdc_subnets s ON s.vnet_id = n.id LEFT JOIN vdc_walls a ON a.vdc_id = v.id
 		LEFT JOIN tenant_network_members m ON m.vnet_id = n.id LEFT JOIN vdc_subnets shared ON shared.tenant_network_id = m.tenant_network_id
 		WHERE n.pve_name = $2 AND v.connection_id = $1 AND s.ipam_enabled AND coalesce(nullif(n.zone_name, ''), nullif(v.sdn_zone_name, '')) IS NOT NULL
-		ORDER BY v.enabled DESC, n.id LIMIT 1`, connection, bridge).Scan(&n.Subnet, &cidr, &gateway)
+		ORDER BY v.enabled DESC, n.id LIMIT 1`, connection, bridge).Scan(&n.Subnet, &cidr, &gateway, &n.VDC, &n.Automatic)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

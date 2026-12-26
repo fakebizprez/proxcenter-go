@@ -1,0 +1,137 @@
+package walls
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/netip"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/ids"
+)
+
+func now() time.Time { return time.Now().UTC().Truncate(time.Millisecond) }
+
+// The states of a row of guest_walls.
+const (
+	waiting = "waiting" // something is still to be done
+	held    = "held"    // all of it was done once
+	listed  = "listed"  // it has no wall, and a person should look
+	paused  = "paused"  // after an import of the configuration
+)
+
+// row is what is stored of a guest. One that is just being made has no identity.
+type row struct {
+	Connection           string
+	VMID                 int
+	Kind, Name, Identity string
+	Spoofing, Blocked    bool // the two switches
+	Switched             switched
+	Agreed               []string // what else takes effect, as a person has seen it
+	Lists                map[string]list
+	State, Problem       string
+	Up, Gone             *time.Time
+	Created              time.Time
+}
+
+// switched is what was switched on in Proxmox for a wall, with the value before:
+// nil for an option that was not set.
+type switched struct {
+	Options map[string]any `json:"options,omitempty"`
+	Cards   []string       `json:"cards,omitempty"`
+}
+
+// list is what a card may use, as it was written last.
+type list struct {
+	Bridge  string         `json:"bridge"`
+	Subnet  string         `json:"subnet,omitempty"` // of a managed network
+	How     string         `json:"how"`
+	Entries []netip.Prefix `json:"entries"`
+	// Old are entries among them that go once the guest was started anew.
+	Old []old `json:"old,omitempty"`
+}
+
+type old struct {
+	Net   netip.Prefix `json:"net"`
+	Since time.Time    `json:"since"`
+}
+
+func (l list) covers(ip netip.Addr) bool { return covers(l.Entries, ip) }
+
+const rowColumns = `connection_id, vmid, kind, name, identity, spoofing, blocked, switched, agreed, lists, state, problem, up_at, gone_at, created_at FROM guest_walls `
+
+func scanRow(r pgx.CollectableRow) (w row, err error) {
+	return w, r.Scan(&w.Connection, &w.VMID, &w.Kind, &w.Name, &w.Identity, &w.Spoofing, &w.Blocked, &w.Switched, &w.Agreed, &w.Lists, &w.State, &w.Problem, &w.Up, &w.Gone, &w.Created)
+}
+
+func rowsOf(ctx context.Context, db authz.Querier, where string, args ...any) ([]row, error) {
+	rows, err := db.Query(ctx, `SELECT `+rowColumns+where, args...)
+	if err != nil {
+		return nil, fmt.Errorf("read the walls of guests: %w", err)
+	}
+	all, err := pgx.CollectRows(rows, scanRow)
+	if err != nil {
+		return nil, fmt.Errorf("read the walls of guests: %w", err)
+	}
+	return all, nil
+}
+
+// rowOf returns the row of a guest, or nil.
+func rowOf(ctx context.Context, db authz.Querier, g Guest) (*row, error) {
+	all, err := rowsOf(ctx, db, `WHERE connection_id = $1 AND vmid = $2`, g.Conn.ID, g.VMID)
+	if err != nil || len(all) == 0 {
+		return nil, err
+	}
+	return &all[0], nil
+}
+
+// claimsOf returns what is needed at the cards of a guest, and what others need
+// in some networks. A guest that was deleted needs nothing any more.
+func claimsOf(ctx context.Context, db authz.Querier, g Guest, subnets []string) ([]claim, error) {
+	rows, err := db.Query(ctx, `SELECT a.connection_id, a.vmid, a.card, coalesce(a.subnet_id, ''), a.who_kind, a.who_id, coalesce(a.address, '')
+		FROM guest_wall_addresses a JOIN guest_walls w USING (connection_id, vmid)
+		WHERE a.connection_id = $1 AND a.vmid = $2 OR a.subnet_id = ANY($3) AND w.gone_at IS NULL ORDER BY a.created_at, a.id`, g.Conn.ID, g.VMID, subnets)
+	if err != nil {
+		return nil, fmt.Errorf("read the extra addresses of guests: %w", err)
+	}
+	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (c claim, err error) {
+		var address string
+		if err = r.Scan(&c.Connection, &c.VMID, &c.Card, &c.Subnet, &c.Who.Kind, &c.Who.ID, &address); err == nil && address != "" {
+			c.Net, err = netip.ParsePrefix(address)
+		}
+		return c, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read the extra addresses of guests: %w", err)
+	}
+	return all, nil
+}
+
+// errTaken means that another guest has the address of a configuration.
+var errTaken = errors.New("another guest has this address")
+
+// claimOwn stores the address in the configuration of a card, so that nobody else
+// gets it. created is false when it was stored before.
+func claimOwn(ctx context.Context, db *pgxpool.Pool, g Guest, card, subnet string, ip netip.Addr) (created bool, err error) {
+	tag, err := db.Exec(ctx, `INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, '`+Itself+`', $7) ON CONFLICT DO NOTHING`, ids.UUID(), g.Conn.ID, g.VMID, card, only(ip).String(), subnet, now())
+	if err != nil {
+		return false, fmt.Errorf("store the address of a guest: %w", err)
+	}
+	if tag.RowsAffected() == 1 {
+		return true, nil
+	}
+	var mine bool
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM guest_wall_addresses WHERE connection_id = $1 AND vmid = $2 AND subnet_id = $3 AND address = $4)`,
+		g.Conn.ID, g.VMID, subnet, only(ip).String()).Scan(&mine); err != nil {
+		return false, fmt.Errorf("store the address of a guest: %w", err)
+	}
+	if !mine {
+		return false, errTaken
+	}
+	return false, nil
+}

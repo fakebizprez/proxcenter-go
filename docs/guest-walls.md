@@ -134,7 +134,10 @@ Read in December 2026 in the source of `pve-firewall` 6.0.9 and `proxmox-firewal
 
 `PUT` takes `{"spoofing": {"on", "extra": [{"card", "address", "note"}]}, "outbound": {"blocked", "dns", "allowed": [{"to", "proto", "ports", "note"}]}, "seen"}`. A part that is missing stays as it is. `dns: null` follows the guest, and `[]` means none.
 
-Both answer how it is, `changes` in words, `wakes` for what else takes effect, and `seen`, a digest of all of it. If something wakes up, or an address stops that the running guest says it uses, `PUT` changes nothing and answers 409 `LOOK_FIRST` with the same fields. Sent again with that `seen`, it runs. If anything has changed since, it answers 409 again. So one click is a `GET` and a `PUT`. Several guests are several calls.
+Both answer how it is, `changes` in words, `wakes` for what else takes effect, and `seen`, a digest of all of it. `changes` and `wakes` of a `GET` are those of switching the first protection on. If something wakes up, or an address stops that the running guest says it uses, `PUT` changes nothing and answers 409 `LOOK_FIRST` with the same fields. Sent again with that `seen`, it runs. If anything has changed since, it answers 409 again. So one click is a `GET` and a `PUT`. Several guests are several calls.
+
+- An address that stops is one of `wakes`. Link-local addresses of IPv6 are left out there, because nearly every system makes up its own.
+- `state` is `held`, `wide`, `open`, `waiting`, `paused` or `changed` by hand, and `problems` says in words what is wrong. `mayChange` and `mayOpen` say whether the caller may switch the first protection on and off.
 
 - The list of a vDC asks `vdc.Own` and not `vdc.May`, because a right on one guest is enough to see that guest in it. A role for the pool of the vDC counts too.
 - One new permission, `vm.walls` in the category `vm`, for Tenant Admin and VM Admin. Tenant Operator and Tenant Viewer see walls with `vm.view`, so there is no right only for looking.
@@ -149,7 +152,7 @@ Migration `20261226010000_walls.sql`. No column goes into an old table, because 
 
 | Table | Holds |
 |---|---|
-| `guest_walls` | connection, number, kind, name, identity, the two switches, name servers, what is allowed, what was switched on with the value before, the lists as last written, state, problem, times |
+| `guest_walls` | connection, number, kind, name, identity, the two switches, name servers, what is allowed, what was switched on with the value before, what else takes effect as a person has seen it, the lists as last written, state, problem, since when all of it is there, since when the number may be free, times |
 | `guest_wall_addresses` | connection, number, card, address, subnet, who needs it (`person`, `container` for its own, `public-address`, `balancer`, and the id), note. After `Revoke` the row stays without an address until the card is gone, so that the card stays stopped |
 | `vdc_walls` | vDC, `automatic`. No row means on, so no vDC is forgotten |
 

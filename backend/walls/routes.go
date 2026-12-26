@@ -1,0 +1,256 @@
+package walls
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/firewall"
+	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/marked"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/tenant"
+)
+
+const (
+	view   = "vm.view"
+	manage = "vm.walls"
+)
+
+const guestPath = "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/walls"
+
+// Register adds the routes and the job.
+func Register(k *api.Kit) {
+	d := deskOf(k)
+	k.Path(guestPath, map[string]api.Route{"GET": {Do: d.show, Token: "vm-walls-get"}})
+}
+
+// guestOf finds the guest of a path for a caller who holds a permission on it. It
+// may have moved to another node since the caller looked.
+func (d *desk) guestOf(c *api.Call, permission string) (g Guest, err error) {
+	kind, node, number := c.Param("type"), c.Param("node"), c.Param("vmid")
+	if err := tenant.CheckGuestPath(kind, node, number); err != nil {
+		return g, err
+	}
+	if err := c.Can(permission, authz.VM(c.Param("id"), node, kind, number)); err != nil {
+		return g, err
+	}
+	if g.Conn, err = c.PVE(c.Param("id")); err != nil {
+		return g, err
+	}
+	g.Kind, g.Node = kind, node
+	if g.VMID, err = strconv.Atoi(number); err != nil {
+		return g, api.Refuse(http.StatusBadRequest, "Invalid vmid")
+	}
+	inside := func(node string) error {
+		return c.Tenants.CheckGuests(c.Context(), c.Clusters(), c.Caller.Tenant, tenant.GuestCheck{Connection: g.Conn.ID, Type: kind, Node: node, VMIDs: []string{number}, AllowMoved: true})
+	}
+	if err := inside(node); err != nil {
+		return g, err
+	}
+	if _, err := proxmox.Get[object](c.Context(), c.Proxmox, g.Conn, g.path("/status/current")); err != nil {
+		if err := d.find(c.Context(), &g, err); errors.Is(err, errGone) {
+			return g, noGuest
+		} else if err != nil {
+			return g, err
+		}
+		// The right may be one on the node.
+		if err := c.Can(permission, authz.VM(g.Conn.ID, g.Node, kind, number)); err != nil {
+			return g, err
+		}
+	}
+	return g, nil
+}
+
+var noGuest = api.Refuse(http.StatusNotFound, "Guest not found")
+
+type data struct {
+	Data any `json:"data"`
+}
+
+// answer is how the wall of a guest is.
+type answer struct {
+	Spoofing struct {
+		On bool `json:"on"`
+	} `json:"spoofing"`
+	State    string     `json:"state"` // held, wide, open, waiting, paused or changed
+	Problems []string   `json:"problems"`
+	Cards    []cardView `json:"cards"`
+	// Changes is what a PUT that switches the first protection on would do, and
+	// Wakes what else would take effect.
+	Changes []string `json:"changes"`
+	Wakes   []string `json:"wakes"`
+	Seen    string   `json:"seen"`
+	// MayChange and MayOpen are what the caller may do.
+	MayChange bool    `json:"mayChange"`
+	MayOpen   bool    `json:"mayOpen"`
+	Moved     *string `json:"movedTo"`
+}
+
+type cardView struct {
+	Card     string        `json:"card"`
+	Network  string        `json:"network"`
+	How      string        `json:"how"` // held, wide, open or stopped
+	Uses     []useView     `json:"uses"`
+	Refused  []refusalView `json:"refused"`
+	Filtered bool          `json:"filtered"`
+}
+
+type useView struct {
+	Address string `json:"address"`
+	Why     string `json:"why"`
+}
+
+type refusalView struct {
+	Address string `json:"address"`
+	Why     string `json:"why"`
+}
+
+// untilRestart is an address that a card keeps only until the guest was started
+// anew.
+const untilRestart = "until-restart"
+
+func (d *desk) show(c *api.Call) error {
+	g, err := d.guestOf(c, view)
+	if err != nil {
+		return err
+	}
+	w, err := d.open(c.Context(), g)
+	if err != nil {
+		return err
+	}
+	a, err := w.answer(c, w.ask(c.Context(), true))
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, data{a})
+}
+
+// question is what would be done to a guest, for a person to look at.
+type question struct {
+	plan
+	Changes, Wakes []string
+	Seen           string
+}
+
+func (w *work) answer(c *api.Call, q question) (answer, error) {
+	a := answer{Changes: q.Changes, Wakes: q.Wakes, Seen: q.Seen}
+	now := w.plan(w.Config, w.Runs, w.row != nil && w.row.Spoofing)
+	a.Spoofing.On = w.row != nil && w.row.Spoofing
+	a.State, a.Problems = w.state(now)
+	a.Problems = append(a.Problems, q.refused()...)
+	for _, name := range slices.Sorted(maps.Keys(now.Lists)) {
+		l, allowed := now.Lists[name], now.Allowed[name]
+		v := cardView{Card: name, Network: l.Bridge, How: allowed.How, Uses: []useView{}, Refused: []refusalView{}, Filtered: firewall.HasFilter(loose.Text(w.Config[name]))}
+		for _, u := range allowed.Uses {
+			address := ""
+			if u.Net.IsValid() {
+				address = text(u.Net)
+			}
+			v.Uses = append(v.Uses, useView{address, u.Why})
+		}
+		for _, o := range l.Old {
+			v.Uses = append(v.Uses, useView{text(o.Net), untilRestart})
+		}
+		for _, r := range allowed.Refused {
+			v.Refused = append(v.Refused, refusalView{r.IP.String(), r.Why})
+		}
+		a.Cards = append(a.Cards, v)
+	}
+	if a.Cards == nil {
+		a.Cards = []cardView{}
+	}
+	if w.g.Node != c.Param("node") {
+		a.Moved = &w.g.Node
+	}
+	a.MayChange = c.Can(manage, authz.VM(w.g.Conn.ID, w.g.Node, w.g.Kind, w.g.number())) == nil
+	infra, err := c.Infra()
+	a.MayOpen = a.MayChange && infra.Kind != tenant.IaaS
+	return a, err
+}
+
+// state says how a guest is, and what is wrong.
+func (w *work) state(p plan) (state string, problems []string) {
+	problems = append([]string{}, p.Notes...)
+	if name := w.foreign(); name != "" {
+		problems = append(problems, fmt.Sprintf("Somebody made the list %s by hand. Take it away in Proxmox first.", name))
+	}
+	if w.row != nil && w.row.Problem != "" {
+		problems = append(problems, w.row.Problem)
+	}
+	switch {
+	case w.row == nil || !w.row.Spoofing:
+		return Open, problems
+	case w.row.State == paused:
+		return paused, append(problems, "Walls rest since the configuration was imported.")
+	case w.row.Up == nil || w.row.State == waiting:
+		return waiting, problems
+	}
+	if gone := w.byHand(); len(gone) > 0 {
+		return "changed", append(problems, gone...)
+	}
+	if !w.Cluster {
+		return waiting, append(problems, "The firewall of the cluster is off, so nothing is filtered.")
+	}
+	if len(w.changes(p, false)) > 0 {
+		return waiting, append(problems, "The lists of the cards are behind. The server brings them up to date within a few minutes.")
+	}
+	for _, card := range unfiltered(w.Runs) {
+		problems = append(problems, card+" gets its firewall when the guest is started the next time.")
+		state = waiting
+	}
+	if state != "" {
+		return state, problems
+	}
+	for _, l := range p.Lists {
+		if l.How == Wide || slices.ContainsFunc(l.Old, func(o old) bool { return !o.Net.IsSingleIP() }) {
+			return Wide, problems
+		}
+	}
+	return held, problems
+}
+
+// refused says which addresses do not count, and why.
+func (p plan) refused() (out []string) {
+	for _, name := range slices.Sorted(maps.Keys(p.Allowed)) {
+		for _, r := range p.Allowed[name].Refused {
+			out = append(out, fmt.Sprintf("%s has the address %s in its configuration or as an extra one. It does not count, because %s.", name, r.IP, because[r.Why]))
+		}
+	}
+	return out
+}
+
+var because = map[string]string{
+	"gateway": "it is the gateway",
+	"taken":   "another guest or a balancer has it",
+	"outside": "it is not one for guests of this network",
+	"other":   "another one was given to the card",
+}
+
+// byHand says what somebody switched off after the wall was put up. It stays so
+// until a person puts it right.
+func (w *work) byHand() (out []string) {
+	if !w.marked() {
+		return []string{"Somebody took the wall away in Proxmox."}
+	}
+	for _, f := range lacking(w.Options) {
+		if what := map[string]string{"enable": "the firewall of the guest", "ipfilter": "the filter for addresses", "macfilter": "the filter for hardware addresses"}[f[0]]; what != "" {
+			out = append(out, "Somebody switched off "+what+".")
+		}
+	}
+	if open := unfiltered(w.Config); len(open) > 0 {
+		out = append(out, "The firewall of "+strings.Join(open, " and ")+" is off.")
+	}
+	for _, card := range marked.Cards(w.Config) {
+		if one := w.Sets[setOf(card)]; one != nil && slices.ContainsFunc(one.Entries, func(e entry) bool { return !e.ours() }) {
+			out = append(out, "Somebody added addresses to the list of "+card+".")
+		}
+	}
+	return out
+}

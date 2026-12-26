@@ -203,6 +203,9 @@ func (r *replacement) run(ctx context.Context) error {
 	if err := r.pauseReplication(ctx); err != nil {
 		return err
 	}
+	if err := r.pauseWalls(ctx); err != nil {
+		return err
+	}
 	return r.checkAdmins(ctx)
 }
 
@@ -323,6 +326,17 @@ func (r *replacement) pauseReplication(ctx context.Context) error {
 		set += ", run_heartbeat_at = NULL"
 	}
 	return r.exec(ctx, `UPDATE `+name+` SET `+set)
+}
+
+// pauseWalls keeps the walls of guests as they are in Proxmox until a person has
+// seen what would change. The networks and addresses of a file may be old, and
+// this may be a test copy of the server. See docs/guest-walls.md.
+func (r *replacement) pauseWalls(ctx context.Context) error {
+	if !r.present["guest_walls"] || !slices.ContainsFunc([]string{"Connection", "vdcs", "vdc_vnets", "vdc_subnets", "vdc_ipam_allocations", "tenant_network_members", "guest_walls", "guest_wall_addresses"},
+		func(name string) bool { return slices.Contains(r.order, name) }) {
+		return nil
+	}
+	return r.exec(ctx, `UPDATE guest_walls SET state = 'paused'`)
 }
 
 // checkAdmins refuses a file that would leave nobody in charge.

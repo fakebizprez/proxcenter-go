@@ -21,6 +21,10 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 - `cluster-runs` with the kind `backup-server`, and `cluster-runs/backup-server`: `pbs/{id}/update` and `pbs/{id}/update/preflight`, see `docs/updates.md`
 - `zones` and what is below it: `firewall/microseg/{connectionId}/*` and `connections/{id}/log-collection` with all below it, see `docs/zones.md`
 
+Node has nothing like these:
+
+- `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, see `docs/guest-walls.md`
+
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
 
 ## Requests that can be sent again
