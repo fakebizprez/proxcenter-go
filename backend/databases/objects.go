@@ -69,16 +69,21 @@ func (g grant) more(used grant) grant {
 	return grant{max(g.Databases, used.Databases), max(g.VCPUs, used.VCPUs), max(g.MemoryMB, used.MemoryMB), max(g.StorageGB, used.StorageGB)}
 }
 
+// keysThing is the Secret with the keys of the bucket, for all databases of a namespace.
+func keysThing(namespace string, t *k8stargets.Target) thing {
+	o := t.DatabaseKeys(namespace)
+	return thing{k8s.Path(core, namespace, "secrets", k8s.Name(o)), o}
+}
+
 // spaceThings are the namespace of a virtual datacenter and what holds for all
 // databases in it. room is the grant, or what is used already when that is more.
-func spaceThings(namespace string, room grant, t *k8stargets.Target) []thing {
+func spaceThings(namespace string, room grant) []thing {
 	secured := k8s.Object{k8s.ManagedBy: "proxcenter"}
 	for _, mode := range []string{"enforce", "audit", "warn"} {
 		secured["pod-security.kubernetes.io/"+mode] = "restricted"
 	}
 	instances := 3 * room.Databases
 	mib := func(n int) string { return strconv.Itoa(n) + "Mi" }
-	keys := t.DatabaseKeys(namespace)
 	return []thing{
 		{k8s.Path(core, namespace), k8s.Object{"apiVersion": "v1", "kind": "Namespace", "metadata": k8s.Object{"name": namespace, "labels": secured}}},
 		newThing(core, "resourcequotas", "v1", "ResourceQuota", namespace, "databases", nil, k8s.Object{"spec": k8s.Object{"hard": k8s.Object{
@@ -93,7 +98,6 @@ func spaceThings(namespace string, room grant, t *k8stargets.Target) []thing {
 		newThing(core, "limitranges", "v1", "LimitRange", namespace, "databases", nil, k8s.Object{"spec": k8s.Object{"limits": []any{
 			k8s.Object{"type": "Container", "defaultRequest": k8s.Object{"cpu": "50m", "memory": mib(64)}}}}}),
 		newThing(networks, "networkpolicies", "networking.k8s.io/v1", "NetworkPolicy", namespace, "closed", nil, k8s.Object{"spec": k8s.Object{"podSelector": k8s.Object{}, "policyTypes": []any{"Ingress", "Egress"}}}),
-		{k8s.Path(core, namespace, "secrets", k8s.Name(keys)), keys},
 	}
 }
 

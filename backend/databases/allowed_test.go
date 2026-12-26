@@ -25,6 +25,14 @@ func (f *fixture) network(id, vdc, cidr string) {
 	}
 }
 
+// publicAddress gives a virtual datacenter a public address, as docs/public-addresses.md
+// stores it.
+func (f *fixture) publicAddress(id, vdc, address, givenBack string) {
+	f.Helper()
+	apitest.Exec(f.T, f.k, `CREATE TABLE IF NOT EXISTS public_ips (id TEXT PRIMARY KEY, vdc_id TEXT NOT NULL, address TEXT NOT NULL, given_back_at TIMESTAMP(3))`,
+		fmt.Sprintf(`INSERT INTO public_ips (id, vdc_id, address, given_back_at) VALUES ('%s', '%s', '%s', %s)`, id, vdc, address, givenBack))
+}
+
 // choose is what a request does with a choice.
 func (f *fixture) choose(a allowed) (out []string, err error) {
 	err = vdcnet.Alone(f.Context(), f.k, func() error {
@@ -70,6 +78,9 @@ func TestAllowed(t *testing.T) {
 	f.network("back", "shop", "10.2.0.7/24") // written by hand, not masked
 	f.network("bare", "shop", "")
 	f.network("theirs", "other", "10.3.0.0/24")
+	f.publicAddress("ip1", "shop", "203.0.113.10", "NULL")
+	f.publicAddress("ip2", "other", "203.0.113.11", "NULL")
+	f.publicAddress("ip3", "shop", "203.0.113.12", "now()")
 	for name, c := range map[string]struct {
 		a     allowed
 		want  []string
@@ -84,12 +95,23 @@ func TestAllowed(t *testing.T) {
 		"a network that is not there":      {a: allowed{Networks: []string{"none"}}, wrong: "404 NOT_FOUND"},
 		"no network":                       {a: allowed{Networks: []string{""}}, wrong: "404 NOT_FOUND"},
 		"a network without a range":        {a: allowed{Networks: []string{"bare"}}, wrong: "404 NOT_FOUND"},
+		"a public address":                 {a: allowed{Addresses: []string{"ip1"}, Networks: []string{"web"}}, want: []string{"10.1.0.0/24", "203.0.113.10/32"}},
 		"a public address that nobody has": {a: allowed{Addresses: []string{"x"}}, wrong: "404 NOT_FOUND"},
+		"one of another vDC":               {a: allowed{Addresses: []string{"ip1", "ip2"}}, wrong: "404 NOT_FOUND"},
+		"one that was given back":          {a: allowed{Addresses: []string{"ip3"}}, wrong: "404 NOT_FOUND"},
 	} {
 		got, err := f.choose(c.a)
 		if said(err) != c.wrong || !slices.Equal(got, c.want) {
 			t.Errorf("%s: %v, %v", name, got, err)
 		}
+	}
+	// Work on a database takes the choice that is stored, without what is gone.
+	p, err := find(t.Context(), f.k.DB, "p", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := (allowed{Addresses: []string{"ip1", "ip2", "ip3", "x"}, Networks: []string{"web", "theirs", "none"}, Shared: true}).still(t.Context(), f.k.DB, p, "shop"); err != nil || fmt.Sprint(got) != "[10.1.0.0/24 192.0.2.10/32 203.0.113.10/32]" {
+		t.Errorf("a stored choice lets in %v, %v", got, err)
 	}
 	apitest.Exec(t, f.k, `UPDATE database_platforms SET lets_addresses = false, lets_networks = false, nat_addresses = '{}'`)
 	for name, a := range map[string]allowed{"a network that is not routed": {Networks: []string{"web"}}, "a shared address that is switched off": {Shared: true}, "public addresses without a route": {Addresses: []string{"x"}}} {

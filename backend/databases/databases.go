@@ -7,6 +7,10 @@
 //   - allowed.go works out who may connect to a database
 //   - objects.go writes what a database is in its cluster
 //   - images.go has the versions of PostgreSQL
+//   - rows.go reads a database from our table, from which all else is made
+//   - tenant.go has the routes of a virtual datacenter, and create.go the order of a database
+//   - work.go does the work on a database as a run with steps, and room.go looks for nodes
+//   - state.go asks a cluster how its databases are, and view.go is what a tenant reads
 //
 // A tenant learns nothing of the cluster, its nodes, namespaces, storage and bucket.
 package databases
@@ -18,6 +22,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
+	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/once"
 )
@@ -27,8 +32,10 @@ const (
 	settles = "admin.settings.vdcs"
 )
 
-// Register adds the routes.
+// Register adds the routes, and the work on databases.
 func Register(k *api.Kit) {
+	k8sruns.Of(k).Add(kind, k8sruns.Kind{Do: do, Resumes: true, Row: ended})
+	registerTenant(k)
 	const platforms = "/api/v1/admin/database-platforms"
 	row := func(param, action string) *audit.Route {
 		return &audit.Route{Category: "database", ResourceType: "database_platform", ResourceParam: param, ResourceNameBodyField: "name", Action: action}

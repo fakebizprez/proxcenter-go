@@ -73,8 +73,12 @@ CREATE UNIQUE INDEX "database_spaces_cluster_id_namespace_key" ON "database_spac
 -- object is the name in the cluster, and uid what Kubernetes gave it. spread says that
 -- the instances stand on different Proxmox nodes, which is settled once, because a
 -- change would restart them. allowed_… is who may connect: rows of public_ips and
--- vdc_vnets, and everybody behind the addresses of the platform. kept_until is set
--- once the database is gone and its backups are left.
+-- vdc_vnets, and everybody behind the addresses of the platform. run_id is the last work
+-- on it, in k8s_runs, and work the kind of that. ca is the authority that signs the
+-- certificate of the database. problem is why the last work stopped, in words for the
+-- tenant. ready_at is when it first served, and deleted_at when its deletion began. kept_until is set once the database is gone and its backups are left.
+-- recover_from and recover_to are then the times one can go back to. purged_at is when
+-- somebody asked to delete the backups too: from then on some of them may be missing.
 CREATE TABLE "databases" (
     "id" TEXT NOT NULL,
     "vdc_id" TEXT NOT NULL,
@@ -100,11 +104,17 @@ CREATE TABLE "databases" (
     "source_id" TEXT,
     "source_at" TIMESTAMP(3),
     "run_id" TEXT,
+    "work" TEXT NOT NULL DEFAULT '',
+    "ca" TEXT,
+    "problem" TEXT NOT NULL DEFAULT '',
     "created_by" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL,
     "ready_at" TIMESTAMP(3),
     "deleted_at" TIMESTAMP(3),
     "kept_until" TIMESTAMP(3),
+    "recover_from" TIMESTAMP(3),
+    "recover_to" TIMESTAMP(3),
+    "purged_at" TIMESTAMP(3),
 
     CONSTRAINT "databases_pkey" PRIMARY KEY ("id")
 );

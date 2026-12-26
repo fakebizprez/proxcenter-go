@@ -27,6 +27,9 @@ Node has nothing like these:
 - `admin/database-platforms/check`: POST
 - `admin/database-platforms/{id}`: GET, PUT, DELETE
 - `admin/database-platforms/{id}/grants/{vdcId}`: PUT, DELETE
+- `vdcs/{id}/databases`: GET, POST
+- `vdcs/{id}/databases/{database}`: GET
+- `vdcs/{id}/databases/{database}/continue`: POST
 
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
 
@@ -39,6 +42,7 @@ These POST routes take a key in the header `Idempotency-Key`. The same request s
 - `connections/{id}/guests/{type}/{node}/{vmid}/clone`
 - `connections/{id}/nodes/{node}/restore`
 - `templates/deploy`
+- `vdcs/{id}/databases`
 
 ## Moved to Go
 

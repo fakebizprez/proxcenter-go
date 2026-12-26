@@ -40,6 +40,7 @@ type Server struct {
 	objects map[string]object
 	calls   []string
 	refuse  map[string]int
+	breaks  func(call string) Trouble
 	answers map[string]http.HandlerFunc
 	live    bool
 	stuck   map[string]bool
@@ -191,6 +192,22 @@ func (s *Server) Refuse(call string, status int) {
 	s.refuse[call] = status
 }
 
+// Trouble is what happens to a change.
+type Trouble int
+
+const (
+	Fine    Trouble = iota
+	Refused         // it is not done, and the answer is 500
+	Lost            // it is done, and the answer is 502
+)
+
+// Break asks f what happens to each change. nil ends that.
+func (s *Server) Break(f func(call string) Trouble) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.breaks = f
+}
+
 // Answer gives "METHOD path" an answer of its own.
 func (s *Server) Answer(call string, h http.HandlerFunc) {
 	s.mu.Lock()
@@ -228,11 +245,19 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.users = map[string]string{}
 	}
 	s.users[call] = r.Header.Get("Impersonate-User")
-	own, status := s.answers[call], s.refuse[call]
+	own, status, trouble := s.answers[call], s.refuse[call], Fine
+	if s.breaks != nil && r.Method != http.MethodGet {
+		trouble = s.breaks(call)
+	}
 	s.mu.Unlock()
 	switch {
 	case r.Header.Get("Authorization") != "Bearer "+Token:
 		w.WriteHeader(http.StatusUnauthorized)
+	case trouble == Refused:
+		w.WriteHeader(http.StatusInternalServerError)
+	case trouble == Lost:
+		s.serve(httptest.NewRecorder(), r)
+		w.WriteHeader(http.StatusBadGateway)
 	case status != 0:
 		w.WriteHeader(status)
 	case own != nil:
@@ -294,6 +319,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		now := body
 		if r.Method == http.MethodPatch {
 			if applies {
+				if only := text(body, "metadata", "uid"); only != "" && only != text(was, "metadata", "uid") {
+					answer(http.StatusConflict, object{"reason": "Conflict", "message": "uid mismatch"})
+					return
+				}
 				by := path + " " + r.URL.Query().Get("fieldManager")
 				was = without(was, s.applied[by], body)
 				s.applied[by] = body

@@ -204,7 +204,12 @@ func takesPods(node any) bool {
 	if k8s.True(node, "spec", "unschedulable") || slices.ContainsFunc(k8s.Items(node, "spec", "taints"), func(t any) bool { return k8s.Text(t, "effect") != "PreferNoSchedule" }) {
 		return false
 	}
-	return slices.ContainsFunc(k8s.Items(node, "status", "conditions"), func(c any) bool { return k8s.Text(c, "type") == "Ready" && k8s.Text(c, "status") == "True" })
+	return ready(node)
+}
+
+// ready reports whether a node or a pod has the condition Ready.
+func ready(o any) bool {
+	return slices.ContainsFunc(k8s.Items(o, "status", "conditions"), func(c any) bool { return k8s.Text(c, "type") == "Ready" && k8s.Text(c, "status") == "True" })
 }
 
 // hosts counts the nodes that take pods, and the nodes of Proxmox under them.

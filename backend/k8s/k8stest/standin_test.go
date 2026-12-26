@@ -126,6 +126,47 @@ func TestStandIn(t *testing.T) {
 			t.Errorf("the uid %q came twice", uid)
 		}
 	})
+	t.Run("applied for another uid", func(t *testing.T) {
+		f := newStage(t)
+		apply := func(uid string) error {
+			_, err := f.cl.Send(t.Context(), http.MethodPatch, shop+"/configmaps/a", k8s.Object{"kind": "ConfigMap", "metadata": k8s.Object{"name": "a", "uid": uid}}, k8s.ApplyPatch)
+			return err
+		}
+		if err := apply("gone"); k8s.Code(err) != k8s.Conflict || len(f.s.Paths("configmaps/a")) != 0 {
+			t.Errorf("one that is gone was made again: %v", err)
+		}
+		uid := k8s.Text(f.send(http.MethodPost, shop+"/configmaps", k8s.Object{"kind": "ConfigMap", "metadata": k8s.Object{"name": "a"}}, ""), "metadata", "uid")
+		if err := apply("other"); k8s.Code(err) != k8s.Conflict {
+			t.Errorf("another one was changed: %v", err)
+		}
+		if err := apply(uid); err != nil {
+			t.Error(err)
+		}
+	})
+	t.Run("a cluster in trouble", func(t *testing.T) {
+		f := newStage(t)
+		order := func(name string) error {
+			_, err := f.cl.Send(t.Context(), http.MethodPost, shop+"/configmaps", k8s.Object{"kind": "ConfigMap", "metadata": k8s.Object{"name": name}}, "")
+			return err
+		}
+		f.s.Break(func(call string) k8stest.Trouble {
+			if call != "POST "+shop+"/configmaps" {
+				t.Errorf("the call %s", call)
+			}
+			return k8stest.Refused
+		})
+		if order("a") == nil || len(f.s.Paths("configmaps/a")) != 0 {
+			t.Error("a refused change was done")
+		}
+		f.s.Break(func(string) k8stest.Trouble { return k8stest.Lost })
+		if order("b") == nil || len(f.s.Paths("configmaps/b")) != 1 {
+			t.Error("a change without an answer was not done")
+		}
+		f.s.Break(nil)
+		if err := order("c"); err != nil {
+			t.Error(err)
+		}
+	})
 	t.Run("another version", func(t *testing.T) {
 		f := newStage(t)
 		was := f.send(http.MethodPost, shop+"/configmaps", k8s.Object{"kind": "ConfigMap", "metadata": k8s.Object{"name": "a"}}, "")

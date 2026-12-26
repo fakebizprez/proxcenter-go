@@ -31,6 +31,7 @@ func TestOnceRoutes(t *testing.T) {
 		"POST /api/v1/connections/{id}/guests/{type}/{node}/{vmid}/clone", // TestCloneOnce
 		"POST /api/v1/connections/{id}/nodes/{node}/restore",              // TestRestoreOnce
 		"POST /api/v1/templates/deploy",                                   // TestDeployOnce in backend/templates
+		"POST /api/v1/vdcs/{id}/databases",                                // TestDatabaseOnce in backend/databases
 	}
 	if got := s.Kit().OnceRoutes(); !slices.Equal(slices.Sorted(slices.Values(got)), want) {
 		t.Errorf("these routes take keys: %q, want %q", got, want)

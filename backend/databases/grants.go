@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 )
 
 // grant is how much of a platform a virtual datacenter may use. The last three count
@@ -136,8 +137,8 @@ func reserve(ctx context.Context, tx pgx.Tx, platform, vdc string, was, want nee
 
 // usedBy adds up what the databases of a virtual datacenter take. One of which only the
 // backups are left takes nothing.
-func usedBy(ctx context.Context, tx pgx.Tx, platform, vdc string) (g grant, err error) {
-	err = tx.QueryRow(ctx, `SELECT count(*), coalesce(sum(vcpus * instances), 0), coalesce(sum(memory_mb * instances), 0), coalesce(sum(storage_gb * instances), 0)
+func usedBy(ctx context.Context, db k8s.Querier, platform, vdc string) (g grant, err error) {
+	err = db.QueryRow(ctx, `SELECT count(*), coalesce(sum(vcpus * instances), 0), coalesce(sum(memory_mb * instances), 0), coalesce(sum(storage_gb * instances), 0)
 		FROM databases WHERE platform_id = $1 AND vdc_id = $2 AND kept_until IS NULL`, platform, vdc).Scan(&g.Databases, &g.VCPUs, &g.MemoryMB, &g.StorageGB)
 	return g, err
 }

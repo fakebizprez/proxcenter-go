@@ -128,6 +128,9 @@ func (p *platform) fields() []any {
 	return []any{&p.ID, &p.Cluster, &p.Name, &p.StorageClass, &p.Addresses.Pool, &p.Target, &p.Versions, &p.Instances, &p.Days, &p.KeepDays, &p.Lets.Addresses, &p.Lets.Networks, &p.Lets.Shared, &p.Sizes}
 }
 
+// pool is the pool of MetalLB from which databases get their addresses.
+func (p *platform) pool() string { return cmp.Or(p.Addresses.Pool, k8sbricks.DatabasePool) }
+
 var errNoPlatform = refuse(http.StatusNotFound, "NOT_FOUND", "There is no such platform", nil)
 
 // find returns a platform. lock is "" or " FOR UPDATE OF p".

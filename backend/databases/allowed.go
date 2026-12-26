@@ -75,26 +75,66 @@ func notOffered(what string) error {
 	return refuse(http.StatusConflict, "NOT_OFFERED", "Databases here cannot let in "+what, nil)
 }
 
-// ranges turns a choice into the addresses that come through the filters. Call it in
-// vdcnet.Alone, with the transaction that stores the choice, so that no other tenant
-// gets an overlapping network in between.
+// addresses returns the public addresses of a virtual datacenter among those with these
+// ids. One that was given back belongs to nobody. lock is "" or " FOR SHARE", which makes
+// whoever gives one back wait.
+func addresses(ctx context.Context, db k8s.Querier, vdc string, ids []string, lock string) (map[string]netip.Addr, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, err := db.Query(ctx, `SELECT id, address FROM public_ips WHERE vdc_id = $1 AND id = ANY($2) AND given_back_at IS NULL ORDER BY id`+lock, vdc, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]netip.Addr{}
+	var id, text string
+	_, err = pgx.ForEachRow(rows, []any{&id, &text}, func() (err error) {
+		out[id], err = netip.ParseAddr(text)
+		return err
+	})
+	return out, err
+}
+
+func alone(a netip.Addr) netip.Prefix { return netip.PrefixFrom(a, a.BitLen()) }
+
+func inOrder(all []netip.Prefix) []netip.Prefix {
+	slices.SortFunc(all, netip.Prefix.Compare)
+	return slices.Compact(all)
+}
+
+// ranges turns a choice into the addresses that come through the filters, or refuses it.
+// Call it with the transaction that stores the choice. When the choice has networks, that
+// transaction begins in vdcnet.Alone, so that no other tenant gets an overlapping network
+// in between.
 //
 // A filter sees only addresses, and tenants choose their ranges themselves. So a
 // network can be let in only while its range is its tenant's alone, and holds none of
 // the addresses that many machines are translated to.
-func (a allowed) ranges(ctx context.Context, db k8s.Querier, p *platform, vdc, tenant string) ([]netip.Prefix, error) {
+func (a allowed) ranges(ctx context.Context, tx k8s.Querier, p *platform, vdc, tenant string) ([]netip.Prefix, error) {
+	var out []netip.Prefix
 	if len(a.Addresses) > 0 {
 		if !p.Lets.Addresses {
 			return nil, notOffered("public addresses")
 		}
-		return nil, errNoAddress // no virtual datacenter has one before docs/public-addresses.md is built
+		mine, err := addresses(ctx, tx, vdc, a.Addresses, " FOR SHARE")
+		if err != nil {
+			return nil, err
+		}
+		for _, id := range a.Addresses {
+			if !mine[id].IsValid() {
+				return nil, errNoAddress
+			}
+			out = append(out, alone(mine[id]))
+		}
 	}
-	var out []netip.Prefix
 	if len(a.Networks) > 0 {
 		if !p.Lets.Networks {
 			return nil, notOffered("networks")
 		}
-		all, err := subnets(ctx, db)
+		if _, err := tx.Exec(ctx, `SELECT FROM vdc_vnets WHERE id = ANY($1) ORDER BY id FOR KEY SHARE`, a.Networks); err != nil {
+			return nil, err
+		}
+		all, err := subnets(ctx, tx)
 		if err != nil {
 			return nil, err
 		}
@@ -115,18 +155,47 @@ func (a allowed) ranges(ctx context.Context, db k8s.Querier, p *platform, vdc, t
 			out = append(out, mine)
 		}
 	}
+	if a.Shared && len(p.Lets.Shared) == 0 {
+		return nil, notOffered("machines behind a shared address")
+	}
+	return a.withShared(p, out)
+}
+
+func (a allowed) withShared(p *platform, out []netip.Prefix) ([]netip.Prefix, error) {
 	if a.Shared {
-		if len(p.Lets.Shared) == 0 {
-			return nil, notOffered("machines behind a shared address")
-		}
 		for _, text := range p.Lets.Shared {
 			s, err := netip.ParseAddr(text)
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, netip.PrefixFrom(s, s.BitLen()))
+			out = append(out, alone(s))
 		}
 	}
-	slices.SortFunc(out, netip.Prefix.Compare)
-	return slices.Compact(out), nil
+	return inOrder(out), nil
+}
+
+// still returns what a stored choice lets in now. It was checked when it was made, and
+// what it names stays until it is off the list. Something that is gone all the same,
+// such as after an import, lets nobody in.
+func (a allowed) still(ctx context.Context, db k8s.Querier, p *platform, vdc string) ([]netip.Prefix, error) {
+	mine, err := addresses(ctx, db, vdc, a.Addresses, "")
+	if err != nil {
+		return nil, err
+	}
+	var out []netip.Prefix
+	for _, one := range mine {
+		out = append(out, alone(one))
+	}
+	if len(a.Networks) > 0 {
+		all, err := subnets(ctx, db)
+		if err != nil {
+			return nil, err
+		}
+		for _, s := range all {
+			if s.VDC == vdc && slices.Contains(a.Networks, s.Network) {
+				out = append(out, s.CIDR)
+			}
+		}
+	}
+	return a.withShared(p, out)
 }

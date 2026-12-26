@@ -62,6 +62,8 @@ Each database has one address from the range of the platform, which stays as lon
 
 What else holds for all three:
 
+- A choice is checked when it is made. Later work on the database writes it again without what is gone since, such as a network that an import dropped. That lets fewer in, and never more.
+
 - ProxCenter cannot check routes. The page gives a line to try from a machine. A guest whose outbound traffic is blocked (`docs/guest-walls.md`) does not reach a database either.
 - With an empty list nobody gets in. Kubernetes takes an empty list as “everybody”, so the server never sends one. It sends `255.255.255.255/32`, an address that no machine can have.
 - A network without a range cannot be chosen, because a filter could not name it.
@@ -83,6 +85,7 @@ The request checks everything and stores the row and its run in one transaction.
 | `db-…` as `ObjectStore` and `ScheduledBackup` | a folder of its own in the bucket, a backup each day at its own minute |
 
 - Everything has the label `app.kubernetes.io/managed-by: proxcenter`, and all of a database has `proxcenter.io/database` with its identifier. Name and identifier are stored before anything is made. The `uid` that Kubernetes gives is stored right after.
+- **Room** is looked for first. Each instance needs a node of its own that takes pods and has enough processors and memory free, also for the backup plugin. What the pods of a node ask for counts, not what they use. What cannot be known, such as the room on a storage, is not checked.
 - **Three instances** stand on three nodes, on three Proxmox nodes where there are as many. That rests on the label `topology.kubernetes.io/zone`, which the add-on for the storage driver writes. Whether the nodes have it is settled when a database is made and stays in its row (`spread`), because a change restarts it. For the same reason one instance has these rules too. A write is confirmed when a second instance has it, as long as one is there. With one instance there is no rule that blocks emptying its node.
 - **The address** is written into the Service once MetalLB has given it, so that it stays also when the Service is made again.
 - A quarter of the memory is `shared_buffers`. PostgreSQL would take 128 MB for every size.
@@ -117,7 +120,7 @@ One work at a time, each a run of `backend/k8sruns` with steps. A second request
 
 ## States
 
-`creating`, `restoring`, `ready`, `changing`, `degraded` (serves, but an instance is missing), `down`, `full`, `failed` (the work stopped, with its step), `deleting`, `kept`, `unknown` (the cluster does not answer) and `lost` (the object is gone, or has another `uid`). They are read from the cluster when somebody looks, and kept for 15 seconds. Nothing works in the background but the alerts, which only read. They go to the provider, and those about its own database to the tenant: down for ten minutes, disk over 85 percent, no backup for two days, a log that does not reach the bucket, and no room on the nodes. An overlap of subnets goes to the provider only.
+`creating`, `restoring`, `ready`, `changing`, `degraded` (serves, but an instance is missing), `down`, `full`, `failed` (the work stopped, with its step), `deleting`, `kept`, `unknown` (the cluster does not answer) and `lost` (the object is gone, or has another `uid`). They are read from the cluster when somebody looks, for all databases of a cluster at once, and kept for 15 seconds. A look from before the end of a work does not count. `failed` is a work that stopped: the database may serve all the same, which `serving` says. Nothing works in the background but the alerts, which only read. They go to the provider, and those about its own database to the tenant: down for ten minutes, disk over 85 percent, no backup for two days, a log that does not reach the bucket, and no room on the nodes. An overlap of subnets goes to the provider only.
 
 ## Routes
 
@@ -140,7 +143,7 @@ One work at a time, each a run of `backend/k8sruns` with steps. A second request
 | POST `A/{id}/databases/{database}/settle` | provider | `{"name", "as": "found"}` or `"gone"`, see below |
 
 ```json
-{"id": "…", "name": "shop", "state": "ready", "problem": "", "version": "18.7", "newer": "", "size": {"name": "small", "vcpus": 1, "memoryMb": 2048}, "storageGb": 20, "instances": 1, "serving": 1, "host": "10.20.0.15", "port": 5432, "user": "app", "database": "app", "ca": "-----BEGIN CERTIFICATE-----…", "allowed": {"addresses": [{"id": "…", "address": "203.0.113.10"}], "networks": [], "shared": false}, "diskPercent": 41, "backups": {"from": "…", "last": "…", "problem": ""}, "restoredFrom": null, "keptUntil": null,
+{"id": "…", "name": "shop", "platform": "…", "state": "ready", "problem": "", "version": "18.7", "newer": "", "size": {"name": "small", "vcpus": 1, "memoryMb": 2048}, "storageGb": 20, "instances": 1, "serving": 1, "host": "10.20.0.15", "port": 5432, "user": "app", "database": "app", "ca": "-----BEGIN CERTIFICATE-----…", "allowed": {"addresses": [{"id": "…", "address": "203.0.113.10"}], "networks": [], "shared": false}, "diskPercent": 41, "backups": {"from": "…", "last": "…", "problem": ""}, "restoredFrom": null, "keptUntil": null, "createdAt": "…",
  "work": {"title": "Make the database", "status": "done", "canContinue": false, "steps": [{"title": "Wait until it answers", "status": "done"}]}}
 ```
 
@@ -154,8 +157,9 @@ A platform, as POST `A`, POST `A/check` and PUT `A/{id}` take it:
 
 For the MetalLB of others, `addresses` is `{"pool": "…"}`. The answer has the same with `id`, `clusterName`, `targetName`, `addOn` (the state of what is installed, with its run), `databases`, `kept` and `grants` with what is `used`. A refusal has `error`, a `code` such as `NOT_FIT`, and `check` with `problems` and `warnings`, each with a `code` and a `text`.
 
-- `diskPercent` is left out when nobody could measure it. An offer has the versions, sizes, instances, limits, what is used, and which choices for `allowed` the platform has. A size has a price only when the tenant sees costs (`showback.Prices`).
-- `sslmode=verify-ca` with `ca` is what to use. Each database has an authority of its own, so this checks the server as well as `verify-full`, which not every driver can do with an address.
+- `diskPercent` is left out when nobody could measure it. The nodes say it (`stats/summary` of the kubelet), and the fullest disk counts. An offer has `platform`, `name`, `ready`, the versions, sizes, instances, `days`, `keepDays`, `limits`, what is `used`, and in `allow` which choices for `allowed` the platform has. `name` is what the provider called the platform, so it is no secret. `ready` is false while the cluster lacks the operator.
+- The name of a database has up to 40 small letters, digits and hyphens, with a letter in front. It has 5 to 16384 GiB. A size has a price only when the tenant sees costs (`showback.Prices`).
+- `sslmode=verify-ca` with `ca` is what to use. Each database has an authority of its own, so this checks the server as well as `verify-full`, which not every driver can do with an address. The operator writes the name of the object and of the namespace into the certificate. Both are random letters and say nothing about the cluster.
 
 ## Who
 
@@ -163,7 +167,7 @@ For the MetalLB of others, `addresses` is `{"pool": "…"}`. The answer has the 
 - `{database}` is always looked up together with the `{id}` of the path: the vDC under `V`, the platform under `A`. So are the addresses and networks in `allowed`, together with the vDC. What belongs to another one gets the same 404 as what does not exist.
 - The provider can do the same for any vDC, except for the password: 403, also for a super admin. That is a rule and no wall, see above. Platforms need `admin.settings.view` to look and `admin.settings.vdcs` to change, both at the provider, and `k8s.manage` over the whole tenant, because keys of the bucket go into the cluster.
 - The names of the cluster, its nodes, namespaces, storage and bucket never reach a tenant. The tenant reads which step failed, in our words.
-- Every change is in the audit log of the tenant. A run belongs to the tenant of the vDC (`New.Tenant` in `backend/k8sruns`, see `docs/load-balancers.md`), also when the provider starts it. `Kind.Row` writes its end into that log, in our words and without the cluster. The words of Kubernetes stay in the lines of the run and in the log of the server, for the provider. The runs show only here: the routes under `k8s/runs` do not find them.
+- Every change is in the audit log of the tenant. What the provider does for a tenant is in both logs, and in that of the tenant without the address and browser it came from. A run belongs to the tenant of the vDC (`New.Tenant` in `backend/k8sruns`, see `docs/load-balancers.md`), also when the provider starts it. `Kind.Row` writes its end into that log, in our words and without the cluster. The words of Kubernetes stay in the lines of the run and in the log of the server, for the provider. The runs show only here: the routes under `k8s/runs` do not find them.
 - API tokens: the scopes `databases:read` and `databases:write`. Their entries are in `backend/apitoken/ours_databases.go`, for all routes under `V`. MCP gets the five tools that `docs/mcp.md` lists, and none for the password or for removing backups.
 
 ## What is stored
@@ -173,7 +177,7 @@ For the MetalLB of others, `addresses` is `{"pool": "…"}`. The answer has the 
 | `database_platforms` | cluster, storage class, pool, bucket, versions, instances, days, NAT addresses, whether networks and public addresses are routed | yes, when the cluster and the bucket are there. One that has databases stays whatever the file says |
 | `database_sizes`, `database_grants` | the sizes, and vDC with limits | yes |
 | `database_spaces` | vDC, platform, namespace, `uid` | no |
-| `databases` | vDC, tenant, platform, cluster, name, name in the cluster, `uid`, image, size with its figures, storage and its class, instances, address, who may connect, source, run, first ready, when its deletion began, kept until | no |
+| `databases` | vDC, tenant, platform, cluster, name, name in the cluster, `uid`, image, size with its figures, storage and its class, instances, address, who may connect, source, the last work with its run and why it stopped in words for the tenant, the certificate of its authority, first ready, when its deletion began, kept until, how far one can go back then, when the removal of its backups began | no |
 
 The last two describe what is in a cluster now, like `k8s_machines`. An import of an older file would drop the rows of databases made since, and nobody would know their identifiers any more. For the same reason they have no foreign key to vDCs and platforms.
 
@@ -181,7 +185,7 @@ Three meters: `database-vcpu`, `database-ram` and `database-storage`, times the 
 
 ## When something goes wrong
 
-- **Every step looks first.** An object with our name and label is taken as made. One with the name and without the label stops the run, and is named. The writes set a whole object, so sending one again does no harm. When the server stops, the run shows as interrupted and waits for a person. When no node has room for the size, the run says so before it makes anything.
+- **Every step looks first.** An object with our name and label is taken as made. One with the name and without the label stops the run, and is named. The writes set a whole object, made from the row of the database, so sending one again does no harm. Each carries the `uid` of what was there, so no other object is changed. A run waits for a cluster that is away for a minute, and stops then. When the server stops, the run shows as interrupted and waits for a person. When no node has room for the size, the run says so before it makes anything.
 - **Deleting** sends the stored `uid` along, so Kubernetes itself refuses another object with the same name. The volumes go because they belong to exactly that object. A volume that does not is never touched.
 - **`lost`:** etcd was set back, somebody deleted the object, or a restore of Velero made a new one. Nothing is changed or made again by itself, because an empty database in place of a lost one is the worst answer. The provider settles it with the name typed: take over the object with our label and its new `uid`, or say that it is gone. Then its backups are `kept`.
 - **A node is lost.** With three instances another one takes over, usually within two minutes, at the same address. With one, the database waits for its node, or starts on another when the storage is shared.

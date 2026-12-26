@@ -1,0 +1,110 @@
+package databases
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/once"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
+)
+
+const (
+	mayView = "database.view"
+	manages = "database.manage"
+)
+
+// registerTenant adds the routes for the databases of a virtual datacenter.
+func registerTenant(k *api.Kit) {
+	const all = "/api/v1/vdcs/{id}/databases"
+	row := func(action string) *audit.Route {
+		return &audit.Route{Category: "database", ResourceType: "database", ResourceParam: "database", ResourceNameBodyField: "name", Action: action}
+	}
+	k.Path(all, map[string]api.Route{
+		"GET": {Do: sees(listDatabases)},
+		"POST": {Do: changes("create", createDatabase), Audit: row("create"), Once: &once.Route{Right: manages, Makes: func(_ *http.Request, body loose.Object) once.Thing {
+			return once.Thing{Kind: "database", Name: body.String("name")}
+		}}},
+	})
+	k.Path(all+"/{database}", map[string]api.Route{"GET": {Do: sees(getDatabase)}})
+	k.Path(all+"/{database}/continue", map[string]api.Route{"POST": {Do: changes("continue", continueWork), Audit: row("continue")}})
+}
+
+// sees lets in who may look at the databases of the virtual datacenter in the path.
+func sees(do func(*api.Call, vdc.Place) error) func(*api.Call) error {
+	return func(c *api.Call) error {
+		v, err := vdc.May(c, mayView, c.Param("id"))
+		if err != nil {
+			return err
+		}
+		return do(c, v)
+	}
+}
+
+// changes lets in who may change databases there. do answers, and returns the database it
+// changed. What the provider does for a tenant is also in the log of the tenant, with who
+// it was and not from where.
+func changes(action string, do func(*api.Call, vdc.Place) (*database, error)) func(*api.Call) error {
+	return func(c *api.Call) error {
+		v, err := vdc.May(c, manages, c.Param("id"))
+		if err != nil {
+			return err
+		}
+		d, err := do(c, v)
+		if err != nil || d == nil || c.Caller.Tenant == v.Tenant {
+			return err
+		}
+		if _, err := c.Audit.Record(context.Background(), audit.Entry{Action: action, Category: "database", ResourceType: "database", ResourceID: d.ID, ResourceName: d.Name, Tenant: v.Tenant,
+			UserID: c.Caller.UserID, Email: c.Caller.Email, TokenID: c.Caller.TokenID, Details: map[string]any{"byProvider": true}}); err != nil {
+			c.Log.Error("cannot write into the log of a tenant what the provider did", "tenant", v.Tenant, "error", err)
+		}
+		return nil
+	}
+}
+
+func listDatabases(c *api.Call, v vdc.Place) error {
+	of, err := offers(c.Context(), c.Kit, v.ID)
+	if err != nil {
+		return err
+	}
+	all, err := inVDC(v.ID).all(c.Context(), c.DB)
+	if err != nil {
+		return err
+	}
+	shown, err := views(c.Context(), c.Kit, v.ID, all)
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, data{map[string]any{"offers": of, "databases": shown}})
+}
+
+// showDatabase answers with a database, and returns it.
+func showDatabase(c *api.Call, status int, where in, id string) (*database, error) {
+	d, err := where.one(c.Context(), c.DB, id, "")
+	if err != nil {
+		return nil, err
+	}
+	shown, err := views(c.Context(), c.Kit, d.VDC, []*database{d})
+	if err != nil {
+		return nil, err
+	}
+	return d, c.JSON(status, data{shown[0]})
+}
+
+func getDatabase(c *api.Call, v vdc.Place) error {
+	_, err := showDatabase(c, http.StatusOK, inVDC(v.ID), c.Param("database"))
+	return err
+}
+
+func continueWork(c *api.Call, v vdc.Place) (*database, error) {
+	d, err := inVDC(v.ID).one(c.Context(), c.DB, c.Param("database"), "")
+	if err != nil {
+		return nil, err
+	}
+	if err := goOn(c, d); err != nil {
+		return nil, err
+	}
+	return showDatabase(c, http.StatusAccepted, inVDC(v.ID), d.ID)
+}

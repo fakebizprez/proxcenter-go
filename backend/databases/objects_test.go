@@ -71,7 +71,7 @@ func object(t *testing.T, all []thing, kind string) k8s.Object {
 // Everything that is sent, as stored examples.
 func TestObjects(t *testing.T) {
 	for name, all := range map[string][]thing{
-		"space": spaceThings("pxc-db-abcdefghij", grant{5, 16, 65536, 500}, named),
+		"space": append(spaceThings("pxc-db-abcdefghij", grant{5, 16, 65536, 500}), keysThing("pxc-db-abcdefghij", named)),
 		"one":   append([]thing{small().login("a-password")}, small().things(named)...),
 		"three": append([]thing{large().login("a-password")}, large().things(numbers)...),
 	} {
@@ -162,7 +162,7 @@ func TestKindsKnowTheObjects(t *testing.T) {
 			}
 		}
 	}
-	put(spaceThings("pxc-db-abcdefghij", grant{5, 16, 65536, 500}, target)...)
+	put(append(spaceThings("pxc-db-abcdefghij", grant{5, 16, 65536, 500}), keysThing("pxc-db-abcdefghij", target))...)
 	s := large()
 	put(s.login("a-password"))
 	put(s.things(target)...)
@@ -315,7 +315,7 @@ func TestNobodyIsNotEverybody(t *testing.T) {
 // backup plugin beside it, and never less than what is there.
 func TestQuota(t *testing.T) {
 	hard := func(room grant) k8s.Object {
-		return k8s.Map(object(t, spaceThings("n", room, named), "ResourceQuota"), "spec", "hard")
+		return k8s.Map(object(t, spaceThings("n", room), "ResourceQuota"), "spec", "hard")
 	}
 	number := func(v any, unit string) int {
 		n, err := strconv.Atoi(strings.TrimSuffix(v.(string), unit))
