@@ -263,7 +263,7 @@ templ madePage(v *visit, m making) {
 	>
 		@ui.Head{Title: m.heading(), Back: toMachines, Under: []templ.Component{ui.Text("Number " + strconv.Itoa(m.Number))}, Acts: m.acts(v)}
 		if m.Status == "failed" {
-			@ui.Note{Kind: ui.Wrong, Title: m.why(), Text: m.after()}
+			@ui.Note{Kind: ui.Wrong, Title: m.why, Text: m.now}
 		}
 		if m.address != "" {
 			if m.Config.CloudInit != nil {
@@ -290,10 +290,10 @@ func workPart(v *visit, m making) ui.Part {
 }
 
 func (m making) acts(v *visit) []ui.Button {
-	switch m.Status {
-	case "completed":
+	switch {
+	case m.Status == "completed", m.there():
 		return []ui.Button{{Word: "Open " + m.Name, Look: ui.Main, To: address("machines", m.Connection, "qemu", strconv.Itoa(m.Number))}}
-	case "failed":
+	case m.Status == "failed":
 		return []ui.Button{{Word: "Make another one", To: address("machines", "new")}}
 	}
 	return nil

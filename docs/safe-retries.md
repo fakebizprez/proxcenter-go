@@ -125,6 +125,7 @@ The client chooses the number of a guest, usually the next free one. A retry tha
 - After a sure refusal, such as “105 is taken”, the key is free. The client may take a fresh number with the same key.
 - A deployment answers before its guest is made, so a taken number would only show when it has failed. With a key, `templates/deploy` therefore asks Proxmox about the number first, and refuses a taken one with 409 and `NUMBER_TAKEN`. Without a key it asks nothing, as before.
 - The number of a deployment under way is taken too, although Proxmox still calls it free: fetching the image can take minutes, and then one of the two would fail. The record of the deployment says so, on the same connection and for an hour at most, because that is how long one may take. A lock on the number makes the second of two at the same moment wait for the record of the first. `cluster/nextid` does not offer such a number, with a key or without one.
+- When a deployment with a key has failed, its record says with `guestMade` whether its guest is there, `true` or `false`. Without the field nobody knows, because the answer about the creation was lost. A client then has to look before it makes another one. A record made without a key never has it, as before.
 - With a new key and 105, Proxmox itself refuses, because the number is in use. This is a second net, but not for a restore with `force`, which would replace the guest again.
 - With a new key and 106 there is no help. That is a new request.
 

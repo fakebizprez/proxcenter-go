@@ -3,6 +3,7 @@ package portal_test
 import (
 	"fmt"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -321,15 +322,6 @@ func TestNewMachine(t *testing.T) {
 		}
 	})
 
-	s.Run("it fails", func(s *portaltest.Stage) {
-		admin := s.As(portaltest.Admin)
-		page := admin.Open(newMachine).Press("Review it", "image", "custom-shop", "name", "full", "keys", annsKey).Is(200)
-		making.trouble.Store(&lab.Trouble{Exit: "no space left on pve1"})
-		page = ready(s, page.Press("Make full")).Has("full was not finished", "Failed", "Make the machine", "No space left on (host).", "whether number 113 is there").Lacks("pve1", "is ready")
-		making.trouble.Store(nil)
-		page.Follow("Make another one").At(newMachine).Is(200)
-	})
-
 	s.Run("who may", func(s *portaltest.Stage) {
 		for who, says := range map[string]string{
 			portaltest.Operator: "An administrator of Acme GmbH can give it to you",
@@ -476,6 +468,89 @@ func TestNumberOfNewMachine(t *testing.T) {
 	}
 	if n := making.asked.Load(); n != 4 {
 		s.Errorf("Proxmox was asked for %d machines", n)
+	}
+}
+
+// TestNewMachineFails lets each step of a deployment fail. The page says what is left
+// of the machine, and never what Proxmox said about its hosts.
+func TestNewMachineFails(t *testing.T) {
+	s, making := newStage(t)
+	s.Exec(`INSERT INTO custom_images (id, tenant_id, slug, name, format, source_type, download_url, volume_id, source_connection_id, source_node, is_shared, updated_at) VALUES
+		('slow', 'default', 'custom-slow', 'Slow system', 'qcow2', 'url', 'https://images.example.test/slow.qcow2', NULL, NULL, NULL, true, now()),
+		('setup', 'default', 'custom-setup', 'Setup disc', 'iso', 'volume', NULL, 'files:iso/debian.iso', 'lab', 'pve1', true, now())`)
+	const (
+		shop, slow, setup = "custom-shop", "custom-slow", "custom-setup"
+		download, create  = "POST /nodes/pve1/storage/files/download-url", "POST /nodes/pve1/qemu"
+		config, resize    = "PUT /nodes/pve1/qemu/{number}/config", "PUT /nodes/pve1/qemu/{number}/resize"
+		start             = "POST /nodes/pve1/qemu/{number}/status/start"
+
+		nothing = "Nothing was made."
+		half    = "{name} is there with the number {number}, but it is not set up. Delete it before you make another one."
+		unknown = "Nobody knows whether {name} was made. Look under “Machines” whether number {number} is there before you make another one."
+		hidden  = "Something went wrong."
+		number  = "If you ask the provider, name the number"
+	)
+	refused := lab.Trouble{Status: 500, Message: "pve1 cannot do it"}
+	take := func(ip string) string {
+		return `INSERT INTO vdc_ipam_allocations (id, vdc_id, subnet_id, vnet_id, connection_id, ip, ip_int, mac) VALUES ('` + ip + `', 'production', 'front', 'front', 'lab', '` + ip + `', '` + ip + `'::inet - '0.0.0.0'::inet, 'BC:24:11:00:01:01')`
+	}
+	for _, tt := range []struct {
+		what, image string
+		call        string // that goes wrong
+		trouble     lab.Trouble
+		between     func(*portaltest.Stage, *portaltest.Page) // the two pages
+		step        string                                    // that failed
+		has, lacks  []string
+		there       bool // and the page leads to the machine
+	}{
+		{what: "the download is refused", image: slow, call: download, trouble: refused, step: "Fetch the image", has: []string{hidden, number, nothing}},
+		{what: "the download fails", image: slow, call: download, trouble: lab.Trouble{Exit: "pve1: 404 Not Found"}, step: "Fetch the image", has: []string{hidden, number, nothing}},
+		{what: "the address is gone", image: setup, step: "Make the machine", has: []string{"is taken by now.", nothing, "Make another one, and it gets another address."}, lacks: []string{number},
+			between: func(s *portaltest.Stage, p *portaltest.Page) {
+				s.Exec(take(regexp.MustCompile(`10\.20\.0\.\d+/24, with`).FindString(p.Text)[:9]))
+			}},
+		{what: "the creation is refused", image: shop, call: create, trouble: refused, step: "Make the machine", has: []string{hidden, number, nothing}},
+		{what: "somebody was faster", image: shop, call: create, trouble: lab.Trouble{Status: 500, Message: "unable to create VM 1 - CT 1 already exists on node 'pve1'"}, step: "Make the machine",
+			has: []string{"Somebody took the number of the new machine meanwhile.", nothing, "Make another one, and it gets another number."}, lacks: []string{number}},
+		{what: "the creation fails", image: shop, call: create, trouble: lab.Trouble{Exit: "no space left on pve1"}, step: "Make the machine", has: []string{hidden, number, nothing}},
+		{what: "the answer is lost", image: shop, call: create, trouble: lab.Trouble{Lost: true}, step: "Make the machine", has: []string{hidden, number, unknown}},
+		{what: "it is made with warnings", image: shop, call: create, trouble: lab.Trouble{Exit: "WARNINGS: 1"}, step: "Make the machine", has: []string{hidden, number, half}, there: true},
+		{what: "its settings are refused", image: shop, call: config, trouble: refused, step: "Set it up", has: []string{hidden, number, half}, there: true},
+		{what: "its disk does not grow", image: shop, call: resize, trouble: refused, step: "Set it up", has: []string{hidden, number, half}, there: true},
+		{what: "the start is refused", image: shop, call: start, trouble: lab.Trouble{Status: 500, Message: "start failed: not enough memory on pve1"}, step: "Start it",
+			has: []string{"{name} is there, but its start failed", hidden, number, "DoneSet it up", "{name} has the number {number} and is set up. Open it, and start it if it does not run."}, lacks: []string{"Delete it", "not set up", "was not finished"}, there: true},
+		// The last one, because the network stays full.
+		{what: "no address is left", image: shop, step: "Make the machine", has: []string{"There is no free address left in the network.", nothing}, lacks: []string{number},
+			between: func(s *portaltest.Stage, _ *portaltest.Page) {
+				s.Exec(`UPDATE vdc_subnets SET cidr = '10.20.0.0/30' WHERE id = 'front'`)
+			}},
+	} {
+		s.Run(tt.what, func(s *portaltest.Stage) {
+			name, next := strings.ReplaceAll(tt.what, " ", "-"), s.Lab.Next()
+			fill := strings.NewReplacer("{name}", name, "{number}", strconv.Itoa(next)).Replace
+			page := s.As(portaltest.Admin).Open(newMachine).Press("Review it", "image", tt.image, "name", name, "disk", "40", "keys", annsKey).Is(200)
+			if tt.between != nil {
+				tt.between(s, page)
+			}
+			making.fails(s, fill(tt.call), tt.trouble)
+			page = ready(s, page.Press("Make "+name)).Has("Failed"+tt.step).Lacks("pve1", "(host)", "PVE ", "message", "is ready")
+			for _, text := range tt.has {
+				page.Has(fill(text))
+			}
+			for _, text := range tt.lacks {
+				page.Lacks(fill(text))
+			}
+			if g := s.Lab.Guest(next); (g != nil) != (tt.there || tt.trouble.Lost) {
+				s.Errorf("the machine is %+v", g)
+			}
+			if tt.there {
+				if to := page.Follow("Open " + name).Address; to != fmt.Sprintf("/portal/machines/lab/qemu/%d", next) {
+					s.Errorf("it leads to %s", to)
+				}
+			} else {
+				page.Lacks("Open " + name).Follow("Make another one").At(newMachine).Is(200)
+			}
+		})
 	}
 }
 

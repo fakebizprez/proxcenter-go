@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"maps"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -189,6 +190,7 @@ type making struct {
 	Status     string
 	Step       string `json:"currentStep"`
 	Error      string
+	Made       *bool `json:"guestMade"` // after a failure. nil when nobody knows.
 	Config     struct {
 		Hardware  struct{ NetworkBridge string }
 		CloudInit *struct {
@@ -198,9 +200,17 @@ type making struct {
 
 	// Once it is there.
 	address, user string
+	// After a failure.
+	why, now string
 }
 
 func (m making) runs() bool { return m.Status != "completed" && m.Status != "failed" }
+
+// there reports whether a machine that was not finished is there all the same.
+func (m making) there() bool { return m.Status == "failed" && m.Made != nil && *m.Made }
+
+// starts reports whether only the start is left to do.
+func (m making) starts() bool { return m.Step == "starting" }
 
 // showMade follows a machine until it is there.
 func showMade(v *visit) templ.Component {
@@ -220,6 +230,9 @@ func showMade(v *visit) templ.Component {
 			}
 		}
 	}
+	if m.Status == "failed" {
+		v.explain(&m)
+	}
 	v.title = m.heading()
 	return madePage(v, m)
 }
@@ -229,6 +242,9 @@ func (m making) heading() string {
 	case "completed":
 		return m.Name + " is ready"
 	case "failed":
+		if m.starts() {
+			return m.Name + " is there, but its start failed"
+		}
 		return m.Name + " was not finished"
 	}
 	return m.Name + " is being made"
@@ -271,7 +287,13 @@ func (m making) steps() (out ui.Steps) {
 	}{
 		{[]string{"pending", "downloading"}, "Fetch the image"},
 		{[]string{"creating"}, "Make the machine"},
-		{[]string{"configuring", "starting"}, "Set it up"},
+		{[]string{"configuring"}, "Set it up"},
+	}
+	if m.starts() { // the record does not say before whether it will
+		all = append(all, struct {
+			at   []string
+			what string
+		}{[]string{"starting"}, "Start it"})
 	}
 	now := slices.IndexFunc(all, func(s struct {
 		at   []string
@@ -295,16 +317,33 @@ func (m making) steps() (out ui.Steps) {
 	return out
 }
 
-// why is what the server says about a machine that was not finished.
-func (m making) why() string { return sentence(strings.TrimPrefix(m.Error, "PVE task failed: ")) }
+// ends are what a record says about its end that people can do something about. All
+// else can name hosts, as words of Proxmox do.
+var ends = []sentenceLike{
+	{regexp.MustCompile(`(VM|CT) \d+ already exists`), words{say: numberTaken.say, do: "Make another one, and it gets another number."}},
+	{regexp.MustCompile(`^IP (\S+) is not available`), words{say: "The address $1 is taken by now.", do: "Make another one, and it gets another address."}},
+	{regexp.MustCompile(`^Subnet \S+ is full`), words{say: "There is no free address left in the network.", do: "Choose another one, or delete a machine there."}},
+	{regexp.MustCompile(`^The source image changed`), words{say: "Somebody changed the image meanwhile.", do: "Make another one."}},
+	{regexp.MustCompile(`^(No active, writable|Storage ')`), words{say: "There is no storage that can take this image.", do: "Choose another image, or ask the provider."}},
+}
 
-// after says what is left of a machine that was not finished.
-func (m making) after() string {
-	switch m.Step {
-	case "pending", "downloading":
-		return "Nothing was made."
-	case "creating":
-		return "Nobody knows whether " + m.Name + " was made. Look under “Machines” whether number " + strconv.Itoa(m.Number) + " is there before you make another one."
+// explain says why a machine was not finished, and what is left of it.
+func (v *visit) explain(m *making) {
+	number := strconv.Itoa(m.Number)
+	switch {
+	case m.Made == nil:
+		m.now = "Nobody knows whether " + m.Name + " was made. Look under “Machines” whether number " + number + " is there before you make another one."
+	case !*m.Made:
+		m.now = "Nothing was made."
+	case m.starts():
+		m.now = m.Name + " has the number " + number + " and is set up. Open it, and start it if it does not run."
+	default:
+		m.now = m.Name + " is there with the number " + number + ", but it is not set up. Delete it before you make another one."
 	}
-	return m.Name + " is there with the number " + strconv.Itoa(m.Number) + ", but it is not set up. Delete it before you make another one."
+	w, known := inWords(append(slices.Clone(ends), proxmox...), m.Error)
+	if !known {
+		hidden := v.hides("a machine was not finished, and a page of the portal says so", "deployment", v.param("deployment"), "step", m.Step, "text", m.Error)
+		w = words{say: "Something went wrong.", do: "If you ask the provider, name the number " + hidden + "."}
+	}
+	m.why, m.now = w.say, strings.TrimSpace(m.now+" "+w.do)
 }

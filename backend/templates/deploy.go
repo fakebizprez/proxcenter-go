@@ -153,6 +153,7 @@ type job struct {
 	config map[string]any // of the record
 
 	asked time.Time // when Proxmox was asked about the number, see checkNumber
+	made  *bool     // whether the guest is there, nil while nobody knows
 }
 
 // deploy answers when the guest may be made. Making it goes on after that, and

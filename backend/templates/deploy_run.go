@@ -31,6 +31,7 @@ const longest = tenant.LongestDeployment
 // runLater makes the guest after the request was answered.
 func (j *job) runLater() {
 	j.R = audit.Later(j.R)
+	j.made = new(false)
 	go func() {
 		ctx, cancel := context.WithTimeout(j.Context(), longest)
 		defer cancel()
@@ -52,7 +53,10 @@ func (j *job) fail(err error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(j.Context()), 30*time.Second)
 	defer cancel()
 	text := proxmox.HideHosts(err.Error(), j.conn.HideHosts)
-	if _, err := j.DB.Exec(ctx, `UPDATE deployments SET status = 'failed', error = $2, completed_at = $3, updated_at = $3 WHERE id = $1`, j.id, text, now()); err != nil {
+	if j.keyed() && j.made != nil {
+		j.config[guestMade] = *j.made
+	}
+	if _, err := j.DB.Exec(ctx, `UPDATE deployments SET status = 'failed', error = $2, config = $3, completed_at = $4, updated_at = $4 WHERE id = $1`, j.id, text, j.config, now()); err != nil {
 		j.Log.Error("cannot store the end of a deployment", "deployment", j.id, "error", err)
 	}
 }
@@ -271,17 +275,21 @@ func (j *job) send(method, path string, form proxmox.Form) (json.RawMessage, err
 // create makes the guest and waits until it is there. Its address goes back only
 // when there is certainly no guest.
 func (j *job) create(form proxmox.Form) error {
+	j.made = nil
 	raw, err := j.Proxmox.PVE(j.Context(), j.conn, proxmox.Request{Method: http.MethodPost, Path: j.onNode("/qemu"), Body: form})
 	if err != nil {
 		if proxmox.MaybeDone(err) {
 			j.address = nil
 			j.hold.Settle(j.Kit, j.conn, j.Node, "", err)
+		} else {
+			j.made = new(false)
 		}
 		j.giveBack()
 		return err
 	}
 	task := taskIn(raw)
 	if task == "" {
+		j.made = new(true)
 		return nil
 	}
 	if err = j.waits(task); err == nil {
@@ -290,9 +298,11 @@ func (j *job) create(form proxmox.Form) error {
 	var ended *proxmox.TaskError
 	switch {
 	case err == nil:
+		j.made = new(true)
 	case errors.As(err, &ended):
 		// With warnings the guest is there, and has the address.
-		if !strings.HasPrefix(ended.Exit, "WARNINGS") {
+		j.made = new(strings.HasPrefix(ended.Exit, "WARNINGS"))
+		if !*j.made {
 			j.giveBack()
 		}
 	default: // it goes on

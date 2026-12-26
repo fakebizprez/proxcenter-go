@@ -192,3 +192,61 @@ func TestDeployPromisedNumber(t *testing.T) {
 		t.Errorf("without a key: %s", got)
 	}
 }
+
+// Whether something is left of a deployment that failed, only the server can tell.
+// A client with a key hears it with the record.
+func TestDeploySaysWhatIsLeft(t *testing.T) {
+	for name, tt := range map[string]struct {
+		exit, step, made string // of the creation, and what the record says
+		drop, noKey      bool
+		full             bool
+	}{
+		"the image was fetched for nothing": {full: true, exit: "OK", step: "creating", made: "false"},
+		"the creation failed":               {exit: "no space left", step: "creating", made: "false"},
+		"it was made with warnings":         {exit: "WARNINGS: 1", step: "creating", made: "true"},
+		"it is there and not set up":        {exit: "OK", step: "configuring", made: "true"},
+		"the answer was lost":               {drop: true, step: "creating"},
+		"without a key":                     {noKey: true, exit: "no space left", step: "creating"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newCluster(t, "left")
+			s.exit, s.drop = tt.exit, tt.drop
+			Register(s.kit)
+			if tt.full {
+				apitest.Exec(t, s.kit, `UPDATE vdc_subnets SET cidr = '10.0.0.0/30', gateway = '10.0.0.1'`,
+					`INSERT INTO vdc_ipam_allocations (id, vdc_id, subnet_id, vnet_id, connection_id, ip, ip_int, mac) VALUES ('taken', 'v', 's', 'vn', 'c', '10.0.0.2', 167772162, 'BC:24:11:00:00:01')`)
+			}
+			headers := []string{once.Header, "one"}
+			if tt.noKey {
+				headers = nil
+			}
+			w := apitest.Ask(t, s.kit, "root", "POST", "/api/v1/templates/deploy",
+				`{"connectionId":"c","node":"a","storage":"fast","vmid":100,"imageSlug":"x","cloudInit":{"ciuser":"ann"},"hardware":{"networkBridge":"net"}}`, headers...)
+			var a struct{ Data struct{ DeploymentID string } }
+			if _ = json.Unmarshal(w.Body.Bytes(), &a); w.Code != http.StatusOK {
+				t.Fatal(w.Body)
+			}
+			var record struct {
+				Data struct {
+					Status, CurrentStep, Error string
+					GuestMade                  json.RawMessage
+					Config                     map[string]any
+				}
+			}
+			for range 500 {
+				w = apitest.Ask(t, s.kit, "root", "GET", "/api/v1/templates/deployments/"+a.Data.DeploymentID, "")
+				if _ = json.Unmarshal(w.Body.Bytes(), &record); record.Data.Status == "failed" {
+					break
+				}
+				time.Sleep(20 * time.Millisecond)
+			}
+			d := record.Data
+			if d.Status != "failed" || d.CurrentStep != tt.step || string(d.GuestMade) != tt.made {
+				t.Errorf("it says %q for the step %s, want %q for %s: %s", d.GuestMade, d.CurrentStep, tt.made, tt.step, w.Body)
+			}
+			if _, inside := d.Config["guestMade"]; inside || d.Config["storage"] != "fast" {
+				t.Errorf("the settings are %v", d.Config)
+			}
+		})
+	}
+}

@@ -642,7 +642,7 @@ func madePage(v *visit, m making) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if m.Status == "failed" {
-			templ_7745c5c3_Err = ui.Note{Kind: ui.Wrong, Title: m.why(), Text: m.after()}.Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Note{Kind: ui.Wrong, Title: m.why, Text: m.now}.Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -734,10 +734,10 @@ func workPart(v *visit, m making) ui.Part {
 }
 
 func (m making) acts(v *visit) []ui.Button {
-	switch m.Status {
-	case "completed":
+	switch {
+	case m.Status == "completed", m.there():
 		return []ui.Button{{Word: "Open " + m.Name, Look: ui.Main, To: address("machines", m.Connection, "qemu", strconv.Itoa(m.Number))}}
-	case "failed":
+	case m.Status == "failed":
 		return []ui.Button{{Word: "Make another one", To: address("machines", "new")}}
 	}
 	return nil

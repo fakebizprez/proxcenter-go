@@ -108,6 +108,12 @@ var common = map[string]words{
 // capitals.
 var effects = map[string]string{"RESTART": "The machine restarts."}
 
+// sentenceLike are the words for a sentence that has no code.
+type sentenceLike = struct {
+	like *regexp.Regexp
+	words
+}
+
 // proxmox are sentences of Proxmox that people meet often. All others can name
 // hosts, so they only go to the log.
 var proxmox = []struct {
@@ -228,20 +234,37 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 	return no
 }
 
+// inWords looks for a sentence of a cluster, or of a route, in a list of those that
+// people can do something about.
+func inWords(list []sentenceLike, text string) (words, bool) {
+	for _, p := range list {
+		if m := p.like.FindStringSubmatch(text); m != nil {
+			w := p.words
+			for i, part := range m {
+				w.say = strings.ReplaceAll(w.say, "$"+strconv.Itoa(i), part)
+			}
+			return w, true
+		}
+	}
+	return words{}, false
+}
+
+// hides writes into the log what a page does not show, because it can name hosts.
+// The page has the number that it returns.
+func (v *visit) hides(what string, about ...any) (number string) {
+	number = rand.Text()[:8]
+	v.p.log.Warn(what, append([]any{"number", number}, about...)...)
+	return number
+}
+
 // failure is for an answer that says nothing about what was asked: the route or
 // Proxmox failed.
 func (v *visit) failure(no *problem, q question, status int, text string) {
-	for _, p := range proxmox {
-		if m := p.like.FindStringSubmatch(text); m != nil {
-			no.say, no.do, no.taken = p.say, p.do, p.taken
-			for i, part := range m {
-				no.say = strings.ReplaceAll(no.say, "$"+strconv.Itoa(i), part)
-			}
-			return
-		}
+	if w, known := inWords(proxmox, text); known {
+		no.say, no.do, no.taken = w.say, w.do, w.taken
+		return
 	}
-	number := rand.Text()[:8]
-	v.p.log.Warn("a route failed for a page of the portal", "number", number, "route", q.method+" "+q.path, "status", status, "text", text)
+	number := v.hides("a route failed for a page of the portal", "route", q.method+" "+q.path, "status", status, "text", text)
 	if q.reads() {
 		no.kind = asPage
 		no.say, no.do = "This could not be read.", "If it stays so, name the number "+number+" to the provider."
