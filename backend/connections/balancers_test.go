@@ -1,9 +1,12 @@
 package connections
 
 import (
+	"errors"
 	"fmt"
+	"net/http"
 	"testing"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 )
 
@@ -31,6 +34,12 @@ func TestUsedByBalancers(t *testing.T) {
 		used, err := usedBy(t.Context(), k.DB, row{ID: id, Type: "pve", Tenant: "default"}, "default")
 		if got := fmt.Sprint(used.Blocking); err != nil || got != want {
 			t.Errorf("%s is used by %s, not %s (%v)", id, got, want, err)
+		}
+	}
+	for _, id := range []string{"a", "b"} {
+		var r *api.Refusal
+		if err := remove(apitest.Call(t, k, "", "id", id)); !errors.As(err, &r) || r.Status != http.StatusConflict {
+			t.Errorf("%s is deleted: %v", id, err)
 		}
 	}
 	apitest.Exec(t, k, `DELETE FROM "Connection" WHERE id = 'c'`)
