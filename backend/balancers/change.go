@@ -132,10 +132,10 @@ func extra(there, need []string) bool {
 // A new name or note is no work for them.
 func changeBalancer(c *api.Call, home vdc.Place) error {
 	var in struct {
-		Version   int    `json:"version"`
-		Name      string `json:"name"`
-		Note      string `json:"note"`
-		Listeners []port `json:"listeners"`
+		Version   int     `json:"version"`
+		Name      *string `json:"name"`
+		Note      *string `json:"note"`
+		Listeners []port  `json:"listeners"`
 	}
 	if err := read(c, &in); err != nil {
 		return err
@@ -148,20 +148,29 @@ func changeBalancer(c *api.Call, home vdc.Place) error {
 	if err != nil {
 		return err
 	}
-	in.Name, in.Note = strings.TrimSpace(in.Name), strings.TrimSpace(in.Note)
-	if err := called(in.Name, in.Note); err != nil {
+	// What is left out stays as it is, so nobody closes a port by forgetting it.
+	name, note := b.Name, b.Note
+	if in.Name != nil {
+		name = strings.TrimSpace(*in.Name)
+	}
+	if in.Note != nil {
+		note = strings.TrimSpace(*in.Note)
+	}
+	if err := called(name, note); err != nil {
 		return err
 	}
 	if err := b.takes(in.Version); err != nil {
 		return err
 	}
-	f, err := fieldOf(ctx, c.Kit, home.ID, b.Network)
-	if err != nil {
-		return err
-	}
-	listeners, err := wished(c, f, b.Listeners, in.Listeners)
-	if err != nil {
-		return err
+	listeners := b.Listeners
+	if in.Listeners != nil {
+		f, err := fieldOf(ctx, c.Kit, home.ID, b.Network)
+		if err != nil {
+			return err
+		}
+		if listeners, err = wished(c, f, b.Listeners, in.Listeners); err != nil {
+			return err
+		}
 	}
 	same, err := alike(b.Listeners, listeners)
 	if err != nil {
@@ -182,12 +191,12 @@ func changeBalancer(c *api.Call, home vdc.Place) error {
 		if err := now.takes(in.Version); err != nil {
 			return err
 		}
-		return b.keep(c, tx, home, in.Name, in.Note, listeners, run)
+		return b.keep(c, tx, home, name, note, listeners, run)
 	}
 	if same {
 		err = c.Tx(store)
 	} else {
-		err = startChange(c, home, run, b.ID, in.Name, store)
+		err = startChange(c, home, run, b.ID, name, store)
 	}
 	if err != nil {
 		return err

@@ -15,9 +15,10 @@ type size struct {
 	Cores       int    `json:"cores"`
 	Memory      int    `json:"memoryMb"`
 	Connections int    `json:"connections"`
+	Units       int    `json:"units"` // that a machine costs for an hour
 }
 
-var sizes = []size{{"small", 1, 1024, 5000}, {"medium", 2, 2048, 15000}, {"large", 4, 4096, 40000}}
+var sizes = []size{{"small", 1, 1024, 5000, 1}, {"medium", 2, 2048, 15000, 2}, {"large", 4, 4096, 40000, 4}}
 
 func sizeOf(name string) (size, bool) {
 	i := slices.IndexFunc(sizes, func(s size) bool { return s.Name == name })

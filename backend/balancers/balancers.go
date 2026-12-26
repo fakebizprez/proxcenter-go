@@ -19,7 +19,7 @@
 //     take at once. alerts.go says what people should hear of
 //   - renew.go puts new machines in the place of old ones, and remove.go takes one away.
 //     delete.go lets a whole balancer go
-//   - certificates.go has the certificates of a tenant
+//   - certificates.go has the certificates of a tenant, and meter.go what counts for its costs
 //   - provider.go is what the provider sees of all balancers, and compare.go lets it look
 //     before anything goes on after an import
 package balancers
@@ -61,6 +61,7 @@ func Register(k *api.Kit) {
 	forProvider(k)
 	forTenants(k)
 	addAlerts(k)
+	measure(k)
 	k.Background(newJob(k).run)
 }
 
@@ -95,35 +96,35 @@ func forTenants(k *api.Kit) {
 		certificates = "/api/v1/vdcs/{id}/balancer-certificates"
 	)
 	k.Path(mine, map[string]api.Route{
-		"GET": {Do: in(view, listBalancers)},
-		"POST": {Do: in(manage, createBalancer), Audit: row("balancer", ""),
+		"GET": {Do: in(view, listBalancers), Token: "vdc-balancers"},
+		"POST": {Do: in(manage, createBalancer), Token: "vdc-balancer-create", Audit: row("balancer", ""),
 			Once: &once.Route{Right: manage, Makes: func(_ *http.Request, body loose.Object) once.Thing {
 				return once.Thing{Kind: "load balancer", Name: body.String("name")}
 			}}},
 	})
 	k.Path(one, map[string]api.Route{
-		"GET":    {Do: in(view, showBalancer)},
-		"PUT":    {Do: in(manage, changeBalancer), Audit: row("balancer", "balancer")},
-		"DELETE": {Do: in(manage, deleteBalancer), Audit: row("balancer", "balancer")},
+		"GET":    {Do: in(view, showBalancer), Token: "vdc-balancer-get"},
+		"PUT":    {Do: in(manage, changeBalancer), Token: "vdc-balancer-update", Audit: row("balancer", "balancer")},
+		"DELETE": {Do: in(manage, deleteBalancer), Token: "vdc-balancer-delete", Audit: row("balancer", "balancer")},
 	})
-	k.Path(one+"/health", map[string]api.Route{"GET": {Do: in(view, showHealth)}})
+	k.Path(one+"/health", map[string]api.Route{"GET": {Do: in(view, showHealth), Token: "vdc-balancer-health"}})
 	for action, do := range map[string]func(*api.Call, vdc.Place) error{"continue": goOn, "renew": renewBalancer} {
 		on := row("balancer", "balancer")
 		on.Action = action
-		k.Path(one+"/"+action, map[string]api.Route{"POST": {Do: in(manage, do), Audit: on}})
+		k.Path(one+"/"+action, map[string]api.Route{"POST": {Do: in(manage, do), Token: "vdc-balancer-" + action, Audit: on}})
 	}
 
 	// Somebody may put a key into the wrong field, so no row has what was sent.
 	bring, change := row("balancer_certificate", ""), row("balancer_certificate", "certificate")
 	bring.OmitRequestBody, change.OmitRequestBody = true, true
 	k.Path(certificates, map[string]api.Route{
-		"GET": {Do: in(view, listCertificates)},
-		"POST": {Do: in(manage, createCertificate), Audit: bring,
+		"GET": {Do: in(view, listCertificates), Token: "vdc-balancer-certificates"},
+		"POST": {Do: in(manage, createCertificate), Token: "vdc-balancer-certificate-create", Audit: bring,
 			Once: &once.Route{Right: manage, Makes: func(*http.Request, loose.Object) once.Thing { return once.Thing{Kind: "certificate"} }}},
 	})
 	k.Path(certificates+"/{certificate}", map[string]api.Route{
-		"PUT":    {Do: in(manage, changeCertificate), Audit: change},
-		"DELETE": {Do: in(manage, removeCertificate), Audit: row("balancer_certificate", "certificate")},
+		"PUT":    {Do: in(manage, changeCertificate), Token: "vdc-balancer-certificate-update", Audit: change},
+		"DELETE": {Do: in(manage, removeCertificate), Token: "vdc-balancer-certificate-delete", Audit: row("balancer_certificate", "certificate")},
 	})
 }
 

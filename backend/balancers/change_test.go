@@ -168,6 +168,16 @@ func TestChange(t *testing.T) {
 	if r := s.change(202, b); r.text("state") != "serving" || len(s.lab.Changes()) != 0 {
 		t.Errorf("the same once more: %s", r.Body)
 	}
+	// What is left out stays as it is. No listener goes because somebody forgot them.
+	b = s.want(200, "ann", "GET", mine+"/"+id, nil)
+	was := fmt.Sprint(b.body["listeners"])
+	r = s.want(202, "ann", "PUT", mine+"/"+id, object{"version": b.body["version"], "note": "x"})
+	if r.text("name") != b.text("name") || r.text("note") != "x" || fmt.Sprint(r.body["listeners"]) != was || len(s.lab.Changes()) != 0 {
+		t.Errorf("a new note alone: %s", r.Body)
+	}
+	if r := s.want(409, "ann", "PUT", mine+"/"+id, object{"name": "x"}); r.text("code") != "CHANGED" {
+		t.Errorf("without a version: %s", r.Body)
+	}
 	b = s.want(200, "ann", "GET", mine+"/"+id, nil)
 	for name, tt := range map[string]struct {
 		field  string
