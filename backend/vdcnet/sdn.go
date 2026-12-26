@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/netguard"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
@@ -27,12 +27,9 @@ func (w networks) cluster(id string) (cluster, error) {
 	return cluster{networks: w, conn: conn}, err
 }
 
+// send makes a change that the guard counts as ours.
 func (p cluster) send(method, path string, form proxmox.Form) (json.RawMessage, error) {
-	r := proxmox.Request{Method: method, Path: path}
-	if form != nil {
-		r.Body = form
-	}
-	return p.Proxmox.PVE(p.ctx, p.conn, r)
+	return netguard.Of(p.Kit).Send(p.ctx, p.conn, method, path, form)
 }
 
 func get[T any](p cluster, path string) (T, error) {
@@ -122,6 +119,15 @@ func (p cluster) firewall(name string, on bool) error {
 		enable = "1"
 	}
 	_, err := p.send("PUT", vnetPath(name)+"/firewall/options", proxmox.Form{{"enable", enable}})
+	return firewallError(name, on, err)
+}
+
+// protect makes sure that a network that was just applied has its firewall.
+func (p cluster) protect(name, vnetID string) error {
+	return firewallError(name, true, netguard.Of(p.Kit).Firewall(p.ctx, p.conn, vnetID))
+}
+
+func firewallError(name string, on bool, err error) error {
 	if err == nil {
 		return nil
 	}
@@ -133,6 +139,12 @@ func (p cluster) firewall(name string, on bool) error {
 		return nil
 	}
 	return failed(`Failed to set VNet "`+name+`" firewall to `+strconv.FormatBool(on), err)
+}
+
+// waits reports whether a network was made and does not run yet.
+func (p cluster) waits(name string) bool {
+	v, err := get[struct{ State any }](p, vnetPath(name)+"?pending=1")
+	return err == nil && v.State == "new"
 }
 
 // createVLANZone makes the zone of the VLAN networks on a bridge. Proxmox may
@@ -300,91 +312,59 @@ func (p cluster) attached(name string) (int, error) {
 	return count, nil
 }
 
-// apply makes a cluster use the pending changes. Calls for one cluster never
-// overlap, and those that wait share one: it covers the changes of them all.
-func (p cluster) apply() error {
-	return applies.do(p.conn.BaseURL, func() error {
-		raw, err := p.send("PUT", "/cluster/sdn", nil)
-		if err != nil {
-			return err
-		}
-		var task string
-		_ = json.Unmarshal(raw, &task)
-		node := proxmox.TaskNode(task)
-		if node == "" {
-			return nil
-		}
-		exit, stopped, err := p.Proxmox.WaitForTaskStopped(p.ctx, p.conn, node, task, proxmox.TaskWait{Timeout: 2 * time.Minute, Interval: 1500 * time.Millisecond})
-		if err != nil {
-			return err
-		}
-		if !stopped || exit != "OK" {
-			p.Log.Warn("the network change of a cluster did not end well", "task", task, "stopped", stopped, "exit", exit)
-		}
-		return nil
-	})
+// clear looks before the first write of a change, on every cluster it touches. It
+// refuses when somebody else is changing the network of one of them.
+func (w networks) clear(clusters ...cluster) error {
+	conns := make([]proxmox.Connection, len(clusters))
+	for i, p := range clusters {
+		conns[i] = p.conn
+	}
+	return netguard.Of(w.Kit).Clear(w.ctx, conns...)
 }
 
-func (p cluster) applyOrLog(name string) {
-	if err := p.apply(); err != nil {
+func (p cluster) clear() error { return p.networks.clear(p) }
+
+// clearAt is clear for the clusters of connections.
+func (w networks) clearAt(connections []string) error {
+	var clusters []cluster
+	for _, id := range unique(connections) {
+		p, err := w.cluster(id)
+		if err != nil {
+			return err
+		}
+		clusters = append(clusters, p)
+	}
+	return w.clear(clusters...)
+}
+
+// apply makes a cluster use the pending changes, unless somebody else has put
+// some of them aside.
+func (p cluster) apply() error { return netguard.Of(p.Kit).Apply(p.ctx, p.conn) }
+
+// isPaused reports whether an error is about a cluster whose network somebody
+// else is changing.
+func isPaused(err error) bool {
+	var paused *netguard.Paused
+	return errors.As(err, &paused)
+}
+
+// applyOrLog reports whether the change waits, because the guard did not apply it.
+func (p cluster) applyOrLog(name string) (waits bool) {
+	err := p.apply()
+	if err != nil {
+		p.held(err)
 		p.Log.Warn("cannot apply the network change of a cluster", "vnet", name, "error", err)
 	}
+	return netguard.Refused(err)
 }
 
-var applies queue
-
-// queue runs functions one at a time per key. A function that waits stands in
-// for the ones that come after it.
-type queue struct {
-	mu    sync.Mutex
-	slots map[string]*slot
-}
-
-type (
-	slot struct{ running, next *run }
-	run  struct {
-		done chan struct{}
-		err  error
+// reason words an error for an answer that goes on without what failed.
+func reason(err error) string {
+	if netguard.Refused(err) {
+		return err.Error()
 	}
-)
-
-func (q *queue) do(key string, f func() error) error {
-	q.mu.Lock()
-	if q.slots == nil {
-		q.slots = map[string]*slot{}
+	if text, ok := words(err); ok {
+		return text
 	}
-	s := q.slots[key]
-	if s == nil {
-		s = &slot{}
-		q.slots[key] = s
-	}
-	if r := s.next; r != nil {
-		q.mu.Unlock()
-		<-r.done
-		return r.err
-	}
-	r := &run{done: make(chan struct{}), err: errors.New("the change was not applied")}
-	if before := s.running; before != nil {
-		s.next = r
-		q.mu.Unlock()
-		<-before.done
-		q.mu.Lock()
-		s.next = nil
-	}
-	s.running = r
-	q.mu.Unlock()
-
-	defer func() {
-		q.mu.Lock()
-		if s.running == r {
-			s.running = nil
-			if s.next == nil {
-				delete(q.slots, key)
-			}
-		}
-		q.mu.Unlock()
-		close(r.done)
-	}()
-	r.err = f()
-	return r.err
+	return "Server error"
 }

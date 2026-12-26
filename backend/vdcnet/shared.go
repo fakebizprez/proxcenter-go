@@ -2,6 +2,7 @@ package vdcnet
 
 import (
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
+	"github.com/fakebizprez/proxcenter-go/backend/netguard"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
 
@@ -264,6 +266,9 @@ func (w networks) createShared(v target, in wishes, zone sharedZone, name string
 	if in.description != nil && *in.description != "" {
 		description = in.description
 	}
+	if err := w.clearAt(clusters); err != nil {
+		return "", err
+	}
 	err = w.tx(func(tx pgx.Tx) error {
 		if _, err := tx.Exec(w.ctx, `INSERT INTO tenant_networks (id, tenant_id, name, description, pve_name, vni, mtu, evpn_zone_id, created_by, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), now())`,
 			id, v.tenant, name, description, pveName, vni, mtu, zone.id, in.createdBy); err != nil {
@@ -336,7 +341,7 @@ func spreadShared(c *api.Call) error {
 	if err != nil {
 		return mapped(err, spreadStatus)
 	}
-	return c.JSON(http.StatusOK, data{map[string][]string{"vdcIds": carriers}})
+	return c.JSON(http.StatusOK, w.changed(map[string][]string{"vdcIds": carriers}))
 }
 
 func spreadStatus(text string) int {
@@ -354,7 +359,7 @@ func (w networks) spread(zone sharedZone, n sharedNetwork, wanted []string) ([]s
 	if len(targets) == 0 {
 		return nil, problem("Tenant network: a network must stay on at least one vDC. Delete it instead.")
 	}
-	var carriers, added []string
+	var carriers, added, touched []string
 	for _, t := range targets {
 		carriers = append(carriers, t.ID)
 		if !slices.Contains(n.VDCs, t.ID) {
@@ -362,6 +367,7 @@ func (w networks) spread(zone sharedZone, n sharedNetwork, wanted []string) ([]s
 				return nil, err
 			}
 			added = append(added, t.ID)
+			touched = append(touched, t.connection)
 		}
 	}
 	// Before the first change, so that a refusal leaves everything as it was.
@@ -378,17 +384,68 @@ func (w networks) spread(zone sharedZone, n sharedNetwork, wanted []string) ([]s
 			return nil, err
 		}
 	}
-	for _, id := range added {
-		if _, err := w.addMember(n.ID, id); err != nil {
+	for _, v := range zone.VDCs {
+		if slices.Contains(n.VDCs, v.ID) && !slices.Contains(carriers, v.ID) {
+			touched = append(touched, v.connection)
+		}
+	}
+	if err := w.clearAt(touched); err != nil {
+		return nil, err
+	}
+	changed := false
+	stopped := func(err error) ([]string, error) {
+		if !changed || !netguard.Refused(err) {
 			return nil, err
 		}
+		rows, _ := w.DB.Query(w.ctx, `SELECT vdc_id FROM tenant_network_members WHERE tenant_network_id = $1 ORDER BY created_at, id`, n.ID)
+		now, e := pgx.CollectRows(rows, pgx.RowTo[string])
+		if e != nil {
+			return nil, e
+		}
+		return nil, &partly{err, now, w.late.Load()}
+	}
+	for _, id := range added {
+		if _, err := w.addMember(n.ID, id); err != nil {
+			return stopped(err)
+		}
+		changed = true
 	}
 	for _, id := range n.VDCs {
 		if !slices.Contains(carriers, id) {
 			if _, err := w.removeMember(n.ID, id, false); err != nil {
-				return nil, err
+				return stopped(err)
 			}
+			changed = true
 		}
 	}
 	return carriers, nil
+}
+
+// partly is a change over several vDCs that the guard refused after the first of
+// them had it. What the guard says would be wrong then.
+type partly struct {
+	cause   error
+	vdcs    []string // that carry the network now
+	waiting bool     // whether some of it was not applied
+}
+
+func (p *partly) Error() string {
+	return "The network was changed on some of the virtual datacenters and not on the others, because somebody else began to change the network of a cluster, or the cluster stopped to answer. " +
+		"Look which of them carry it now, and ask your provider before you try the rest again."
+}
+
+// Answer is that of the guard, with another text and where the network is now.
+func (p *partly) Answer(c *api.Call) (status int, body any) {
+	var refusal api.Worded
+	errors.As(p.cause, &refusal)
+	_, body = refusal.Answer(c)
+	out := map[string]any{}
+	if more, ok := body.(map[string]any); ok {
+		maps.Copy(out, more)
+	}
+	out["error"], out["code"], out["vdcIds"] = p.Error(), "NETWORK_PARTLY_CHANGED", p.vdcs
+	if p.waiting {
+		out["notApplied"] = true
+	}
+	return http.StatusConflict, out // also when nobody can tell: 503 with a code says that nothing was done
 }

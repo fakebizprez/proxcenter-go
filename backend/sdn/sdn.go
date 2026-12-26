@@ -2,7 +2,8 @@
 // networks and subnets, and what else Proxmox knows about it. The networks of
 // virtual datacenters are in backend/vdcnet.
 //
-// A change is only staged in Proxmox. It reaches the nodes when it is applied.
+// A change is only staged in Proxmox. It reaches the nodes when it is applied,
+// with all others that wait: see backend/netguard.
 package sdn
 
 import (
@@ -36,6 +37,7 @@ func Register(k *api.Kit) {
 		k.Path(path+below, map[string]api.Route{"GET": {Do: reader(do)}})
 	}
 	k.Path(path+"/apply", map[string]api.Route{"POST": {Do: apply, Token: "sdn-apply", Audit: &audit.Route{Category: "sdn", Action: "apply", ResourceType: "sdn", ResourceParam: "id"}}})
+	k.Path(path+"/waiting", map[string]api.Route{"GET": {Do: writer(waiting)}})
 	get("/controllers", list("controllers", "/cluster/sdn/controllers"))
 	get("/dns", list("dns", "/cluster/sdn/dns"))
 	get("/ipams", list("ipams", "/cluster/sdn/ipams"))
@@ -252,39 +254,6 @@ func fabrics(r *request) error {
 		}
 	}
 	return r.data(http.StatusOK, Row{"fabrics": found, "nodes": members})
-}
-
-// apply makes every node use the changes that wait, those of others too.
-func apply(c *api.Call) error {
-	upid, err := func() (string, error) {
-		r, err := open(c, "connection.manage")
-		if err != nil {
-			return "", err
-		}
-		if r.own != nil {
-			return "", api.Refuse(http.StatusForbidden, "Applying the cluster SDN configuration is reserved to the provider")
-		}
-		raw, err := c.Proxmox.PVE(c.Context(), r.conn, proxmox.Request{Method: "PUT", Path: "/cluster/sdn"})
-		if err != nil || raw == nil {
-			return "", err
-		}
-		var upid string
-		return upid, json.Unmarshal(raw, &upid)
-	}()
-	row := audit.Entry{Action: "sdn.apply", Category: "sdn", ResourceType: "connection", ResourceID: c.Param("id"), Status: audit.Success, Details: map[string]any{"upid": upid}}
-	if text, ok := words(err); ok {
-		row.Status, row.Details, row.Error = audit.Failure, nil, text
-		err = api.Refuse(http.StatusBadGateway, text)
-	} else if err != nil {
-		return err
-	}
-	if _, lost := c.Audit.Record(c.Context(), row); lost != nil {
-		return lost
-	}
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, map[string]any{"data": map[string]string{"upid": upid}})
 }
 
 // waits reports whether a change to one of the objects is not applied yet.

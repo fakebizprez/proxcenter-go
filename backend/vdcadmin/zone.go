@@ -2,17 +2,22 @@ package vdcadmin
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/netguard"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 	"github.com/fakebizprez/proxcenter-go/backend/vdcnet"
@@ -141,15 +146,22 @@ func syncAlone(c *api.Call) error {
 	changed := false
 	if err == nil && (!s.InSync || s.Live.State != nil) {
 		changed = true
-		if s.Live == nil {
+		// What was compared is ours: it is what the database wants, or will be.
+		drop := pve.Compared(*v.Zone, s.Live)
+		if err = pve.Clear(); err == nil && s.Live == nil {
 			_, err = pve.CreateZone(*v.Zone, s.Desired)
-		} else if !s.InSync {
+		} else if err == nil && !s.InSync {
 			err = pve.UpdateZone(*v.Zone, s.Desired)
+		}
+		if !s.InSync {
+			drop() // what was written has a note of its own
 		}
 		if err == nil {
 			err = pve.Apply()
 		}
-		if err == nil {
+		if err != nil {
+			drop()
+		} else {
 			s, err = compare(pve, v)
 		}
 	}
@@ -218,13 +230,22 @@ func (f facts) fits(want facts) bool {
 
 func networkPath(node string) string { return "/nodes/" + proxmox.Escape(node) + "/network" }
 
-// carries reads the interface of a transport network on a node, or nil.
-func (p port) carries(ctx context.Context, k *api.Kit, conn proxmox.Connection, node string) (*facts, error) {
-	all, err := proxmox.Get[[]map[string]any](ctx, k.Proxmox, conn, networkPath(node))
+// carries reads the interface of a transport network on a node, or nil. waits
+// says that the node has a change of its network that it does not use yet.
+func (p port) carries(ctx context.Context, k *api.Kit, conn proxmox.Connection, node string) (have *facts, waits bool, err error) {
+	raw, err := k.Proxmox.PVE(ctx, conn, proxmox.Request{Path: networkPath(node), Envelope: true})
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	for _, i := range all {
+	var answer struct {
+		Data    []map[string]any
+		Changes string
+	}
+	if err := json.Unmarshal(raw, &answer); err != nil {
+		return nil, false, fmt.Errorf("unexpected answer from Proxmox: %w", err)
+	}
+	waits = answer.Changes != ""
+	for _, i := range answer.Data {
 		if loose.Text(i["iface"]) != p.name {
 			continue
 		}
@@ -232,9 +253,9 @@ func (p port) carries(ctx context.Context, k *api.Kit, conn proxmox.Connection, 
 		if mtu, ok := loose.Whole(i["mtu"]); ok && mtu != 0 {
 			have.mtu = &mtu
 		}
-		return &have, nil
+		return &have, waits, nil
 	}
-	return nil, nil
+	return nil, waits, nil
 }
 
 type nodePort struct {
@@ -266,7 +287,7 @@ func showInterfaces(c *api.Call) error {
 		wait.Go(func() {
 			want := facts{v.Transport.NodeAddresses[name] + "/" + strconv.Itoa(p.bits), p.mtu}
 			at := nodePort{Node: name, Port: p.name, Wanted: want.String(), State: "missing"}
-			switch have, err := p.carries(ctx, c.Kit, pve.Conn, name); {
+			switch have, _, err := p.carries(ctx, c.Kit, pve.Conn, name); {
 			case err != nil:
 				at.State, at.Message = "unreachable", explain(c, err)
 			case have != nil:
@@ -283,8 +304,19 @@ func showInterfaces(c *api.Call) error {
 	return c.JSON(http.StatusOK, data{map[string]any{"nodes": out}})
 }
 
+// trouble is an error about one node whose text is for the caller.
+type trouble string
+
+func (t trouble) Error() string { return string(t) }
+
+const errWaits = trouble("A change of its network waits already. Load it or take it back on the node first, because this would load it too.")
+
 // explain words an error for the answer about one node.
 func explain(c *api.Call, err error) string {
+	var own trouble
+	if errors.As(err, &own) {
+		return own.Error()
+	}
 	text, ok := vdcnet.Words(err)
 	if !ok {
 		c.Log.Error("cannot read or change the network of a node", "error", err)
@@ -322,8 +354,10 @@ func provision(c *api.Call) error {
 	}
 	// Proxmox picks the address of a tunnel when it applies a zone, so it must do
 	// that again now that the interfaces are there.
+	held := false
 	if changed {
 		if err := pve.Apply(); err != nil {
+			held = vdcnet.Waits(err)
 			c.Log.Warn("cannot apply the zone of a vDC after its interfaces were made", "vdc", v.ID, "error", err)
 		}
 	}
@@ -332,13 +366,16 @@ func provision(c *api.Call) error {
 	if _, err := c.Audit.Record(ctx, row); err != nil {
 		return err
 	}
-	return c.JSON(http.StatusOK, data{map[string]any{"results": results}})
+	return c.JSON(http.StatusOK, done{map[string]any{"results": results}, held})
 }
 
 func (p port) provision(ctx context.Context, k *api.Kit, conn proxmox.Connection, node string, v vdc.Details) (string, error) {
-	have, err := p.carries(ctx, k, conn, node)
+	have, waits, err := p.carries(ctx, k, conn, node)
 	if err != nil {
 		return "", err
+	}
+	if waits {
+		return "", errWaits
 	}
 	want := facts{v.Transport.NodeAddresses[node] + "/" + strconv.Itoa(p.bits), p.mtu}
 	if have != nil && have.fits(want) {
@@ -354,9 +391,28 @@ func (p port) provision(ctx context.Context, k *api.Kit, conn proxmox.Connection
 		r, action = proxmox.Request{Method: http.MethodPost, Path: networkPath(node)}, "created"
 	}
 	r.Body = form
+	defer netguard.Of(k).Loading(conn, node)() // or the change would pause everybody until the node uses it
 	if _, err := k.Proxmox.PVE(ctx, conn, r); err != nil {
 		return "", err
 	}
-	_, err = k.Proxmox.PVE(ctx, conn, proxmox.Request{Method: http.MethodPut, Path: networkPath(node)})
-	return action, err
+	raw, err := k.Proxmox.PVE(ctx, conn, proxmox.Request{Method: http.MethodPut, Path: networkPath(node)})
+	if err != nil {
+		return "", err
+	}
+	return action, loaded(ctx, k, conn, node, raw)
+}
+
+// loaded waits until a node uses its network. The look before the apply would find
+// our own change there otherwise.
+func loaded(ctx context.Context, k *api.Kit, conn proxmox.Connection, node string, task json.RawMessage) error {
+	var upid string
+	if _ = json.Unmarshal(task, &upid); proxmox.TaskNode(upid) == "" {
+		return nil
+	}
+	err := k.Proxmox.WaitForTask(ctx, conn, node, upid, proxmox.TaskWait{Timeout: 2 * time.Minute, Interval: 1500 * time.Millisecond, AcceptWarnings: true})
+	var failed *proxmox.TaskError
+	if errors.As(err, &failed) {
+		return trouble("The node did not load its network: " + failed.Exit)
+	}
+	return err
 }

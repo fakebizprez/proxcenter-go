@@ -3,7 +3,6 @@ package vdc
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
@@ -113,11 +112,11 @@ func (s *sampler) sample(ctx context.Context, v Details, minutes int) error {
 func (s *sampler) purge(ctx context.Context, before time.Time) error {
 	total := int64(0)
 	for range purgeTimes {
-		tag, err := s.kit.DB.Exec(ctx, `DELETE FROM vdc_usage_history WHERE id IN (SELECT id FROM vdc_usage_history WHERE sampled_at < $1 LIMIT $2)`, before, purgeRows)
+		n, err := Purge(ctx, s.kit.DB, "vdc_usage_history", "sampled_at", before, purgeRows)
 		if err != nil {
-			return fmt.Errorf("delete old samples: %w", err)
+			return err
 		}
-		if total += tag.RowsAffected(); tag.RowsAffected() < purgeRows {
+		if total += n; n < purgeRows {
 			break
 		}
 	}

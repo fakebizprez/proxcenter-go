@@ -4,12 +4,14 @@ import (
 	"bufio"
 	"io"
 	"net"
+	"slices"
 	"strings"
 	"testing"
 )
 
-// MailServer takes letters on a port of this machine. Each comes with the commands before it.
-func MailServer(t *testing.T) (<-chan string, int) {
+// MailServer takes letters on a port of this machine. Each comes with the commands before
+// it. It has no mailbox for the refused addresses, and leaves those commands out.
+func MailServer(t *testing.T, refused ...string) (<-chan string, int) {
 	t.Helper()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -32,6 +34,10 @@ func MailServer(t *testing.T) (<-chan string, int) {
 					line, err := r.ReadString('\n')
 					if err != nil {
 						return
+					}
+					if !inside && slices.ContainsFunc(refused, func(to string) bool { return strings.HasPrefix(line, "RCPT TO:<"+to+">") }) {
+						say("550 no such mailbox")
+						continue
 					}
 					all.WriteString(line)
 					switch word := strings.ToUpper(strings.TrimSpace(line)); {

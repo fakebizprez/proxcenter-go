@@ -248,7 +248,7 @@ func secNetworks() []Step {
 			`INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway) VALUES ('sn1', 'n1', '10.0.0.0/24', '10.0.0.1')`)),
 		silent(add("a VLAN tag while a cluster does not list its networks", obj{"displayName": "tag-one", "type": "vlan", "bridge": "vmbr0", "vlanTag": 100})),
 		secRefused(post("a stretched network while a cluster does not list its networks", "admin", admin, wide("wide-one", 20000), 201), secNoAnswer),
-		add("a VNI when every cluster answers", obj{"displayName": "two", "vni": 5001}).prepared(tnAnswer("GET /cluster/sdn/vnets", list{}), tnAnswer("GET /cluster/sdn/zones", list{})),
+		looked(add("a VNI when every cluster answers", obj{"displayName": "two", "vni": 5001}).prepared(tnAnswer("GET /cluster/sdn/vnets", list{}), tnAnswer("GET /cluster/sdn/zones", list{}))),
 		add("a VLAN tag when the cluster answers", obj{"displayName": "tag-two", "type": "vlan", "bridge": "vmbr0", "vlanTag": 101}).
 			except("proxmox", "The zone of the bridge is made with its first network, which was refused.", "database", "The same, and it has a row."),
 		post("a stretched network when every cluster answers", "admin", admin, wide("wide-two", 20001), 201),
@@ -256,7 +256,7 @@ func secNetworks() []Step {
 		tnGet("a free address while a guest cannot be read", "acme", path+"/front/ipam/next-free", 200).except("status", secNoAnswer, "body", secFollows).prepared(
 			tnAnswer("GET /pools/apps", obj{"members": list{obj{"type": "qemu", "vmid": 100, "node": "pve1"}, obj{"type": "qemu", "vmid": 101, "node": "pve2"}}})),
 		silent(del("delete a network while a guest cannot be read", "acme", path+"/front", 200)),
-		del("delete a network when every guest can be read", "acme", path+"/back", 200).prepared(config("GET /nodes/pve2/lxc/200/config")),
+		looked(del("delete a network when every guest can be read", "acme", path+"/back", 200).prepared(config("GET /nodes/pve2/lxc/200/config"))),
 	)
 }
 

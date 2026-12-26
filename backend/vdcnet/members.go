@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
+	"github.com/fakebizprez/proxcenter-go/backend/netguard"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
 
@@ -110,61 +111,120 @@ func (w networks) otherPeers(vdcID string) ([]string, error) {
 	return peers, nil
 }
 
+// amiss is a zone that differs from what its vDC and the other members need.
+type amiss struct {
+	pve  cluster
+	name string
+	want zoneConfig
+	at   int // in the answer
+}
+
 // syncZones gives the zone of every member its own peers and those of the other
 // members. A zone that is right is left alone, and one that fails does not stop
-// the rest. The provider manages the zone of a shared network elsewhere.
-func (w networks) syncZones(network string) ([]zoneSync, error) {
+// the rest. When whole is set, one paused cluster refuses it all. The provider
+// manages the zone of a shared network elsewhere.
+func (w networks) syncZones(network string, whole bool) ([]zoneSync, error) {
 	members, err := w.zoned(`tenant_network_members m JOIN tenant_networks t ON t.id = m.tenant_network_id JOIN vdcs v ON v.id = m.vdc_id
 		WHERE t.id = $1 AND t.evpn_zone_id IS NULL ORDER BY m.created_at, m.id`, network)
 	out := []zoneSync{}
+	failed := func(at int, err error) {
+		w.held(err)
+		w.Log.Warn("cannot sync the zone of a vDC", "vdc", out[at].VDC, "zone", out[at].Zone, "error", err)
+		out[at].Error = reason(err)
+	}
+	var (
+		wrong    []amiss
+		clusters []cluster
+	)
 	for _, v := range members {
 		if v.zone == nil || *v.zone == "" {
 			continue
 		}
-		r := zoneSync{VDC: v.id, Name: v.name, Connection: v.connection, Zone: *v.zone}
-		if changed, err := w.syncZone(v); err != nil {
-			text, ok := words(err)
-			if !ok {
-				text = "Server error"
-			}
-			w.Log.Warn("cannot sync the zone of a vDC", "vdc", v.id, "zone", r.Zone, "error", err)
-			r.Error = text
-		} else {
-			r.Changed = changed
+		out = append(out, zoneSync{VDC: v.id, Name: v.name, Connection: v.connection, Zone: *v.zone})
+		z, err := w.compareZone(v)
+		if err != nil {
+			failed(len(out)-1, err)
+		} else if z != nil {
+			z.at = len(out) - 1
+			wrong, clusters = append(wrong, *z), append(clusters, z.pve)
 		}
-		out = append(out, r)
+	}
+	if whole {
+		if err := w.clear(clusters...); isPaused(err) {
+			return nil, err
+		}
+	}
+	for _, z := range wrong {
+		err := z.pve.clear()
+		if err == nil {
+			err = z.pve.updateZone(z.name, z.want)
+		}
+		if err == nil {
+			err = z.pve.apply()
+		}
+		if err != nil {
+			failed(z.at, err)
+		} else {
+			out[z.at].Changed = true
+		}
 	}
 	return out, err
 }
 
-func (w networks) syncZone(v zoned) (changed bool, err error) {
+// compareZone returns nil for a zone that is as it should be.
+func (w networks) compareZone(v zoned) (*amiss, error) {
 	pve, err := w.cluster(v.connection)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	want, err := w.ownZone(v)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	others, err := w.otherPeers(v.id)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	want.peers = unique(want.peers, others)
 	have, err := pve.readZone(*v.zone)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	if have == nil {
-		return false, problemf(`zone "%s" not found on Proxmox`, *v.zone)
+		return nil, problemf(`zone "%s" not found on Proxmox`, *v.zone)
 	}
 	if want.equal(*have) {
-		return false, nil
+		return nil, nil
 	}
-	if err := pve.updateZone(*v.zone, want); err != nil {
-		return false, err
+	return &amiss{pve: pve, name: *v.zone, want: want}, nil
+}
+
+// clearAround is clear for the cluster of a member that comes or goes, and for
+// those of the others: a stretched network changes their zones too. One that does
+// not answer is named for its zone later.
+func (w networks) clearAround(network string, own cluster) error {
+	if err := own.clear(); err != nil {
+		return err
 	}
-	return true, pve.apply()
+	rows, err := w.DB.Query(w.ctx, `SELECT DISTINCT v.connection_id FROM tenant_network_members m JOIN tenant_networks t ON t.id = m.tenant_network_id JOIN vdcs v ON v.id = m.vdc_id
+		WHERE t.id = $1 AND t.evpn_zone_id IS NULL AND v.sdn_zone_name <> '' AND v.connection_id <> $2 ORDER BY 1`, network, own.conn.ID)
+	if err != nil {
+		return err
+	}
+	others, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	for _, id := range others {
+		p, err := w.cluster(id)
+		if err == nil {
+			err = p.clear()
+		}
+		if isPaused(err) {
+			return err
+		}
+	}
+	return nil
 }
 
 func mtuText(mtu *int) string {
@@ -183,11 +243,13 @@ func (w networks) addMember(network, vdcID string) (membership, error) {
 	if err := w.alone(func() (err error) { m, pve, err = w.createMember(network, vdcID); return err }); err != nil {
 		return membership{}, err
 	}
-	pve.applyOrLog(m.PVEName)
-	if err := pve.firewall(m.PVEName, true); err != nil {
-		w.Log.Warn("cannot turn on the firewall of a network", "vnet", m.PVEName, "error", err)
+	// Without its firewall, or before it runs, the guard remembers that it needs one.
+	if waits := pve.applyOrLog(m.PVEName); !waits {
+		if err := pve.protect(m.PVEName, m.VNet); err != nil {
+			w.Log.Warn("cannot turn on the firewall of a network", "vnet", m.PVEName, "error", err)
+		}
 	}
-	zones, err := w.syncZones(network)
+	zones, err := w.syncZones(network, false)
 	m.Zones = zones
 	return m, err
 }
@@ -280,6 +342,9 @@ func (w networks) createMember(network, vdcID string) (m membership, pve cluster
 	if pveName, err = pve.memberName(network, pveName, v.connection); err != nil {
 		return m, pve, err
 	}
+	if err := w.clearAround(network, pve); err != nil {
+		return m, pve, err
+	}
 	if err := pve.createVNet(pveName, *zone, vni, name); err != nil {
 		return m, pve, err
 	}
@@ -291,6 +356,9 @@ func (w networks) createMember(network, vdcID string) (m membership, pve cluster
 	err = w.tx(func(tx pgx.Tx) error {
 		if _, err := tx.Exec(w.ctx, `INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, description, vxlan_tag, type, zone_name, firewall, created_by, created_at)
 			VALUES ($1, $2, $3, $4, $5, $6, 'vxlan', $7, true, $8, now())`, vnetID, vdcID, pveName, name, description, vni, *zone, createdBy); err != nil {
+			return err
+		}
+		if err := netguard.NeedsFirewall(w.ctx, tx, vnetID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(w.ctx, `INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway, dns_servers, ipam_enabled, created_at)
@@ -360,9 +428,14 @@ func (w networks) removeMember(network, vdcID string, undo bool) ([]zoneSync, er
 	if err != nil && !(undo && errors.Is(err, errMaybeInUse)) {
 		return nil, err
 	}
+	if !undo {
+		if err := w.clearAround(network, pve); err != nil {
+			return nil, err
+		}
+	}
 	if err := w.drop(pve, vnetID, pveName); err != nil {
 		return nil, err
 	}
 	pve.applyOrLog(pveName)
-	return w.syncZones(network)
+	return w.syncZones(network, false)
 }

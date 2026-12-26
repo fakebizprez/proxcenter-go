@@ -341,6 +341,13 @@ func (r *Refusal) Error() string {
 // Refuse returns an answer with an error message.
 func Refuse(status int, message string) error { return &Refusal{status, web.Error{Error: message}} }
 
+// Worded is an error that words itself, because who may read what differs from
+// caller to caller. It goes through every function that only wraps errors.
+type Worded interface {
+	error
+	Answer(*Call) (status int, body any)
+}
+
 // Decode reads a JSON body into v, for a route that answers 500 to a body it
 // cannot read, as most of Node's do.
 func (c *Call) Decode(v any) error {
@@ -358,6 +365,7 @@ func (c *Call) Decode(v any) error {
 // fail answers with an error. The text of an unknown one goes only to the log.
 func (c *Call) fail(err error) {
 	var (
+		worded  Worded
 		own     *Refusal
 		scope   *tenant.Refusal
 		token   *apitoken.Refusal
@@ -365,6 +373,9 @@ func (c *Call) fail(err error) {
 		connect *proxmox.ConnError
 	)
 	switch {
+	case errors.As(err, &worded):
+		status, body := worded.Answer(c)
+		web.JSON(c.W, status, body)
 	case errors.As(err, &own):
 		web.JSON(c.W, own.Status, own.Body)
 	case errors.As(err, &scope):

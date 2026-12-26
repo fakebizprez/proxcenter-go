@@ -3,6 +3,8 @@ package showback
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -11,6 +13,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
 
 // hourlyPass lets the job do what it does once an hour, at a moment.
@@ -18,7 +21,7 @@ func hourlyPass(t *testing.T, k *api.Kit, now time.Time) {
 	t.Helper()
 	at(t, now)
 	j := &job{kit: k, take: func(context.Context) (bool, error) { return true, nil }}
-	if err := j.pass(t.Context(), now); err != nil {
+	if err := errors.Join(j.meters(t.Context(), now), j.others(t.Context(), now)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -130,6 +133,16 @@ func TestMonthStaysOpen(t *testing.T) {
 		}
 	}
 	stays("without any price")
+	// A price for something else does not help what the usage history counts.
+	carded(t, k, "v1", "render", 104, "l4", day(1).AddDate(0, -1, 0), day(1).AddDate(0, -1, 1), 3600, 0)
+	cardSettings(t, k, cardPrices)
+	if got := costsOf(t, k, "ann", "v1", "2026-11"); amountOf(got.Total) != 12 || !slices.Equal(got.NoPrice, []string{"vcpu"}) {
+		t.Errorf("with a price for cards only: %+v", got)
+	}
+	stays("with a price for cards only")
+	ask(t, k, "root", "PUT", "admin/showback/settings", `{"vdcRates": [{"vdcId": "v2", "vcpuHour": 0.01}], "rates": {"vmHour": 1}}`, 200)
+	stays("with prices for another vDC, and for what this one does not hold")
+	apitest.Exec(t, k, `DELETE FROM gpu_usage_hours`, `DELETE FROM settings WHERE key = 'gpu.billing'`)
 	ask(t, k, "root", "PUT", "admin/showback/settings", `{"rates": {"vcpuHour": 0.01}}`, 200)
 	keep := func(key string, days int) {
 		t.Helper()
@@ -158,6 +171,133 @@ func TestMonthStaysOpen(t *testing.T) {
 	apitest.Exec(t, k, `DELETE FROM cost_months`, `UPDATE tenant_cost_settings SET shown = false`)
 	keep("gpu.billing", 400)
 	stays("while costs are not shown")
+}
+
+// Where nothing of the usage history was used, nothing of it needs a price.
+func TestMonthOfCardsOrMetersCloses(t *testing.T) {
+	k := stage(t)
+	var a addresses
+	Measure(k, a.meter())
+	show(t, k, "acme", "2026-11")
+	november := day(1).AddDate(0, -1, 0)
+	carded(t, k, "v1", "render", 104, "l4", november, november.Add(10*time.Hour), 3600, 0)
+	metered(t, k, "public-ip", "v2", "a", november, november.Add(10*time.Hour), 1)
+	hourlyPass(t, k, today)
+	if got := closedMonths(t, k); got != "" {
+		t.Errorf("without prices: %s", got)
+	}
+	cardSettings(t, k, cardPrices)
+	ask(t, k, "root", "PUT", "admin/showback/meters", `{"meters": [{"name": "public-ip", "price": 0.1}]}`, 200)
+	hourlyPass(t, k, today)
+	if got := closedMonths(t, k); got != "v1 2026-11 acme Shop EUR 5, v2 2026-11 acme Lab EUR 1" {
+		t.Errorf("with prices: %s", got)
+	}
+}
+
+// A provider who is told that the history is too short keeps it for longer. What was
+// deleted until then does not come back, so a month without it never closes.
+func TestMonthWithoutItsBeginningStaysOpen(t *testing.T) {
+	k := stage(t)
+	var a addresses
+	Measure(k, a.meter())
+	november := day(1).AddDate(0, -1, 0)
+	usage(t, k, "v1", november, day(5), 1, 0, 0, 0, `{}`)
+	show(t, k, "acme", "2026-11")
+	ask(t, k, "root", "PUT", "admin/showback/settings", `{"rates": {"vcpuHour": 0.01}}`, 200)
+	keep := func(days int) {
+		t.Helper()
+		apitest.Exec(t, k, fmt.Sprintf(`INSERT INTO settings (key, tenant_id, value) VALUES ('vdc.usageHistory', 'default', '{"retentionDays": %d}') ON CONFLICT (key, tenant_id) DO UPDATE SET value = excluded.value`, days))
+	}
+	purge := func(table, column string, before time.Time, want int64) {
+		t.Helper()
+		if n, err := vdc.Purge(t.Context(), k.DB, table, column, before, 0); err != nil || n != want {
+			t.Errorf("%d rows of %s were deleted, want %d (%v)", n, table, want, err)
+		}
+	}
+	open := func(what string, now time.Time) {
+		t.Helper()
+		hourlyPass(t, k, now)
+		if got := costsOf(t, k, "ann", "v1", "2026-11"); closedMonths(t, k) != "" || got.Closed || !got.Incomplete {
+			t.Errorf("%s: closed %v, incomplete %v, and %q", what, got.Closed, got.Incomplete, closedMonths(t, k))
+		}
+	}
+	keep(30)
+	purge("vdc_usage_history", "sampled_at", today.AddDate(0, 0, -30), 17*24+10)
+	open("kept for 30 days", today)
+	keep(400)
+	open("kept for longer afterwards", today)
+	open("a day later", today.AddDate(0, 0, 1))
+	// It can be deleted while the job works through many vDCs, so each one looks again.
+	if err := closeMonth(t.Context(), k, "v1", "2026-11", today); err != nil || closedMonths(t, k) != "" {
+		t.Errorf("deleted while the job worked: %v, and %s", err, closedMonths(t, k))
+	}
+	// Nothing is deleted with that, so the mark stays where it is.
+	purge("vdc_usage_history", "sampled_at", today.AddDate(0, 0, -400), 0)
+	if got := one[string](t, k, `SELECT string_agg(history || ' ' || to_char(until, 'YYYY-MM-DD HH24:MI'), ', ') FROM history_deleted`); got != "vdc_usage_history 2026-11-18 09:45" {
+		t.Errorf("what was deleted: %s", got)
+	}
+	ask(t, k, "root", "POST", tenants+"/acme/months/2026-11/rework", "", 404)
+
+	// The next month is whole again.
+	usage(t, k, "v1", day(5), day(32), 1, 0, 0, 0, `{}`)
+	hourlyPass(t, k, day(32).Add(4*24*time.Hour))
+	if got := closedMonths(t, k); got != "v1 2026-12 acme Shop EUR 7.44" {
+		t.Errorf("the month after it: %q", got)
+	}
+
+	// The hours of the cards and of the meters count in the same way.
+	for table, column := range map[string]string{"gpu_usage_hours": "hour", "meter_hours": "hour"} {
+		apitest.Exec(t, k, `DELETE FROM cost_months`, `DELETE FROM history_deleted`, `DELETE FROM gpu_usage_hours`, `DELETE FROM meter_hours`)
+		usage(t, k, "v1", november, november.Add(time.Hour), 1, 0, 0, 0, `{}`)
+		carded(t, k, "v2", "render", 104, "l4", november, november.Add(5*time.Hour), 3600, 0)
+		metered(t, k, "public-ip", "v2", "a", november, november.Add(5*time.Hour), 1)
+		purge(table, column, november.Add(3*time.Hour), 3)
+		open("without all of "+table, today)
+	}
+}
+
+// What a deleted vDC cost stays open to its tenant after its samples are deleted too,
+// or when it never had any.
+func TestMonthsOfADeletedVDC(t *testing.T) {
+	k := stage(t)
+	var a addresses
+	Measure(k, a.meter())
+	november := day(1).AddDate(0, -1, 0)
+	usage(t, k, "v1", november, day(1), 1, 0, 0, 0, `{}`)
+	metered(t, k, "public-ip", "v2", "a", november, day(1), 1)
+	show(t, k, "acme", "2026-11")
+	ask(t, k, "root", "PUT", "admin/showback/settings", `{"rates": {"vcpuHour": 0.01}}`, 200)
+	ask(t, k, "root", "PUT", "admin/showback/meters", `{"meters": [{"name": "public-ip", "price": 0.1}]}`, 200)
+	apitest.Exec(t, k, `DELETE FROM vdcs WHERE id IN ('v1', 'v2')`)
+	member(t, k, "pool", "acme", "costs.view", "pool", "vdc-acme-shop")
+	member(t, k, "cluster2", "acme", "costs.view", "connection", "c2")
+	who := func(when string) {
+		t.Helper()
+		for user, status := range map[string][2]int{"ann": {200, 200}, "root": {200, 200}, "pool": {200, 403}, "cluster2": {403, 200}, "bob": {404, 404}, "": {401, 401}} {
+			for i, vdc := range []string{"v1", "v2"} {
+				for _, path := range []string{"/costs", "/costs/export"} {
+					if ask(t, k, user, "GET", "vdcs/"+vdc+path+"?month=2026-11", "", status[i]); t.Failed() {
+						t.Fatalf("%s: %q on %s", when, user, vdc)
+					}
+				}
+			}
+		}
+	}
+	who("before the month closes")
+	hourlyPass(t, k, today)
+	if got := closedMonths(t, k); got != "v1 2026-11 acme Shop EUR 7.2, v2 2026-11 acme Lab EUR 72" {
+		t.Errorf("closed: %s", got)
+	}
+	apitest.Exec(t, k, `DELETE FROM vdc_usage_history`, `DELETE FROM meter_hours`)
+	who("after everything else was deleted")
+	for vdc, want := range map[string]float64{"v1": 7.2, "v2": 72} {
+		if got := costsOf(t, k, "ann", vdc, "2026-11"); !got.Closed || got.Incomplete || amountOf(got.Total) != want {
+			t.Errorf("%s: %+v", vdc, got)
+		}
+		if got := costsOf(t, k, "ann", vdc, ""); len(got.Months) != 1 || amountOf(got.Months[0].Total) != want {
+			t.Errorf("the months of %s: %+v", vdc, got.Months)
+		}
+	}
 }
 
 func TestRework(t *testing.T) {
@@ -218,6 +358,21 @@ func TestRework(t *testing.T) {
 		t.Errorf("an hour later: %+v", got)
 	}
 
+	// Without prices there is nothing to put in the place of what was finished.
+	kept := one[string](t, k, `SELECT value::text FROM settings WHERE key = 'vdc.showback'`)
+	carded(t, k, "v1", "render", 104, "l4", november, november.Add(time.Hour), 3600, 0)
+	for what, prices := range map[string]string{"no prices": `{}`, "damaged settings": `{"rates": 5}`, "prices for v1 only": `{"vdcRates": [{"vdcId": "v1", "vcpuHour": 0.01}]}`, "prices for cards only": ``} {
+		if prices == "" {
+			cardSettings(t, k, cardPrices)
+			prices = `{}`
+		}
+		apitest.Exec(t, k, `UPDATE settings SET value = '`+prices+`' WHERE key = 'vdc.showback'`)
+		if answer := ask(t, k, "root", "POST", path, "", 409); !strings.Contains(answer, `"code":"NO_PRICES"`) || closedMonths(t, k) != want {
+			t.Errorf("with %s: %s, and %s", what, answer, closedMonths(t, k))
+		}
+	}
+	apitest.Exec(t, k, `UPDATE settings SET value = '`+kept+`' WHERE key = 'vdc.showback'`, `DELETE FROM settings WHERE key = 'gpu.billing'`, `DELETE FROM gpu_usage_hours`)
+
 	// A history that is not whole any more would make it too small.
 	refused := func(what string) {
 		t.Helper()
@@ -265,8 +420,11 @@ func TestProblems(t *testing.T) {
 	expect() // no card has a price
 	set("gpu.billing", `{"currency": "USD", "prices": [{"modelKey": "l4", "runningHourly": 0.5}]}`)
 	expect("CARDS_IN_ANOTHER_CURRENCY")
+	// Prices for cards and meters are none for processors, and no month can close.
 	set("vdc.showback", `{"currency": "USD"}`)
-	expect()
+	expect("NO_PRICES")
+	apitest.Exec(t, k, `INSERT INTO meter_prices (meter, price, monthly, updated_at) VALUES ('public-ip', 1, false, now())`)
+	expect("NO_PRICES")
 
 	// The list says which months can be worked out again.
 	apitest.Exec(t, k, `INSERT INTO cost_months (vdc_id, month, tenant_id, vdc_name, currency, lines, closed_at) VALUES ('v1', '2026-10', 'acme', 'x', 'EUR', '[]', now()), ('v2', '2026-10', 'acme', 'x', 'EUR', '[]', now()), ('v2', '2026-11', 'acme', 'x', 'EUR', '[]', now())`)

@@ -73,9 +73,11 @@ The provider's report puts today's prices on every month. For a tenant that woul
 
 - Until then the month is worked out anew each time and has `closed: false`. The three days are for the provider to correct a price. One that changes during a month counts for the whole of that month, and the page with the prices says so.
 - Months before the one the provider chose are never shown. If the provider chooses an earlier month, the job closes it at today's prices.
-- A month in which nothing has a price stays open, or a provider who turns this on before setting prices would have to work each month out again.
+- A month waits for prices, or a provider who turns this on before setting any would have to work each month out again. It stays open while nothing has a price. It also stays open while the vDC used processors, memory, storage or guests and none of these has a price: one for a card or an address does not say that the rest is meant to be free. A price of 0 does. A month with only cards or meters needs a price for them alone. When some of the four have a price and others not, it closes, and `noPrice` names the others.
 - `months` has every closed month, and the last one also while it is open. An older one that is still open is not in the list, but can be asked for.
-- `rework` works a closed month out again at today's prices and replaces it. The answer and the audit log have the total of each vDC before and after. It is refused with 409 and the code `HISTORY_NOT_WHOLE` when the history of that month is not whole any more, because the result would be too small. That is so when the usage or the hours of cards are kept for a shorter time, and also when less of anything but storage is counted than before: then somebody kept them for a shorter time once. With a history of either that is kept for less than 35 days no month can be closed, and the provider's page says so.
+- **A deleted vDC keeps its closed months** as long as its tenant is there. It is found by its newest usage sample. When all of these are deleted, or when there were none, it is found by what a meter counted, and then by its closed months. These keep the connection and the pool, so the rights on them are asked as before. Only one that had nothing but graphics cards, because the usage was not measured, is not found any more.
+- `rework` works a closed month out again at today's prices and replaces it. The answer and the audit log have the total of each vDC before and after. It is refused with 409 and the code `NO_PRICES` when a month could not close with the prices of today, because damaged or missing prices would put nothing in the place of a finished total. With `HISTORY_NOT_WHOLE` it is refused when the history of that month is not whole any more, because the result would be too small. That is also so when less of anything but storage is counted than before.
+- **A month closes only when all of its history is there.** With a history of the usage or of the cards that is kept for less than 35 days none can, and the provider's page says so. Keeping it for longer brings nothing back. So whatever deletes old rows of the usage, the cards or the meters notes until when, in the same statement (`vdc.Purge`). A month that begins before the newest of these times stays open and has `incomplete: true`, however long the history is kept now. What was deleted before a server had this note is not known.
 
 ## What never leaves the server
 
@@ -118,7 +120,7 @@ func Prices(ctx context.Context, db authz.Querier, vdc string, meters ...string)
 ```
 
 - **It is asked, and not told.** The other way would be that a package reports “taken” and “given back”. Then one forgotten way of deleting something bills it for ever. Here the table of the package is the truth, and it is asked every five minutes.
-- Each pass adds the time since the last one to the hour of each item, as the counter of cards does, and splits it where an hour ends. It counts at most two intervals, so a server that was off for a day bills ten minutes of it, and a meter that fails once loses nothing. `Count` never asks a cluster. The time of the last pass of each meter is in the setting `costs.meters`, which is not there until something was held.
+- Each pass adds the time since the last one to the hour of each item, as the counter of cards does, and splits it where an hour ends. It counts at most two intervals, so a server that was off for a day bills ten minutes of it, and a meter that fails once loses nothing. Each hour of an item knows until when it is counted, so a clock that is set back bills nothing twice. `Count` never asks a cluster. The time of the last pass of each meter is in the setting `costs.meters`, which is not there until something was held.
 - The unit ends with `-Hours`. With a price for a month, the bill counts in months, as it does for storage: 73 `GiB-Hours` are 0.1 `GiB-Months`.
 - `Permission` is for the `items` of a line. A name that is taken, a field that is empty and a unit of another form panic at the start.
 - The prices are in `meter_prices`: a general one and one for a vDC. They are not in the settings of the other prices, because an older app that saves those would delete them. For the same reason PUT changes only the meters that it names. A price is stored with whether it is for a month, because `Prices` knows no meters.
@@ -128,12 +130,14 @@ func Prices(ctx context.Context, db authz.Querier, vdc string, meters ...string)
 
 ## Budget
 
-A tenant sets one amount for each vDC and month. When 80 percent are used, and again at 100 percent, one letter goes to the tenant's administrators: the enabled members who hold `costs.manage` for the whole tenant, 50 at most. A super admin of the provider who is a member gets none.
+A tenant sets one amount for each vDC and month, of 0.01 or more and in cents. When 80 percent are used, and again at 100 percent, one letter goes to the tenant's administrators: the enabled members who hold `costs.manage` for the whole tenant, 50 at most. A super admin of the provider who is a member gets none.
 
 - A budget only warns. It stops and refuses nothing. The page also shows when the forecast is above it, but no letter goes out for that, because a forecast moves.
 - It uses the mail server that alerts use. The letter has the vDC, the month, the amount and the budget.
 - Whoever goes over both levels at once gets one letter, about the higher one. Another amount warns again, and the same amount does not.
-- What was sent is written down after the mail server took it. A letter that fails is tried again every hour of that month, and the budget shows the problem without the address of the server. After a crash a letter can come twice. That is better than none.
+- One reader is enough. An address that the mail server does not take, because its mailbox is gone, goes to the log and keeps the letter from nobody else. Whoever was refused gets no second try, also when the server only wanted it later: the others would get the letter again.
+- What was sent is written down after the mail server took it for somebody. A letter that fails is tried again every hour of that month, and the budget shows the problem without the address of the server. A server that lets nobody in is asked once in a pass, and not once for each letter. After a crash a letter can come twice. That is better than none.
+- A level can also be reached after the last pass of a month. So on the first day of a month the job looks at the one before once more, and tries every hour while the mail server is away. That does not concern a budget that was set in the new month, nor a month that the tenant does not see.
 - The budget keeps the currency it was set in. When the provider changes the currency, the budget rests until somebody sets it again. Its `problem` says so, and `usedPercent` is left out.
 - Only the running month of a vDC that is there has a budget. The provider sees it and cannot set it, and it cannot be set while costs are not shown.
 
@@ -148,7 +152,7 @@ A tenant sets one amount for each vDC and month. When 80 percent are used, and a
 | POST `admin/showback/tenants/{tenantId}/months/{month}/rework` | the same |
 | GET, PUT `admin/showback/meters`: the meters with their prices | the same |
 
-The list of tenants has those that can have vDCs, with the months that can be worked out again. It also names what is wrong, as `problems` with a code and a text: `NO_PRICES`, `CARDS_IN_ANOTHER_CURRENCY`, `NOT_MEASURED`, `HISTORY_TOO_SHORT` and `CARD_HISTORY_TOO_SHORT`.
+The list of tenants has those that can have vDCs, with the months that can be worked out again. It also names what is wrong, as `problems` with a code and a text: `NO_PRICES`, `CARDS_IN_ANOTHER_CURRENCY`, `NOT_MEASURED`, `HISTORY_TOO_SHORT` and `CARD_HISTORY_TOO_SHORT`. `NO_PRICES` is about processors, memory, storage and guests, whatever cards and meters cost.
 
 ## Who
 
@@ -160,17 +164,18 @@ The list of tenants has those that can have vDCs, with the months that can be wo
 
 ## What is stored
 
-Migration `20261226050000_tenant_costs.sql`. All times are in UTC.
+Migrations `20261226050000_tenant_costs.sql` and `20261226150000_tenant_costs_whole.sql`. All times are in UTC.
 
 | Table | Holds | In the backup of the configuration |
 |---|---|---|
 | `tenant_cost_settings` | tenant, shown, since, note, when and by whom | yes |
 | `vdc_budgets` | vDC, amount, currency, the month and level that was warned of, the last problem | yes |
 | `meter_prices` | meter, vDC or empty for the general one, price, and whether it is for a month. No foreign key, because the last month of a deleted vDC still needs its price | yes |
-| `meter_hours` | hour, meter, vDC, item, amount, and the names as they were, with an index on vDC and hour | no, it is history |
-| `cost_months` | vDC, month, tenant, name, currency, total, and the lines of each day as JSON | no, it is history |
+| `meter_hours` | hour, meter, vDC, item, amount, until when that is counted, and the names as they were, with an index on vDC and hour | no, it is history |
+| `cost_months` | vDC, month, tenant, name, connection, pool, currency, total, and the lines of each day as JSON | no, it is history |
+| `history_deleted` | until when rows of `vdc_usage_history`, `gpu_usage_hours` and `meter_hours` were deleted | no, it is about the history |
 
-Costs never keep a vDC from being deleted, so they have no line in `vdc.Uses`. Its budget goes with it. `cost_months` goes with its tenant. `meter_hours` is kept as long as the usage history. One Go server works, under the lease `tenant-costs`: meters every five minutes, months and budgets every hour. It takes the lease again before each vDC.
+Costs never keep a vDC from being deleted, so they have no line in `vdc.Uses`. Its budget goes with it. `cost_months` goes with its tenant. `meter_hours` is kept as long as the usage history. One Go server works, under the lease `tenant-costs`: meters every five minutes, months and budgets every hour. These are two loops, so that a meter never waits for a mail server or for the months of many vDCs. The second one takes the lease again before each vDC.
 
 ## When something goes wrong
 
@@ -219,9 +224,9 @@ Steps 1 to 11 are built. Step 12 comes with the provider's pages of the other fe
 4. **Leaks.** `TestNothingLeaks`: odd prices and names for everything that is secret, and none of them in the answer, the file or the letter.
 5. **Cards.** `TestBillOfVDC` in `backend/gpu`: the same figure as in the provider's bill. Then `TestCardsInAnotherCurrency`.
 6. **Forecast.** `TestForecast`: a steady vDC, one that has just grown, one that is not measured, one that is gone, the last hour of a month, and a kind without a price.
-7. **Meters.** `TestMeasure`: two passes, an hour in between, a server that was off, a reading that fails, something newer than the last pass, a vDC that is gone, a name that is taken. Then `TestMetersInTheReport`: both routes and the FOCUS file. `TestPrices`: a general price, one for this vDC, a monthly one, one of 0, none, costs that are off, and costs that are shown only from next month on. Public addresses, balancers and databases need this step.
-8. **Closed months.** `TestMonthCloses`: not on the second day, once on the fourth, and unchanged after a new price. Then `TestRework`: both totals in the answer, and a history that is not whole.
+7. **Meters.** `TestMeasure`: two passes, an hour in between, a server that was off, a reading that fails, something newer than the last pass, a vDC that is gone, a name that is taken. `TestClockSetBack`: the same hour twice. Then `TestMetersInTheReport`: both routes and the FOCUS file. `TestPrices`: a general price, one for this vDC, a monthly one, one of 0, none, costs that are off, and costs that are shown only from next month on. Public addresses, balancers and databases need this step.
+8. **Closed months.** `TestMonthCloses`: not on the second day, once on the fourth, and unchanged after a new price. `TestMonthWithoutItsBeginningStaysOpen`: a history that is kept for a shorter time and then for longer. `TestMonthStaysOpen` and `TestMonthOfCardsOrMetersCloses`: which prices a month needs. `TestMonthsOfADeletedVDC`, and `TestByIDWithoutSamples` in `backend/vdc`. Then `TestRework`: both totals in the answer, a history that is not whole, and prices that are gone.
 9. **File.** `TestCostsFile`: the sum of its lines, and a name that starts like a formula.
-10. **Budget.** `TestBudgetLetters` with `apitest.MailServer`: 79, 80 and 100 percent, a new month, a mail server that is off, another currency, and who gets the letter.
+10. **Budget.** `TestBudgetLetters` with `apitest.MailServer`: 79, 80 and 100 percent, a new month, a mail server that is off, another currency, and who gets the letter. `TestLetterPastAMailboxThatIsGone`. `TestLetterAboutTheEndOfAMonth`: a level that is reached after the last pass. `TestMetersDoNotWaitForLetters` and `TestSilentMailServer`: one that takes the connection and says nothing. `TestLeaseIsTakenAgain`: another process gets the lease between two vDCs.
 11. **API tokens.** `TestCostsWithAToken`: a token with the scope, one without, one of another tenant, one for another connection, and a maker who lost the right. `backend/apitoken/ours_costs.go` adds the entries of the two GET routes to the second list, and `TestOwnEntries` checks them by itself. The maker must hold `costs.view` too, on each call. Then `docs/routes.md`, `docs/final-test.md` and the line about `showback` in `CLAUDE.md`.
 12. **The app.** The page “Costs” gets what the provider decides here. `TestTenantCosts` in `desktop/client`, and `TestCostsForTenants` in `desktop/app`: the switch with its month and note for each tenant, what is wrong, the prices of the meters, the view that a tenant gets, and working a month out again, with both totals. The page for tenants is in `docs/portal.md`.

@@ -213,6 +213,105 @@ func TestBudgetLetters(t *testing.T) {
 	}
 }
 
+// Somebody who left keeps the letter from nobody else.
+func TestLetterPastAMailboxThatIsGone(t *testing.T) {
+	k := stage(t)
+	overBudget(t, k)
+	member(t, k, "aaron", "acme", "costs.manage", "global", "") // before and after ann
+	member(t, k, "zoe", "acme", "costs.manage", "global", "")
+	letters, port := apitest.MailServer(t, "aaron@example.test", "zoe@example.test", "bob@example.test", "left@example.test")
+	mailAt(t, k, port)
+	state := func(vdc string) string {
+		t.Helper()
+		return one[string](t, k, `SELECT warned_level || problem FROM vdc_budgets WHERE vdc_id = $1`, vdc)
+	}
+	hourlyPass(t, k, today)
+	for range 2 { // v1 and v2
+		if to, _ := letterIn(t, letters); !slices.Equal(to, []string{"ann"}) {
+			t.Errorf("the letter went to %v", to)
+		}
+	}
+	if state("v1") != "100" || state("v2") != "100" {
+		t.Errorf("after it went out: %q and %q", state("v1"), state("v2"))
+	}
+	// Nobody took the one about v3, so it is tried again.
+	if got := state("v3"); !strings.HasPrefix(got, "0The letter did not go out") || strings.Contains(got, "@") {
+		t.Errorf("when all are refused: %q", got)
+	}
+	hourlyPass(t, k, today.Add(time.Hour))
+	if len(letters) != 0 {
+		t.Error("ann gets the same letter again")
+	}
+	// A letter that the mail server refuses holds up no other: v1 comes first.
+	apitest.Exec(t, k, `UPDATE vdc_budgets SET warned_level = 0, warned_month = ''`, `UPDATE users SET email = 'left@example.test' WHERE id = 'ann'`, `UPDATE users SET email = 'robert@example.test' WHERE id = 'bob'`)
+	hourlyPass(t, k, today.Add(2*time.Hour))
+	if to, _ := letterIn(t, letters); !slices.Equal(to, []string{"robert"}) || state("v3") != "100" || state("v1") == "100" {
+		t.Errorf("after one that was refused: %v, %q, %q", to, state("v1"), state("v3"))
+	}
+}
+
+// The last hours of a month come after its last pass, so the first day of the next one
+// looks back.
+func TestLetterAboutTheEndOfAMonth(t *testing.T) {
+	k := stage(t)
+	letters, port := apitest.MailServer(t)
+	ask(t, k, "root", "PUT", "admin/showback/settings", `{"rates": {"vcpuHour": 0.1}}`, 200)
+	show(t, k, "acme", "2026-12")
+	show(t, k, "beta", "2027-01")
+	january := day(32)
+	for _, vdc := range []string{"v1", "v2", "v3"} {
+		usage(t, k, vdc, day(1), january.Add(2*24*time.Hour), 1, 0, 0, 0, `{}`) // 74.40 in December
+	}
+	at(t, day(31).Add(23*time.Hour))
+	ask(t, k, "ann", "PUT", "vdcs/v1/costs/budget", `{"amount": 74.39}`, 200)
+	ask(t, k, "ann", "PUT", "vdcs/v2/costs/budget", `{"amount": 74.39}`, 200)
+	state := func() string {
+		t.Helper()
+		return one[string](t, k, `SELECT string_agg(concat_ws(' ', vdc_id, warned_month, warned_level, problem), ', ' ORDER BY vdc_id) FROM vdc_budgets`)
+	}
+	mailAt(t, k, port)
+	hourlyPass(t, k, day(31).Add(23*time.Hour+29*time.Minute))
+	for range 2 {
+		if _, text := letterIn(t, letters); !strings.Contains(text, "80 percent") {
+			t.Errorf("before the end: %s", text)
+		}
+	}
+	// Whoever sets another budget in January means January, and so does a tenant that
+	// sees nothing of December.
+	at(t, january.Add(10*time.Minute))
+	ask(t, k, "ann", "PUT", "vdcs/v2/costs/budget", `{"amount": 70}`, 200)
+	apitest.Exec(t, k, `INSERT INTO vdc_budgets (vdc_id, amount, currency, updated_at) VALUES ('v3', 70, 'EUR', '2026-12-05')`)
+	mailAt(t, k, 1) // it is off for an hour
+	hourlyPass(t, k, january.Add(29*time.Minute))
+	if got := state(); !strings.HasPrefix(got, "v1 2026-12 80 The letter did not go out") || !strings.HasSuffix(got, "v2  0 , v3  0 ") {
+		t.Errorf("while the mail server is off: %s", got)
+	}
+	mailAt(t, k, port)
+	hourlyPass(t, k, january.Add(89*time.Minute))
+	if to, text := letterIn(t, letters); !slices.Equal(to, []string{"ann"}) || !strings.Contains(text, "The budget for Shop is used up") || !strings.Contains(text, "74.40 EUR in December 2026") || strings.Contains(text, "so far") {
+		t.Errorf("after the end: %v, %s", to, text)
+	}
+	if got := state(); got != "v1 2026-12 100 , v2  0 , v3  0 " {
+		t.Errorf("afterwards: %s", got)
+	}
+	// A letter about January forgets December, so nothing comes twice.
+	apitest.Exec(t, k, `UPDATE vdc_budgets SET amount = 0.2 WHERE vdc_id = 'v1'`)
+	hourlyPass(t, k, january.Add(150*time.Minute))
+	if _, text := letterIn(t, letters); !strings.Contains(text, "so far in January 2027") {
+		t.Errorf("in January: %s", text)
+	}
+	hourlyPass(t, k, january.Add(211*time.Minute))
+	if len(letters) != 0 {
+		t.Errorf("another letter: %s", <-letters)
+	}
+	// After a day it is over.
+	apitest.Exec(t, k, `UPDATE vdc_budgets SET amount = 70, warned_month = '2026-12', warned_level = 80`)
+	hourlyPass(t, k, january.Add(25*time.Hour))
+	if len(letters) != 0 {
+		t.Errorf("a day later: %s", <-letters)
+	}
+}
+
 func TestBudget(t *testing.T) {
 	k := stage(t)
 	ask(t, k, "root", "PUT", "admin/showback/settings", `{"rates": {"vcpuHour": 0.1}}`, 200)
@@ -233,7 +332,12 @@ func TestBudget(t *testing.T) {
 	if b := costsOf(t, k, "ann", "v2", "").Budget; b != nil {
 		t.Errorf("another vDC has it too: %+v", b)
 	}
-	for _, body := range []string{`{"amount": 0}`, `{"amount": -1}`, `{"amount": "5"}`, `{"amount": 1e13}`, `{}`, `{"amount": 5, "currency": "USD"}`, `[]`, `{`} {
+	// The least is a cent, because a letter shows no less.
+	if got := ask(t, k, "ann", "PUT", path, `{"amount": 0.0149}`, 200); got != `{"data":{"amount":0.01,"currency":"EUR","problem":""}}` || costsOf(t, k, "ann", "v1", "").Budget.Amount != 0.01 {
+		t.Errorf("a cent and a half is stored as %s", got)
+	}
+	ask(t, k, "ann", "PUT", path, `{"amount": 25.5}`, 200)
+	for _, body := range []string{`{"amount": 0}`, `{"amount": -1}`, `{"amount": "5"}`, `{"amount": 1e13}`, `{"amount": 1e-320}`, `{"amount": 0.001}`, `{"amount": 0.0099}`, `{}`, `{"amount": 5, "currency": "USD"}`, `[]`, `{`} {
 		ask(t, k, "ann", "PUT", path, body, 400)
 	}
 
@@ -247,7 +351,7 @@ func TestBudget(t *testing.T) {
 	}
 	ask(t, k, "ann", "PUT", "vdcs/v0/costs/budget", `{"amount": 30}`, 404) // it was deleted
 	ask(t, k, "ann", "PUT", "vdcs/v9/costs/budget", `{"amount": 30}`, 404)
-	if n := one[int](t, k, `SELECT count(*) FROM audit_logs WHERE tenant_id = 'acme' AND resource_type = 'vdc_budget' AND resource_id = 'v1' AND status = 'success'`); n != 2 {
+	if n := one[int](t, k, `SELECT count(*) FROM audit_logs WHERE tenant_id = 'acme' AND resource_type = 'vdc_budget' AND resource_id = 'v1' AND status = 'success'`); n != 4 {
 		t.Errorf("%d rows in the audit log of the tenant", n)
 	}
 

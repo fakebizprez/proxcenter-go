@@ -75,6 +75,9 @@ func TestSampler(t *testing.T) {
 	if got := texts(t, k, `SELECT id FROM vdc_usage_history WHERE vdc_id = 'v0'`); !slices.Equal(got, []string{"young"}) {
 		t.Errorf("old samples: %v", got)
 	}
+	if got := texts(t, k, `SELECT concat_ws(' ', history, (now() AT TIME ZONE 'UTC') - until BETWEEN interval '400 days' AND interval '400 days 1 minute') FROM history_deleted`); !slices.Equal(got, []string{"vdc_usage_history t"}) {
+		t.Errorf("until when samples were deleted: %v", got)
+	}
 	if got := texts(t, k, `SELECT vdc_id FROM vdc_usage_history h JOIN vdc_usage_cache c USING (vdc_id) WHERE h.sampled_at = c.last_synced_at`); !slices.Equal(got, []string{"v1"}) {
 		t.Errorf("the time of the sample is not that of the count: %v", got)
 	}
