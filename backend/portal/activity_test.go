@@ -166,6 +166,24 @@ func TestActivityPage(t *testing.T) {
 		got.Lacks("Make a virtual datacenter", "service-account.invalid")
 	})
 
+	s.Run("the audit log knows rules, budgets and people", func(s *portaltest.Stage) {
+		showsCosts(s, "acme", thisMonth(), "")
+		b := s.As(portaltest.Admin)
+		s.Person("leaver", "acme", "role_tenant_viewer")
+		s.Exec(`DELETE FROM audit_logs`)
+		b.Open(people + "/members/leaver/sign-out").Press("Sign out everywhere").Is(200)
+		b.Open(costs+"/production/budget").Press("Set the budget", "amount", "150").Is(200)
+		b.Open(web+"/firewall").Press("Switch the firewall on", "policy_in", "ACCEPT").Is(200)
+		made := b.Open(web+"/firewall/rules/new").Press("Add the rule", "proto", "tcp", "dport", "22").Is(200)
+		made.Follow("Change of rule 1").Press("Change it", "dport", "2222").Is(200).Follow("Delete of rule 1").Press("Delete the rule").Is(200)
+		const machine = "100 in Production"
+		want := []string{"Delete a firewall rule: " + machine, "Change a firewall rule: " + machine, "Add a firewall rule: " + machine, "Change the firewall of a machine: " + machine,
+			"Change a budget: Production", "End all sessions of somebody: leaver@example.test"}
+		if rows := auditRows(b.Open(log).Is(200)); !slices.Equal(rows, want) {
+			s.Errorf("the rows are\n%s\nwant\n%s", strings.Join(rows, "\n"), strings.Join(want, "\n"))
+		}
+	})
+
 	s.Run("nobody chooses what the audit log says", func(s *portaltest.Stage) {
 		// Whoever sends a request can put any name into it. The log says what was done to
 		// what, whatever they wrote.

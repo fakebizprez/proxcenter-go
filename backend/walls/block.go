@@ -35,30 +35,31 @@ const (
 // readWays checks what a person allows, and writes it as Proxmox does.
 func readWays(all []way) ([]way, error) {
 	out := []way{}
-	for _, a := range all {
+	const field = "outbound.allowed.%d."
+	for i, a := range all {
 		to, err := netip.ParsePrefix(a.To)
 		if ip, single := netip.ParseAddr(a.To); single == nil && ip.Zone() == "" {
 			to, err = only(ip), nil
 		}
 		if err != nil || to.Addr().Is4In6() {
-			return nil, bad("%s is no address and no network", a.To)
+			return nil, at(bad("%s is no address and no network", a.To), field+"to", i)
 		}
 		a.To, a.Note = text(to.Masked()), strings.TrimSpace(a.Note)
 		a.Ports = strings.ReplaceAll(strings.ReplaceAll(a.Ports, " ", ""), "-", ":")
 		switch a.Proto {
 		case "tcp", "udp":
 			if err := firewall.CheckPorts(a.Ports); err != nil {
-				return nil, err
+				return nil, at(err, field+"ports", i)
 			}
 		case "icmp", "":
 			if a.Ports != "" {
-				return nil, bad("Ports need the protocol tcp or udp")
+				return nil, at(bad("Ports need the protocol tcp or udp"), field+"ports", i)
 			}
 		default:
-			return nil, bad("The protocol is tcp, udp, icmp or any")
+			return nil, at(bad("The protocol is tcp, udp, icmp or any"), field+"proto", i)
 		}
 		if err := checkNote(a.Note); err != nil {
-			return nil, err
+			return nil, at(err, field+"note", i)
 		}
 		if len(out) == mostWays {
 			return nil, bad("At most %d destinations can be allowed", mostWays)
@@ -70,21 +71,22 @@ func readWays(all []way) ([]way, error) {
 
 // readServers checks the name servers that a person types in.
 func readServers(all []string) ([]string, error) {
+	const field = "outbound.dns"
 	out := []string{}
 	for _, one := range all {
 		ip, err := address(one)
 		if err != nil {
-			return nil, err
+			return nil, at(err, field)
 		}
 		if !asked(ip) {
-			return nil, bad("%s cannot be the name server of a guest", one)
+			return nil, at(bad("%s cannot be the name server of a guest", one), field)
 		}
 		if name := ip.String(); !slices.Contains(out, name) {
 			out = append(out, name)
 		}
 	}
 	if len(out) > mostServers {
-		return nil, bad("A guest has at most %d name servers", mostServers)
+		return nil, at(bad("A guest has at most %d name servers", mostServers), field)
 	}
 	return out, nil
 }

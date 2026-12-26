@@ -24,6 +24,18 @@ templ overviewPage(v *visit, n news, more templ.Component) {
 			@v.vdc.limits()
 		}
 	}
+	if len(n.bare) > 0 || n.noBare != nil && n.noBare.status != http.StatusForbidden {
+		@ui.Part{Title: "Look at this"}.With() {
+			if n.noBare != nil {
+				@n.noBare
+			} else {
+				@ui.Note{Kind: ui.Care, Title: "No backup job covers " + count(len(n.bare), "machine"), Text: "Nothing backs up " + some(n.bare) + " by itself."}
+				if v.may("backup.view") {
+					@ui.Button{Word: "Look at the backups", To: address("backups")}
+				}
+			}
+		}
+	}
 	@ui.Live{ID: "work", Busy: busy}.With() {
 		if n.noWork == nil || n.noWork.status != http.StatusForbidden {
 			@ui.Part{Title: "Work that runs"}.With() {
@@ -36,18 +48,6 @@ templ overviewPage(v *visit, n news, more templ.Component) {
 					if n.partWork {
 						@moreMayRun()
 					}
-				}
-			}
-		}
-	}
-	if len(n.bare) > 0 || n.noBare != nil && n.noBare.status != http.StatusForbidden {
-		@ui.Part{Title: "Look at this"}.With() {
-			if n.noBare != nil {
-				@n.noBare
-			} else {
-				@ui.Note{Kind: ui.Care, Title: "No backup job covers " + count(len(n.bare), "machine"), Text: "Nothing backs up " + some(n.bare) + " by itself."}
-				if v.may("backup.view") {
-					@ui.Button{Word: "Look at the backups", To: address("backups")}
 				}
 			}
 		}

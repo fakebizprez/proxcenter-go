@@ -476,6 +476,10 @@ func TestLookInTheAddress(t *testing.T) {
 			t.Errorf("%s: %d %s\nwant %s", order, r.status, r.text, want.text)
 		}
 	}
+	// The short form for pages says the same.
+	if long, short := look("root", "", "outbound.blocked", "true"), look("root", "", "outbound", "blocked"); short.status != http.StatusOK || short.text != long.text {
+		t.Errorf("the short form: %d %s\nwant %s", short.status, short.text, long.text)
+	}
 	if r := look("", walls, "outbound.blocked", "true"); r.status != http.StatusOK || !strings.Contains(fmt.Sprint(r.Data.Changes), "192.0.2.53") || r.Data.Name != "web" {
 		t.Errorf("a token for walls: %d %s", r.status, r.text)
 	}

@@ -25,7 +25,7 @@ func init() {
 		ofOne    = program + "/tokens"
 	)
 	with := func(more ...string) []string { return append([]string{"GET " + program}, more...) }
-	add(area{path: "access-keys", title: "Access keys", menu: account, order: 20, needs: "admin.apitokens", in: customers,
+	add(area{path: "access-keys", title: "Access keys", menu: ofTenant, order: 20, needs: "admin.apitokens", in: customers,
 		when: func(v *visit) bool { return v.tenant.APISelfService },
 		pages: []page{
 			{show: accessKeys, asks: []string{"GET " + tokens, "GET " + programs}},
@@ -316,7 +316,7 @@ func makeToken(v *visit) templ.Component {
 	}
 	made, no := ask[data[issued]](v, to.with(wish))
 	if no != nil {
-		return v.again(no.read(keySentences).lost(v.back()))
+		return v.again(no.read(keySentences))
 	}
 	v.title = "Keep this secret"
 	return secretPage(v, made.Data)
@@ -383,7 +383,7 @@ func renewToken(v *visit) templ.Component {
 	}
 	made, no := ask[data[issued]](v, to)
 	if no != nil {
-		return v.again(no.lost(v.back()))
+		return v.again(no)
 	}
 	v.title = "Keep this secret"
 	return secretPage(v, made.Data)
@@ -411,7 +411,7 @@ func deleteToken(v *visit) templ.Component {
 		to = del("/api/v1/service-accounts/", t.Program, "/tokens/", t.ID)
 	}
 	if _, no := ask[none](v, to); no != nil {
-		return v.again(no.lost(v.back()))
+		return v.again(no)
 	}
 	return v.done(v.area.address(), "The token "+t.Name+" is deleted.", "")
 }
@@ -427,7 +427,7 @@ func askProgram(v *visit) templ.Component {
 func makeProgram(v *visit) templ.Component {
 	made, no := ask[data[serviceAccount]](v, post("/api/v1/service-accounts").with(map[string]string{"name": v.typed("name"), "description": v.typed("description")}))
 	if no != nil {
-		return v.again(no.read(keySentences).lost(v.back()))
+		return v.again(no.read(keySentences))
 	}
 	return v.done(made.Data.at(), "The service account "+made.Data.Name+" is there.", "Give it a role next. Then it can have tokens.")
 }
@@ -466,7 +466,7 @@ func askProgramChange(v *visit) templ.Component {
 func changeProgram(v *visit) templ.Component {
 	made, no := ask[data[serviceAccount]](v, patch("/api/v1/service-accounts/", v.param("account")).with(map[string]string{"name": v.typed("name"), "description": v.typed("description")}))
 	if no != nil {
-		return v.again(no.read(keySentences).lost(v.back()))
+		return v.again(no.read(keySentences))
 	}
 	return v.done(made.Data.at(), made.Data.Name+" is changed.", "")
 }
@@ -478,7 +478,7 @@ func switchProgram(on bool) func(*visit) templ.Component {
 			return v.failed(no)
 		}
 		if _, no := ask[none](v, patch("/api/v1/service-accounts/", a.ID).with(map[string]bool{"enabled": on})); no != nil {
-			return v.again(no.lost(v.back()))
+			return v.again(no)
 		}
 		if on {
 			return v.done(a.at(), a.Name+" is switched on.", "Its tokens work again.")
@@ -487,28 +487,20 @@ func switchProgram(on bool) func(*visit) templ.Component {
 	}
 }
 
-// givenRole is a role that somebody can have.
-type givenRole struct {
-	ID, Name, Description string
-	Permissions           []struct{ Name string }
-}
-
-// programAndRoles returns the service account of a page, and the roles that can be given.
-func (v *visit) programAndRoles() (serviceAccount, []givenRole, *problem) {
+// programAndRoles returns the service account of a page, and the roles that can be given
+// to it. A token needs its rights in the whole tenant, so a role for less would be of no
+// use.
+func (v *visit) programAndRoles() (serviceAccount, []knownRole, *problem) {
 	var (
 		a           serviceAccount
-		roles       data[[]givenRole]
+		roles       []knownRole
 		no, noRoles *problem
 	)
 	atOnce(
 		func() { a, no = v.program(v.param("account")) },
-		func() { roles, noRoles = ask[data[[]givenRole]](v, get("/api/v1/rbac/roles")) },
+		func() { roles, _, noRoles = v.rolesToGive() },
 	)
-	// Nobody can give a role that allows more than they may do, so those are left out.
-	mine := slices.DeleteFunc(roles.Data, func(r givenRole) bool {
-		return slices.ContainsFunc(r.Permissions, func(p struct{ Name string }) bool { return !v.rights.CanGlobally(p.Name) })
-	})
-	return a, mine, cmp.Or(no, noRoles)
+	return a, slices.DeleteFunc(roles, knownRole.partly), cmp.Or(no, noRoles)
 }
 
 func askProgramRole(v *visit) templ.Component {
@@ -525,12 +517,10 @@ func giveProgramRole(v *visit) templ.Component {
 	if no != nil {
 		return v.failed(no)
 	}
-	i := slices.IndexFunc(roles, func(r givenRole) bool { return r.ID == v.typed("role_id") })
+	i := slices.IndexFunc(roles, func(r knownRole) bool { return r.ID == v.typed("role_id") })
 	if i < 0 {
 		return v.again(wrongField("role_id", "Choose a role."))
 	}
-	// A token needs its rights in the whole tenant, so a role for less would be of no
-	// use here.
 	if _, no := ask[none](v, post("/api/v1/rbac/assignments").with(map[string]string{"user_id": a.ID, "role_id": roles[i].ID, "scope_type": "global"})); no != nil {
 		return v.again(no.lost(ui.Link{Word: a.Name, To: a.at()}))
 	}
@@ -570,7 +560,7 @@ func deleteProgram(v *visit) templ.Component {
 		return askProgramGone(v)
 	}
 	if _, no := ask[none](v, del("/api/v1/service-accounts/", a.ID)); no != nil {
-		return v.again(no.lost(v.back()))
+		return v.again(no)
 	}
 	return v.done(v.area.address(), "The service account "+a.Name+" is deleted.", "")
 }

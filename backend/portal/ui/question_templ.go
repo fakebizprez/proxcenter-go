@@ -12,6 +12,7 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"context"
 	"io"
+	"strings"
 )
 
 // Question is a whole page, inside a Frame, that asks before something is
@@ -139,11 +140,15 @@ func (q Question) answer() string {
 	return q.Answer
 }
 
-// typed is the field for the name.
+// typed is the field for the name. For people, that is their address.
 func (q Question) typed() Field {
-	f := Field{Name: "name", Label: "Name", Hint: "Type " + q.Name + " to go on.", Complete: "off", Required: true}
+	label, what := "Name", "name"
+	if strings.Contains(q.Name, "@") {
+		label, what = "Address", "address"
+	}
+	f := Field{Name: "name", Label: label, Hint: "Type " + q.Name + " to go on.", Complete: "off", Required: true}
 	if q.Mistyped {
-		f.Error = "This is another name. Nothing was changed."
+		f.Error = "This is another " + what + ". Nothing was changed."
 	}
 	return f
 }

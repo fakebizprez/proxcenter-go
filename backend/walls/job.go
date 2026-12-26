@@ -215,12 +215,12 @@ func (w *work) show(ctx context.Context) error {
 		w = at
 	}
 	p := w.plan(w.Config, w.Runs, w.has())
-	now := &look{}
-	now.State, now.Problems = w.state(p)
+	is, problems := w.state(p)
+	now := &look{State: is.Whole, Spoofing: is.Spoofing, Outbound: is.Outbound, Problems: problems}
 	if w.row.State == paused {
 		now.Changes = w.changes(p, w.row.Up == nil)
 	}
-	if had := w.row.Shown; had != nil && had.State == now.State && slices.Equal(had.Problems, now.Problems) && slices.Equal(had.Changes, now.Changes) {
+	if had := w.row.Shown; had != nil && had.State == now.State && had.Spoofing == now.Spoofing && had.Outbound == now.Outbound && slices.Equal(had.Problems, now.Problems) && slices.Equal(had.Changes, now.Changes) {
 		return nil
 	}
 	return w.write(ctx, `shown = $4`, now)

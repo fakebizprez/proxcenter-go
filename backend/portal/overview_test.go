@@ -2,6 +2,7 @@ package portal_test
 
 import (
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -93,4 +94,25 @@ func TestBetweenTheAreas(t *testing.T) {
 	b.Open("/portal/activity").Follow("web-01").At(web)
 	// Who sees no networks gets no link that ends in a refusal.
 	s.As(portaltest.OneVDC).Open(web).Has("Front").Withholds("Front")
+}
+
+// TestOrderOfParts keeps what belongs together side by side, also when another area adds a
+// part: what brings a machine back beside its disks, and what decides who reaches it
+// beside its networks.
+func TestOrderOfParts(t *testing.T) {
+	s := portaltest.New(t)
+	showsCosts(s, "acme", thisMonth(), "")
+	b := s.As(portaltest.Admin)
+	for path, want := range map[string]string{
+		"/portal": "Usage, Look at this, Work that runs, Costs in " + thisMonth().Format("January") + ", Other virtual datacenters",
+		web:       "Load, Size, Disks, Snapshots, Backups, Networks, Firewall rules, Walls, Notes, Tasks, Power, Copy and delete",
+	} {
+		var got []string
+		for _, title := range regexp.MustCompile(`<header>\s*<h2>([^<]*)</h2>`).FindAllStringSubmatch(b.Open(path).Is(200).HTML, -1) {
+			got = append(got, title[1])
+		}
+		if parts := strings.Join(got, ", "); parts != want {
+			t.Errorf("%s has %s\nwant %s", path, parts, want)
+		}
+	}
 }

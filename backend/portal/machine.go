@@ -9,7 +9,7 @@ import (
 )
 
 var machineAsks = []string{
-	"GET " + guestRoute + "/guest", "GET " + keyRoute + "/notes", "GET " + keyRoute + "/tasks", "GET /api/v1/tasks/running", "GET " + snapshotRoute, backupsRoute, loadRoute,
+	"GET " + guestRoute + "/guest", "GET " + keyRoute + "/notes", "GET " + keyRoute + "/tasks", "GET /api/v1/tasks/running", "GET " + snapshotRoute, backupsRoute, loadRoute, "GET " + firewallRoute, "GET " + wallRoute,
 }
 
 // about is what a machine does right now.
@@ -35,6 +35,11 @@ type machineParts struct {
 	noBackups   *problem
 	load        load
 	noLoad      *problem
+
+	firewall   firewall
+	noFirewall *problem
+	wall       wall
+	noWall     *problem
 }
 
 func showMachine(v *visit) templ.Component {
@@ -59,7 +64,11 @@ func showMachine(v *visit) templ.Component {
 		parts = append(parts,
 			func() { p.notes, p.noNotes = v.notes(m) },
 			func() { p.backups, p.noBackups = v.backups(m) },
-			func() { p.load, p.noLoad = v.load(m) })
+			func() { p.load, p.noLoad = v.load(m) },
+			func() { p.wall, p.noWall = v.wall(m, "") })
+		if v.seesFirewall(m) {
+			parts = append(parts, func() { p.firewall, p.noFirewall = v.firewall(m) })
+		}
 	}
 	atOnce(parts...)
 	return machinePage(v, m, p)
