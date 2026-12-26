@@ -306,7 +306,7 @@ func (l *Layout) fits(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	nodes, err := onlineNodes(c, conn)
+	nodes, err := proxmox.NodesOn(c.Context(), c.Proxmox, conn)
 	if err != nil {
 		return err
 	}
@@ -394,15 +394,6 @@ func nextNumber(c *api.Call, conn proxmox.Connection) (int, error) {
 	return strconv.Atoi(strings.Trim(string(next), `"`))
 }
 
-func onlineNodes(c *api.Call, conn proxmox.Connection) (map[string]bool, error) {
-	all, err := proxmox.Get[[]struct{ Node, Status string }](c.Context(), c.Proxmox, conn, "/nodes")
-	out := map[string]bool{}
-	for _, n := range all {
-		out[n.Node] = n.Status == "online"
-	}
-	return out, err
-}
-
 // keyPair is an SSH key.
 type keyPair struct {
 	Private string `json:"private"`
@@ -473,7 +464,7 @@ func showPlaces(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	nodes, err := onlineNodes(c, conn)
+	nodes, err := proxmox.NodesOn(c.Context(), c.Proxmox, conn)
 	if err != nil {
 		return err
 	}

@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -24,27 +25,43 @@ import (
 // Setting lets everything rest at a start, for a copy that nothing else gives away.
 const Setting = "PROXCENTER_AT_REST"
 
-// Plans stops what starts work by itself: restored jobs from making full copies or deleting
-// anything, restored pools from giving out addresses, and restored DNS servers from being
-// written to. Each statement is for a table.
-var Plans = map[string]string{
-	"replication_plans": `UPDATE replication_plans SET enabled = false, leaving = false, next_at = NULL`,
-	// A copy that this database does not know counts as none.
-	"replication_guests": `UPDATE replication_guests g SET state = CASE WHEN state = 'leaving' THEN 'copying' ELSE state END, copy_id = (SELECT id FROM replication_runs r WHERE r.id = g.copy_id)`,
-	"drill_plans":        `UPDATE drill_plans SET enabled = false, next_at = NULL`,
-	// Addresses may have been given out since. The next look at the clusters finds them.
-	"public_ip_pools": `UPDATE public_ip_pools SET looked_at = NULL`,
-	"dns_servers":     `UPDATE dns_servers SET paused = true`,
+// Rest lets one thing rest that works by itself.
+type Rest struct {
+	Table string // what SQL changes
+	SQL   string
+	// When are the tables whose import calls for it, besides its own.
+	When []string
 }
 
-const (
-	// Walls keeps the walls of guests as they are in Proxmox until a person has seen what
-	// would change. See docs/guest-walls.md.
-	Walls = `UPDATE guest_walls SET state = 'paused', shown = NULL`
-	// Balancers keeps the machines of balancers as they are until the provider has compared
-	// them with the rows. See docs/load-balancers.md.
-	Balancers = `UPDATE balancer_platforms SET paused = true`
-)
+// Wanted reports whether an import of some tables calls for it.
+func (r Rest) Wanted(imported []string) bool {
+	return slices.ContainsFunc(append([]string{r.Table}, r.When...), func(name string) bool { return slices.Contains(imported, name) })
+}
+
+// networks are the tables that say which addresses a guest has.
+var networks = []string{"Connection", "vdcs", "vdc_vnets", "vdc_subnets", "vdc_ipam_allocations", "tenant_network_members"}
+
+// Rests is everything that works by itself: restored jobs neither make full copies nor
+// delete anything, restored pools give out no addresses, and nobody writes to restored DNS
+// servers. An import of a configuration uses it too.
+var Rests = []Rest{
+	{Table: "replication_plans", SQL: `UPDATE replication_plans SET enabled = false, leaving = false, next_at = NULL`},
+	// A copy that this database does not know counts as none.
+	{Table: "replication_guests", SQL: `UPDATE replication_guests g SET state = CASE WHEN state = 'leaving' THEN 'copying' ELSE state END, copy_id = (SELECT id FROM replication_runs r WHERE r.id = g.copy_id)`},
+	{Table: "drill_plans", SQL: `UPDATE drill_plans SET enabled = false, next_at = NULL`},
+	// Addresses may have been given out since. The next look at the clusters finds them.
+	{Table: "public_ip_pools", SQL: `UPDATE public_ip_pools SET looked_at = NULL`},
+	{Table: "dns_servers", SQL: `UPDATE dns_servers SET paused = true`},
+	// The walls of guests stay as they are in Proxmox until a person has seen what would
+	// change. The networks and addresses of a file may be old, and this may be a test copy of
+	// the server. See docs/guest-walls.md.
+	{Table: "guest_walls", SQL: `UPDATE guest_walls SET state = 'paused', shown = NULL`, When: append([]string{"guest_wall_addresses"}, networks...)},
+	// The machines of balancers stay as they are until the provider has compared them with
+	// the rows. Old listeners would otherwise go to machines that serve, and a test copy of
+	// the server would take them for its own. See docs/load-balancers.md.
+	{Table: "balancer_platforms", SQL: `UPDATE balancer_platforms SET paused = true`, When: append([]string{"public_ips", "public_ip_pools", "public_ip_cards",
+		"balancer_templates", "balancers", "balancer_machines", "balancer_certificates"}, networks...)},
+}
 
 // Start looks which database this is, before anything works with it, and lets everything
 // rest when it is a copy or the setting says so.
@@ -69,13 +86,8 @@ func Start(ctx context.Context, db *pgxpool.Pool, log *slog.Logger, getenv func(
 		if _, err := tx.Exec(ctx, `INSERT INTO database_home (home) VALUES ($1) ON CONFLICT ("only") DO UPDATE SET home = excluded.home`, here); err != nil || why == "" {
 			return err
 		}
-		for _, sql := range Plans {
-			if _, err := tx.Exec(ctx, sql); err != nil {
-				return err
-			}
-		}
-		for _, sql := range []string{Walls, Balancers} {
-			if _, err := tx.Exec(ctx, sql); err != nil {
+		for _, r := range Rests {
+			if _, err := tx.Exec(ctx, r.SQL); err != nil {
 				return err
 			}
 		}

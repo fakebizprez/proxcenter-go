@@ -21,8 +21,6 @@ type setup struct {
 // these names, because a line is made of constants.
 const (
 	secretFolder = "/etc/haproxy/pxc"
-	haproxyFile  = "/etc/haproxy/haproxy.cfg"
-	aliveFile    = "/etc/keepalived/keepalived.conf"
 )
 
 // haproxy writes the file, and returns the SHA-256 of all of it but the line that

@@ -203,7 +203,7 @@ templ instancesPage(v *visit, d database) {
 }
 
 templ newerVersionPage(v *visit, d database) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title: "Install PostgreSQL " + d.Newer + " for " + d.Name + "?",
 		Back:  d.link(v),
 		Changes: ui.Changes{
@@ -211,10 +211,9 @@ templ newerVersionPage(v *visit, d database) {
 			{Is: ui.Text("The database restarts for it, so nobody can connect for a moment, mostly less than a minute. Connections that are open break."), Sign: ui.Goes},
 		},
 		Post:  v.sends("", v.saw("was", d.Newer)),
-		Wrong: v.wrong(),
 		Do:    ui.Button{Word: "Install " + d.Newer},
 		Leave: ui.Link{Word: "Leave it at " + d.Version, To: d.at(v)},
-	}.With()
+	}).With()
 }
 
 templ databaseBackupsPage(v *visit, d database, w window) {
@@ -272,17 +271,15 @@ func (w window) rows() (rows []ui.Row) {
 }
 
 templ databaseGonePage(v *visit, d database) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title:    v.title + "?",
 		Back:     d.link(v),
 		Changes:  d.goes(),
 		Post:     v.sends(""),
-		Wrong:    v.wrong(),
 		Do:       ui.Button{Word: "Delete " + d.Name, Look: ui.Danger},
 		Leave:    ui.Link{Word: d.leftAlone(), To: d.at(v)},
 		Name:     d.Name,
-		Mistyped: v.mistyped(),
-	}.With() {
+	}).With() {
 		if !d.leavesNothing() {
 			if d.isGoing() {
 				<p>Its deletion has begun, so there can be no last backup. Its other backups stay.</p>
@@ -315,7 +312,7 @@ func (d database) lastWays() []ui.Choice {
 }
 
 templ purgePage(v *visit, d database) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title: v.title + "?",
 		Back:  d.link(v),
 		Changes: ui.Changes{
@@ -323,12 +320,10 @@ templ purgePage(v *visit, d database) {
 			{Is: templ.Join(ui.Text("Without this they stay until "), d.keptUntil(), ui.Text(", and cost nothing."))},
 		},
 		Post:     v.sends("", ui.Value{Name: "keptUntil", Value: d.Kept}),
-		Wrong:    v.wrong(),
 		Do:       ui.Button{Word: "Delete the backups", Look: ui.Danger},
 		Leave:    ui.Link{Word: "Keep them", To: d.at(v)},
 		Name:     d.Name,
-		Mistyped: v.mistyped(),
-	}.With()
+	}).With()
 }
 
 // major is the version without what a person can install later.

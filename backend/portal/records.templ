@@ -164,15 +164,14 @@ templ setPage(v *visit, d domain, set recordSet, f setForm) {
 }
 
 templ setGonePage(v *visit, d domain, set recordSet) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title:   "Delete " + set.called(d) + "?",
 		Back:    d.link(v),
 		Changes: set.goes(),
 		Post:    v.sends("", ui.Value{Name: "seen", Value: set.Seen}),
-		Wrong:   v.wrong(),
 		Do:      ui.Button{Word: "Delete it", Look: ui.Danger},
 		Leave:   ui.Link{Word: "Keep it", To: d.at(v)},
-	}.With()
+	}).With()
 }
 
 // goes is what a deletion takes.

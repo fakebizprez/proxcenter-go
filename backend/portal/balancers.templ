@@ -1,7 +1,6 @@
 package portal
 
 import (
-	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -288,8 +287,7 @@ func (b balancer) outdated(v *visit) *problem {
 	if v.typed("version") == strconv.Itoa(b.Version) {
 		return nil
 	}
-	w := v.area.words["CHANGED"]
-	return &problem{status: http.StatusConflict, kind: w.kind, say: w.say, do: w.do, sure: w.sure}
+	return v.area.words["CHANGED"].conflict()
 }
 
 templ renewBalancerPage(v *visit, b balancer, all allBalancers) {
@@ -326,17 +324,15 @@ func balancerSizePick(all allBalancers, now string) ui.Pick {
 }
 
 templ balancerGonePage(v *visit, b balancer) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title:    "Delete " + b.Name + "?",
 		Back:     b.link(v, b.Name),
 		Changes:  b.leaves(v),
 		Post:     v.sends(""),
-		Wrong:    v.wrong(),
 		Do:       ui.Button{Word: "Delete " + b.Name, Look: ui.Danger},
 		Leave:    b.link(v, "Keep it"),
 		Name:     b.Name,
-		Mistyped: v.mistyped(),
-	}.With()
+	}).With()
 }
 
 // leaves is what a deletion takes and what stays.

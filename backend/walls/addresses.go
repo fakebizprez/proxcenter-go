@@ -88,15 +88,6 @@ func prefixes(texts ...string) (out []netip.Prefix) {
 
 func only(ip netip.Addr) netip.Prefix { return netip.PrefixFrom(ip, ip.BitLen()) }
 
-// Entries writes the list as Proxmox keeps it.
-func (a Allowed) Entries() []string {
-	out := []string{}
-	for _, p := range a.List {
-		out = append(out, text(p))
-	}
-	return out
-}
-
 // text writes a single address without its prefix.
 func text(p netip.Prefix) string {
 	if p.IsSingleIP() {
@@ -260,12 +251,12 @@ func readCard(kind string, config object, name string) card {
 	c, addresses := card{name: name}, line
 	c.bridge, c.mac = ipam.Line(line)
 	if kind == "lxc" {
-		c.mac = option(line, "hwaddr")
+		c.mac = marked.Option(line, "hwaddr")
 	} else {
 		addresses = loose.Text(config["ipconfig"+strings.TrimPrefix(name, "net")])
 	}
 	fixed := func(key string, four bool) netip.Addr {
-		text, _, _ := strings.Cut(option(addresses, key), "/")
+		text, _, _ := strings.Cut(marked.Option(addresses, key), "/")
 		if ip, err := netip.ParseAddr(text); err == nil && ip.Is4() == four { // and not dhcp, auto or manual
 			return ip.WithZone("")
 		}
@@ -273,15 +264,6 @@ func readCard(kind string, config object, name string) card {
 	}
 	c.ip, c.ip6 = fixed("ip", true), fixed("ip6", false)
 	return c
-}
-
-func option(line, name string) string {
-	for part := range strings.SplitSeq(line, ",") {
-		if key, value, _ := strings.Cut(part, "="); strings.TrimSpace(key) == name {
-			return strings.TrimSpace(value)
-		}
-	}
-	return ""
 }
 
 // linkLocal is the address a system gives itself from the hardware address of its

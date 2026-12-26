@@ -18,6 +18,8 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/database"
+	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
@@ -34,18 +36,8 @@ import (
 // port is a listener as the routes take and show it. What only an answer has is taken
 // too, so that an answer can be sent back with a change.
 type port struct {
-	ID            string         `json:"id"`
-	Port          int            `json:"port"`
-	Protocol      string         `json:"protocol"`
-	Certificates  []string       `json:"certificates"`
-	Redirect      bool           `json:"redirect"`
-	Sources       []netip.Prefix `json:"sources"`
-	Limit         int            `json:"limit"`
-	IdleSeconds   int            `json:"idleSeconds"`
-	Method        string         `json:"method"`
-	ProxyProtocol bool           `json:"proxyProtocol"`
-	Check         check          `json:"check"`
-	Targets       []aim          `json:"targets"`
+	portSettings
+	Targets []aim `json:"targets"`
 }
 
 // aim is a target there.
@@ -61,7 +53,7 @@ type aim struct {
 }
 
 func (p *port) listener() listener {
-	l := listener{ID: p.ID, Port: p.Port, Protocol: p.Protocol, Certificates: p.Certificates, Redirect: p.Redirect, Sources: p.Sources, Limit: p.Limit, IdleSeconds: p.IdleSeconds, Method: p.Method, ProxyProtocol: p.ProxyProtocol, Check: p.Check}
+	l := listener{portSettings: p.portSettings}
 	for _, t := range p.Targets {
 		l.Targets = append(l.Targets, target{ID: t.ID, VMID: t.VMID, Address: t.Address, Port: t.Port, Weight: t.Weight})
 	}
@@ -234,7 +226,7 @@ func (b *balancer) show(ctx context.Context, k *api.Kit, templates []template, g
 }
 
 func (b *balancer) port(l listener, guests map[int]string) port {
-	p := port{ID: l.ID, Port: l.Port, Protocol: l.Protocol, Certificates: l.Certificates, Redirect: l.Redirect, Sources: l.Sources, Limit: l.Limit, IdleSeconds: l.IdleSeconds, Method: l.Method, ProxyProtocol: l.ProxyProtocol, Check: l.Check, Targets: []aim{}}
+	p := port{portSettings: l.portSettings, Targets: []aim{}}
 	checked := b.Seen.Targets[l.ID]
 	for _, t := range l.Targets {
 		c, known := checked[t.ID]
@@ -577,7 +569,7 @@ func (in *order) check(c *api.Call, home vdc.Place) (f *field, listeners []liste
 	if listeners, err = wished(c, f, nil, in.Listeners); err != nil {
 		return nil, nil, nil, err
 	}
-	if on, err := firewallOn(ctx, c.Kit, f.conn); err != nil {
+	if on, err := firewall.ClusterOn(ctx, c.Kit.Proxmox, f.conn); err != nil {
 		return nil, nil, nil, err
 	} else if !on {
 		return nil, nil, nil, errFirewallOff
@@ -588,7 +580,7 @@ func (in *order) check(c *api.Call, home vdc.Place) (f *field, listeners []liste
 
 func createBalancer(c *api.Call, home vdc.Place) error {
 	var in order
-	if err := read(c, &in); err != nil {
+	if err := c.DecodeStrict(&in); err != nil {
 		return err
 	}
 	ctx := c.Context()
@@ -642,7 +634,7 @@ func (b *balancer) order(ctx context.Context, tx pgx.Tx, home vdc.Place, f *fiel
 		return none, err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO balancers (id, vdc_id, network_id, public_ip_id, name, note, size, machines, listeners, mac_a, mac_b, state, run_id, created_by, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, nullif($14, ''), $15, $15)`,
-		b.ID, b.VDC, b.Network, b.PublicIP, b.Name, b.Note, b.Size, b.Machines, b.Listeners, ipam.NewMAC(), ipam.NewMAC(), building, b.Run, by, now()); duplicate(err) {
+		b.ID, b.VDC, b.Network, b.PublicIP, b.Name, b.Note, b.Size, b.Machines, b.Listeners, ipam.NewMAC(), ipam.NewMAC(), building, b.Run, by, now()); database.Duplicate(err) {
 		return none, errNameTaken
 	} else if err != nil {
 		return none, err

@@ -22,7 +22,7 @@ import (
 type misfit struct {
 	ID, Kind        string
 	VMID            int
-	Name, Card      string
+	Name            string
 	Alerts          []string
 	Owned           bool
 	Address, Tenant string
@@ -67,7 +67,7 @@ func findings(k *api.Kit) func(context.Context) (map[string][]alerts.Finding, er
 	return func(ctx context.Context) (map[string][]alerts.Finding, error) {
 		out := map[string][]alerts.Finding{}
 		tell := func(tenant string, f alerts.Finding) { out[tenant] = append(out[tenant], f) }
-		cards, err := rowsOf[misfit](ctx, k.DB, `SELECT c.id, c.kind, c.vmid, c.name, c.card, c.alerts, c.owned, i.address, i.tenant_id, i.vdc_name, n.name
+		cards, err := rowsOf[misfit](ctx, k.DB, `SELECT c.id, c.kind, c.vmid, c.name, c.alerts, c.owned, i.address, i.tenant_id, i.vdc_name, n.name
 			FROM public_ip_cards c JOIN public_ips i ON i.id = c.ip_id JOIN "Connection" n ON n.id = c.connection_id WHERE cardinality(c.alerts) > 0 ORDER BY i.address::inet, c.id`)
 		if err != nil {
 			return nil, err

@@ -257,7 +257,7 @@ templ reviewPage(v *visit, o order) {
 // while that goes on, because in the end all of it is another page.
 templ madePage(v *visit, m making) {
 	@ui.Live{ID: "made", Busy: m.runs(), Over: !m.runs()}.With() {
-		@ui.Head{Title: m.heading(), Back: toMachines, Under: []templ.Component{ui.Text("Number " + strconv.Itoa(m.Number))}, Acts: m.acts(v)}
+		@ui.Head{Title: m.heading(), Back: toMachines, Under: []templ.Component{ui.Text("Number " + strconv.Itoa(m.Number))}, Acts: m.acts()}
 		if m.Status == "failed" {
 			@ui.Note{Kind: ui.Wrong, Title: m.why, Text: m.now}
 		}
@@ -285,7 +285,7 @@ func workPart(v *visit, m making) ui.Part {
 	return ui.Part{Title: "Work", Under: "It goes on, also when you leave this page.", Acts: []ui.Button{{Word: "Look again", To: v.here()}}}
 }
 
-func (m making) acts(v *visit) []ui.Button {
+func (m making) acts() []ui.Button {
 	switch {
 	case m.Status == "completed", m.there():
 		return []ui.Button{{Word: "Open " + m.Name, Look: ui.Main, To: address("machines", m.Connection, "qemu", strconv.Itoa(m.Number))}}

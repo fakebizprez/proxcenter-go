@@ -115,7 +115,7 @@ func (p *platform) check() error {
 
 func readPlatform(c *api.Call) (*platform, error) {
 	p := &platform{}
-	if err := read(c, p); err != nil {
+	if err := c.DecodeStrict(p); err != nil {
 		return nil, err
 	}
 	return p, p.check()

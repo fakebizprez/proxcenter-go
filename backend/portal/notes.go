@@ -1,8 +1,6 @@
 package portal
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -19,8 +17,7 @@ type notes struct {
 
 // mark is what a form carries to notice that somebody changed them.
 func (n notes) mark() string {
-	sum := sha256.Sum256([]byte(n.Content))
-	return hex.EncodeToString(sum[:8])
+	return fingerprint([]byte(n.Content))
 }
 
 func (v *visit) notes(m machine) (notes, *problem) {

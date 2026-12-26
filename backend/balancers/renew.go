@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"cmp"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips"
@@ -46,7 +46,7 @@ func renewBalancer(c *api.Call, home vdc.Place) error {
 		return wrong("", "The request cannot be read: "+err.Error())
 	}
 	if len(bytes.TrimSpace(raw)) > 0 {
-		if err := understand(json.NewDecoder(bytes.NewReader(raw)), &in); err != nil {
+		if err := api.Strict(bytes.NewReader(raw), &in); err != nil {
 			return err
 		}
 	}
@@ -119,7 +119,7 @@ func couldStand(c *api.Call, b *balancer, home vdc.Place) error {
 	if err != nil {
 		return err
 	}
-	if on, err := firewallOn(ctx, c.Kit, f.conn); err != nil {
+	if on, err := firewall.ClusterOn(ctx, c.Kit.Proxmox, f.conn); err != nil {
 		return err
 	} else if !on {
 		return errFirewallOff

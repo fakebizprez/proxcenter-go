@@ -47,7 +47,7 @@ func stage(t *testing.T, env ...string) (*office, *api.Kit) {
 	person(t, k, "prov", "default", "sales", "")
 	// A super admin belongs to every tenant.
 	apitest.Exec(t, k, `INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) SELECT 'root', id, false, now() FROM tenants WHERE id <> 'default'`)
-	o := newOffice(k)
+	o := newOffice()
 	o.clock = func() time.Time { return time.Date(2027, 1, 1, 10, 1, 0, 0, time.UTC) } // no count starts again during a test
 	return o, k
 }

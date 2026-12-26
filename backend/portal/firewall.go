@@ -2,8 +2,6 @@ package portal
 
 import (
 	"cmp"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -144,8 +142,7 @@ func (r rule) mark() string {
 		r.Log = ""
 	}
 	raw, _ := json.Marshal(r)
-	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:8])
+	return fingerprint(raw)
 }
 
 // does is what a rule does, in words.
@@ -343,10 +340,7 @@ func setFirewall(v *visit) templ.Component {
 	return v.done(m.page(), "The firewall of "+m.Name+" is on.", more)
 }
 
-func rulesChanged() *problem {
-	w := common["RULES_CHANGED"]
-	return &problem{status: http.StatusConflict, kind: w.kind, say: w.say, do: w.do, sure: w.sure}
-}
+func rulesChanged() *problem { return common["RULES_CHANGED"].conflict() }
 
 // mark tells whether somebody changed anything since a page was made.
 func (f firewall) mark() string {
@@ -354,8 +348,7 @@ func (f firewall) mark() string {
 	for _, r := range f.rules {
 		all += " " + r.name
 	}
-	sum := sha256.Sum256([]byte(all))
-	return hex.EncodeToString(sum[:8])
+	return fingerprint([]byte(all))
 }
 
 func askNewRule(v *visit) templ.Component {

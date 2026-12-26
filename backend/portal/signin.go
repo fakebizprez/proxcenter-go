@@ -275,7 +275,7 @@ func signOn(v *visit) templ.Component {
 		how.Name, slug = "", ""
 	}
 	if !web.FromOwnPage(v.r, v.p.public) {
-		return signOnPage(v, how.Name, v.publicly(v.signOnAddress(provider, wanted, slug)), otherWay(wanted))
+		return signOnPage(how.Name, v.publicly(v.signOnAddress(provider, wanted, slug)), otherWay(wanted))
 	}
 	return v.leadOn(provider, wanted, slug)
 }

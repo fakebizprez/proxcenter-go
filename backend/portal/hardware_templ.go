@@ -289,7 +289,7 @@ func diskOffPage(v *visit, m machine, d disk) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{Title: "Take " + d.Key + " off " + m.Name + "?", Back: m.link(m.Name), Changes: diskOffChanges(m, d), Post: v.seen(m, ""), Wrong: v.wrong(), Do: ui.Button{Word: "Take it off"}, Leave: m.link("Leave it as it is")}.With().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = v.question(ui.Question{Title: "Take " + d.Key + " off " + m.Name + "?", Back: m.link(m.Name), Changes: diskOffChanges(m, d), Post: v.seen(m, ""), Do: ui.Button{Word: "Take it off"}, Leave: m.link("Leave it as it is")}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -322,17 +322,15 @@ func diskGonePage(v *visit, m machine, d disk) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
-			Title:    "Delete " + d.Key + " of " + m.Name + "?",
-			Back:     m.link(m.Name),
-			Changes:  ui.Changes{{Is: ui.Text("Everything on this disk is deleted. It cannot be brought back, unless it is in a backup."), Sign: ui.Goes}, {Is: templ.Join(ui.Text("It is the disk "), ui.Mono(d.Volume))}, {Is: ui.Text("The other disks of " + m.Name + " stay.")}},
-			Post:     v.seen(m, "", ui.Value{Name: "volume", Value: d.Volume}),
-			Wrong:    v.wrong(),
-			Do:       ui.Button{Word: "Delete the disk", Look: ui.Danger},
-			Leave:    m.link("Keep it"),
-			Name:     m.Name,
-			Mistyped: v.mistyped(),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = v.question(ui.Question{
+			Title:   "Delete " + d.Key + " of " + m.Name + "?",
+			Back:    m.link(m.Name),
+			Changes: ui.Changes{{Is: ui.Text("Everything on this disk is deleted. It cannot be brought back, unless it is in a backup."), Sign: ui.Goes}, {Is: templ.Join(ui.Text("It is the disk "), ui.Mono(d.Volume))}, {Is: ui.Text("The other disks of " + m.Name + " stay.")}},
+			Post:    v.seen(m, "", ui.Value{Name: "volume", Value: d.Volume}),
+			Do:      ui.Button{Word: "Delete the disk", Look: ui.Danger},
+			Leave:   m.link("Keep it"),
+			Name:    m.Name,
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -494,7 +492,7 @@ func cardGonePage(v *visit, m machine, c card) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title: "Remove " + c.Key + " from " + m.Name + "?",
 			Back:  m.link(m.Name),
 			Changes: ui.Changes{
@@ -502,10 +500,9 @@ func cardGonePage(v *visit, m machine, c card) templ.Component {
 				{Is: ui.Text("Its address there and its hardware address go with it. A new card has others."), Sign: ui.Goes},
 			},
 			Post:  v.seen(m, ""),
-			Wrong: v.wrong(),
 			Do:    ui.Button{Word: "Remove the card", Look: ui.Danger},
 			Leave: m.link("Keep it"),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

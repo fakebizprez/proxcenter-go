@@ -88,6 +88,11 @@ type words struct {
 	then string
 }
 
+// conflict is a problem in these words, for what a page finds out itself.
+func (w words) conflict() *problem {
+	return &problem{status: http.StatusConflict, kind: w.kind, say: w.say, do: w.do, sure: w.sure}
+}
+
 // numberTaken is for a new machine whose number a guest has by now.
 var numberTaken = words{say: "Somebody took the number of the new machine meanwhile.", do: "Send the form once more. It has another number now.", taken: true, then: "Another machine had its number."}
 

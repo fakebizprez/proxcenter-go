@@ -93,10 +93,15 @@ func Free(ctx context.Context, db authz.Querier, of, id string) error {
 	for _, kind := range slices.Sorted(maps.Keys(used)) {
 		names = append(names, used[kind]...)
 	}
-	by := strings.Join(names[:min(len(names), 5)], ", ")
-	if more := len(names) - 5; more > 0 {
-		by += fmt.Sprintf(" and %d more", more)
-	}
 	return &api.Refusal{Status: http.StatusConflict, Body: map[string]any{
-		"error": "This " + holdable[of] + " is still in use by " + by + ". Remove that first.", "code": "IN_USE", "uses": used}}
+		"error": "This " + holdable[of] + " is still in use by " + Shortened(names) + ". Remove that first.", "code": "IN_USE", "uses": used}}
+}
+
+// Shortened lists names for people: the first five, and how many more there are.
+func Shortened(names []string) string {
+	const most = 5
+	if more := len(names) - most; more > 0 {
+		return fmt.Sprintf("%s and %d more", strings.Join(names[:most], ", "), more)
+	}
+	return strings.Join(names, ", ")
 }

@@ -150,7 +150,7 @@ func (mv *mover) across(c *api.Call) error {
 	if card, err := publicCard(c, from, x.kind, x.node, x.vmid); err != nil {
 		return err
 	} else if card != nil {
-		return held.Refuse("The guest has %s, which belongs to this cluster. Take it off first. The virtual datacenter keeps it.", card.Called(c.Caller.Tenant))
+		return held.Refuse("%s", card.Stays(c.Caller.Tenant))
 	}
 	to, err := c.PVE(x.target)
 	if err != nil {

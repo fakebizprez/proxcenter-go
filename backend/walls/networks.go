@@ -44,7 +44,7 @@ type given struct {
 func placeOf(line string) string {
 	bridge, _ := ipam.Line(line)
 	for _, key := range []string{"tag", "trunks"} {
-		if vlans := option(line, key); vlans != "" {
+		if vlans := marked.Option(line, key); vlans != "" {
 			bridge += "," + key + "=" + vlans
 		}
 	}

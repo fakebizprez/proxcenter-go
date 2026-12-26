@@ -808,15 +808,14 @@ func roleGonePage(v *visit, m member, r roleOf) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title:   "Take the role " + v.holds(r) + " away from " + m.called() + "?",
 			Back:    m.link(m.called()),
 			Changes: ui.Changes{{Is: ui.Text("They lose at once what it allows, unless another role of theirs allows it too."), Sign: ui.Goes}, {Is: ui.Text("They stay in " + v.tenant.Name + ".")}},
 			Post:    v.sends("", ui.Value{Name: "was", Value: r.shown()}),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Take it away", Look: ui.Danger},
 			Leave:   m.link("Leave it as it is"),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -841,15 +840,14 @@ func outPage(v *visit, m member) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title:   "Sign " + m.called() + " out everywhere?",
 			Back:    m.link(m.called()),
 			Changes: ui.Changes{{Is: ui.Text("Whoever is signed in with this account has to sign in again."), Sign: ui.Goes}, {Is: ui.Text("Their own access to Kubernetes clusters ends too."), Sign: ui.Goes}},
 			Post:    v.sends(""),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Sign out everywhere"},
 			Leave:   m.link("Leave it as it is"),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -997,15 +995,14 @@ func offPage(v *visit, m member, keys []theirKey) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title:   "Switch the account of " + m.called() + " off?",
 			Back:    m.link(m.called()),
 			Changes: ui.Changes{{Is: ui.Text("They are signed out everywhere, and cannot sign in until somebody switches it on again."), Sign: ui.Goes}, {Is: ui.Text("Their roles, and all that they made, stay.")}},
 			Post:    v.sends(""),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Switch it off", Look: ui.Danger},
 			Leave:   m.link("Leave it on"),
-		}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var30), templ_7745c5c3_Buffer)
+		}).With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var30), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1048,7 +1045,7 @@ func memberGonePage(v *visit, m member, keys []theirKey) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title: "Take " + m.called() + " out of " + v.tenant.Name + "?",
 			Back:  m.link(m.called()),
 			Changes: ui.Changes{
@@ -1056,13 +1053,11 @@ func memberGonePage(v *visit, m member, keys []theirKey) templ.Component {
 				{Is: ui.Text("The account is deleted for good, unless it is in another tenant too."), Sign: ui.Goes},
 				{Is: ui.Text("Machines, networks and everything else they made stay.")},
 			},
-			Post:     v.sends(""),
-			Wrong:    v.wrong(),
-			Do:       ui.Button{Word: "Take them out", Look: ui.Danger},
-			Leave:    m.link("Keep them"),
-			Name:     m.Email,
-			Mistyped: v.mistyped(),
-		}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var32), templ_7745c5c3_Buffer)
+			Post:  v.sends(""),
+			Do:    ui.Button{Word: "Take them out", Look: ui.Danger},
+			Leave: m.link("Keep them"),
+			Name:  m.Email,
+		}).With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var32), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1087,15 +1082,14 @@ func factorDemandPage(v *visit, m member) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title:   "Ask " + m.called() + " for a second factor?",
 			Back:    m.link(m.called()),
 			Changes: ui.Changes{{Is: ui.Text("They cannot go on before they have one.")}, {Is: ui.Text("If they have none now, they are signed out everywhere, and set one up when they sign in."), Sign: ui.Goes}},
 			Post:    v.sends(""),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Ask for one"},
 			Leave:   m.link("Leave it as it is"),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1120,17 +1114,16 @@ func theirFactorOffPage(v *visit, m member) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title:   "Take the second factor of " + m.called() + " off?",
 			Back:    m.link(m.called()),
 			Changes: ui.Changes{{Is: ui.Text("Their password alone lets anybody in then, until they set one up again."), Sign: ui.Goes}, {Is: ui.Text("Their codes for a lost phone, and their own access to Kubernetes clusters, end."), Sign: ui.Goes}},
 			Answer:  "Are you sure who asks?",
 			Under:   "Somebody who wants to get into the account could ask for this too.",
 			Post:    v.sends(""),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Take it off", Look: ui.Danger},
 			Leave:   m.link("Leave it on"),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

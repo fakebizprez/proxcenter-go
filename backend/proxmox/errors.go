@@ -43,6 +43,14 @@ func MaybeDone(err error) bool {
 	}
 }
 
+// Silent reports whether nobody can ask the node: there was no answer, or pveproxy could
+// not reach it.
+func Silent(err error) bool {
+	var lost *ConnError
+	var no *StatusError
+	return errors.As(err, &lost) || errors.As(err, &no) && no.Status >= 595 && no.Status <= 599
+}
+
 // Class says what a failed request tells about the host.
 type Class string
 

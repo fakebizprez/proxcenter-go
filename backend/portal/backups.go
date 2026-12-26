@@ -26,7 +26,7 @@ func init() {
 		stored = "/api/v1/pbs/{id}/backups"
 	)
 	add(area{path: "backups", title: "Backups", menu: services, order: 80, needs: "backup.view", pages: []page{
-		{show: backups, asks: []string{"GET /api/v1/backups/coverage", "GET " + jobs, "GET " + jobs + "/runs", "GET " + stored}},
+		{show: backups, usage: true, asks: []string{"GET /api/v1/backups/coverage", "GET " + jobs, "GET " + jobs + "/runs", "GET " + stored}},
 		{at: "{vdc}/jobs/new", show: askJob, send: makeJob, asks: []string{"GET " + jobs, "POST " + jobs}},
 		{at: "{vdc}/jobs/{job}", show: oneJob, asks: []string{"GET " + jobs, "GET " + jobs + "/runs"}},
 		{at: "{vdc}/jobs/{job}/run", send: runJob, asks: []string{"GET " + jobs, "POST " + job}},

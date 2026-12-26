@@ -351,7 +351,7 @@ func (j *job) reserve(subnet *ipam.Subnet, mac, want string) (string, error) {
 	if host == "" {
 		host = "vm-" + strconv.Itoa(j.VMID)
 	}
-	ip, created, err := ipam.Pool{DB: j.DB, Proxmox: j.Proxmox, Conn: j.conn, Room: walls.Room(j.Kit, j.conn)}.Reserve(j.Context(), subnet, ipam.Card{MAC: mac, VMID: &j.VMID, Host: &host, Want: want})
+	ip, created, err := walls.Pool(j.Kit, j.conn).Reserve(j.Context(), subnet, ipam.Card{MAC: mac, VMID: &j.VMID, Host: &host, Want: want})
 	if created {
 		j.address = &lease{subnet.ID, ip}
 	}

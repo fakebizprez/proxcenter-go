@@ -19,6 +19,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/database"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/once"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
@@ -56,22 +57,21 @@ const (
 
 // zone is a row, and a zone in PowerDNS once it is active.
 type zone struct {
-	ID       string    `db:"id"`
-	Server   string    `db:"server_id"`
-	VDC      string    `db:"vdc_id"`
-	Name     string    `db:"name"`
-	Mark     string    `db:"mark"`
-	State    string    `db:"state"`
-	Basis    string    `db:"basis"`
-	Proof    string    `db:"proof"`
-	Until    web.Time  `db:"until"`
-	LookedAt *web.Time `db:"looked_at"`
-	SentAt   *web.Time `db:"sent_at"`
-	Problem  string    `db:"problem"`
-	Created  web.Time  `db:"created_at"`
+	ID      string    `db:"id"`
+	Server  string    `db:"server_id"`
+	VDC     string    `db:"vdc_id"`
+	Name    string    `db:"name"`
+	Mark    string    `db:"mark"`
+	State   string    `db:"state"`
+	Basis   string    `db:"basis"`
+	Proof   string    `db:"proof"`
+	Until   web.Time  `db:"until"`
+	SentAt  *web.Time `db:"sent_at"`
+	Problem string    `db:"problem"`
+	Created web.Time  `db:"created_at"`
 }
 
-const zoneColumns = `id, server_id, vdc_id, name, mark, state, basis, proof, until, looked_at, sent_at, problem, created_at`
+const zoneColumns = `id, server_id, vdc_id, name, mark, state, basis, proof, until, sent_at, problem, created_at`
 
 func zones(ctx context.Context, db authz.Querier, where string, args ...any) ([]zone, error) {
 	rows, err := db.Query(ctx, `SELECT `+zoneColumns+` FROM dns_zones WHERE `+where+` ORDER BY name, id`, args...)
@@ -524,7 +524,7 @@ func (d desk) make(z *zone, fresh bool) (existed bool, err error) {
 		}
 		return err
 	}); err != nil {
-		if isTaken(err) {
+		if database.Duplicate(err) {
 			err = d.taken(*z, "somebody else was faster")
 		}
 		return false, err

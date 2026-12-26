@@ -19,6 +19,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
 
 // slack is what the uptime of a guest may be wrong by. Proxmox counts whole
@@ -422,7 +423,7 @@ func (w *work) changes(p plan, all bool) []string {
 			for _, e := range extra {
 				names = append(names, e.Name)
 			}
-			add("%s may not send from %s any more.", card, shortened(names))
+			add("%s may not send from %s any more.", card, vdc.Shortened(names))
 		}
 	}
 	for _, card := range w.leftovers(p, all) {
@@ -484,14 +485,6 @@ func (w *work) changes(p plan, all bool) []string {
 	return out
 }
 
-func shortened(names []string) string {
-	const most = 5
-	if more := len(names) - most; more > 0 {
-		return fmt.Sprintf("%s and %d more", strings.Join(names[:most], ", "), more)
-	}
-	return strings.Join(names, ", ")
-}
-
 // words says what a card may do.
 func (a Allowed) words() string {
 	switch a.How {
@@ -511,7 +504,7 @@ func (a Allowed) words() string {
 		}
 		names = append(names, name)
 	}
-	return "may send only from " + shortened(names) + "."
+	return "may send only from " + vdc.Shortened(names) + "."
 }
 
 // seen is a digest of all that a person looked at. When it is another one later,

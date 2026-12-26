@@ -317,7 +317,7 @@ func (w *work) list(ctx context.Context, why string) error {
 	}
 	_, err := w.k.DB.Exec(ctx, `INSERT INTO guest_walls (connection_id, vmid, kind, name, identity, spoofing, state, problem, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, false, '`+listed+`', $6, $7, $7)
 		ON CONFLICT (connection_id, vmid) DO UPDATE SET name = excluded.name, identity = excluded.identity, spoofing = false, blocked = false, state = excluded.state, problem = excluded.problem, shown = NULL, updated_at = excluded.updated_at`,
-		w.g.Conn.ID, w.g.VMID, w.g.Kind, nameIn(w.g.Kind, w.Config), marked.Identity(w.Config), why, now())
+		w.g.Conn.ID, w.g.VMID, w.g.Kind, marked.NameIn(w.g.Kind, w.Config), marked.Identity(w.Config), why, now())
 	if err != nil {
 		return fmt.Errorf("put a guest in the list: %w", err)
 	}
@@ -357,7 +357,7 @@ func (w *work) note(ctx context.Context, action string, changes []string) error 
 	if w.byJob {
 		tenant, unknown = w.home(ctx)
 	}
-	_, err := w.k.Audit.Record(ctx, audit.Entry{Action: action, Category: "firewall", Tenant: tenant, ResourceType: w.g.Kind, ResourceID: w.g.number(), ResourceName: nameIn(w.g.Kind, w.Config),
+	_, err := w.k.Audit.Record(ctx, audit.Entry{Action: action, Category: "firewall", Tenant: tenant, ResourceType: w.g.Kind, ResourceID: w.g.number(), ResourceName: marked.NameIn(w.g.Kind, w.Config),
 		Details: map[string]any{"connectionId": w.g.Conn.ID, "node": w.g.Node, "changes": changes}})
 	return errors.Join(err, unknown)
 }
@@ -375,6 +375,12 @@ func (w *work) home(ctx context.Context) (tenant string, err error) {
 		return "", nil
 	}
 	return tenant, err
+}
+
+// Pool gives out addresses of a cluster, and respects the walls there. Whoever makes a
+// guest takes its address from here.
+func Pool(k *api.Kit, conn proxmox.Connection) ipam.Pool {
+	return ipam.Pool{DB: k.DB, Proxmox: k.Proxmox, Conn: conn, Room: Room(k, conn)}
 }
 
 // Room is for ipam.Pool: an address is given out only when nobody else may use it

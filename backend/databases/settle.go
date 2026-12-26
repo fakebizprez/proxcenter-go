@@ -25,7 +25,7 @@ func settle(c *api.Call) error {
 		As         string `json:"as"`
 		NewAddress bool   `json:"newAddress"` // because something else has the old one
 	}
-	if err := read(c, &said); err != nil {
+	if err := c.DecodeStrict(&said); err != nil {
 		return err
 	}
 	ctx, where := c.Context(), inPlatform(c.Param("id"))

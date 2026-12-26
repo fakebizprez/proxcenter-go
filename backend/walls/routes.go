@@ -169,7 +169,7 @@ func (d *desk) show(c *api.Call) error {
 		return err
 	}
 	w, err := d.open(c.Context(), g)
-	if silent(err) {
+	if proxmox.Silent(err) {
 		r, stored := rowOf(c.Context(), c.DB, g)
 		if r == nil || r.Kind != g.Kind || r.Gone != nil || stored != nil {
 			return errors.Join(stored, err)
@@ -245,7 +245,7 @@ func (a *answer) outbound(s settings, servers []server) {
 func (a *answer) is(s states) { a.Spoofing.State, a.Outbound.State = s.Spoofing, s.Outbound }
 
 func (w *work) answer(c *api.Call, q question) (answer, error) {
-	a := answer{Name: nameIn(w.g.Kind, w.Config), Changes: q.Changes, Wakes: q.Wakes, Seen: q.Seen, ClusterFirewall: map[bool]string{true: "on", false: "off"}[w.Cluster]}
+	a := answer{Name: marked.NameIn(w.g.Kind, w.Config), Changes: q.Changes, Wakes: q.Wakes, Seen: q.Seen, ClusterFirewall: map[bool]string{true: "on", false: "off"}[w.Cluster]}
 	have := w.has()
 	now := w.plan(w.Config, w.Runs, have)
 	a.Spoofing.On, a.Spoofing.Extra = have.Spoofing, shown(w.g, w.claims)

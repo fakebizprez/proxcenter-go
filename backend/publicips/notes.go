@@ -159,6 +159,6 @@ func (j *job) isHeeded(ctx context.Context, n told) (bool, error) {
 // hasWay reports whether a card of the guest has a gateway.
 func (w *work) hasWay() bool {
 	return slices.ContainsFunc(marked.Cards(w.next), func(card string) bool {
-		return option(loose.Text(w.next[w.addressKey(card)]), "gw") != ""
+		return marked.Option(loose.Text(w.next[w.addressKey(card)]), "gw") != ""
 	})
 }

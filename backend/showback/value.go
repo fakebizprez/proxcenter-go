@@ -296,9 +296,11 @@ func (v *valuator) charges() (all []charge) {
 
 // result returns the charges that have a price, and the resources that were used and
 // have none.
-func (v *valuator) result() (charges []charge, unpriced []string) {
+func (v *valuator) result() (charges []charge, unpriced []string) { return priced(v.charges()) }
+
+func priced(all []charge) (charges []charge, unpriced []string) {
 	unpriced = []string{}
-	for _, c := range v.charges() {
+	for _, c := range all {
 		if c.priced {
 			charges = append(charges, c)
 		} else if !slices.Contains(unpriced, c.sku) {

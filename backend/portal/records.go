@@ -326,13 +326,23 @@ type setForm struct {
 
 // theSet returns the set that a page is about, for who may change it.
 func (v *visit) theSet() (domain, recordSet, *problem) {
+	return v.setUnless(func(set recordSet) *problem {
+		if set.Writable {
+			return nil
+		}
+		return &problem{status: http.StatusForbidden, kind: asPage, sure: true, say: set.Why}
+	})
+}
+
+// setUnless returns the set of the address, unless something keeps it from being changed.
+func (v *visit) setUnless(why func(recordSet) *problem) (domain, recordSet, *problem) {
 	d, no := v.domainToChange()
 	if no != nil {
 		return d, recordSet{}, no
 	}
 	set, no := v.readSet(d, v.param("type"), v.param("name"))
-	if no == nil && !set.Writable {
-		no = &problem{status: http.StatusForbidden, kind: asPage, sure: true, say: set.Why}
+	if no == nil {
+		no = why(set)
 	}
 	return d, set, no.back(v, d.link(v))
 }

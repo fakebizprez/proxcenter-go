@@ -656,7 +656,7 @@ func renewalPage(v *visit, t apiToken) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title: "Give " + t.Name + " a new secret?",
 			Back:  ui.Link{Word: t.Name, To: t.at()},
 			Changes: ui.Changes{
@@ -665,10 +665,9 @@ func renewalPage(v *visit, t apiToken) templ.Component {
 				{Is: ui.Text("What the token may do, and until when, stays.")},
 			},
 			Post:  v.sends(""),
-			Wrong: v.wrong(),
 			Do:    ui.Button{Word: "Give it a new secret"},
 			Leave: ui.Link{Word: "Leave it as it is", To: t.at()},
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -693,17 +692,15 @@ func tokenGonePage(v *visit, t apiToken) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
-			Title:    "Delete " + t.Name + "?",
-			Back:     ui.Link{Word: t.Name, To: t.at()},
-			Changes:  ui.Changes{{Is: ui.Text("The token stops working at once. Programs that use it are refused."), Sign: ui.Goes}},
-			Post:     v.sends(""),
-			Wrong:    v.wrong(),
-			Do:       ui.Button{Word: "Delete the token", Look: ui.Danger},
-			Leave:    ui.Link{Word: "Keep it", To: t.at()},
-			Name:     t.Name,
-			Mistyped: v.mistyped(),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = v.question(ui.Question{
+			Title:   "Delete " + t.Name + "?",
+			Back:    ui.Link{Word: t.Name, To: t.at()},
+			Changes: ui.Changes{{Is: ui.Text("The token stops working at once. Programs that use it are refused."), Sign: ui.Goes}},
+			Post:    v.sends(""),
+			Do:      ui.Button{Word: "Delete the token", Look: ui.Danger},
+			Leave:   ui.Link{Word: "Keep it", To: t.at()},
+			Name:    t.Name,
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1148,17 +1145,15 @@ func programGonePage(v *visit, a serviceAccount) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
-			Title:    "Delete " + a.Name + "?",
-			Back:     ui.Link{Word: a.Name, To: a.at()},
-			Changes:  a.goes(),
-			Post:     v.sends(""),
-			Wrong:    v.wrong(),
-			Do:       ui.Button{Word: "Delete the account", Look: ui.Danger},
-			Leave:    ui.Link{Word: "Keep it", To: a.at()},
-			Name:     a.Name,
-			Mistyped: v.mistyped(),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = v.question(ui.Question{
+			Title:   "Delete " + a.Name + "?",
+			Back:    ui.Link{Word: a.Name, To: a.at()},
+			Changes: a.goes(),
+			Post:    v.sends(""),
+			Do:      ui.Button{Word: "Delete the account", Look: ui.Danger},
+			Leave:   ui.Link{Word: "Keep it", To: a.at()},
+			Name:    a.Name,
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -16,9 +16,11 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/database"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 	"github.com/fakebizprez/proxcenter-go/backend/vdcnet"
 )
 
@@ -107,7 +109,7 @@ func (s *settings) vlan() int {
 
 func readSettings(c *api.Call) (settings, error) {
 	var s settings
-	if err := read(c, &s); err != nil {
+	if err := c.DecodeStrict(&s); err != nil {
 		return s, err
 	}
 	return s, s.check()
@@ -205,7 +207,7 @@ func (p *pool) write(ctx context.Context, tx pgx.Tx, by string) error {
 		ON CONFLICT (id) DO UPDATE SET name = excluded.name, network = excluded.network, vlan = excluded.vlan, bridge = excluded.bridge, tag = excluded.tag, vnets = excluded.vnets, cidr = excluded.cidr, gateway = excluded.gateway,
 			first = excluded.first, last = excluded.last, reserved = excluded.reserved, dns = excluded.dns, rest_hours = excluded.rest_hours, looked_at = excluded.looked_at, missing_on = excluded.missing_on, updated_at = excluded.updated_at`,
 		p.ID, p.Name, p.Connection, p.Network, p.VLAN, p.Behind.Bridge, p.Behind.VLAN, p.Behind.VNets, p.CIDR.String(), p.Gateway.String(), p.First.String(), p.Last.String(), texts(p.Reserved), texts(p.DNS), p.RestHours, p.LookedAt, append([]string{}, p.MissingOn...), by, p.Updated)
-	if duplicate(err) {
+	if database.Duplicate(err) {
 		return refuse(http.StatusConflict, "NAME_TAKEN", "Another pool has this name")
 	}
 	return err
@@ -296,7 +298,7 @@ func changePool(c *api.Call) error {
 		settings
 		Updated time.Time `json:"updatedAt"`
 	}
-	if err := read(c, &in); err != nil {
+	if err := c.DecodeStrict(&in); err != nil {
 		return err
 	}
 	if err := in.check(); err != nil {
@@ -393,11 +395,7 @@ func takenOf(ctx context.Context, db authz.Querier, pool, vdc string) ([]string,
 }
 
 func inUse(what string, taken []string) error {
-	named := strings.Join(taken[:min(len(taken), 5)], ", ")
-	if more := len(taken) - 5; more > 0 {
-		named += fmt.Sprintf(" and %d more", more)
-	}
-	return &api.Refusal{Status: http.StatusConflict, Body: object{"error": what + ": " + named + ".", "code": "IN_USE", "uses": map[string][]string{"publicIps": taken}}}
+	return &api.Refusal{Status: http.StatusConflict, Body: object{"error": what + ": " + vdc.Shortened(taken) + ".", "code": "IN_USE", "uses": map[string][]string{"publicIps": taken}}}
 }
 
 // removePool deletes a pool that nobody has an address of. An address that rests goes

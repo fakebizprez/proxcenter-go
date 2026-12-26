@@ -269,18 +269,9 @@ func (v *visit) program(id string) (serviceAccount, *problem) {
 	return a.Data, no
 }
 
-// forProgram is the service account that a new token is for, or "" for one of the
-// person.
-func (v *visit) forProgram() string {
-	if v.form != nil {
-		return v.typed("for")
-	}
-	return v.query("for")
-}
-
 func askToken(v *visit) templ.Component {
 	v.title = "New token"
-	id := v.forProgram()
+	id := v.meantFor()
 	may := get("/api/v1/settings/api-tokens/grantable-scopes")
 	var (
 		of             serviceAccount
@@ -311,7 +302,7 @@ func makeToken(v *visit) templ.Component {
 		wish["expiresInDays"] = days
 	}
 	to := post("/api/v1/settings/api-tokens")
-	if id := v.forProgram(); id != "" {
+	if id := v.meantFor(); id != "" {
 		to = post("/api/v1/service-accounts/", id, "/tokens")
 	}
 	made, no := ask[data[issued]](v, to.with(wish))

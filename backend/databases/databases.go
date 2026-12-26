@@ -21,8 +21,6 @@
 package databases
 
 import (
-	"encoding/json"
-	"io"
 	"net/http"
 
 	"github.com/fakebizprez/proxcenter-go/backend/alerts"
@@ -83,17 +81,14 @@ func Register(k *api.Kit) {
 // may lets only an administrator of the provider in. A change also puts the keys of a
 // bucket into a cluster, so it takes the right to manage every cluster.
 func may(permission string, do func(*api.Call) error) func(*api.Call) error {
-	return func(c *api.Call) error {
-		if err := c.ProviderAdmin(permission); err != nil {
-			return err
-		}
+	return api.ForProvider(permission, func(c *api.Call) error {
 		if permission == settles {
 			if err := c.CanGlobally(k8s.Manage); err != nil {
 				return err
 			}
 		}
 		return do(c)
-	}
+	})
 }
 
 type data struct {
@@ -111,18 +106,4 @@ func refuse(status int, code, text string, more map[string]any) error {
 
 func wrong(field, text string) error {
 	return refuse(http.StatusBadRequest, "INVALID", text, map[string]any{"field": field})
-}
-
-// read reads the body of a request.
-func read(c *api.Call, to any) error {
-	return decode(http.MaxBytesReader(c.W, c.R.Body, 1<<20), to)
-}
-
-func decode(from io.Reader, to any) error {
-	d := json.NewDecoder(from)
-	d.DisallowUnknownFields()
-	if err := d.Decode(to); err != nil {
-		return wrong("", "The request cannot be read: "+err.Error())
-	}
-	return nil
 }

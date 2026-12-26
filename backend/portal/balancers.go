@@ -418,10 +418,6 @@ func (p balancerPort) kind() string {
 
 func (p balancerPort) title() string { return "Port " + strconv.Itoa(p.Port) }
 
-func (p balancerPort) isUsual() bool {
-	return p.Limit == 0 && p.IdleSeconds == usualPort.IdleSeconds && !p.ProxyProtocol
-}
-
 var balancerMethods = map[string]string{"roundrobin": "To one after the other", "leastconn": "To the one with the fewest connections", "source": "Each client always to the same one"}
 
 func (c balancerCheck) words() string {

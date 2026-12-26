@@ -315,17 +315,16 @@ func firewallPage(v *visit, m machine, f firewall, stopped []string) templ.Compo
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = ui.Question{
+			templ_7745c5c3_Err = v.question(ui.Question{
 				Title:   "Switch the firewall of " + m.Name + " on?",
 				Back:    m.link(m.Name),
 				Changes: f.wakesUp(m, stopped),
 				Answer:  "Everything else",
 				Under:   "What comes in and fits none of the rules.",
 				Post:    post,
-				Wrong:   v.wrong(),
 				Do:      ui.Button{Word: "Switch the firewall on"},
 				Leave:   m.link("Leave it off"),
-			}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var8), templ_7745c5c3_Buffer)
+			}).With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var8), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -618,15 +617,14 @@ func ruleGonePage(v *visit, m machine, r rule) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title:   "Delete this rule of " + m.Name + "?",
 			Back:    m.link(m.Name),
 			Changes: ui.Changes{{Is: ui.Text("The rule “" + r.whole() + "” is gone."), Sign: ui.Goes}, {Is: ui.Text("What it decided about, the rules below it decide from now on.")}},
 			Post:    v.sends("", r.about()),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Delete the rule", Look: ui.Danger},
 			Leave:   m.link("Keep it"),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

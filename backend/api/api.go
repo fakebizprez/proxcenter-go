@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"reflect"
@@ -358,6 +359,22 @@ type Worded interface {
 	Answer(*Call) (status int, body any)
 }
 
+// DecodeStrict reads a JSON body of at most 1 MiB into v. A field that v does not know is
+// a mistake.
+func (c *Call) DecodeStrict(v any) error {
+	return Strict(http.MaxBytesReader(c.W, c.R.Body, 1<<20), v)
+}
+
+// Strict is DecodeStrict for what does not come in the body of a request.
+func Strict(from io.Reader, v any) error {
+	d := json.NewDecoder(from)
+	d.DisallowUnknownFields()
+	if err := d.Decode(v); err != nil {
+		return &Refusal{http.StatusBadRequest, map[string]any{"error": "The request cannot be read: " + err.Error(), "code": "INVALID", "field": ""}}
+	}
+	return nil
+}
+
 // Decode reads a JSON body into v, for a route that answers 500 to a body it
 // cannot read, as most of Node's do.
 func (c *Call) Decode(v any) error {
@@ -558,6 +575,16 @@ func (c *Call) ProviderAdmin(permission string) error {
 		return err
 	}
 	return c.CanGlobally(permission)
+}
+
+// ForProvider lets only who passes ProviderAdmin into a route.
+func ForProvider(permission string, do func(*Call) error) func(*Call) error {
+	return func(c *Call) error {
+		if err := c.ProviderAdmin(permission); err != nil {
+			return err
+		}
+		return do(c)
+	}
 }
 
 // NotIaaS refuses a tenant that only has virtual datacenters.

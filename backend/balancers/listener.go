@@ -63,8 +63,8 @@ const (
 	mostAnswers      = 10    // or failures, before a target counts as up or down
 )
 
-// listener is a port of a balancer, as it is stored.
-type listener struct {
+// portSettings are what a port has, however it is stored or shown.
+type portSettings struct {
 	ID            string         `json:"id"`
 	Port          int            `json:"port"`
 	Protocol      string         `json:"protocol"`
@@ -76,7 +76,12 @@ type listener struct {
 	Method        string         `json:"method"`
 	ProxyProtocol bool           `json:"proxyProtocol"`
 	Check         check          `json:"check"`
-	Targets       []target       `json:"targets"`
+}
+
+// listener is a port of a balancer, as it is stored.
+type listener struct {
+	portSettings
+	Targets []target `json:"targets"`
 	// Next is the number for the next target. A number is never used again: a client
 	// is sent to its target by it.
 	Next int `json:"next"`
@@ -210,7 +215,7 @@ func fitTogether(all []listener) error {
 // another address now is a new one, because clients are sent to a target by its number.
 func keepNumbers(before, all []listener) error {
 	for i := range all {
-		l, old := &all[i], listener{ID: ids.UUID(), Next: 1}
+		l, old := &all[i], listener{portSettings: portSettings{ID: ids.UUID()}, Next: 1}
 		if l.ID != "" {
 			at := slices.IndexFunc(before, func(o listener) bool { return o.ID == l.ID })
 			if at < 0 {

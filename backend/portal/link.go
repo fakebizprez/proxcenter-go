@@ -1,8 +1,6 @@
 package portal
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -63,8 +61,7 @@ func (v *visit) mark(cookie string) ui.Value {
 }
 
 func markOf(token string) string {
-	sum := sha256.Sum256([]byte("a form of the portal " + token)) // the database has that of the token alone
-	return hex.EncodeToString(sum[:8])
+	return fingerprint([]byte("a form of the portal " + token)) // the database has that of the token alone
 }
 
 // meant returns the secret of the link that the form was made for. If the browser has

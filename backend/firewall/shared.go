@@ -55,6 +55,12 @@ func GuestPath(kind, node, vmid string) string { return pathOf(kind, node, vmid)
 // IsOn reads the switch of firewall options.
 func IsOn(options map[string]any) bool { return turnedOn(options) }
 
+// ClusterOn asks whether the firewall of a cluster is on. While it is off, no guest has one.
+func ClusterOn(ctx context.Context, p *proxmox.Client, conn proxmox.Connection) (bool, error) {
+	options, err := proxmox.Get[map[string]any](ctx, p, conn, "/cluster/firewall/options")
+	return IsOn(options), err
+}
+
 // HasFilter reports whether the firewall of a network card is on.
 func HasFilter(card string) bool { return filtered(card) }
 

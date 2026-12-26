@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"runtime/debug"
+	"slices"
 
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -126,7 +127,7 @@ func (s *server) only(next sdk.MethodHandler) sdk.MethodHandler {
 		}
 		switch method {
 		case "tools/list":
-			offered, err := s.offered(ctx, visitOf(ctx))
+			offered, err := s.offered(ctx, visitOf(ctx), tools)
 			if err != nil {
 				return nil, s.unknown(err)
 			}
@@ -142,11 +143,13 @@ func (s *server) only(next sdk.MethodHandler) sdk.MethodHandler {
 			}
 			return result, err
 		case "tools/call":
-			offered, err := s.offered(ctx, visitOf(ctx))
+			name := r.GetParams().(*sdk.CallToolParamsRaw).Name
+			named := slices.DeleteFunc(slices.Clone(tools), func(t *tool) bool { return t.name != name })
+			offered, err := s.offered(ctx, visitOf(ctx), named)
 			if err != nil {
 				return nil, s.unknown(err)
 			}
-			if name := r.GetParams().(*sdk.CallToolParamsRaw).Name; !offered[name] {
+			if !offered[name] {
 				// As for a name that is nowhere.
 				return nil, &jsonrpc.Error{Code: jsonrpc.CodeInvalidParams, Message: fmt.Sprintf("unknown tool %q", name)}
 			}

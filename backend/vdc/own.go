@@ -104,6 +104,18 @@ func own(c *api.Call, alsoGone bool) (Place, error) {
 // session or by token. The provider may work on every vDC, and Off tells it.
 func May(c *api.Call, permission, id string) (Place, error) { return may(c, permission, id, false) }
 
+// In lets who holds a permission on the vDC of the path into a route. What a cluster says
+// in an error goes through Quiet.
+func In(permission string, do func(*api.Call, Place) error) func(*api.Call) error {
+	return func(c *api.Call) error {
+		p, err := May(c, permission, c.Param("id"))
+		if err != nil {
+			return err
+		}
+		return c.Quiet(do(c, p))
+	}
+}
+
 // MayAlsoGone is May for what outlives a vDC, such as its costs. It also finds one that
 // was deleted, with the tenant, the connection and the pool it had last, and one that is
 // switched off, because that goes on costing.

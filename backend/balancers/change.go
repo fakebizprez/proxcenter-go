@@ -18,6 +18,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/database"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
@@ -138,7 +139,7 @@ func changeBalancer(c *api.Call, home vdc.Place) error {
 		Note      *string `json:"note"`
 		Listeners []port  `json:"listeners"`
 	}
-	if err := read(c, &in); err != nil {
+	if err := c.DecodeStrict(&in); err != nil {
 		return err
 	}
 	ctx := c.Context()
@@ -268,7 +269,7 @@ func (b *balancer) keep(c *api.Call, tx pgx.Tx, home vdc.Place, name, note strin
 		args = append(args, listeners, waiting, lateText, run)
 		details["listeners"], details["listenersBefore"] = summary(listeners), summary(b.Listeners)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE balancers SET `+set+` WHERE id = $1`, args...); duplicate(err) {
+	if _, err := tx.Exec(ctx, `UPDATE balancers SET `+set+` WHERE id = $1`, args...); database.Duplicate(err) {
 		return errNameTaken
 	} else if err != nil {
 		return fmt.Errorf("store a change of a balancer: %w", err)

@@ -29,7 +29,7 @@ templ signInPage(v *visit, how ways, wanted, slug string) {
 
 // signOnPage stands between a link from elsewhere and an identity provider. name is
 // empty when nothing says whose that is.
-templ signOnPage(v *visit, name, to, other string) {
+templ signOnPage(name, to, other string) {
 	if name != "" {
 		<p>You are about to sign in with { name }.</p>
 	}

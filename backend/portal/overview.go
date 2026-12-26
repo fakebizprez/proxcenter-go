@@ -14,7 +14,7 @@ import (
 )
 
 func init() {
-	add(area{title: "Overview", menu: first, in: everywhere, pages: []page{{show: overview, asks: []string{
+	add(area{title: "Overview", menu: first, in: everywhere, pages: []page{{show: overview, usage: true, asks: []string{
 		"GET /api/v1/vms", "GET /api/v1/tasks/running", "GET /api/v1/backups/coverage",
 	}}}})
 	add(area{path: "vdc", title: "Virtual datacenter", in: everywhere, pages: []page{{

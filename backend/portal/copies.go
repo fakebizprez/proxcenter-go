@@ -38,13 +38,13 @@ var copyPages = []page{
 
 // backup is one of a machine, on a Backup Server.
 type backup struct {
-	ID, Source, Datastore, Namespace string
-	Server                           string  `json:"pbsId"`
-	Path                             string  `json:"backupPath"`
-	Time                             float64 `json:"backupTime"`
-	Size                             string  `json:"sizeFormatted"`
-	Check                            *check  `json:"verification"`
-	Comment                          string
+	ID, Datastore, Namespace string
+	Server                   string  `json:"pbsId"`
+	Path                     string  `json:"backupPath"`
+	Time                     float64 `json:"backupTime"`
+	Size                     string  `json:"sizeFormatted"`
+	Check                    *check  `json:"verification"`
+	Comment                  string
 }
 
 func (b backup) at() ui.Time {

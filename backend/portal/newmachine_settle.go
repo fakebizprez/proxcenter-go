@@ -318,11 +318,13 @@ func (v *visit) discs(node string) (out []string, unread bool) {
 // fileName is what people call a volume such as "files:iso/debian.iso".
 func fileName(volume string) string { return volume[strings.LastIndexAny(volume, ":/")+1:] }
 
-// sizes are those that somebody can take without a thought.
-var sizes = []struct {
+type usualSize struct {
 	value, word   string
 	cores, memory int
-}{
+}
+
+// sizes are those that somebody can take without a thought.
+var sizes = []usualSize{
 	{"small", "Small", 1, 2 * gib}, {"medium", "Medium", 2, 4 * gib}, {"large", "Large", 4, 8 * gib}, {"huge", "Very large", 8, 16 * gib},
 }
 
@@ -452,12 +454,7 @@ func (w wish) size(o *order, cores, memory, disk int) {
 			w.refuse("memory", "In GiB, such as 4 or 0.5.")
 		}
 	default:
-		i := slices.IndexFunc(sizes, func(s struct {
-			value, word   string
-			cores, memory int
-		}) bool {
-			return s.value == chosen
-		})
+		i := slices.IndexFunc(sizes, func(s usualSize) bool { return s.value == chosen })
 		if i < 0 {
 			w.refuse("size", "Choose a size.")
 			return

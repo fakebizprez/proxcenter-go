@@ -419,7 +419,7 @@ func (a *App) databaseGrants(p client.DatabasePlatform, again func()) {
 		}{{"Databases", &next.Databases, nil}, {"Processors", &next.VCPUs, nil}, {"Memory in MiB", &next.MemoryMB, nil}, {"Storage in GiB", &next.StorageGB, nil}}
 		if g.VDC == "" {
 			ui.Text("Let a datacenter use “" + p.Name + "”").Style(title)
-			choice("Datacenter", vdc, a.vdcsFor().list.Get)()
+			choice("Datacenter", vdc, a.vdcsFor(nil).list.Get)()
 		} else {
 			ui.Text("Databases of “" + g.VDCName + "”").Style(title)
 		}

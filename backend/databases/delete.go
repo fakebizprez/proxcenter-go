@@ -474,7 +474,12 @@ func removeBackups(c *api.Call, where in) (*database, error) {
 
 // unread refuses while a restore still reads the backups of a database.
 func unread(ctx context.Context, tx pgx.Tx, id string) error {
-	rows, err := tx.Query(ctx, `SELECT name FROM databases WHERE source_id = $1 AND ready_at IS NULL AND deleted_at IS NULL ORDER BY name`, id)
+	return inUse(ctx, tx, "They are being restored into ", `SELECT name FROM databases WHERE source_id = $1 AND ready_at IS NULL AND deleted_at IS NULL ORDER BY name`, id)
+}
+
+// inUse refuses when a query finds names, and lists them.
+func inUse(ctx context.Context, tx pgx.Tx, why, sql string, args ...any) error {
+	rows, err := tx.Query(ctx, sql, args...)
 	if err != nil {
 		return err
 	}
@@ -482,5 +487,5 @@ func unread(ctx context.Context, tx pgx.Tx, id string) error {
 	if err != nil || len(names) == 0 {
 		return err
 	}
-	return refuse(http.StatusConflict, "IN_USE", "They are being restored into "+strings.Join(names, ", "), map[string]any{"databases": names})
+	return refuse(http.StatusConflict, "IN_USE", why+strings.Join(names, ", "), map[string]any{"databases": names})
 }

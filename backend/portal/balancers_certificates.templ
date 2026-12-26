@@ -85,15 +85,14 @@ func replaces(c certificate) string {
 }
 
 templ certificateGonePage(v *visit, c certificate) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title: v.title + "?",
 		Back:  v.toCertificates(),
 		Changes: ui.Changes{
 			{Is: ui.Text("The certificate for " + some(c.Names) + " and its private key are deleted here. Nobody can read the key from here before that, so keep your own copy if you need it."), Sign: ui.Goes},
 		},
 		Post:  v.sends(""),
-		Wrong: v.wrong(),
 		Do:    ui.Button{Word: "Delete " + c.Name, Look: ui.Danger},
 		Leave: ui.Link{Word: "Keep it", To: v.toCertificates().To},
-	}.With()
+	}).With()
 }

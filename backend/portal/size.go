@@ -24,10 +24,7 @@ var sizePages = []page{onMachine(page{at: "size", show: askSize, send: changeSiz
 
 // changed is what a page says when somebody else was faster. The form comes back
 // with the values of now beside those that were typed.
-func changed() *problem {
-	w := common[unlikeSeen]
-	return &problem{status: http.StatusConflict, kind: w.kind, say: w.say, do: w.do, sure: w.sure}
-}
+func changed() *problem { return common[unlikeSeen].conflict() }
 
 // saying is what the page of a machine says after a change of its configuration. It
 // must not claim more than what has come of it.

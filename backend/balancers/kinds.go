@@ -27,12 +27,12 @@ func kinds(certificates map[string]string) map[string]setup {
 		return out
 	}
 	const everybody = "0.0.0.0/0"
-	tcp := listener{ID: firstExample, Port: 5432, Protocol: plainTCP, Sources: from("198.51.100.0/24", "192.0.2.7/32"), Limit: 200, IdleSeconds: 3600, Method: bySource, ProxyProtocol: true,
-		Check: check{Type: connects, Every: 5, Fall: 3, Rise: 2}, Next: 8, Targets: []target{at(3, "10.0.0.11", 5432, 1), at(7, "10.0.0.12", 5433, 10)}}
-	pass := listener{ID: secondExample, Port: 443, Protocol: passthrough, Sources: from(everybody), IdleSeconds: 60, Method: leastBusy,
-		Check: check{Type: asks, Path: "/health?full=1", Host: "www.example.test", Every: 2, Fall: 1, Rise: 1}, Next: 2, Targets: []target{at(1, "10.0.0.11", 8443, 1)}}
-	web := listener{ID: firstExample, Port: 80, Protocol: plainHTTP, Sources: from(everybody), IdleSeconds: 60, Method: inTurn,
-		Check: check{Type: asks, Path: "/", Every: 60, Fall: 10, Rise: 10}, Next: 2, Targets: []target{at(1, "10.0.0.11", 8080, 100)}}
+	tcp := listener{portSettings: portSettings{ID: firstExample, Port: 5432, Protocol: plainTCP, Sources: from("198.51.100.0/24", "192.0.2.7/32"), Limit: 200, IdleSeconds: 3600, Method: bySource, ProxyProtocol: true,
+		Check: check{Type: connects, Every: 5, Fall: 3, Rise: 2}}, Next: 8, Targets: []target{at(3, "10.0.0.11", 5432, 1), at(7, "10.0.0.12", 5433, 10)}}
+	pass := listener{portSettings: portSettings{ID: secondExample, Port: 443, Protocol: passthrough, Sources: from(everybody), IdleSeconds: 60, Method: leastBusy,
+		Check: check{Type: asks, Path: "/health?full=1", Host: "www.example.test", Every: 2, Fall: 1, Rise: 1}}, Next: 2, Targets: []target{at(1, "10.0.0.11", 8443, 1)}}
+	web := listener{portSettings: portSettings{ID: firstExample, Port: 80, Protocol: plainHTTP, Sources: from(everybody), IdleSeconds: 60, Method: inTurn,
+		Check: check{Type: asks, Path: "/", Every: 60, Fall: 10, Rise: 10}}, Next: 2, Targets: []target{at(1, "10.0.0.11", 8080, 100)}}
 	secure, redirect, silent, nobody := web, web, pass, tcp
 	secure.ID, secure.Port, secure.Protocol, secure.Certificates = thirdExample, 443, endsTLS, []string{firstExample, secondExample}
 	redirect.Redirect, redirect.Targets = true, nil

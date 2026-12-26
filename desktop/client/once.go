@@ -21,7 +21,6 @@ const (
 
 	// What the server says about a key, see docs/safe-retries.md.
 	onceRunning   = "ONCE_RUNNING"
-	onceUnknown   = "ONCE_UNKNOWN"
 	onceNotStored = "ONCE_NOT_STORED"
 
 	asksFor   = 3 * time.Minute

@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/guests"
@@ -28,7 +27,6 @@ const mostCards = 32
 type sight struct {
 	next   object // its configuration after its next start
 	runs   object // the one it runs with, or nil when it is off
-	since  time.Time
 	paused bool
 }
 
@@ -108,7 +106,6 @@ func (w *work) read(ctx context.Context) error {
 	if w.Node == "" {
 		return nil
 	}
-	at := time.Now()
 	state, err := proxmox.Get[object](ctx, w.Proxmox, w.conn, w.path("/status/current"))
 	if err != nil {
 		return err
@@ -129,20 +126,11 @@ func (w *work) read(ctx context.Context) error {
 		}
 	}
 	if s.runs != nil {
-		up, _ := loose.Numeric(state["uptime"])
-		s.since = at.Add(-time.Duration(up) * time.Second)
 		how := word(state["qmpstatus"])
 		s.paused = w.Kind == "qemu" && how != "" && how != "running"
 	}
 	w.sight = s
 	return nil
-}
-
-func nameOf(kind string, config object) string {
-	if kind == "lxc" {
-		return word(config["hostname"])
-	}
-	return word(config["name"])
 }
 
 // ours reports whether a configuration has the card with the hardware address that
@@ -164,15 +152,6 @@ func (s sight) freeCard() (string, bool) {
 	return "", false
 }
 
-func option(line, key string) string {
-	for part := range strings.SplitSeq(line, ",") {
-		if name, value, _ := strings.Cut(part, "="); strings.TrimSpace(name) == key {
-			return strings.TrimSpace(value)
-		}
-	}
-	return ""
-}
-
 func without(line, key string) string {
 	return strings.Join(slices.DeleteFunc(strings.Split(line, ","), func(part string) bool {
 		name, _, _ := strings.Cut(part, "=")
@@ -186,11 +165,11 @@ func without(line, key string) string {
 func holds(line, want string) bool {
 	for part := range strings.SplitSeq(want, ",") {
 		key, value, _ := strings.Cut(part, "=")
-		if !strings.EqualFold(option(line, key), value) {
+		if !strings.EqualFold(marked.Option(line, key), value) {
 			return false
 		}
 	}
-	return option(line, "trunks") == ""
+	return marked.Option(line, "trunks") == ""
 }
 
 // addressKey is where the address of a card stands: in the line of cloud-init, or in that
@@ -246,11 +225,11 @@ func (w *work) fits(ctx context.Context) error {
 	if err := w.unused(ctx); err != nil {
 		return err
 	}
-	options, err := proxmox.Get[object](ctx, w.Proxmox, w.conn, "/cluster/firewall/options")
+	on, err := firewall.ClusterOn(ctx, w.Proxmox, w.conn)
 	if err != nil {
 		return err
 	}
-	if !firewall.IsOn(options) {
+	if !on {
 		return refuse(http.StatusConflict, "CLUSTER_FIREWALL_OFF", "The firewall of the cluster is off, so nothing would protect this guest. Only the provider can switch it on.")
 	}
 	return nil

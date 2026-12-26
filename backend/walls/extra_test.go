@@ -116,7 +116,7 @@ func TestExtraAddress(t *testing.T) {
 		t.Errorf("the next free address: %d %s", w.status, w.text)
 	}
 	conn := s.guest(100).Conn
-	pool := ipam.Pool{DB: s.k.DB, Proxmox: s.k.Proxmox, Conn: conn, Room: Room(s.k, conn)}
+	pool := Pool(s.k, conn)
 	subnet, err := ipam.ByBridge(t.Context(), s.k.DB, "c", "front")
 	if err != nil {
 		t.Fatal(err)

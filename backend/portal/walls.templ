@@ -246,14 +246,14 @@ templ extraPage(v *visit, m machine, w wall) {
 			@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Change them"}, Beside: m.link("Leave them as they are")}.With() {
 				<p class="quiet">Nobody else gets these addresses any more. Empty one to take it away: it stops at once, also while { m.Name } runs.</p>
 				for i := range v.room(extraList, "address", len(w.Spoofing.Extra), 2, mostExtras*mostCards) {
-					@extraFields(v, m, w, i)
+					@extraFields(v, w, i)
 				}
 			}
 		}
 	}
 }
 
-templ extraFields(v *visit, m machine, w wall, i int) {
+templ extraFields(v *visit, w wall, i int) {
 	{{
 		now := extra{Card: w.held()[0].Card}
 		if i < len(w.Spoofing.Extra) {

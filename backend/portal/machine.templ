@@ -20,7 +20,7 @@ templ machinePage(v *visit, m machine, p machineParts) {
 		@ui.Head{Title: m.Name, Back: v.back(), Under: facts(m, p), Acts: usual}
 	}
 	if !v.live() {
-		@loadPart(m, p.load, p.noLoad)
+		@loadPart(p.load, p.noLoad)
 	}
 	@ui.Live{ID: "made-of", Busy: busy}.With() {
 		@sizePart(v, m)
@@ -98,7 +98,7 @@ templ tasksPart(v *visit, list []work, no *problem) {
 	}
 }
 
-templ loadPart(m machine, l load, no *problem) {
+templ loadPart(l load, no *problem) {
 	if no != nil || known(l.Processors) || known(l.Memory) {
 		@ui.Part{Title: "Load", Under: "The last 24 hours, an average for each."}.With() {
 			if no != nil {
@@ -235,13 +235,12 @@ templ notesPart(v *visit, m machine, n notes, no *problem) {
 
 // powerPage asks before a machine loses what it has not written down.
 templ powerPage(v *visit, m machine, a action) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title:   fmt.Sprintf(a.asks, m.Name),
 		Back:    m.link(m.Name),
 		Changes: ui.Changes{{Is: ui.Text(a.loses), Sign: ui.Goes}},
 		Post:    v.sends("", m.is()),
-		Wrong:   v.wrong(),
 		Do:      ui.Button{Word: a.word, Look: ui.Danger},
 		Leave:   m.link("Leave it as it is"),
-	}.With()
+	}).With()
 }

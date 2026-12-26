@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
@@ -148,29 +149,32 @@ func (w *work) needed(card string, who For) []claim {
 
 // require stores what somebody needs at a card in the place of what they needed there.
 func (w *work) require(ctx context.Context, card string, who For, all []claim) error {
-	tx, err := w.k.DB.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("store the addresses of a card: %w", err)
-	}
-	defer tx.Rollback(context.WithoutCancel(ctx)) //nolint:errcheck // nothing to do after a commit
-	_, err = tx.Exec(ctx, `DELETE FROM guest_wall_addresses WHERE connection_id = $1 AND vmid = $2 AND card = $3 AND who_kind = $4 AND who_id = $5`, w.g.Conn.ID, w.g.VMID, card, who.Kind, who.ID)
-	for _, c := range all {
-		var address *string // none for a card that is stopped
-		if c.Net.IsValid() {
-			address = new(c.Net.String())
+	err := pgx.BeginFunc(ctx, w.k.DB, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM guest_wall_addresses WHERE connection_id = $1 AND vmid = $2 AND card = $3 AND who_kind = $4 AND who_id = $5`, w.g.Conn.ID, w.g.VMID, card, who.Kind, who.ID); err != nil {
+			return err
 		}
-		if err == nil {
-			_, err = tx.Exec(ctx, `INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, who_id, note, created_at) VALUES ($1, $2, $3, $4, $5, nullif($6, ''), $7, $8, $9, $10)`,
-				ids.UUID(), w.g.Conn.ID, w.g.VMID, card, address, c.Subnet, who.Kind, who.ID, c.Note, now())
+		for _, c := range all {
+			if err := w.insert(ctx, tx, card, who, c); err != nil {
+				return err
+			}
 		}
-	}
-	if err == nil {
-		err = tx.Commit(ctx)
-	}
+		return nil
+	})
 	if err != nil {
 		return fmt.Errorf("store the addresses of a card: %w", err)
 	}
 	return w.stored(ctx)
+}
+
+// insert writes what somebody needs at a card.
+func (w *work) insert(ctx context.Context, tx pgx.Tx, card string, who For, c claim) error {
+	var address *string // none for a card that is stopped
+	if c.Net.IsValid() {
+		address = new(c.Net.String())
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, who_id, note, created_at) VALUES ($1, $2, $3, $4, $5, nullif($6, ''), $7, $8, $9, $10)`,
+		ids.UUID(), w.g.Conn.ID, w.g.VMID, card, address, c.Subnet, who.Kind, who.ID, c.Note, now())
+	return err
 }
 
 // Given reports whether somebody still needs an address at a card of a guest, or has not

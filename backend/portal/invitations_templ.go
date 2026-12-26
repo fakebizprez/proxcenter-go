@@ -454,15 +454,14 @@ func inviteAgainPage(v *visit, i invitation) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title:   "Send the invitation of " + i.Email + " again?",
 			Back:    toPeople,
 			Changes: ui.Changes{{Is: ui.Text("There is a new link, for the role " + v.promises(i) + ".")}, {Is: ui.Text("The link of before stops working."), Sign: ui.Goes}},
 			Post:    v.sends(""),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Send it again"},
 			Leave:   ui.Link{Word: "Leave it as it is", To: toPeople.To},
-		}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
+		}).With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -487,15 +486,14 @@ func inviteGonePage(v *visit, i invitation) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title:   "Revoke the invitation of " + i.Email + "?",
 			Back:    toPeople,
 			Changes: ui.Changes{{Is: ui.Text("Its link stops working."), Sign: ui.Goes}, {Is: ui.Text("You can invite the address again.")}},
 			Post:    v.sends(""),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Revoke", Look: ui.Danger},
 			Leave:   ui.Link{Word: "Leave it open", To: toPeople.To},
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

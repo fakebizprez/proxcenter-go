@@ -20,6 +20,9 @@ type place struct {
 	// clear marks a column from before its secrets were sealed. What is still in
 	// the clear there gets sealed.
 	clear bool
+	// whole says that the column has one sealed value and nothing else. Then the ones under
+	// the active key need not be read, which matters where they are many and long.
+	whole bool
 }
 
 // more are the places outside the tables of a backup, and those with secrets in
@@ -33,7 +36,7 @@ var more = []place{
 	{table: "backup_targets", column: "secret_key_enc"},
 	{table: "k8s_runs", column: "secret_enc"},
 	{table: "k8s_builds", column: "secret_enc"},
-	{table: "once_requests", column: "answer_enc"},
+	{table: "once_requests", column: "answer_enc", whole: true},
 	{table: "sessions", column: "id_token", clear: true},
 	{table: "vdc_pbs_namespaces", column: "pbs_token_secret", clear: true},
 }
@@ -169,7 +172,7 @@ func (m *mover) table(ctx context.Context, r *resealer, columns []place) error {
 	for _, c := range columns {
 		name := quote(c.column) + "::text"
 		selected = append(selected, name)
-		if c.clear {
+		if c.clear || c.whole {
 			where = append(where, name+" <> '' AND "+name+" NOT LIKE 'v2:"+r.ring.Active()+":%'")
 		} else {
 			where = append(where, name+" ~ '"+candidate+"'")

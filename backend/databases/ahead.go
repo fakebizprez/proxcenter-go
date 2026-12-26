@@ -50,7 +50,7 @@ func inQuery(q url.Values, to any, texts, others []string) (bool, error) {
 	if err != nil {
 		return true, wrong("", "The request cannot be read: "+err.Error())
 	}
-	return true, decode(bytes.NewReader(raw), to)
+	return true, api.Strict(bytes.NewReader(raw), to)
 }
 
 // lookAtOrder says what the order in the query of a GET comes to, and who it lets in. It

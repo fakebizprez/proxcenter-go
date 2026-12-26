@@ -80,7 +80,8 @@ func workOut(ctx context.Context, k *api.Kit, id, month string) (statement, erro
 		return statement{}, err
 	}
 	out := statement{currency: v.settings.Currency, until: v.until, entries: []entry{}}
-	for _, c := range v.charges() {
+	all := v.charges()
+	for _, c := range all {
 		e := entry{Day: c.start.Format(time.DateOnly), Kind: c.sku, Name: c.kind.title, Storage: c.storage, Unit: c.kind.unit, Quantity: c.quantity}
 		if c.priced {
 			e.Price, e.Cost = &c.own, &c.cost
@@ -100,15 +101,15 @@ func workOut(ctx context.Context, k *api.Kit, id, month string) (statement, erro
 			e.Policies = policies[e.Storage]
 		}
 	}
-	charges, _ := v.result()
+	charges, _ := priced(all)
 	_, total := report(charges)
 	bill, err := gpu.BillOfVDC(ctx, k, id, span.from, span.to)
 	if err != nil {
 		return statement{}, err
 	}
 	// Two currencies cannot be added up.
-	priced := bill.Currency == out.currency
-	if out.entries = append(out.entries, ofCards(bill, priced)...); priced {
+	same := bill.Currency == out.currency
+	if out.entries = append(out.entries, ofCards(bill, same)...); same {
 		total = cents(total + bill.Cost)
 	}
 	known := slices.ContainsFunc(out.entries, func(e entry) bool { return e.Cost != nil })

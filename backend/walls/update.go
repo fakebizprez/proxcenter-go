@@ -249,7 +249,7 @@ func (d *desk) carryOut(c *api.Call, g Guest, o order) error {
 	if err != nil {
 		return err
 	}
-	if _, err := c.Audit.Record(ctx, audit.Entry{Action: "walls.update", Category: "firewall", ResourceType: g.Kind, ResourceID: g.number(), ResourceName: nameIn(g.Kind, w.Config),
+	if _, err := c.Audit.Record(ctx, audit.Entry{Action: "walls.update", Category: "firewall", ResourceType: g.Kind, ResourceID: g.number(), ResourceName: marked.NameIn(g.Kind, w.Config),
 		Details: map[string]any{"connectionId": g.Conn.ID, "node": g.Node, "spoofing": want.Spoofing, "extra": shown(g, w.claims),
 			"outbound": map[string]any{"blocked": want.Blocked, "dns": want.DNS, "allowed": want.Allowed}, "changes": q.Changes, "wakes": q.Wakes}}); err != nil {
 		return err
@@ -342,7 +342,7 @@ func (w *work) adopt(ctx context.Context, want settings, agreed []string) error 
 	if _, err := w.k.DB.Exec(ctx, `INSERT INTO guest_walls (connection_id, vmid, kind, name, identity, spoofing, blocked, dns, allowed, switched, agreed, state, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, '`+waiting+`', $12, $12)
 		ON CONFLICT (connection_id, vmid) DO UPDATE SET name = excluded.name, identity = coalesce(nullif(excluded.identity, ''), guest_walls.identity), spoofing = excluded.spoofing, blocked = excluded.blocked, dns = excluded.dns, allowed = excluded.allowed,
 		switched = excluded.switched, agreed = excluded.agreed, state = excluded.state, problem = '', shown = NULL, gone_at = NULL, updated_at = excluded.updated_at`,
-		w.g.Conn.ID, w.g.VMID, w.g.Kind, nameIn(w.g.Kind, w.Config), identity, want.Spoofing, want.Blocked, want.DNS, append([]way{}, want.Allowed...), before, append([]string{}, agreed...), now()); err != nil {
+		w.g.Conn.ID, w.g.VMID, w.g.Kind, marked.NameIn(w.g.Kind, w.Config), identity, want.Spoofing, want.Blocked, want.DNS, append([]way{}, want.Allowed...), before, append([]string{}, agreed...), now()); err != nil {
 		return fmt.Errorf("store the wall of a guest: %w", err)
 	}
 	return w.stored(ctx)

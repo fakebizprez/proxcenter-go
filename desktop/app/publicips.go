@@ -498,14 +498,8 @@ func (a *App) publicGrants(p client.PublicPool, may bool, again func()) {
 		vdc, most := ui.NewSignal(g.VDC), ui.NewSignal(itoa(g.Most))
 		if g.VDC == "" {
 			ui.Text("Let a datacenter take addresses of “" + p.Name + "”").Style(title)
-			l := load(a, 0, func(ctx context.Context, c *client.Client) (out []client.Named, err error) {
-				all, err := c.VDCs(ctx)
-				for _, v := range all {
-					if v.Cluster == p.Cluster && !slices.ContainsFunc(p.Grants, func(g client.PublicGrant) bool { return g.VDC == v.ID }) {
-						out = append(out, client.Named{ID: v.ID, Name: v.Name + " of " + v.TenantName})
-					}
-				}
-				return out, err
+			l := a.vdcsFor(func(d client.VDC) bool {
+				return d.Cluster == p.Cluster && !slices.ContainsFunc(p.Grants, func(g client.PublicGrant) bool { return g.VDC == d.ID })
 			})
 			l.shows("Every datacenter on the cluster of this pool may take some already, or there is none.")
 			choice("Datacenter", vdc, l.list.Get)()

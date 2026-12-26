@@ -2,14 +2,12 @@ package balancers
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"net/netip"
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
@@ -145,9 +143,4 @@ func (m *machine) store(ctx context.Context, db *pgxpool.Pool, set string, args 
 // made is the machine with all that is known of it, for whoever changes or deletes it.
 func (m *machine) made(conn proxmox.Connection) *marked.Machine {
 	return &marked.Machine{Conn: conn, Kind: "qemu", Node: m.Node, Number: m.VMID, Name: m.Name, Identity: m.UUID, Mark: marked.Mark{Kind: marked.Balancer, Plan: m.Balancer, Run: m.ID}}
-}
-
-func duplicate(err error) bool {
-	var e *pgconn.PgError
-	return errors.As(err, &e) && e.Code == "23505"
 }

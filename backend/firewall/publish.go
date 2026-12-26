@@ -186,7 +186,7 @@ func (e *executor) apply(ctx context.Context, ops []operation) published {
 				return failed(own.code, own.text)
 			}
 			text, code := err.Error(), "PVE_ERROR"
-			if lower := strings.ToLower(text); strings.Contains(lower, "detected modified configuration") || strings.Contains(lower, "file changed by other user") {
+			if isClash(err) {
 				code = "DIGEST_CONFLICT"
 			}
 			return failed(code, firstUnits(text, 500))

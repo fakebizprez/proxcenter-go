@@ -98,21 +98,10 @@ func (v *visit) card(m machine) (card, *problem) {
 }
 
 func (v *visit) onCard(title string, show func(machine, card) templ.Component) templ.Component {
-	return v.reaches(title, func(m machine) templ.Component {
-		c, no := v.card(m)
-		if no != nil {
-			return v.failed(no)
-		}
-		return show(m, c)
-	})
+	return partOf(v, title, v.card, show)
 }
 
-func (v *visit) theCard() (m machine, c card, no *problem) {
-	if m, no = v.machine(); no == nil {
-		c, no = v.card(m)
-	}
-	return m, c, no
-}
+func (v *visit) theCard() (machine, card, *problem) { return withPart(v, v.card) }
 
 func askNewCard(v *visit) templ.Component {
 	return v.reaches("Add a card", func(m machine) templ.Component { return newCardPage(v, m) })

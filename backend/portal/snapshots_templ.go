@@ -245,17 +245,15 @@ func backPage(v *visit, m machine, s snapshot) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
-			Title:    "Go back to “" + s.Name + "”?",
-			Back:     m.link(m.Name),
-			Changes:  append(backChanges(m, s), v.ipGoes(m, ui.Goes, "The public address %s stays on it only if the snapshot has it too. Otherwise it comes off, and you can put it on again.")...),
-			Post:     s.post(v),
-			Wrong:    v.wrong(),
-			Do:       ui.Button{Word: "Go back", Look: ui.Danger},
-			Leave:    m.link("Leave it as it is"),
-			Name:     m.Name,
-			Mistyped: v.mistyped(),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = v.question(ui.Question{
+			Title:   "Go back to “" + s.Name + "”?",
+			Back:    m.link(m.Name),
+			Changes: append(backChanges(m, s), v.ipGoes(m, ui.Goes, "The public address %s stays on it only if the snapshot has it too. Otherwise it comes off, and you can put it on again.")...),
+			Post:    s.post(v),
+			Do:      ui.Button{Word: "Go back", Look: ui.Danger},
+			Leave:   m.link("Leave it as it is"),
+			Name:    m.Name,
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -292,15 +290,14 @@ func snapshotGonePage(v *visit, m machine, s snapshot) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title:   "Delete the snapshot “" + s.Name + "”?",
 			Back:    m.link(m.Name),
 			Changes: ui.Changes{{Is: ui.Text("Nobody can go back to it any more."), Sign: ui.Goes}, {Is: ui.Text(m.Name + " stays as it is now, with all its data.")}},
 			Post:    s.post(v),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Delete the snapshot", Look: ui.Danger},
 			Leave:   m.link("Keep it"),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

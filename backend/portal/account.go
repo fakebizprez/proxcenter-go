@@ -72,15 +72,21 @@ func (s signedIn) name() string {
 
 func ownAccount(v *visit) templ.Component {
 	var (
-		second               data[factor]
+		second               factor
 		sessions             data[[]signedIn]
 		noFactor, noSessions *problem
 	)
 	atOnce(
-		func() { second, noFactor = ask[data[factor]](v, get("/api/v1/auth/2fa/status")) },
+		func() { second, noFactor = v.factor() },
 		func() { sessions, noSessions = ask[data[[]signedIn]](v, get("/api/v1/auth/sessions")) },
 	)
-	return accountPage(v, second.Data, noFactor, sessions.Data, noSessions)
+	return accountPage(v, second, noFactor, sessions.Data, noSessions)
+}
+
+// factor returns the second factor of the person.
+func (v *visit) factor() (factor, *problem) {
+	answer, no := ask[data[factor]](v, get("/api/v1/auth/2fa/status"))
+	return answer.Data, no
 }
 
 // local reports whether the account signs in with a password that is kept here.
@@ -119,11 +125,11 @@ func wrongField(name, say string) *problem {
 
 func askPassword(v *visit) templ.Component {
 	v.title = "Change your password"
-	second, no := ask[data[factor]](v, get("/api/v1/auth/2fa/status"))
+	second, no := v.factor()
 	if no != nil {
 		return v.failed(no)
 	}
-	return passwordPage(v, second.Data)
+	return passwordPage(v, second)
 }
 
 func changePassword(v *visit) templ.Component {
@@ -157,20 +163,20 @@ func (v *visit) proof(more ...string) map[string]string {
 // askApp begins with a new key at once when there is no second factor. The one
 // that is there has to be shown first.
 func askApp(v *visit) templ.Component {
-	second, no := ask[data[factor]](v, get("/api/v1/auth/2fa/status"))
+	second, no := v.factor()
 	if no != nil {
 		return v.failed(no)
 	}
 	v.title = "Switch on a second factor"
-	if second.Data.Enabled {
+	if second.Enabled {
 		v.title = "Use another app"
 	}
 	var made newFactor
 	switch {
 	case v.typed("token") != "": // after a wrong code. The key does not come again.
 		made.Token = v.typed("token")
-	case second.Data.Enabled:
-		return provePage(v, second.Data, "Then you get a new key for the other app. The one you have works until then.", ui.Button{Word: "Go on"})
+	case second.Enabled:
+		return provePage(v, second, "Then you get a new key for the other app. The one you have works until then.", ui.Button{Word: "Go on"})
 	default:
 		first, no := ask[data[newFactor]](v, post("/api/v1/auth/2fa/enroll/start"))
 		if no != nil {
@@ -178,12 +184,12 @@ func askApp(v *visit) templ.Component {
 		}
 		made = first.Data
 	}
-	return appPage(v, second.Data, made)
+	return appPage(v, second, made)
 }
 
 func useApp(v *visit) templ.Component {
 	if v.typed("token") == "" {
-		second, no := ask[data[factor]](v, get("/api/v1/auth/2fa/status"))
+		second, no := v.factor()
 		if no != nil {
 			return v.failed(no)
 		}
@@ -192,7 +198,7 @@ func useApp(v *visit) templ.Component {
 			return v.again(no)
 		}
 		v.title, v.form = "Use another app", nil
-		return appPage(v, second.Data, made.Data)
+		return appPage(v, second, made.Data)
 	}
 	done, no := ask[data[struct{ RecoveryCodes []string }]](v, post("/api/v1/auth/2fa/enroll/verify").with(v.proof("enrollToken", v.typed("token"), "code", v.code("code"))))
 	if no != nil {
@@ -209,14 +215,14 @@ func newCodes(v *visit, codes []string) templ.Component {
 // withFactor shows a page about the second factor that is on. Without one there
 // is nothing to do, and it leads back.
 func withFactor(v *visit, show func(factor) templ.Component) templ.Component {
-	second, no := ask[data[factor]](v, get("/api/v1/auth/2fa/status"))
+	second, no := v.factor()
 	switch {
 	case no != nil:
 		return v.failed(no)
-	case !second.Data.Enabled:
+	case !second.Enabled:
 		return v.goTo(address("account"))
 	}
-	return show(second.Data)
+	return show(second)
 }
 
 func askCodes(v *visit) templ.Component {

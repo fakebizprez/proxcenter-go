@@ -11,6 +11,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/database"
 )
 
 // removeZone deletes a zone from the DNS server and forgets its row. It takes the
@@ -64,7 +65,7 @@ func removeZone(d desk, z zone) error {
 	}
 	was, at := z.State, now()
 	tag, err := d.DB.Exec(d.Context(), `UPDATE dns_zones SET state = 'removing', sent_at = $3, problem = '' WHERE id = $1 AND state = $2`, z.ID, was, at)
-	if isTaken(err) {
+	if database.Duplicate(err) {
 		return errBusy
 	}
 	if err != nil {

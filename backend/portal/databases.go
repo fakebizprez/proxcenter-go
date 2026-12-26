@@ -1,7 +1,6 @@
 package portal
 
 import (
-	"net/http"
 	"net/netip"
 	"regexp"
 	"slices"
@@ -544,9 +543,7 @@ func goOnWithDatabase(v *visit) templ.Component {
 }
 
 // lacksDatabases is for a form where the provider has not opened anything.
-func lacksDatabases() *problem {
-	return &problem{status: http.StatusConflict, kind: noDatabases.kind, say: noDatabases.say, do: noDatabases.do, sure: noDatabases.sure}
-}
+func lacksDatabases() *problem { return noDatabases.conflict() }
 
 // wholeNumber returns what was typed when it is one.
 func (v *visit) wholeNumber(name string) (int, *problem) {

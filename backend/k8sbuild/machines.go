@@ -131,7 +131,9 @@ func (s *site) save(m *machine) error {
 	return err
 }
 
-func (s *site) nodes() (map[string]bool, error) { return onlineNodes(s.Call, s.conn) }
+func (s *site) nodes() (map[string]bool, error) {
+	return proxmox.NodesOn(s.Context(), s.Proxmox, s.conn)
+}
 
 func (s *site) pve(method, path string, form proxmox.Form) (json.RawMessage, error) {
 	q := proxmox.Request{Method: method, Path: path}

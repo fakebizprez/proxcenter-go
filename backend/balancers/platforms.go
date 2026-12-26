@@ -17,6 +17,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
@@ -190,12 +191,6 @@ func (p *platform) apart(ctx context.Context, db authz.Querier) error {
 	return nil
 }
 
-// firewallOn asks whether the firewall of a cluster is on.
-func firewallOn(ctx context.Context, k *api.Kit, conn proxmox.Connection) (bool, error) {
-	options, err := proxmox.Get[object](ctx, k.Proxmox, conn, "/cluster/firewall/options")
-	return isOn(options["enable"]), err
-}
-
 // The states of a template.
 const (
 	making = "making"
@@ -343,19 +338,6 @@ func listPlatforms(c *api.Call) error {
 	return c.JSON(http.StatusOK, data{append([]shownPlatform{}, out...)})
 }
 
-// read reads the body of a request. A field that it does not know is a mistake.
-func read(c *api.Call, to any) error {
-	return understand(json.NewDecoder(http.MaxBytesReader(c.W, c.R.Body, 1<<20)), to)
-}
-
-func understand(d *json.Decoder, to any) error {
-	d.DisallowUnknownFields()
-	if err := d.Decode(to); err != nil {
-		return wrong("", "The request cannot be read: "+err.Error())
-	}
-	return nil
-}
-
 func now() time.Time { return time.Now().UTC().Truncate(time.Millisecond) }
 
 func putPlatform(c *api.Call) error {
@@ -363,7 +345,7 @@ func putPlatform(c *api.Call) error {
 		platform
 		Own []int `json:"ownTemplates"`
 	}
-	if err := read(c, &in); err != nil {
+	if err := c.DecodeStrict(&in); err != nil {
 		return err
 	}
 	p, id, ctx := in.platform, c.Param("connection"), c.Context()
@@ -397,7 +379,7 @@ func putPlatform(c *api.Call) error {
 		return err
 	}
 	if p.Offered {
-		if on, err := firewallOn(ctx, c.Kit, conn); err != nil {
+		if on, err := firewall.ClusterOn(ctx, c.Kit.Proxmox, conn); err != nil {
 			return err
 		} else if !on {
 			return errFirewall
@@ -406,8 +388,12 @@ func putPlatform(c *api.Call) error {
 	if err := c.Tx(func(tx pgx.Tx) error { return p.save(ctx, c, tx, name, own) }); err != nil {
 		return err
 	}
+	return answerPlatform(c, id, name)
+}
+
+func answerPlatform(c *api.Call, id, name string) error {
 	out := shownPlatform{platform: platform{Connection: id}, Name: name}
-	if err := out.read(ctx, c.DB); err != nil {
+	if err := out.read(c.Context(), c.DB); err != nil {
 		return err
 	}
 	return c.JSON(http.StatusOK, data{out})
@@ -521,7 +507,7 @@ func setLimit(c *api.Call) error {
 	var in struct {
 		Most json.RawMessage `json:"most"`
 	}
-	if err := read(c, &in); err != nil {
+	if err := c.DecodeStrict(&in); err != nil {
 		return err
 	}
 	var most *int

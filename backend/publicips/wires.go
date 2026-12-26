@@ -60,7 +60,7 @@ func (w *work) address() string {
 func (w *work) device(config object) string {
 	var used []string
 	for _, card := range marked.Cards(config) {
-		name := option(loose.Text(config[card]), "name")
+		name := marked.Option(loose.Text(config[card]), "name")
 		if card == w.Card && w.ours(config) {
 			return name
 		}
@@ -84,8 +84,8 @@ func (w *work) gives(config object) (out []wayOut) {
 			continue
 		}
 		line := loose.Text(config[w.addressKey(card)])
-		if gw := option(line, "gw"); gw != "" {
-			out = append(out, wayOut{Card: card, Bridge: marked.Bridge(config[card]), IP: option(line, "ip"), Gateway: gw})
+		if gw := marked.Option(line, "gw"); gw != "" {
+			out = append(out, wayOut{Card: card, Bridge: marked.Bridge(config[card]), IP: marked.Option(line, "ip"), Gateway: gw})
 		}
 	}
 	return out
@@ -107,7 +107,7 @@ func (w *work) plugging(config object) (form proxmox.Form, err error) {
 	}
 	if w.Kind == "qemu" && w.Way != byShared {
 		key, want := w.addressKey(w.Card), w.address()
-		if have := loose.Text(config[key]); !holds(have, want) || option(have, "gw") != option(want, "gw") {
+		if have := loose.Text(config[key]); !holds(have, want) || marked.Option(have, "gw") != marked.Option(want, "gw") {
 			form.Add(key, want)
 		}
 	}
@@ -119,7 +119,7 @@ func (w *work) plugging(config object) (form proxmox.Form, err error) {
 	case have == "":
 		// Also for a guest that is off, because somebody may start it at once.
 		form.Add(w.Card, want+","+cableOut)
-	case !holds(have, want) && option(have, "link_down") == "1":
+	case !holds(have, want) && marked.Option(have, "link_down") == "1":
 		form.Add(w.Card, want+","+cableOut)
 	case !holds(have, want):
 		form.Add(w.Card, want)
@@ -137,7 +137,7 @@ func (w *work) names() string {
 
 // connecting puts the cable in.
 func (w *work) connecting(config object) (form proxmox.Form, err error) {
-	if have := loose.Text(config[w.Card]); w.ours(config) && option(have, "link_down") == "1" {
+	if have := loose.Text(config[w.Card]); w.ours(config) && marked.Option(have, "link_down") == "1" {
 		form.Add(w.Card, without(have, "link_down"))
 	}
 	return form, nil
@@ -169,7 +169,7 @@ func (w *work) unplugging(config object) (form proxmox.Form, err error) {
 // givingBack is what the other cards get back of what was taken from them.
 func (w *work) givingBack(config object) (form proxmox.Form, err error) {
 	for _, g := range w.Took.Gateways {
-		if key := w.addressKey(g.Card); w.returns(config, g) == "" && option(loose.Text(config[key]), "gw") == "" {
+		if key := w.addressKey(g.Card); w.returns(config, g) == "" && marked.Option(loose.Text(config[key]), "gw") == "" {
 			form.Add(key, loose.Text(config[key])+",gw="+g.Gateway)
 		}
 	}
@@ -180,9 +180,9 @@ func (w *work) givingBack(config object) (form proxmox.Form, err error) {
 // it since, and then the old one is wrong there.
 func (w *work) returns(config object, g wayOut) string {
 	line := loose.Text(config[w.addressKey(g.Card)])
-	changed := option(line, "ip") != g.IP || marked.Bridge(config[g.Card]) != g.Bridge || !slices.Contains([]string{"", g.Gateway}, option(line, "gw"))
+	changed := marked.Option(line, "ip") != g.IP || marked.Bridge(config[g.Card]) != g.Bridge || !slices.Contains([]string{"", g.Gateway}, marked.Option(line, "gw"))
 	for _, card := range marked.Cards(config) {
-		if card != g.Card && card != w.Card && option(loose.Text(config[w.addressKey(card)]), "gw") != "" {
+		if card != g.Card && card != w.Card && marked.Option(loose.Text(config[w.addressKey(card)]), "gw") != "" {
 			changed = changed || !slices.ContainsFunc(w.Took.Gateways, func(o wayOut) bool { return o.Card == card })
 		}
 	}
@@ -285,7 +285,7 @@ func (w *work) done(next step) bool {
 // one on each card without an address.
 func (w *work) asksForLease() bool {
 	return slices.ContainsFunc(marked.Cards(w.next), func(card string) bool {
-		ip := option(loose.Text(w.next[w.addressKey(card)]), "ip")
+		ip := marked.Option(loose.Text(w.next[w.addressKey(card)]), "ip")
 		_, err := netip.ParsePrefix(ip)
 		return card != w.Card && (ip == "dhcp" || w.Kind == "qemu" && err != nil)
 	})

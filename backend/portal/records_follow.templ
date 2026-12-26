@@ -42,15 +42,14 @@ func nothingToFollow(v *visit) ui.Empty {
 
 // followInsteadPage asks before something takes the place of records that are there.
 templ followInsteadPage(v *visit, d domain, set recordSet, to leader) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title:   "Let " + set.whole(d) + " follow " + to.short() + "?",
 		Back:    d.link(v),
 		Changes: set.gives(to),
 		Post:    v.sends("", ui.Value{Name: "name", Value: set.Name}, ui.Value{Name: "address", Value: to.ID}, ui.Value{Name: "seen", Value: set.Seen}),
-		Wrong:   v.wrong(),
 		Do:      ui.Button{Word: "Follow it", Look: ui.Main},
 		Leave:   ui.Link{Word: "Leave it as it is", To: d.at(v)},
-	}.With()
+	}).With()
 }
 
 // gives says what comes and goes when something takes the place of a set.
@@ -63,15 +62,14 @@ func (r recordSet) gives(to leader) ui.Changes {
 }
 
 templ letGoPage(v *visit, d domain, set recordSet) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title:   "Let go of " + set.Follows.called() + "?",
 		Back:    d.link(v),
 		Changes: ui.Changes{{Is: ui.Text("T" + strings.TrimPrefix(set.called(d), "t") + " stay as they are now, and you can change or delete them.")}, {Is: ui.Text("Nothing changes them any more when " + set.Follows.what() + " goes. Whoever has the address then answers for this name."), Sign: ui.Wakes}},
 		Post:    v.sends("", ui.Value{Name: "seen", Value: set.Seen}),
-		Wrong:   v.wrong(),
 		Do:      ui.Button{Word: "Let go", Look: ui.Main},
 		Leave:   ui.Link{Word: "Let it follow", To: d.at(v)},
-	}.With()
+	}).With()
 }
 
 // follows says what a set follows, below its records.

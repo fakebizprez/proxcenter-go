@@ -245,6 +245,19 @@ func Words(config map[string]any, cards []string) string {
 	return strings.Join(out, " and ")
 }
 
+// Stays says why a guest with the card cannot go to another cluster, to somebody of a tenant.
+func (c *Card) Stays(tenant string) string {
+	return fmt.Sprintf("The guest has %s, which belongs to this cluster. Take it off first. The virtual datacenter keeps it.", c.Called(tenant))
+}
+
+// Context is what a list of obstacles has besides that: the address, for whom may see it.
+func (c *Card) Context(tenant string) map[string]any {
+	if c.IsFor(tenant) {
+		return map[string]any{"address": c.Address}
+	}
+	return map[string]any{}
+}
+
 // Refuse says no to a change because of a public address.
 func Refuse(format string, args ...any) error {
 	return &api.Refusal{Status: http.StatusConflict, Body: map[string]any{"error": fmt.Sprintf(format, args...), "code": "PUBLIC_ADDRESS"}}

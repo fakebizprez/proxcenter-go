@@ -144,7 +144,7 @@ func (p *platform) make(w *wanted, d *database) (err error) {
 
 func createDatabase(c *api.Call, v vdc.Place) (*database, error) {
 	var w wanted
-	if err := read(c, &w); err != nil {
+	if err := c.DecodeStrict(&w); err != nil {
 		return nil, err
 	}
 	if err := w.check(); err != nil {

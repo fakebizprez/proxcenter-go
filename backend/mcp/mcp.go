@@ -12,6 +12,7 @@ package mcp
 import (
 	"context"
 	"net/http"
+	"sync"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -31,11 +32,13 @@ type server struct {
 	*api.Kit
 	tools http.Handler // the library, which speaks the protocol
 	room  room
+	keyed func() map[string]bool // the entries whose routes take a key
 }
 
 // Register serves the tools, and the setting of a token.
 func Register(k *api.Kit) {
 	s := &server{Kit: k}
+	s.keyed = sync.OnceValue(s.takeKeys)
 	speaker := sdk.NewServer(&sdk.Implementation{Name: "proxcenter", Title: "ProxCenter", Version: k.Version}, &sdk.ServerOptions{
 		Instructions: about,
 		// Only tools, and no word when the list changes: there is no open stream.

@@ -42,7 +42,6 @@ const (
 
 // office has what the routes share.
 type office struct {
-	kit     *api.Kit
 	clock   func() time.Time // for the counts
 	letters counts           // by tenant, and by tenant and address
 	guesses counts           // links that do not work, by client, rows about an invitation or an account, and guesses at a password
@@ -52,14 +51,14 @@ type office struct {
 	after     sync.WaitGroup // work that goes on after an answer
 }
 
-func newOffice(k *api.Kit) *office {
-	return &office{kit: k, clock: time.Now, letters: counts{window: time.Hour}, guesses: counts{window: guessWindow}, asked: counts{window: time.Hour}, forgotten: counts{window: time.Hour}}
+func newOffice() *office {
+	return &office{clock: time.Now, letters: counts{window: time.Hour}, guesses: counts{window: guessWindow}, asked: counts{window: time.Hour}, forgotten: counts{window: time.Hour}}
 }
 
 // Register adds the routes and the job that deletes what is old. An API token
 // reaches none of the routes.
 func Register(k *api.Kit) {
-	newOffice(k).register(k)
+	newOffice().register(k)
 	k.Background(func(ctx context.Context) { tidy(ctx, k) })
 }
 

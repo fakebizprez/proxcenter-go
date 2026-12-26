@@ -16,6 +16,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/alerts"
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/database"
 	"github.com/fakebizprez/proxcenter-go/backend/lease"
 )
 
@@ -236,7 +237,7 @@ func arrived(ctx context.Context, k *api.Kit, z zone) error {
 		}
 		return err
 	})
-	if isTaken(err) || errors.Is(err, errBusy) {
+	if database.Duplicate(err) || errors.Is(err, errBusy) {
 		return nil // the row that has the name shows that its zone is another one
 	}
 	return err

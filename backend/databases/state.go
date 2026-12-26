@@ -25,7 +25,6 @@ type seen struct {
 
 // sight is a look at all databases of a cluster.
 type sight struct {
-	at  time.Time
 	err error
 	all map[string]*seen // by namespace and name
 }
@@ -55,7 +54,7 @@ func look(ctx context.Context, k *api.Kit, cluster string, since time.Time) (*si
 		// Whoever leaves early must not spoil it for those who wait.
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), patience)
 		defer cancel()
-		s := &sight{at: time.Now()}
+		s := &sight{}
 		client, err := cl.Client()
 		if err == nil {
 			s.all, err = see(ctx, client)

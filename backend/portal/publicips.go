@@ -2,8 +2,6 @@ package portal
 
 import (
 	"cmp"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -427,8 +425,7 @@ func (o opening) asksBack() bool {
 // openMark tells whether somebody changed the openings since a page was made.
 func (a publicIP) openMark() string {
 	raw, _ := json.Marshal(a.Open) // it came as JSON
-	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:8])
+	return fingerprint(raw)
 }
 
 func (a publicIP) openings() ui.Value { return ui.Value{Name: "was", Value: a.openMark()} }
@@ -555,15 +552,11 @@ func (v *visit) notedOf(n ipNote) *problem {
 }
 
 // waysOut are the two ways out of a machine with a public address.
-func waysOut(now string) ui.Pick {
-	p := ui.Pick{Name: "way", Label: "Its way out", Required: true, Choices: []ui.Choice{
-		{Value: "public", Word: "By the public address", Under: "The usual choice. It answers and leaves by this address. In its private network it then reaches only its own subnet."},
+func waysOut() ui.Pick {
+	return ui.Pick{Name: "way", Label: "Its way out", Required: true, Choices: []ui.Choice{
+		{Value: "public", Word: "By the public address", Chosen: true, Under: "The usual choice. It answers and leaves by this address. In its private network it then reaches only its own subnet."},
 		{Value: "own", Word: "As now, by its private network", Under: "For a machine behind a VPN or with routes of its own. Nothing works by the public address until somebody has pasted a few lines inside the machine."},
 	}}
-	for i := range p.Choices {
-		p.Choices[i].Chosen = p.Choices[i].Value == cmp.Or(now, "public")
-	}
-	return p
 }
 
 // planAt is the page that shows what happens when an address is put on a machine.

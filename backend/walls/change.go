@@ -216,7 +216,7 @@ func (w *work) settle(ctx context.Context, all bool) error {
 			err = w.note(ctx, "walls.protect", changes)
 		}
 	}
-	return errors.Join(err, w.write(ctx, `name = $4, identity = coalesce(nullif($5, ''), identity)`, nameIn(w.g.Kind, w.Config), marked.Identity(w.Config)))
+	return errors.Join(err, w.write(ctx, `name = $4, identity = coalesce(nullif($5, ''), identity)`, marked.NameIn(w.g.Kind, w.Config), marked.Identity(w.Config)))
 }
 
 // End says what became of the change. Nothing more is done when nobody knows: the

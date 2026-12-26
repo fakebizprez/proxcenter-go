@@ -135,7 +135,7 @@ func (c *Cluster) machine(method, path string, vmid int, g *Guest, form url.Valu
 	kind := map[string]string{"qemu": "qm", "lxc": "vz"}[g.Kind]
 	parts := strings.Split(path, "/")
 	if parts[0] == "snapshot" {
-		return c.snapshot(method, parts[1:], vmid, g, form, still), true
+		return c.snapshot(method, parts[1:], g, form, still), true
 	}
 	runs := func(do func()) any {
 		if g.Status != "running" {
@@ -236,7 +236,7 @@ func gigabytes(size string) int {
 }
 
 // snapshot answers below snapshot, as AbstractConfig in pve-guest-common does.
-func (c *Cluster) snapshot(method string, path []string, vmid int, g *Guest, form url.Values, still func(string, func()) any) any {
+func (c *Cluster) snapshot(method string, path []string, g *Guest, form url.Values, still func(string, func()) any) any {
 	kind := map[string]string{"qemu": "qm", "lxc": "vz"}[g.Kind]
 	if len(path) == 0 && method == "GET" {
 		out := []any{}

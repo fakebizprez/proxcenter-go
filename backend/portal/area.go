@@ -66,6 +66,9 @@ type page struct {
 	// asks are the routes that show and send may ask, as the list of routes names
 	// them: "POST /api/v1/vdcs/{id}/public-ips/{ipId}/attach".
 	asks []string
+	// usage says that it shows or checks what the virtual datacenters use. Only then is
+	// that counted anew, because it asks the cluster about each of their machines.
+	usage bool
 }
 
 // menu is a group of the menu, by its title.

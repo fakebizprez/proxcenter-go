@@ -9,7 +9,6 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
-	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
@@ -76,12 +75,7 @@ func changesDisc(before, after any) bool {
 }
 
 func (g guest) pool(c *api.Call) ipam.Pool {
-	return addressPool(c.Kit, g.conn)
-}
-
-// addressPool gives out addresses that no other guest may use.
-func addressPool(k *api.Kit, conn proxmox.Connection) ipam.Pool {
-	return ipam.Pool{DB: k.DB, Proxmox: k.Proxmox, Conn: conn, Room: walls.Room(k, conn)}
+	return walls.Pool(c.Kit, g.conn)
 }
 
 // unavailable words the refusal of an address.

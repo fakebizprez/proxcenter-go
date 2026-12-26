@@ -208,15 +208,12 @@ func (v *visit) follow(d domain, set recordSet, what map[string]string) *problem
 
 // following returns the set that a page lets go of something, for who may.
 func (v *visit) following() (domain, recordSet, *problem) {
-	d, no := v.domainToChange()
-	if no != nil {
-		return d, recordSet{}, no
-	}
-	set, no := v.readSet(d, v.param("type"), v.param("name"))
-	if no == nil && set.Follows == nil {
-		no = &problem{status: http.StatusNotFound, kind: asPage, say: "These records follow nothing."}
-	}
-	return d, set, no.back(v, d.link(v))
+	return v.setUnless(func(set recordSet) *problem {
+		if set.Follows != nil {
+			return nil
+		}
+		return &problem{status: http.StatusNotFound, kind: asPage, say: "These records follow nothing."}
+	})
 }
 
 func askLetGo(v *visit) templ.Component {

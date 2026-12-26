@@ -384,15 +384,7 @@ func (a *App) balancerLimits(p client.BalancerPlatform, may bool, again func()) 
 		vdc, most := ui.NewSignal(v.VDC), ui.NewSignal(itoa(v.Most))
 		if v.VDC == "" {
 			ui.Text("Set a limit").Style(title)
-			there := load(a, 0, func(ctx context.Context, c *client.Client) (out []client.Named, err error) {
-				all, err := c.VDCs(ctx)
-				for _, d := range all {
-					if d.Cluster == p.Cluster {
-						out = append(out, client.Named{ID: d.ID, Name: d.Name + " of " + d.TenantName})
-					}
-				}
-				return out, err
-			})
+			there := a.vdcsFor(func(d client.VDC) bool { return d.Cluster == p.Cluster })
 			there.shows("No virtual datacenter is on this cluster.")
 			choice("Datacenter", vdc, there.list.Get)()
 		} else {

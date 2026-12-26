@@ -62,7 +62,7 @@ templ growPage(v *visit, m machine, d disk) {
 }
 
 templ diskOffPage(v *visit, m machine, d disk) {
-	@ui.Question{Title: "Take " + d.Key + " off " + m.Name + "?", Back: m.link(m.Name), Changes: diskOffChanges(m, d), Post: v.seen(m, ""), Wrong: v.wrong(), Do: ui.Button{Word: "Take it off"}, Leave: m.link("Leave it as it is")}.With()
+	@v.question(ui.Question{Title: "Take " + d.Key + " off " + m.Name + "?", Back: m.link(m.Name), Changes: diskOffChanges(m, d), Post: v.seen(m, ""), Do: ui.Button{Word: "Take it off"}, Leave: m.link("Leave it as it is")}).With()
 }
 
 func diskOffChanges(m machine, d disk) ui.Changes {
@@ -74,17 +74,15 @@ func diskOffChanges(m machine, d disk) ui.Changes {
 }
 
 templ diskGonePage(v *visit, m machine, d disk) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title:    "Delete " + d.Key + " of " + m.Name + "?",
 		Back:     m.link(m.Name),
 		Changes:  ui.Changes{{Is: ui.Text("Everything on this disk is deleted. It cannot be brought back, unless it is in a backup."), Sign: ui.Goes}, {Is: templ.Join(ui.Text("It is the disk "), ui.Mono(d.Volume))}, {Is: ui.Text("The other disks of " + m.Name + " stay.")}},
 		Post:     v.seen(m, "", ui.Value{Name: "volume", Value: d.Volume}),
-		Wrong:    v.wrong(),
 		Do:       ui.Button{Word: "Delete the disk", Look: ui.Danger},
 		Leave:    m.link("Keep it"),
 		Name:     m.Name,
-		Mistyped: v.mistyped(),
-	}.With()
+	}).With()
 }
 
 templ newCardPage(v *visit, m machine) {
@@ -110,7 +108,7 @@ templ cardPage(v *visit, m machine, c card) {
 }
 
 templ cardGonePage(v *visit, m machine, c card) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title: "Remove " + c.Key + " from " + m.Name + "?",
 		Back:  m.link(m.Name),
 		Changes: ui.Changes{
@@ -118,10 +116,9 @@ templ cardGonePage(v *visit, m machine, c card) {
 			{Is: ui.Text("Its address there and its hardware address go with it. A new card has others."), Sign: ui.Goes},
 		},
 		Post:  v.seen(m, ""),
-		Wrong: v.wrong(),
 		Do:    ui.Button{Word: "Remove the card", Look: ui.Danger},
 		Leave: m.link("Keep it"),
-	}.With()
+	}).With()
 }
 
 templ notesPage(v *visit, m machine, n notes) {

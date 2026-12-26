@@ -252,12 +252,14 @@ func (a *App) dnsServer(id string, back func()) {
 	})
 }
 
-// vdcsFor reads the virtual datacenters to choose from.
-func (a *App) vdcsFor() *loaded[client.Named] {
+// vdcsFor reads the virtual datacenters to choose from: those that fit, or all without fits.
+func (a *App) vdcsFor(fits func(client.VDC) bool) *loaded[client.Named] {
 	return load(a, 0, func(ctx context.Context, c *client.Client) (out []client.Named, err error) {
 		all, err := c.VDCs(ctx)
 		for _, v := range all {
-			out = append(out, client.Named{ID: v.ID, Name: v.Name + " of " + v.TenantName})
+			if fits == nil || fits(v) {
+				out = append(out, client.Named{ID: v.ID, Name: v.Name + " of " + v.TenantName})
+			}
 		}
 		return out, err
 	})
@@ -293,7 +295,7 @@ func (a *App) dnsGrants(v client.DNSServer, again func()) {
 		below := map[string]*ui.Signal[bool]{}
 		if fresh {
 			ui.Text("Let a datacenter use “" + v.Name + "”").Style(title)
-			choice("Datacenter", vdc, a.vdcsFor().list.Get)()
+			choice("Datacenter", vdc, a.vdcsFor(nil).list.Get)()
 		} else {
 			ui.Text("Domains of “" + g.VDCName + "”").Style(title)
 		}

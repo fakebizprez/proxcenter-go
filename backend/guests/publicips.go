@@ -2,7 +2,6 @@ package guests
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"strconv"
 
@@ -112,9 +111,5 @@ func (g guest) leaves(c *api.Call, from proxmox.Connection) (*failed, error) {
 	if card == nil || err != nil {
 		return nil, err
 	}
-	no := &failed{Code: "PUBLIC_ADDRESS", Message: fmt.Sprintf("The guest has %s, which belongs to this cluster. Take it off first. The virtual datacenter keeps it.", card.Called(c.Caller.Tenant)), Context: map[string]any{}}
-	if card.IsFor(c.Caller.Tenant) {
-		no.Context["address"] = card.Address
-	}
-	return no, nil
+	return &failed{Code: "PUBLIC_ADDRESS", Message: card.Stays(c.Caller.Tenant), Context: card.Context(c.Caller.Tenant)}, nil
 }

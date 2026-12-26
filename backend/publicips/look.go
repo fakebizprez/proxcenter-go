@@ -147,6 +147,17 @@ func (p *pool) look(ctx context.Context, k *api.Kit) error {
 	if err != nil {
 		return err
 	}
+	type owned struct {
+		kind string
+		vmid int
+		mac  string
+	}
+	ours := map[owned]bool{} // the cards that are from here
+	for _, all := range []map[gift]bool{before, after} {
+		for g := range all {
+			ours[owned{g.Kind, g.VMID, g.MAC}] = true
+		}
+	}
 	p.Found, p.Strays = []finding{}, []finding{}
 	for _, n := range w.nodes {
 		for _, all := range n.own {
@@ -159,11 +170,16 @@ func (p *pool) look(ctx context.Context, k *api.Kit) error {
 	}
 	for _, f := range found {
 		if f.plugged != nil {
-			stray, err := p.isStray(ctx, k, f, before, after)
+			if ours[owned{f.Kind, f.VMID, f.mac}] {
+				continue
+			}
+			// It should not be there when it is at a guest of a virtual datacenter, or has
+			// something that came from here.
+			cards, err := held.Foreign(ctx, k.DB, p.Connection, f.pool, f.Kind, f.VMID, f.plugged)
 			if err != nil {
 				return err
 			}
-			if stray {
+			if len(cards) > 0 {
 				p.Strays = append(p.Strays, finding{Kind: f.Kind, Node: f.Node, VMID: f.VMID, Name: f.Name, Card: f.Card})
 			}
 			continue
@@ -181,20 +197,6 @@ func (p *pool) look(ctx context.Context, k *api.Kit) error {
 	slices.SortFunc(p.Strays, func(a, b finding) int { return cmp.Or(cmp.Compare(a.VMID, b.VMID), cmp.Compare(a.Card, b.Card)) })
 	p.Strays = slices.CompactFunc(p.Strays, func(a, b finding) bool { return a.VMID == b.VMID && a.Card == b.Card })
 	return nil
-}
-
-// isStray reports whether a card on the network should not be there: it is not from here,
-// and is at a guest of a virtual datacenter or has something that came from here.
-func (p *pool) isStray(ctx context.Context, k *api.Kit, f finding, before, after map[gift]bool) (bool, error) {
-	for _, all := range []map[gift]bool{before, after} {
-		for g := range all {
-			if g.Kind == f.Kind && g.VMID == f.VMID && g.MAC == f.mac {
-				return false, nil
-			}
-		}
-	}
-	cards, err := held.Foreign(ctx, k.DB, p.Connection, f.pool, f.Kind, f.VMID, f.plugged)
-	return len(cards) > 0, err
 }
 
 // usesElsewhere looks once more for a guest that is not where the cluster said a moment

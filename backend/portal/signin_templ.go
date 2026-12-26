@@ -129,7 +129,7 @@ func signInPage(v *visit, how ways, wanted, slug string) templ.Component {
 
 // signOnPage stands between a link from elsewhere and an identity provider. name is
 // empty when nothing says whose that is.
-func signOnPage(v *visit, name, to, other string) templ.Component {
+func signOnPage(name, to, other string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

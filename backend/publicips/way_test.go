@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
@@ -204,7 +205,7 @@ func TestGatewayComesBack(t *testing.T) {
 	want["nameserver"] = "9.9.9.9"
 	for _, card := range []string{"net0", "net4"} { // the gateway stands at the end now
 		line := config[card].(string)
-		want[card] = without(line, "gw") + ",gw=" + option(line, "gw")
+		want[card] = without(line, "gw") + ",gw=" + marked.Option(line, "gw")
 	}
 	same(t, "a container with two gateways", s.config(101), want)
 }

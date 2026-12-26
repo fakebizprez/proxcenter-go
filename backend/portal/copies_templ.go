@@ -452,7 +452,7 @@ func replacePage(v *visit, m machine, b backup) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = ui.Question{
+			templ_7745c5c3_Err = v.question(ui.Question{
 				Title: "Replace " + m.Name + " with a backup?",
 				Back:  m.link(m.Name),
 				Changes: append(ui.Changes{
@@ -460,13 +460,11 @@ func replacePage(v *visit, m machine, b backup) templ.Component {
 					{Is: templ.Join(ui.Text(m.Name+" is as it was on "), b.at(), ui.Text(", also with the size and the networks of then."))},
 					{Is: ui.Text("Its backups stay.")},
 				}, v.ipGoes(m, ui.Goes, "The public address %s stays on it only if the backup has it too. Otherwise it comes off, and you can put it on again.")...),
-				Post:     v.makes("", m.is()),
-				Wrong:    v.wrong(),
-				Do:       ui.Button{Word: "Replace it", Look: ui.Danger},
-				Leave:    m.link("Keep it as it is"),
-				Name:     m.Name,
-				Mistyped: v.mistyped(),
-			}.With().Render(ctx, templ_7745c5c3_Buffer)
+				Post:  v.makes("", m.is()),
+				Do:    ui.Button{Word: "Replace it", Look: ui.Danger},
+				Leave: m.link("Keep it as it is"),
+				Name:  m.Name,
+			}).With().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -531,7 +529,7 @@ func copyPage(v *visit, m machine, number string) templ.Component {
 				var templ_7745c5c3_Var22 string
 				templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(m.Name)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `copies.templ`, Line: 121, Col: 91}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `copies.templ`, Line: 119, Col: 91}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
 				if templ_7745c5c3_Err != nil {
@@ -549,7 +547,7 @@ func copyPage(v *visit, m machine, number string) templ.Component {
 					var templ_7745c5c3_Var23 string
 					templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(a.Address)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `copies.templ`, Line: 123, Col: 73}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `copies.templ`, Line: 121, Col: 73}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
 					if templ_7745c5c3_Err != nil {
@@ -615,7 +613,7 @@ func deletePart(v *visit, m machine) templ.Component {
 					var templ_7745c5c3_Var26 string
 					templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(m.Name)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `copies.templ`, Line: 134, Col: 29}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `copies.templ`, Line: 132, Col: 29}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
 					if templ_7745c5c3_Err != nil {
@@ -705,7 +703,7 @@ func deletePage(v *visit, m machine, what string) templ.Component {
 					var templ_7745c5c3_Var29 string
 					templ_7745c5c3_Var29, templ_7745c5c3_Err = templ.JoinStringErrs(m.Name)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `copies.templ`, Line: 156, Col: 15}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `copies.templ`, Line: 154, Col: 15}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var29))
 					if templ_7745c5c3_Err != nil {
@@ -729,7 +727,7 @@ func deletePage(v *visit, m machine, what string) templ.Component {
 					var templ_7745c5c3_Var30 string
 					templ_7745c5c3_Var30, templ_7745c5c3_Err = templ.JoinStringErrs(m.Name)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `copies.templ`, Line: 161, Col: 15}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `copies.templ`, Line: 159, Col: 15}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var30))
 					if templ_7745c5c3_Err != nil {
@@ -747,17 +745,15 @@ func deletePage(v *visit, m machine, what string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = ui.Question{
-				Title:    "Delete " + m.Name + "?",
-				Back:     m.link(m.Name),
-				Changes:  append(ui.Changes{{Is: ui.Text(what), Sign: ui.Goes}, {Is: ui.Text("Its addresses can be given to other machines."), Sign: ui.Goes}, {Is: ui.Text("Its backups stay, until they are deleted or run out.")}}, v.ipGoes(m, "", "You keep the public address %s, and it still costs. If nobody needs it, take it off and give it back.")...),
-				Post:     v.sends("", m.is()),
-				Wrong:    v.wrong(),
-				Do:       ui.Button{Word: "Delete " + m.Name, Look: ui.Danger},
-				Leave:    m.link("Keep it"),
-				Name:     m.Name,
-				Mistyped: v.mistyped(),
-			}.With().Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = v.question(ui.Question{
+				Title:   "Delete " + m.Name + "?",
+				Back:    m.link(m.Name),
+				Changes: append(ui.Changes{{Is: ui.Text(what), Sign: ui.Goes}, {Is: ui.Text("Its addresses can be given to other machines."), Sign: ui.Goes}, {Is: ui.Text("Its backups stay, until they are deleted or run out.")}}, v.ipGoes(m, "", "You keep the public address %s, and it still costs. If nobody needs it, take it off and give it back.")...),
+				Post:    v.sends("", m.is()),
+				Do:      ui.Button{Word: "Delete " + m.Name, Look: ui.Danger},
+				Leave:   m.link("Keep it"),
+				Name:    m.Name,
+			}).With().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

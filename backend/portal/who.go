@@ -119,11 +119,15 @@ func (v *visit) enter() (instead templ.Component, stop bool) {
 		banners                                data[[]struct{ Message string }]
 		noSession, noTenants, noRights, noVDCs *problem
 	)
+	places := get("/api/v1/vdcs")
+	if !v.page.usage {
+		places = places.where("usage", "stored")
+	}
 	atOnce(
 		func() { signed, noSession = ask[session](f, get("/api/auth/session")) },
 		func() { mine, noTenants = ask[membership](f, get("/api/v1/auth/me/tenants")) },
 		func() { held, noRights = ask[data[rightsHeld]](f, get("/api/v1/rbac/effective")) },
-		func() { all, noVDCs = ask[data[[]vdc]](f, get("/api/v1/vdcs")) },
+		func() { all, noVDCs = ask[data[[]vdc]](f, places) },
 		func() { banners, _ = ask[data[[]struct{ Message string }]](f, get("/api/v1/broadcasts/active")) },
 		func() { v.lookUp() },
 	)

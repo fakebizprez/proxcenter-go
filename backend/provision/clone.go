@@ -450,7 +450,7 @@ func (g guest) syncAddresses(ctx context.Context, k *api.Kit, name string, confi
 	if name != "" {
 		host = &name
 	}
-	fixes, _, err := addressPool(k, g.conn).Sync(ctx, vmid, host, nil, config)
+	fixes, _, err := walls.Pool(k, g.conn).Sync(ctx, vmid, host, nil, config)
 	if err == nil {
 		err = g.oneWay(ctx, k, config, fixes)
 	}

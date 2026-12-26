@@ -65,19 +65,12 @@ type entry struct {
 func (s *set) ours() bool  { return marks(s.Comment) }
 func (e entry) ours() bool { return marks(e.Comment) && !e.Not && e.Net.IsValid() }
 
-// silent reports whether nobody can ask the node of a guest.
-func silent(err error) bool {
-	var lost *proxmox.ConnError
-	var no *proxmox.StatusError
-	return errors.As(err, &lost) || errors.As(err, &no) && no.Status >= 595 && no.Status <= 599
-}
-
 var errGone = errors.New("the guest is not there")
 
 // find looks for the node of a guest again after an error that says it is not on
 // the one we thought, or that this one does not answer.
 func (d *desk) find(ctx context.Context, g *Guest, err error) error {
-	if !guests.IsGone(err) && !silent(err) {
+	if !guests.IsGone(err) && !proxmox.Silent(err) {
 		return err
 	}
 	node, lost := guests.Locate(ctx, d.k.Proxmox, g.Conn, g.Kind, g.number())
@@ -86,7 +79,7 @@ func (d *desk) find(ctx context.Context, g *Guest, err error) error {
 		return lost
 	case node == "":
 		return errGone
-	case node == g.Node && silent(err):
+	case node == g.Node && proxmox.Silent(err):
 		return nil // it is there, and nobody can ask it
 	case node == g.Node:
 		return err
@@ -107,11 +100,9 @@ func (d *desk) look(ctx context.Context, g *Guest) (*sight, error) {
 	if err != nil {
 		return nil, err
 	}
-	options, err := proxmox.Get[object](ctx, d.k.Proxmox, g.Conn, "/cluster/firewall/options")
-	if err != nil {
+	if s.Cluster, err = firewall.ClusterOn(ctx, d.k.Proxmox, g.Conn); err != nil {
 		return nil, err
 	}
-	s.Cluster = firewall.IsOn(options)
 	if err := d.readFirewall(ctx, *g, s); err != nil {
 		return nil, err
 	}
@@ -232,15 +223,6 @@ func unfiltered(config object) (out []string) {
 		}
 	}
 	return out
-}
-
-func nameIn(kind string, config object) string {
-	key := "name"
-	if kind == "lxc" {
-		key = "hostname"
-	}
-	name, _ := config[key].(string)
-	return name
 }
 
 // called is how a guest is named to people.

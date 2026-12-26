@@ -3,7 +3,7 @@ package guests
 import (
 	"context"
 	"fmt"
-	"strings"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -20,7 +20,11 @@ type execer interface {
 // wallGoes says that a guest is being deleted. Its wall goes once the number is
 // free. When the deletion fails the wall stays, so nobody sheds it that way.
 func wallGoes(ctx context.Context, db execer, connection, vmid string) error {
-	_, err := db.Exec(ctx, `UPDATE guest_walls SET gone_at = $3 WHERE connection_id = $1 AND vmid::text = $2`, connection, strings.TrimLeft(vmid, "0"), time.Now().UTC())
+	number, err := strconv.ParseInt(vmid, 10, 32)
+	if err != nil {
+		return nil // no guest has such a number
+	}
+	_, err = db.Exec(ctx, `UPDATE guest_walls SET gone_at = $3 WHERE connection_id = $1 AND vmid = $2`, connection, number, time.Now().UTC())
 	return err
 }
 

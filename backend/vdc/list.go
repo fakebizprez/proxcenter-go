@@ -159,6 +159,31 @@ const fresh = 15 * time.Second
 // so that not every request waits for them again.
 type lister struct {
 	missed sync.Map // when a vDC could not be counted, by its id
+	counts sync.Map // a turn for whoever counts a vDC, by its id
+}
+
+// count counts what a vDC uses. Of several requests at once one does, and the others wait
+// for its figures.
+func (l *lister) count(c *api.Call, v Details) error {
+	turn, _ := l.counts.LoadOrStore(v.ID, make(chan struct{}, 1))
+	select {
+	case turn.(chan struct{}) <- struct{}{}:
+		defer func() { <-turn.(chan struct{}) }()
+	case <-c.Context().Done():
+		return c.Context().Err()
+	}
+	now, err := List(c.Context(), c.DB, `v.id = $1`, v.ID)
+	if err != nil || len(now) == 0 || !l.due(now[0]) {
+		return err
+	}
+	if err := refreshUsage(c.Context(), c.Kit, now[0]); err != nil {
+		if c.Context().Err() == nil { // nobody gave up waiting
+			l.missed.Store(v.ID, time.Now())
+		}
+		return err
+	}
+	l.missed.Delete(v.ID)
+	return nil
 }
 
 func (l *lister) due(v Details) bool {
@@ -171,7 +196,8 @@ func (l *lister) due(v Details) bool {
 
 // list answers with the vDCs of the caller's tenant, or with the one a provider
 // administrator names in targetVdcId. While a cluster is away, the figures of
-// before stay, with their time.
+// before stay, with their time. With usage=stored nothing is counted, for a page that does
+// not show them.
 func (l *lister) list(c *api.Call) error {
 	if _, err := c.Scope("vm.view"); err != nil {
 		return err
@@ -186,20 +212,16 @@ func (l *lister) list(c *api.Call) error {
 	}
 	var work sync.WaitGroup
 	refreshed := false
+	stored := c.R.URL.Query().Get("usage") == "stored"
 	for _, v := range found {
-		if !l.due(v) {
+		if stored || !l.due(v) {
 			continue
 		}
 		refreshed = true
 		work.Go(func() {
-			if err := refreshUsage(c.Context(), c.Kit, v); err != nil {
-				if c.Context().Err() == nil { // nobody gave up waiting
-					l.missed.Store(v.ID, time.Now())
-				}
+			if err := l.count(c, v); err != nil {
 				c.Log.Warn("cannot count what a vDC uses", "vdc", v.ID, "error", err)
-				return
 			}
-			l.missed.Delete(v.ID)
 		})
 	}
 	if work.Wait(); refreshed {

@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -30,7 +31,8 @@ type Wall struct {
 	// Switched are the options that the wall had switched on, with the value before.
 	Switched map[string]any
 
-	connection, vmid string
+	connection string
+	vmid       int
 }
 
 // isWalled finds the guests that have a wall in guest_walls w, and not those that are
@@ -42,8 +44,12 @@ const (
 
 // Walled returns the wall of a guest, or nil when it has none.
 func Walled(ctx context.Context, db authz.Querier, connection, kind, vmid string) (*Wall, error) {
-	w := &Wall{connection: connection, vmid: vmid}
-	err := db.QueryRow(ctx, `SELECT `+filters+`, w.blocked, coalesce(w.switched->'options', '{}') FROM guest_walls w WHERE w.connection_id = $1 AND w.kind = $2 AND w.vmid::text = $3 AND `+isWalled, connection, kind, vmid).Scan(&w.Filters, &w.Blocked, &w.Switched)
+	number, err := strconv.ParseInt(vmid, 10, 32)
+	if err != nil {
+		return nil, nil // no guest has such a number
+	}
+	w := &Wall{connection: connection, vmid: int(number)}
+	err = db.QueryRow(ctx, `SELECT `+filters+`, w.blocked, coalesce(w.switched->'options', '{}') FROM guest_walls w WHERE w.connection_id = $1 AND w.kind = $2 AND w.vmid = $3 AND `+isWalled, connection, kind, w.vmid).Scan(&w.Filters, &w.Blocked, &w.Switched)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -131,7 +137,7 @@ func (w *Wall) handOver(ctx context.Context, db *pgxpool.Pool, options map[strin
 	if len(left) == len(w.Switched) {
 		return nil
 	}
-	if _, err := db.Exec(ctx, `UPDATE guest_walls SET switched = jsonb_set(switched, '{options}', $3) WHERE connection_id = $1 AND vmid::text = $2`, w.connection, w.vmid, left); err != nil {
+	if _, err := db.Exec(ctx, `UPDATE guest_walls SET switched = jsonb_set(switched, '{options}', $3) WHERE connection_id = $1 AND vmid = $2`, w.connection, w.vmid, left); err != nil {
 		return fmt.Errorf("store who switched the firewall of a guest on: %w", err)
 	}
 	return nil

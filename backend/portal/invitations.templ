@@ -104,27 +104,25 @@ templ linkPage(v *visit, out handedOver) {
 }
 
 templ inviteAgainPage(v *visit, i invitation) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title:   "Send the invitation of " + i.Email + " again?",
 		Back:    toPeople,
 		Changes: ui.Changes{{Is: ui.Text("There is a new link, for the role " + v.promises(i) + ".")}, {Is: ui.Text("The link of before stops working."), Sign: ui.Goes}},
 		Post:    v.sends(""),
-		Wrong:   v.wrong(),
 		Do:      ui.Button{Word: "Send it again"},
 		Leave:   ui.Link{Word: "Leave it as it is", To: toPeople.To},
-	}.With() {
+	}).With() {
 		@daysField(v)
 	}
 }
 
 templ inviteGonePage(v *visit, i invitation) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title:   "Revoke the invitation of " + i.Email + "?",
 		Back:    toPeople,
 		Changes: ui.Changes{{Is: ui.Text("Its link stops working."), Sign: ui.Goes}, {Is: ui.Text("You can invite the address again.")}},
 		Post:    v.sends(""),
-		Wrong:   v.wrong(),
 		Do:      ui.Button{Word: "Revoke", Look: ui.Danger},
 		Leave:   ui.Link{Word: "Leave it open", To: toPeople.To},
-	}.With()
+	}).With()
 }

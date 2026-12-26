@@ -219,12 +219,6 @@ func (r *replacement) run(ctx context.Context) error {
 	if err := r.pause(ctx); err != nil {
 		return err
 	}
-	if err := r.pauseWalls(ctx); err != nil {
-		return err
-	}
-	if err := r.pauseBalancers(ctx); err != nil {
-		return err
-	}
 	return r.checkAdmins(ctx)
 }
 
@@ -318,9 +312,9 @@ func (r *replacement) fill(ctx context.Context, t table, key string) error {
 
 // pause stops what starts work by itself, see package atrest.
 func (r *replacement) pause(ctx context.Context) error {
-	for name, sql := range atrest.Plans {
-		if slices.Contains(r.order, name) {
-			if err := r.exec(ctx, sql); err != nil {
+	for _, rest := range atrest.Rests {
+		if r.present[rest.Table] && rest.Wanted(r.order) {
+			if err := r.exec(ctx, rest.SQL); err != nil {
 				return err
 			}
 		}
@@ -345,29 +339,6 @@ func (r *replacement) pause(ctx context.Context) error {
 		set += ", run_heartbeat_at = NULL"
 	}
 	return r.exec(ctx, `UPDATE `+name+` SET `+set)
-}
-
-// pauseWalls keeps the walls of guests as they are in Proxmox until a person has
-// seen what would change. The networks and addresses of a file may be old, and
-// this may be a test copy of the server. See docs/guest-walls.md.
-func (r *replacement) pauseWalls(ctx context.Context) error {
-	if !r.present["guest_walls"] || !slices.ContainsFunc([]string{"Connection", "vdcs", "vdc_vnets", "vdc_subnets", "vdc_ipam_allocations", "tenant_network_members", "guest_walls", "guest_wall_addresses"},
-		func(name string) bool { return slices.Contains(r.order, name) }) {
-		return nil
-	}
-	return r.exec(ctx, atrest.Walls)
-}
-
-// pauseBalancers keeps the machines of balancers as they are until the provider has
-// compared them with the rows. Old listeners would otherwise go to machines that serve,
-// and a test copy of the server would take them for its own. See docs/load-balancers.md.
-func (r *replacement) pauseBalancers(ctx context.Context) error {
-	if !r.present["balancer_platforms"] || !slices.ContainsFunc([]string{"Connection", "vdcs", "vdc_vnets", "vdc_subnets", "vdc_ipam_allocations", "tenant_network_members", "public_ips", "public_ip_pools", "public_ip_cards",
-		"balancer_platforms", "balancer_templates", "balancers", "balancer_machines", "balancer_certificates"},
-		func(name string) bool { return slices.Contains(r.order, name) }) {
-		return nil
-	}
-	return r.exec(ctx, atrest.Balancers)
 }
 
 // checkAdmins refuses a file that would leave nobody in charge.

@@ -670,15 +670,14 @@ func setGonePage(v *visit, d domain, set recordSet) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title:   "Delete " + set.called(d) + "?",
 			Back:    d.link(v),
 			Changes: set.goes(),
 			Post:    v.sends("", ui.Value{Name: "seen", Value: set.Seen}),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Delete it", Look: ui.Danger},
 			Leave:   ui.Link{Word: "Keep it", To: d.at(v)},
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -21,7 +21,7 @@ func (e *engine) settleAddress(c *api.Call) error {
 	var in struct {
 		Address string `json:"address"`
 	}
-	if err := read(c, &in); err != nil {
+	if err := c.DecodeStrict(&in); err != nil {
 		return err
 	}
 	c.R = c.R.WithContext(context.WithoutCancel(c.Context()))

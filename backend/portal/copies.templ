@@ -95,7 +95,7 @@ templ replacePage(v *visit, m machine, b backup) {
 			<p>{ m.Name } still runs. Shut it down first, then come back here.</p>
 		}
 	} else {
-		@ui.Question{
+		@v.question(ui.Question{
 			Title: "Replace " + m.Name + " with a backup?",
 			Back:  m.link(m.Name),
 			Changes: append(ui.Changes{
@@ -104,12 +104,10 @@ templ replacePage(v *visit, m machine, b backup) {
 				{Is: ui.Text("Its backups stay.")},
 			}, v.ipGoes(m, ui.Goes, "The public address %s stays on it only if the backup has it too. Otherwise it comes off, and you can put it on again.")...),
 			Post:     v.makes("", m.is()),
-			Wrong:    v.wrong(),
 			Do:       ui.Button{Word: "Replace it", Look: ui.Danger},
 			Leave:    m.link("Keep it as it is"),
 			Name:     m.Name,
-			Mistyped: v.mistyped(),
-		}.With()
+		}).With()
 	}
 }
 
@@ -162,16 +160,14 @@ templ deletePage(v *visit, m machine, what string) {
 			}
 		}
 	} else {
-		@ui.Question{
+		@v.question(ui.Question{
 			Title:    "Delete " + m.Name + "?",
 			Back:     m.link(m.Name),
 			Changes:  append(ui.Changes{{Is: ui.Text(what), Sign: ui.Goes}, {Is: ui.Text("Its addresses can be given to other machines."), Sign: ui.Goes}, {Is: ui.Text("Its backups stay, until they are deleted or run out.")}}, v.ipGoes(m, "", "You keep the public address %s, and it still costs. If nobody needs it, take it off and give it back.")...),
 			Post:     v.sends("", m.is()),
-			Wrong:    v.wrong(),
 			Do:       ui.Button{Word: "Delete " + m.Name, Look: ui.Danger},
 			Leave:    m.link("Keep it"),
 			Name:     m.Name,
-			Mistyped: v.mistyped(),
-		}.With()
+		}).With()
 	}
 }

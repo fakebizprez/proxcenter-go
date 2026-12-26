@@ -208,7 +208,7 @@ func (e *engine) aim(c *api.Call, v vdc.Place, t target) (*work, error) {
 	} else if other != nil && other.ID != w.ID && other.Of(w.next, w.runs) {
 		return nil, errHasOne
 	}
-	w.Name = nameOf(w.Kind, w.next)
+	w.Name = marked.NameIn(w.Kind, w.next)
 	if err := w.fits(ctx); err != nil {
 		return nil, err
 	}
@@ -377,7 +377,7 @@ func (e *engine) putOn(c *api.Call, v vdc.Place) error {
 		Open *[]Opening `json:"open"`
 		Seen string     `json:"seen"`
 	}
-	if err := read(c, &in); err != nil {
+	if err := c.DecodeStrict(&in); err != nil {
 		return err
 	}
 	var open []Opening
@@ -550,7 +550,7 @@ func (e *engine) change(c *api.Call, v vdc.Place) error {
 		Note *string    `json:"note"`
 		Open *[]Opening `json:"open"`
 	}
-	if err := read(c, &in); err != nil {
+	if err := c.DecodeStrict(&in); err != nil {
 		return err
 	}
 	if in.Note == nil && in.Open == nil {

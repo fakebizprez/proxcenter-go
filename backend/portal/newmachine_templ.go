@@ -635,7 +635,7 @@ func madePage(v *visit, m making) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = ui.Head{Title: m.heading(), Back: toMachines, Under: []templ.Component{ui.Text("Number " + strconv.Itoa(m.Number))}, Acts: m.acts(v)}.Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Head{Title: m.heading(), Back: toMachines, Under: []templ.Component{ui.Text("Number " + strconv.Itoa(m.Number))}, Acts: m.acts()}.Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -741,7 +741,7 @@ func workPart(v *visit, m making) ui.Part {
 	return ui.Part{Title: "Work", Under: "It goes on, also when you leave this page.", Acts: []ui.Button{{Word: "Look again", To: v.here()}}}
 }
 
-func (m making) acts(v *visit) []ui.Button {
+func (m making) acts() []ui.Button {
 	switch {
 	case m.Status == "completed", m.there():
 		return []ui.Button{{Word: "Open " + m.Name, Look: ui.Main, To: address("machines", m.Connection, "qemu", strconv.Itoa(m.Number))}}

@@ -250,15 +250,13 @@ templ placesPage(v *visit, n vnet, places []place) {
 
 templ networkGonePage(v *visit, n vnet) {
 	{{ lead, do := n.removal(v) }}
-	@ui.Question{
+	@v.question(ui.Question{
 		Title:    lead + "?",
 		Back:     ui.Link{Word: n.Name, To: n.at(v)},
 		Changes:  n.goes(v),
 		Post:     v.sends(""),
-		Wrong:    v.wrong(),
 		Do:       ui.Button{Word: do, Look: ui.Danger},
 		Leave:    ui.Link{Word: "Keep it", To: n.at(v)},
 		Name:     n.Name,
-		Mistyped: v.mistyped(),
-	}.With()
+	}).With()
 }

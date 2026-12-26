@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -64,4 +65,10 @@ func parse(address string, maxConns int32) (*pgxpool.Config, error) {
 		config.MaxConns = maxConns
 	}
 	return config, nil
+}
+
+// Duplicate reports whether a row was refused because there is one like it already.
+func Duplicate(err error) bool {
+	var e *pgconn.PgError
+	return errors.As(err, &e) && e.Code == "23505"
 }

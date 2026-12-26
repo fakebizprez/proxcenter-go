@@ -13,9 +13,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/guests"
-	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
@@ -217,21 +218,17 @@ func (w *work) setExtras(ctx context.Context, next []claim) error {
 }
 
 func (w *work) storeExtras(ctx context.Context, all []claim) error {
-	tx, err := w.k.DB.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("store the extra addresses of a guest: %w", err)
-	}
-	defer tx.Rollback(context.WithoutCancel(ctx)) //nolint:errcheck // nothing to do after a commit
-	_, err = tx.Exec(ctx, `DELETE FROM guest_wall_addresses WHERE connection_id = $1 AND vmid = $2 AND who_kind = $3`, w.g.Conn.ID, w.g.VMID, Person)
-	for _, c := range all {
-		if err == nil {
-			_, err = tx.Exec(ctx, `INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, note, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-				ids.UUID(), w.g.Conn.ID, w.g.VMID, c.Card, c.Net.String(), c.Subnet, Person, c.Note, now())
+	err := pgx.BeginFunc(ctx, w.k.DB, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM guest_wall_addresses WHERE connection_id = $1 AND vmid = $2 AND who_kind = $3`, w.g.Conn.ID, w.g.VMID, Person); err != nil {
+			return err
 		}
-	}
-	if err == nil {
-		err = tx.Commit(ctx)
-	}
+		for _, c := range all {
+			if err := w.insert(ctx, tx, c.Card, For{Kind: Person}, c); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 	if err != nil {
 		return fmt.Errorf("store the extra addresses of a guest: %w", err)
 	}

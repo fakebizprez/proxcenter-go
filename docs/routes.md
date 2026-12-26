@@ -79,7 +79,8 @@ For the portal, some routes do more than those of Node:
 - GET, POST and PUT `firewall/vms/{connectionId}/{node}/{vmType}/{vmid}`, and PUT and DELETE of its `rules/{pos}`, also work for somebody of a tenant with virtual datacenters who holds `vm.firewall` on the guest, with narrower rules, see “What tenants cannot do today” in `docs/portal.md`.
 - PUT `connections/{id}/guests/{type}/{node}/{vmid}/config` takes `seen`, the digest of the configuration that somebody saw. If it is another one now, it answers 409 and changes nothing.
 - GET `connections/{id}/guests/{type}/{node}/{vmid}/status` answers `paused: true` for a machine that was paused. Its `status` stays `running`, as Proxmox has it.
-- GET `vdcs` and GET `admin/vdcs/{id}/usage` keep the figures of before while a cluster does not answer, with their `lastSyncedAt`. Node writes zeros then. A vDC that was never counted has no `usage`.
+- GET `vdcs` and GET `admin/vdcs/{id}/usage` keep the figures of before while a cluster does not answer, with their `lastSyncedAt`. Node writes zeros then. A vDC that was never counted has no `usage`. Several requests at once count a vDC once.
+- GET `vdcs` takes `usage=stored`. Then it asks no cluster, and the figures are those of the last count, however old. The portal sends it for every page that does not show or check them.
 - GET `vdcs` and GET `admin/vdcs/{id}` have in `offers` what the provider has opened for a vDC besides machines and networks. So far that is `public-ips`, `balancers`, `dns` and `databases`. Without any, there is no such field. The list is in `backend/vdc/offers.go`.
 
 ## Requests that can be sent again

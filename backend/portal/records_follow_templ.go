@@ -129,15 +129,14 @@ func followInsteadPage(v *visit, d domain, set recordSet, to leader) templ.Compo
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title:   "Let " + set.whole(d) + " follow " + to.short() + "?",
 			Back:    d.link(v),
 			Changes: set.gives(to),
 			Post:    v.sends("", ui.Value{Name: "name", Value: set.Name}, ui.Value{Name: "address", Value: to.ID}, ui.Value{Name: "seen", Value: set.Seen}),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Follow it", Look: ui.Main},
 			Leave:   ui.Link{Word: "Leave it as it is", To: d.at(v)},
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -171,15 +170,14 @@ func letGoPage(v *visit, d domain, set recordSet) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title:   "Let go of " + set.Follows.called() + "?",
 			Back:    d.link(v),
 			Changes: ui.Changes{{Is: ui.Text("T" + strings.TrimPrefix(set.called(d), "t") + " stay as they are now, and you can change or delete them.")}, {Is: ui.Text("Nothing changes them any more when " + set.Follows.what() + " goes. Whoever has the address then answers for this name."), Sign: ui.Wakes}},
 			Post:    v.sends("", ui.Value{Name: "seen", Value: set.Seen}),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Let go", Look: ui.Main},
 			Leave:   ui.Link{Word: "Let it follow", To: d.at(v)},
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -212,7 +210,7 @@ func (r recordSet) follows() templ.Component {
 		var templ_7745c5c3_Var7 string
 		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs("Follows " + r.Follows.called() + ".")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `records_follow.templ`, Line: 80, Col: 66}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `records_follow.templ`, Line: 78, Col: 66}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 		if templ_7745c5c3_Err != nil {
@@ -230,7 +228,7 @@ func (r recordSet) follows() templ.Component {
 			var templ_7745c5c3_Var8 string
 			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(text)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `records_follow.templ`, Line: 83, Col: 28}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `records_follow.templ`, Line: 81, Col: 28}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 			if templ_7745c5c3_Err != nil {

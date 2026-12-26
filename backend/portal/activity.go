@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/a-h/templ"
 
@@ -250,11 +249,7 @@ func (l logged) what() string {
 	if verb := auditVerbs[l.Action]; verb != "" && thing != "" {
 		return verb + " " + thing
 	}
-	words := []rune(plain(l.Action))
-	if len(words) > 0 {
-		words[0] = unicode.ToUpper(words[0])
-	}
-	return string(words)
+	return upper(plain(l.Action))
 }
 
 // subject is what a row was about. The server knows the name and the id. What only the
@@ -328,7 +323,7 @@ var (
 // auditRows is one page of the audit log, and what was looked for.
 type auditRows struct {
 	Rows []logged `json:"data"`
-	Meta struct{ Total, Limit, Offset int }
+	Meta struct{ Total, Offset int }
 
 	category, result, from, to string
 	keeping                    *keeping // nil when nobody knows

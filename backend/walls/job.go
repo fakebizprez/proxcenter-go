@@ -150,7 +150,7 @@ func (d *desk) follow(ctx context.Context, g Guest) (err error) {
 		w.k.Log.Info("another guest has the number of one with a wall", "connection", w.g.Conn.ID, "vmid", w.g.VMID)
 		return w.forget(ctx)
 	}
-	if name := nameIn(w.g.Kind, w.Config); w.row.Gone != nil || name != w.row.Name {
+	if name := marked.NameIn(w.g.Kind, w.Config); w.row.Gone != nil || name != w.row.Name {
 		if err := w.write(ctx, `gone_at = NULL, name = $4`, name); err != nil {
 			return err
 		}

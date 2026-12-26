@@ -71,7 +71,7 @@ func TakeOut(ctx context.Context, k *api.Kit, g walls.Guest, b *Brought) error {
 	if err == nil || w.Card == "" && len(b.Cards) == 0 { // then nothing says that there is one
 		return err
 	}
-	name := nameOf(w.Kind, w.next)
+	name := marked.NameIn(w.Kind, w.next)
 	return errors.Join(err, note(ctx, k, w.guest(), name, pool, aboutCard, fmt.Sprintf("The guest %s has a public card that is not its own, from a copy, a backup or a snapshot, and it could not be taken out. Do not start it before that card is gone.", called(w.VMID, name))))
 }
 
@@ -108,7 +108,7 @@ func (w *work) takeOut(ctx context.Context, b *Brought) (pool string, err error)
 	w.Card = cards[0]
 	lostWay := false
 	for _, card := range cards {
-		lostWay = lostWay || option(loose.Text(w.next[w.addressKey(card)]), "gw") != ""
+		lostWay = lostWay || marked.Option(loose.Text(w.next[w.addressKey(card)]), "gw") != ""
 		if err := w.expel(ctx, card); err != nil {
 			return pool, err
 		}
@@ -261,13 +261,13 @@ func (w *work) findWay(ctx context.Context, pool string) error {
 			continue
 		}
 		return w.send(ctx, func(config object) (form proxmox.Form, err error) {
-			if have := loose.Text(config[key]); option(have, "gw") == "" {
+			if have := loose.Text(config[key]); marked.Option(have, "gw") == "" {
 				form.Add(key, have+",gw="+net.Gateway)
 			}
 			return form, nil
 		})
 	}
-	name := nameOf(w.Kind, w.next)
+	name := marked.NameIn(w.Kind, w.next)
 	return note(ctx, w.Kit, w.guest(), name, pool, aboutWay, fmt.Sprintf("The guest %s lost a public card that was not its own, and its private card has no gateway. Nobody knows any more which one it had. Set it there.", called(w.VMID, name)))
 }
 

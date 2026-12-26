@@ -20,6 +20,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/certs"
+	"github.com/fakebizprez/proxcenter-go/backend/database"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
@@ -185,7 +186,7 @@ type brought struct {
 
 // readBrought reads it. What cannot be read is not repeated: it may be the key.
 func readBrought(c *api.Call) (in brought, err error) {
-	if err = read(c, &in); err != nil {
+	if err = c.DecodeStrict(&in); err != nil {
 		return in, wrong("", "The request cannot be read. It has the fields name, certificate, chain and privateKey, as texts")
 	}
 	in.Name = strings.TrimSpace(in.Name)
@@ -226,7 +227,7 @@ func createCertificate(c *api.Call, home vdc.Place) error {
 			return refuse(http.StatusConflict, "CERTIFICATE_LIMIT", "A virtual datacenter has up to 100 certificates. Delete one that nobody uses.")
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO balancer_certificates (id, vdc_id, name, chain, key_enc, names, ends_at, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`,
-			id, home.ID, in.Name, p.chain, sealed, p.names, p.ends, now()); duplicate(err) {
+			id, home.ID, in.Name, p.chain, sealed, p.names, p.ends, now()); database.Duplicate(err) {
 			return errCertificateTaken
 		} else if err != nil {
 			return err
@@ -278,7 +279,7 @@ func changeCertificate(c *api.Call, home vdc.Place) error {
 		if _, err = certificateIn(ctx, tx, home.ID, id, ` FOR UPDATE OF c`); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE balancer_certificates SET name = $2, updated_at = $3 WHERE id = $1`, id, in.Name, now()); duplicate(err) {
+		if _, err := tx.Exec(ctx, `UPDATE balancer_certificates SET name = $2, updated_at = $3 WHERE id = $1`, id, in.Name, now()); database.Duplicate(err) {
 			return errCertificateTaken
 		} else if err != nil {
 			return err

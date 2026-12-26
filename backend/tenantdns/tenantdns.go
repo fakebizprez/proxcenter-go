@@ -9,13 +9,11 @@ package tenantdns
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/fakebizprez/proxcenter-go/backend/alerts"
 	"github.com/fakebizprez/proxcenter-go/backend/api"
@@ -38,27 +36,27 @@ func Register(k *api.Kit) {
 		return &audit.Route{Category: "dns", ResourceType: kind, ResourceParam: param, ResourceNameBodyField: name}
 	}
 	k.Path(servers, map[string]api.Route{
-		"GET": {Do: provider(seeSettings, listServers)},
-		"POST": {Do: provider(changeSettings, createServer), Audit: logged("dns_server", "", "name"),
+		"GET": {Do: api.ForProvider(seeSettings, listServers)},
+		"POST": {Do: api.ForProvider(changeSettings, createServer), Audit: logged("dns_server", "", "name"),
 			Once: &once.Route{Right: changeSettings, Makes: makes("DNS server")}},
 	})
 	k.Path(servers+"/{id}", map[string]api.Route{
-		"GET":    {Do: provider(seeSettings, showServer)},
-		"PUT":    {Do: provider(changeSettings, changeServer), Audit: logged("dns_server", "id", "name")},
-		"DELETE": {Do: provider(changeSettings, removeServer), Audit: logged("dns_server", "id", "")},
+		"GET":    {Do: api.ForProvider(seeSettings, showServer)},
+		"PUT":    {Do: api.ForProvider(changeSettings, changeServer), Audit: logged("dns_server", "id", "name")},
+		"DELETE": {Do: api.ForProvider(changeSettings, removeServer), Audit: logged("dns_server", "id", "")},
 	})
 	k.Path(servers+"/{id}/grants/{vdcId}", map[string]api.Route{
-		"PUT":    {Do: provider(changeVDCs, setGrant), Audit: logged("dns_grant", "vdcId", "")},
-		"DELETE": {Do: provider(changeVDCs, removeGrant), Audit: logged("dns_grant", "vdcId", "")},
+		"PUT":    {Do: api.ForProvider(changeVDCs, setGrant), Audit: logged("dns_grant", "vdcId", "")},
+		"DELETE": {Do: api.ForProvider(changeVDCs, removeGrant), Audit: logged("dns_grant", "vdcId", "")},
 	})
 
-	k.Path(servers+"/{id}/test", map[string]api.Route{"POST": {Do: provider(seeSettings, testServer), NoAudit: "It asks the server and changes nothing."}})
+	k.Path(servers+"/{id}/test", map[string]api.Route{"POST": {Do: api.ForProvider(seeSettings, testServer), NoAudit: "It asks the server and changes nothing."}})
 	k.Path(servers+"/{id}/zones", map[string]api.Route{
-		"GET": {Do: provider(seeSettings, listOnServer)},
-		"POST": {Do: provider(changeVDCs, vouchZone), Audit: &audit.Route{Category: "dns", ResourceType: "dns_zone", ResourceNameBodyField: "name", Action: "vouch"},
+		"GET": {Do: api.ForProvider(seeSettings, listOnServer)},
+		"POST": {Do: api.ForProvider(changeVDCs, vouchZone), Audit: &audit.Route{Category: "dns", ResourceType: "dns_zone", ResourceNameBodyField: "name", Action: "vouch"},
 			Once: &once.Route{Right: changeVDCs, Makes: makes("DNS zone")}},
 	})
-	k.Path(servers+"/{id}/held/{name}", map[string]api.Route{"DELETE": {Do: provider(changeVDCs, endHold), Audit: &audit.Route{Category: "dns", ResourceType: "dns_zone", ResourceParam: "name", Action: "release"}}})
+	k.Path(servers+"/{id}/held/{name}", map[string]api.Route{"DELETE": {Do: api.ForProvider(changeVDCs, endHold), Audit: &audit.Route{Category: "dns", ResourceType: "dns_zone", ResourceParam: "name", Action: "release"}}})
 
 	const zones = "/api/v1/vdcs/{id}/dns/zones"
 	k.Path(zones, map[string]api.Route{
@@ -97,15 +95,6 @@ func makes(kind string) func(*http.Request, loose.Object) once.Thing {
 	}
 }
 
-func provider(permission string, do func(*api.Call) error) func(*api.Call) error {
-	return func(c *api.Call) error {
-		if err := c.ProviderAdmin(permission); err != nil {
-			return err
-		}
-		return do(c)
-	}
-}
-
 func bad(format string, args ...any) error {
 	return api.Refuse(http.StatusBadRequest, fmt.Sprintf(format, args...))
 }
@@ -130,9 +119,4 @@ func now() time.Time { return time.Now().UTC().Truncate(time.Millisecond) }
 func alone(ctx context.Context, tx pgx.Tx) error {
 	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('tenant-dns'))`)
 	return err
-}
-
-func isTaken(err error) bool {
-	var e *pgconn.PgError
-	return errors.As(err, &e) && e.Code == "23505"
 }

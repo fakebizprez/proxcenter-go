@@ -121,7 +121,7 @@ func (d database) lastBackup() templ.Component {
 	return ui.Unknown()
 }
 
-func (d database) head(v *visit) ui.Head {
+func (d database) head() ui.Head {
 	h := ui.Head{Title: d.Name, Back: toDatabases, Under: []templ.Component{d.state()}}
 	if serves := d.serves(); serves != "" {
 		h.Under = append(h.Under, ui.Text(serves))
@@ -143,7 +143,7 @@ templ wholeDatabase(d database, contents templ.Component) {
 
 templ databasePage(v *visit, d database) {
 	{{ may := v.may(changeDatabases) }}
-	@d.head(v)
+	@d.head()
 	@noteIf(d.trouble())
 	if d.isBusy() || d.hasStopped() {
 		@databaseWork(v, d, may)
@@ -377,7 +377,7 @@ templ anyMoment(since time.Time) {
 
 templ keptDatabasePage(v *visit, d database) {
 	{{ may := v.may(changeDatabases) }}
-	@d.head(v)
+	@d.head()
 	@noteIf(d.trouble())
 	if d.isBusy() || d.hasStopped() && d.isPurged() {
 		@databaseWork(v, d, may)
@@ -410,7 +410,7 @@ templ keptDatabasePage(v *visit, d database) {
 }
 
 templ newLoginPage(v *visit, d database) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title: v.title + "?",
 		Back:  d.link(v),
 		Changes: ui.Changes{
@@ -419,10 +419,9 @@ templ newLoginPage(v *visit, d database) {
 			{Is: ui.Text("Connections that are open go on.")},
 		},
 		Post:  v.sends(""),
-		Wrong: v.wrong(),
 		Do:    ui.Button{Word: "Make a new password", Look: ui.Danger},
 		Leave: ui.Link{Word: "Keep the old one", To: d.at(v)},
-	}.With()
+	}).With()
 }
 
 // loginPage is the answer to a form, and the only page that has the password.

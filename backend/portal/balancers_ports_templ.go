@@ -1077,7 +1077,7 @@ func portGonePage(v *visit, b balancer, p balancerPort) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title: v.title + "?",
 			Back:  b.link(v, b.Name),
 			Changes: ui.Changes{
@@ -1085,10 +1085,9 @@ func portGonePage(v *visit, b balancer, p balancerPort) templ.Component {
 				{Is: ui.Text("Its targets and certificates stay.")},
 			},
 			Post:  v.sends("", b.seen(v)),
-			Wrong: v.wrong(),
 			Do:    ui.Button{Word: "Close port " + strconv.Itoa(p.Port), Look: ui.Danger},
 			Leave: b.link(v, "Leave it open"),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

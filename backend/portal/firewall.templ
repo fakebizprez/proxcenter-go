@@ -117,17 +117,16 @@ templ firewallPage(v *visit, m machine, f firewall, stopped []string) {
 			}
 		}
 	} else {
-		@ui.Question{
+		@v.question(ui.Question{
 			Title:   "Switch the firewall of " + m.Name + " on?",
 			Back:    m.link(m.Name),
 			Changes: f.wakesUp(m, stopped),
 			Answer:  "Everything else",
 			Under:   "What comes in and fits none of the rules.",
 			Post:    post,
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Switch the firewall on"},
 			Leave:   m.link("Leave it off"),
-		}.With() {
+		}).With() {
 			if bare := m.bare(); len(bare) > 0 {
 				@bareNote(bare)
 			}
@@ -223,13 +222,12 @@ func cardOptions(v *visit, m machine, now string) []ui.Option {
 }
 
 templ ruleGonePage(v *visit, m machine, r rule) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title:   "Delete this rule of " + m.Name + "?",
 		Back:    m.link(m.Name),
 		Changes: ui.Changes{{Is: ui.Text("The rule “" + r.whole() + "” is gone."), Sign: ui.Goes}, {Is: ui.Text("What it decided about, the rules below it decide from now on.")}},
 		Post:    v.sends("", r.about()),
-		Wrong:   v.wrong(),
 		Do:      ui.Button{Word: "Delete the rule", Look: ui.Danger},
 		Leave:   m.link("Keep it"),
-	}.With()
+	}).With()
 }

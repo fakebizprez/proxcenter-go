@@ -881,7 +881,7 @@ func newerVersionPage(v *visit, d database) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title: "Install PostgreSQL " + d.Newer + " for " + d.Name + "?",
 			Back:  d.link(v),
 			Changes: ui.Changes{
@@ -889,10 +889,9 @@ func newerVersionPage(v *visit, d database) templ.Component {
 				{Is: ui.Text("The database restarts for it, so nobody can connect for a moment, mostly less than a minute. Connections that are open break."), Sign: ui.Goes},
 			},
 			Post:  v.sends("", v.saw("was", d.Newer)),
-			Wrong: v.wrong(),
 			Do:    ui.Button{Word: "Install " + d.Newer},
 			Leave: ui.Link{Word: "Leave it at " + d.Version, To: d.at(v)},
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1105,17 +1104,15 @@ func databaseGonePage(v *visit, d database) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = ui.Question{
-			Title:    v.title + "?",
-			Back:     d.link(v),
-			Changes:  d.goes(),
-			Post:     v.sends(""),
-			Wrong:    v.wrong(),
-			Do:       ui.Button{Word: "Delete " + d.Name, Look: ui.Danger},
-			Leave:    ui.Link{Word: d.leftAlone(), To: d.at(v)},
-			Name:     d.Name,
-			Mistyped: v.mistyped(),
-		}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var40), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = v.question(ui.Question{
+			Title:   v.title + "?",
+			Back:    d.link(v),
+			Changes: d.goes(),
+			Post:    v.sends(""),
+			Do:      ui.Button{Word: "Delete " + d.Name, Look: ui.Danger},
+			Leave:   ui.Link{Word: d.leftAlone(), To: d.at(v)},
+			Name:    d.Name,
+		}).With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var40), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1157,20 +1154,18 @@ func purgePage(v *visit, d database) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title: v.title + "?",
 			Back:  d.link(v),
 			Changes: ui.Changes{
 				{Is: ui.Text("All backups of " + d.Name + " go for good. They are the only copy that is left."), Sign: ui.Goes},
 				{Is: templ.Join(ui.Text("Without this they stay until "), d.keptUntil(), ui.Text(", and cost nothing."))},
 			},
-			Post:     v.sends("", ui.Value{Name: "keptUntil", Value: d.Kept}),
-			Wrong:    v.wrong(),
-			Do:       ui.Button{Word: "Delete the backups", Look: ui.Danger},
-			Leave:    ui.Link{Word: "Keep them", To: d.at(v)},
-			Name:     d.Name,
-			Mistyped: v.mistyped(),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+			Post:  v.sends("", ui.Value{Name: "keptUntil", Value: d.Kept}),
+			Do:    ui.Button{Word: "Delete the backups", Look: ui.Danger},
+			Leave: ui.Link{Word: "Keep them", To: d.at(v)},
+			Name:  d.Name,
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

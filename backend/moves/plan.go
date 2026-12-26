@@ -211,10 +211,7 @@ func (m *machine) held(c *api.Call, r rules) ([]blocker, error) {
 	}
 	card, err := publicCard(c, m.at, "qemu", m.node, m.vmid)
 	if card != nil {
-		out = append(out, blocker{Code: "PUBLIC_ADDRESS", Context: object{}})
-		if card.IsFor(c.Caller.Tenant) {
-			out[len(out)-1].Context["address"] = card.Address
-		}
+		out = append(out, blocker{Code: "PUBLIC_ADDRESS", Context: card.Context(c.Caller.Tenant)})
 	}
 	return out, err
 }

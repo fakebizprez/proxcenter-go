@@ -109,7 +109,7 @@ It is an area of its own below the machines, `/portal/machines/new`, and shows a
 - **Without an image** the values come from `backend/blank`, which the app uses too. Where the vDC allows only some processors, the server chooses one. The machine starts at once when there is a disc to install from. The answer is the list of machines, because the page of a machine is there only when the list has it. In a network without DHCP it also has the address that somebody has to type in, with its prefix, the gateway and the DNS servers. That line shows once. The same stands for good on the page of the machine, as a part for whoever may see networks.
 - **An image that is a disc** is offered when it is on a storage. The second page takes the address from `ipam/next-free`, because the route wants to know it before the installation. The last page has it once more, with all that has to be typed in.
 - **An answer that got lost** ends at “Nobody knows whether this was done”. If a person makes it again and the number is taken, it is most likely the machine from before. So the page then leads to the machines. Until then it keeps to that number, also when something else was refused in between, because another number would make a second machine.
-- **Networks, storages and limits come from `GET vdcs`**, which every page has already. `C/storage` would lack most storages: it leaves out all that vDCs can share, and the usual storage of a vDC is always such a one.
+- **Networks, storages and limits come from `GET vdcs`**, which every page has already. `C/storage` would lack most storages: it leaves out all that vDCs can share, and the usual storage of a vDC is always such a one. Counting what a vDC uses asks the cluster about each of its machines, so only a page with `usage: true` has that done. Give it to every page that shows or checks `v.vdc.Usage`.
 
 ## With and without script
 
@@ -143,7 +143,7 @@ A, O and V are Tenant Admin, Tenant Operator and Tenant Viewer. `C` is `/api/v1/
 
 | Page | Routes | Right, and who has it |
 |---|---|---|
-| every page | `/api/auth/session` `auth/me/tenants` `rbac/effective` `vdcs` `broadcasts/active` `settings/branding/public` | signed in. Who may see no vDC has none |
+| every page | `/api/auth/session` `auth/me/tenants` `rbac/effective` `vdcs` (with `usage=stored`, unless the page has `usage`) `broadcasts/active` `settings/branding/public` | signed in. Who may see no vDC has none |
 | Sign-in, sign-out | `auth/providers` `/api/auth/csrf` `/api/auth/callback/…` `/api/auth/signin/…` `auth/oidc/logout-url` `/api/auth/signout` | anyone |
 | Invite, new password | `invites/accept` `auth/password/forgot` `auth/password/reset` | anyone with a link |
 | Tenants | `auth/switch-tenant` | own |
@@ -213,7 +213,7 @@ func publicIPs(v *visit) templ.Component {
 
 - `get`, `post`, `put`, `patch` and `del` take a piece of the route, a value, a piece of the route, and so on. `ask` escapes each value, takes an empty one or `..` for something that is not there, and refuses a route that the page does not list in `asks`. `where` adds a query, `with` a body, and `once` the key of the form. A part of a page (`machine`, `overview`) may ask what any page of its area lists.
 - `no` is a component: `@no` stands in the place of what could not be read. A page that is about one thing returns `v.failed(no)`.
-- After a refused change, `v.again(no)` runs `show` once more, so the form has the values of now. `v.field` and `v.pick` put in what was typed and what is wrong with it, and `v.wrong` is for the top of the form. What a form does not show, for instance because it has no such field, stands above it, so nothing gets lost. When the answer asks for another page, such as a question, `again` returns that one. After a success, `v.done` leads to a page with a line about what was started.
+- After a refused change, `v.again(no)` runs `show` once more, so the form has the values of now. `v.field` and `v.pick` put in what was typed and what is wrong with it, and `v.wrong` is for the top of the form. `v.question` does the same for a `ui.Question`. What a form does not show, for instance because it has no such field, stands above it, so nothing gets lost. When the answer asks for another page, such as a question, `again` returns that one. After a success, `v.done` leads to a page with a line about what was started.
 - `v.sends` makes the hidden values of a form, and `v.makes` those with a key. `address` builds the address of a page and escapes each part.
 - A page with `send` and without `show` is for a button. Whoever opens it gets to the page above it. A page can also have a button that asks something and shows the answer in the page itself, as “Check and create” does for a domain. Then `send` belongs to the page, and calls what `show` calls with the answer.
 - `words` with a `field` stand at that field of the form. When nobody knows whether a change was made, the page sends people to the area itself. `lost` of an area says something else, such as to look at the tasks, and `problem.lost` is for one change that shows elsewhere. `question.header` is for a route that takes a secret as a header.

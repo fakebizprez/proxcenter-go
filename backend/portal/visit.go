@@ -2,6 +2,8 @@ package portal
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"math"
@@ -339,6 +341,18 @@ func (v *visit) named(name string) bool {
 
 // mistyped is for the field of the same name in ui.Question.
 func (v *visit) mistyped() bool { return v.r.Method == http.MethodPost && v.no == nil }
+
+// fingerprint tells one content of a thing from another in a form.
+func fingerprint(of []byte) string {
+	sum := sha256.Sum256(of)
+	return hex.EncodeToString(sum[:8])
+}
+
+// question is a ui.Question with what was wrong with the last answer to it.
+func (v *visit) question(q ui.Question) ui.Question {
+	q.Wrong, q.Mistyped = v.wrong(), v.mistyped()
+	return q
+}
 
 // goTo leads to another page of the portal.
 func (v *visit) goTo(to string) templ.Component {

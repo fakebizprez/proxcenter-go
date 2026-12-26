@@ -95,15 +95,27 @@ func (m machine) starts(d disk) bool {
 	return slices.Contains(strings.Split(order, ";"), d.Key) || m.config.text("bootdisk") == d.Key || d.Key == "rootfs"
 }
 
-// onDisk is reaches for a page about one disk.
-func (v *visit) onDisk(title string, show func(machine, disk) templ.Component) templ.Component {
+// partOf is reaches for a page about one part of a machine, such as a disk.
+func partOf[T any](v *visit, title string, find func(machine) (T, *problem), show func(machine, T) templ.Component) templ.Component {
 	return v.reaches(title, func(m machine) templ.Component {
-		d, no := v.disk(m)
+		part, no := find(m)
 		if no != nil {
 			return v.failed(no)
 		}
-		return show(m, d)
+		return show(m, part)
 	})
+}
+
+// withPart finds a machine and one part of it for a change.
+func withPart[T any](v *visit, find func(machine) (T, *problem)) (m machine, part T, no *problem) {
+	if m, no = v.machine(); no == nil {
+		part, no = find(m)
+	}
+	return m, part, no
+}
+
+func (v *visit) onDisk(title string, show func(machine, disk) templ.Component) templ.Component {
+	return partOf(v, title, v.disk, show)
 }
 
 // disk returns the disk of the address.
@@ -116,13 +128,7 @@ func (v *visit) disk(m machine) (disk, *problem) {
 	return all[i], nil
 }
 
-// theDisk finds a machine and its disk for a change.
-func (v *visit) theDisk() (m machine, d disk, no *problem) {
-	if m, no = v.machine(); no == nil {
-		d, no = v.disk(m)
-	}
-	return m, d, no
-}
+func (v *visit) theDisk() (machine, disk, *problem) { return withPart(v, v.disk) }
 
 func askNewDisk(v *visit) templ.Component {
 	return v.reaches("Add a disk", func(m machine) templ.Component { return newDiskPage(v, m) })

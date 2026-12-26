@@ -34,8 +34,8 @@ func init() {
 	const connection = "/api/v1/connections/{id}"
 	lists := []string{"GET /api/v1/templates/catalog", "GET /api/v1/templates/blueprints"}
 	add(area{path: "machines/new", title: "New machine", needs: "vm.create", wide: true, pages: []page{
-		{show: askMachine, asks: lists},
-		{at: "{vdc}/{from}", show: askMachine, send: sendMachine, asks: append([]string{
+		{show: askMachine, usage: true, asks: lists},
+		{at: "{vdc}/{from}", show: askMachine, send: sendMachine, usage: true, asks: append([]string{
 			"GET " + connection + "/vdc-placement", "GET " + connection + "/cluster/nextid", "GET " + connection + "/nodes/{node}/storage/{storage}/content",
 			"GET /api/v1/templates/hardware-hints", "GET /api/v1/vdcs/{id}/vnets/{vnet}/ipam/next-free",
 			"POST /api/v1/templates/deploy", "POST " + connection + "/guests/{type}/{node}",
@@ -275,28 +275,23 @@ func (m making) heading() string {
 	return m.Name + " is being made"
 }
 
+// stage is one step for people, with the steps of the server that it stands for.
+type madeIn struct {
+	at   []string
+	what string
+}
+
 // steps are what happens to a machine that is copied from an image.
 func (m making) steps() (out ui.Steps) {
-	all := []struct {
-		at   []string // the steps of the server
-		what string
-	}{
+	all := []madeIn{
 		{[]string{"pending", "downloading"}, "Fetch the image"},
 		{[]string{"creating"}, "Make the machine"},
 		{[]string{"configuring"}, "Set it up"},
 	}
 	if m.starts() { // the record does not say before whether it will
-		all = append(all, struct {
-			at   []string
-			what string
-		}{[]string{"starting"}, "Start it"})
+		all = append(all, madeIn{[]string{"starting"}, "Start it"})
 	}
-	now := slices.IndexFunc(all, func(s struct {
-		at   []string
-		what string
-	}) bool {
-		return slices.Contains(s.at, m.Step)
-	})
+	now := slices.IndexFunc(all, func(s madeIn) bool { return slices.Contains(s.at, m.Step) })
 	for i, s := range all {
 		step := ui.Step{Is: ui.On, Word: "Done", What: s.what}
 		switch {

@@ -355,7 +355,7 @@ templ portsReviewPage(v *visit, b balancer, before, after []string) {
 }
 
 templ portGonePage(v *visit, b balancer, p balancerPort) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title: v.title + "?",
 		Back:  b.link(v, b.Name),
 		Changes: ui.Changes{
@@ -363,8 +363,7 @@ templ portGonePage(v *visit, b balancer, p balancerPort) {
 			{Is: ui.Text("Its targets and certificates stay.")},
 		},
 		Post:  v.sends("", b.seen(v)),
-		Wrong: v.wrong(),
 		Do:    ui.Button{Word: "Close port " + strconv.Itoa(p.Port), Look: ui.Danger},
 		Leave: b.link(v, "Leave it open"),
-	}.With()
+	}).With()
 }

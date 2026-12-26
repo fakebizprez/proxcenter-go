@@ -304,17 +304,16 @@ func certificateGonePage(v *visit, c certificate) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title: v.title + "?",
 			Back:  v.toCertificates(),
 			Changes: ui.Changes{
 				{Is: ui.Text("The certificate for " + some(c.Names) + " and its private key are deleted here. Nobody can read the key from here before that, so keep your own copy if you need it."), Sign: ui.Goes},
 			},
 			Post:  v.sends(""),
-			Wrong: v.wrong(),
 			Do:    ui.Button{Word: "Delete " + c.Name, Look: ui.Danger},
 			Leave: ui.Link{Word: "Keep it", To: v.toCertificates().To},
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

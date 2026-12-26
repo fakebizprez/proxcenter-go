@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -28,7 +27,7 @@ var errNoVDC = refuse(http.StatusNotFound, "NOT_FOUND", "There is no such virtua
 
 func putGrant(c *api.Call) error {
 	var g grant
-	if err := read(c, &g); err != nil {
+	if err := c.DecodeStrict(&g); err != nil {
 		return err
 	}
 	for field, n := range map[string]int{"databases": g.Databases, "vcpus": g.VCPUs, "memoryMb": g.MemoryMB, "storageGb": g.StorageGB} {
@@ -80,15 +79,7 @@ func removeGrant(c *api.Call) error {
 // unused refuses while a platform has databases, or the backups of deleted ones, of one
 // virtual datacenter or of any.
 func unused(ctx context.Context, tx pgx.Tx, platform, vdc string) error {
-	rows, err := tx.Query(ctx, `SELECT name || CASE WHEN kept_until IS NULL THEN '' ELSE ' (deleted, its backups are kept)' END FROM databases WHERE platform_id = $1 AND $2 IN ('', vdc_id) ORDER BY name, id`, platform, vdc)
-	if err != nil {
-		return err
-	}
-	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil || len(names) == 0 {
-		return err
-	}
-	return refuse(http.StatusConflict, "IN_USE", "There are still databases: "+strings.Join(names, ", "), map[string]any{"databases": names})
+	return inUse(ctx, tx, "There are still databases: ", `SELECT name || CASE WHEN kept_until IS NULL THEN '' ELSE ' (deleted, its backups are kept)' END FROM databases WHERE platform_id = $1 AND $2 IN ('', vdc_id) ORDER BY name, id`, platform, vdc)
 }
 
 // need is what a database takes from a grant. The zero value is that of none.

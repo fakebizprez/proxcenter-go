@@ -12,6 +12,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
 
 // Settling is how long a change with a lost answer may still go on, see firewall.Settling.
@@ -126,7 +127,7 @@ func (w *work) beside(want settings) (out []string) {
 			rules = append(rules, "“"+RuleText(r)+"”")
 		}
 		if len(rules) > 0 {
-			out = append(out, "What rules of people let out still goes out: "+shortened(rules)+".")
+			out = append(out, "What rules of people let out still goes out: "+vdc.Shortened(rules)+".")
 		}
 	}
 	if had.Blocked && !want.Blocked {

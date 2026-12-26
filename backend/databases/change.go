@@ -109,7 +109,7 @@ func (d *database) equals(o *database) bool {
 
 func changeDatabase(c *api.Call, v vdc.Place) (*database, error) {
 	var w change
-	if err := read(c, &w); err != nil {
+	if err := c.DecodeStrict(&w); err != nil {
 		return nil, err
 	}
 	ctx := c.Context()

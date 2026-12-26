@@ -271,3 +271,12 @@ func TestNetworkOfDisabledVDC(t *testing.T) {
 		t.Errorf("a network without a readable gateway is %+v", n)
 	}
 }
+
+// Entries writes the list as Proxmox keeps it.
+func (a Allowed) Entries() []string {
+	out := []string{}
+	for _, p := range a.List {
+		out = append(out, text(p))
+	}
+	return out
+}

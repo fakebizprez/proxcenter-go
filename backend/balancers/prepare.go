@@ -18,6 +18,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/cloudimage"
 	"github.com/fakebizprez/proxcenter-go/backend/filerestore"
+	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
@@ -150,7 +151,7 @@ func (p *platform) templateNodes(ctx context.Context, k *api.Kit, conn proxmox.C
 		}
 		return out, nil
 	}
-	up, err := online(ctx, k, conn)
+	up, err := proxmox.NodesOn(ctx, k.Proxmox, conn)
 	if err != nil {
 		return nil, err
 	}
@@ -160,16 +161,6 @@ func (p *platform) templateNodes(ctx context.Context, k *api.Kit, conn proxmox.C
 		}
 	}
 	return nil, refuse(http.StatusConflict, "NODES_OFF", "None of the nodes for balancers is on")
-}
-
-// online returns the nodes that are on.
-func online(ctx context.Context, k *api.Kit, conn proxmox.Connection) (map[string]bool, error) {
-	all, err := nodesOf(ctx, k, conn)
-	out := map[string]bool{}
-	for node, status := range all {
-		out[node] = status == "online"
-	}
-	return out, err
 }
 
 // nodesOf returns what the cluster says of each node: online, offline or unknown.
@@ -320,12 +311,12 @@ func (w *workshop) check() error {
 	if err := w.stands(ctx, w.Kit, w.conn); err != nil {
 		return err
 	}
-	if on, err := firewallOn(ctx, w.Kit, w.conn); err != nil {
+	if on, err := firewall.ClusterOn(ctx, w.Kit.Proxmox, w.conn); err != nil {
 		return err
 	} else if !on {
 		return errors.New("The firewall of the cluster is off, so nothing would hold the machines of balancers back")
 	}
-	up, err := online(ctx, w.Kit, w.conn)
+	up, err := proxmox.NodesOn(ctx, w.Kit.Proxmox, w.conn)
 	if err != nil {
 		return err
 	}
@@ -522,7 +513,7 @@ func settled(r *k8sruns.Run, m *marked.Machine) (config object, err error) {
 	var failed error
 	err = r.Until(patience, pause, "Proxmox was not done with the machine", func() (bool, error) {
 		config, failed = m.Own(r.Context(), r.Proxmox)
-		if failed != nil && !errors.Is(failed, marked.ErrForeign) && strings.Contains(failed.Error(), "still being made") {
+		if errors.Is(failed, marked.ErrBeingMade) {
 			return false, nil
 		}
 		return failed != nil || !loose.Truthy(config["lock"]), nil
@@ -783,7 +774,7 @@ func (w *workshop) replace() error {
 		return err
 	}
 	for _, t := range before {
-		if _, err := w.DB.Exec(w.Through(), `UPDATE balancer_templates SET state = 'old' WHERE id = $1`, t.ID); err != nil {
+		if _, err := w.DB.Exec(w.Through(), `UPDATE balancer_templates SET state = $2 WHERE id = $1`, t.ID, old); err != nil {
 			return err
 		}
 		if err := w.scrap(&t); err != nil {

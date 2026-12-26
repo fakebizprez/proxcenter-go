@@ -77,11 +77,16 @@ func (v *visit) onPublicIP(title string, show func(publicIP, *machine) templ.Com
 	return show(a, m)
 }
 
-func askIPNote(v *visit) templ.Component {
+// ipToChange is publicIP for who may change it.
+func (v *visit) ipToChange() (publicIP, *problem) {
 	if !v.may(changeIPs) {
-		return v.failed(v.lacks(changeIPs))
+		return publicIP{}, v.lacks(changeIPs)
 	}
-	a, no := v.publicIP()
+	return v.publicIP()
+}
+
+func askIPNote(v *visit) templ.Component {
+	a, no := v.ipToChange()
 	if no != nil {
 		return v.failed(no)
 	}
@@ -267,7 +272,6 @@ func chooseIPFor(v *visit) templ.Component {
 
 // ipPlan is what the route says would happen.
 type ipPlan struct {
-	Guest          string
 	Effects, Wakes []string
 	Seen           string
 }
@@ -394,10 +398,7 @@ func askGiveBack(v *visit) templ.Component {
 }
 
 func giveBack(v *visit) templ.Component {
-	if !v.may(changeIPs) {
-		return v.failed(v.lacks(changeIPs))
-	}
-	a, no := v.publicIP()
+	a, no := v.ipToChange()
 	if no != nil {
 		return v.failed(no)
 	}
@@ -415,8 +416,9 @@ func giveBack(v *visit) templ.Component {
 	return v.done(toPublicIPs.To, a.Address+" is given back.", more)
 }
 
-// forValue names the machine that an address is meant for, in the page for a new one.
-func (v *visit) forValue() string {
+// meantFor is what a new thing is for, in the page that makes one: the machine of a public
+// address, or the service account of a token. It is "" for none.
+func (v *visit) meantFor() string {
 	if v.form != nil {
 		return v.typed("for")
 	}

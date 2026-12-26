@@ -71,23 +71,23 @@ func forProvider(k *api.Kit) {
 		settings = "/api/v1/admin/balancer-platforms"
 		all      = "/api/v1/admin/balancers"
 	)
-	k.Path(settings, map[string]api.Route{"GET": {Do: provider(seesSettings, listPlatforms)}})
-	k.Path(settings+"/{connection}", map[string]api.Route{"PUT": {Do: provider(changesSettings, putPlatform), Audit: row("balancer_platform", "connection")}})
+	k.Path(settings, map[string]api.Route{"GET": {Do: api.ForProvider(seesSettings, listPlatforms)}})
+	k.Path(settings+"/{connection}", map[string]api.Route{"PUT": {Do: api.ForProvider(changesSettings, putPlatform), Audit: row("balancer_platform", "connection")}})
 	k.Path(settings+"/{connection}/prepare", map[string]api.Route{
-		"GET":  {Do: provider(seesSettings, showPrepare)},
-		"POST": {Do: provider(changesSettings, prepare), Audit: row("balancer_platform", "connection")},
+		"GET":  {Do: api.ForProvider(seesSettings, showPrepare)},
+		"POST": {Do: api.ForProvider(changesSettings, prepare), Audit: row("balancer_platform", "connection")},
 	})
-	k.Path(settings+"/{connection}/prepare/{action}", map[string]api.Route{"POST": {Do: provider(changesSettings, prepareOn), Audit: row("balancer_platform", "connection")}})
-	k.Path(settings+"/{connection}/compare", map[string]api.Route{"GET": {Do: provider(seesSettings, compareAll)}})
+	k.Path(settings+"/{connection}/prepare/{action}", map[string]api.Route{"POST": {Do: api.ForProvider(changesSettings, prepareOn), Audit: row("balancer_platform", "connection")}})
+	k.Path(settings+"/{connection}/compare", map[string]api.Route{"GET": {Do: api.ForProvider(seesSettings, compareAll)}})
 	again := row("balancer_platform", "connection")
 	again.Action = "resume"
-	k.Path(settings+"/{connection}/resume", map[string]api.Route{"POST": {Do: provider(changesSettings, resume), Audit: again}})
-	k.Path(all, map[string]api.Route{"GET": {Do: provider(seesSettings, listAll)}})
-	k.Path(all+"/{balancer}", map[string]api.Route{"GET": {Do: provider(seesSettings, showAny)}})
+	k.Path(settings+"/{connection}/resume", map[string]api.Route{"POST": {Do: api.ForProvider(changesSettings, resume), Audit: again}})
+	k.Path(all, map[string]api.Route{"GET": {Do: api.ForProvider(seesSettings, listAll)}})
+	k.Path(all+"/{balancer}", map[string]api.Route{"GET": {Do: api.ForProvider(seesSettings, showAny)}})
 	start := row("balancer", "balancer")
 	start.Action = "start"
-	k.Path(all+"/{balancer}/start", map[string]api.Route{"POST": {Do: provider(changesSettings, startMachines), Audit: start}})
-	k.Path("/api/v1/admin/balancer-limits/{vdc}", map[string]api.Route{"PUT": {Do: provider(changesSettings, setLimit), Audit: row("balancer_limit", "vdc")}})
+	k.Path(all+"/{balancer}/start", map[string]api.Route{"POST": {Do: api.ForProvider(changesSettings, startMachines), Audit: start}})
+	k.Path("/api/v1/admin/balancer-limits/{vdc}", map[string]api.Route{"PUT": {Do: api.ForProvider(changesSettings, setLimit), Audit: row("balancer_limit", "vdc")}})
 }
 
 func forTenants(k *api.Kit) {
@@ -97,55 +97,34 @@ func forTenants(k *api.Kit) {
 		certificates = "/api/v1/vdcs/{id}/balancer-certificates"
 	)
 	k.Path(mine, map[string]api.Route{
-		"GET": {Do: in(view, listBalancers), Token: "vdc-balancers"},
-		"POST": {Do: in(manage, createBalancer), Token: "vdc-balancer-create", Audit: row("balancer", ""),
+		"GET": {Do: vdc.In(view, listBalancers), Token: "vdc-balancers"},
+		"POST": {Do: vdc.In(manage, createBalancer), Token: "vdc-balancer-create", Audit: row("balancer", ""),
 			Once: &once.Route{Right: manage, Makes: func(_ *http.Request, body loose.Object) once.Thing {
 				return once.Thing{Kind: "load balancer", Name: body.String("name")}
 			}}},
 	})
 	k.Path(one, map[string]api.Route{
-		"GET":    {Do: in(view, showBalancer), Token: "vdc-balancer-get"},
-		"PUT":    {Do: in(manage, changeBalancer), Token: "vdc-balancer-update", Audit: row("balancer", "balancer")},
-		"DELETE": {Do: in(manage, deleteBalancer), Token: "vdc-balancer-delete", Audit: row("balancer", "balancer")},
+		"GET":    {Do: vdc.In(view, showBalancer), Token: "vdc-balancer-get"},
+		"PUT":    {Do: vdc.In(manage, changeBalancer), Token: "vdc-balancer-update", Audit: row("balancer", "balancer")},
+		"DELETE": {Do: vdc.In(manage, deleteBalancer), Token: "vdc-balancer-delete", Audit: row("balancer", "balancer")},
 	})
-	k.Path(one+"/health", map[string]api.Route{"GET": {Do: in(view, showHealth), Token: "vdc-balancer-health"}})
+	k.Path(one+"/health", map[string]api.Route{"GET": {Do: vdc.In(view, showHealth), Token: "vdc-balancer-health"}})
 	for action, do := range map[string]func(*api.Call, vdc.Place) error{"continue": goOn, "renew": renewBalancer} {
 		on := row("balancer", "balancer")
 		on.Action = action
-		k.Path(one+"/"+action, map[string]api.Route{"POST": {Do: in(manage, do), Token: "vdc-balancer-" + action, Audit: on}})
+		k.Path(one+"/"+action, map[string]api.Route{"POST": {Do: vdc.In(manage, do), Token: "vdc-balancer-" + action, Audit: on}})
 	}
 
 	// Somebody may put a key into the wrong field, so no row has what was sent.
 	bring, change := row("balancer_certificate", ""), row("balancer_certificate", "certificate")
 	bring.OmitRequestBody, change.OmitRequestBody = true, true
 	k.Path(certificates, map[string]api.Route{
-		"GET": {Do: in(view, listCertificates), Token: "vdc-balancer-certificates"},
-		"POST": {Do: in(manage, createCertificate), Token: "vdc-balancer-certificate-create", Audit: bring,
+		"GET": {Do: vdc.In(view, listCertificates), Token: "vdc-balancer-certificates"},
+		"POST": {Do: vdc.In(manage, createCertificate), Token: "vdc-balancer-certificate-create", Audit: bring,
 			Once: &once.Route{Right: manage, Makes: func(*http.Request, loose.Object) once.Thing { return once.Thing{Kind: "certificate"} }}},
 	})
 	k.Path(certificates+"/{certificate}", map[string]api.Route{
-		"PUT":    {Do: in(manage, changeCertificate), Token: "vdc-balancer-certificate-update", Audit: change},
-		"DELETE": {Do: in(manage, removeCertificate), Token: "vdc-balancer-certificate-delete", Audit: row("balancer_certificate", "certificate")},
+		"PUT":    {Do: vdc.In(manage, changeCertificate), Token: "vdc-balancer-certificate-update", Audit: change},
+		"DELETE": {Do: vdc.In(manage, removeCertificate), Token: "vdc-balancer-certificate-delete", Audit: row("balancer_certificate", "certificate")},
 	})
-}
-
-// provider lets in who works for the provider and holds a permission everywhere.
-func provider(permission string, do func(*api.Call) error) func(*api.Call) error {
-	return func(c *api.Call) error {
-		if err := c.ProviderAdmin(permission); err != nil {
-			return err
-		}
-		return do(c)
-	}
-}
-
-// in lets in who holds a permission on the virtual datacenter of the path.
-func in(permission string, do func(*api.Call, vdc.Place) error) func(*api.Call) error {
-	return func(c *api.Call) error {
-		home, err := vdc.May(c, permission, c.Param("id"))
-		if err != nil {
-			return err
-		}
-		return c.Quiet(do(c, home))
-	}
 }

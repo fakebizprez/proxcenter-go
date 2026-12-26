@@ -121,6 +121,16 @@ func options(line string) map[string]string {
 	return out
 }
 
+// Option reads one key of a value such as "name=eth0,ip=dhcp", or "" when it is not there.
+func Option(line, key string) string {
+	for part := range strings.SplitSeq(line, ",") {
+		if name, value, _ := strings.Cut(part, "="); strings.TrimSpace(name) == key {
+			return strings.TrimSpace(value)
+		}
+	}
+	return ""
+}
+
 func isDisc(line string) bool { return options(line)["media"] == "cdrom" }
 
 // Missing says what of a guest a backup does not carry, or what may keep a copy

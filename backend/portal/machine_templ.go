@@ -62,7 +62,7 @@ func machinePage(v *visit, m machine, p machineParts) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if !v.live() {
-			templ_7745c5c3_Err = loadPart(m, p.load, p.noLoad).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = loadPart(p.load, p.noLoad).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -451,7 +451,7 @@ func tasksPart(v *visit, list []work, no *problem) templ.Component {
 	})
 }
 
-func loadPart(m machine, l load, no *problem) templ.Component {
+func loadPart(l load, no *problem) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -790,15 +790,14 @@ func powerPage(v *visit, m machine, a action) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title:   fmt.Sprintf(a.asks, m.Name),
 			Back:    m.link(m.Name),
 			Changes: ui.Changes{{Is: ui.Text(a.loses), Sign: ui.Goes}},
 			Post:    v.sends("", m.is()),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: a.word, Look: ui.Danger},
 			Leave:   m.link("Leave it as it is"),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

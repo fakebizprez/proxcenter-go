@@ -93,13 +93,6 @@ func (w *work) unsettled(ctx context.Context, why error) error {
 	return why
 }
 
-// silent reports whether nobody can ask the node of a guest.
-func silent(err error) bool {
-	var lost *proxmox.ConnError
-	var no *proxmox.StatusError
-	return errors.As(err, &lost) || errors.As(err, &no) && no.Status >= 595 && no.Status <= 599
-}
-
 // verdict is how a card is that should be at its guest.
 type verdict struct {
 	Identity, Name, Problem string
@@ -109,7 +102,7 @@ type verdict struct {
 // judge says what does not fit at a card. The guest was read before, and is the one that
 // got the card.
 func (w *work) judge(ctx context.Context) (v verdict, err error) {
-	v = verdict{Identity: cmp.Or(marked.Identity(w.next), w.Identity), Name: nameOf(w.Kind, w.next), AlsoOpen: []string{}, Alerts: []string{}}
+	v = verdict{Identity: cmp.Or(marked.Identity(w.next), w.Identity), Name: marked.NameIn(w.Kind, w.next), AlsoOpen: []string{}, Alerts: []string{}}
 	add := func(alert, problem string) {
 		if v.Alerts = append(v.Alerts, alert); v.Problem == "" {
 			v.Problem = problem

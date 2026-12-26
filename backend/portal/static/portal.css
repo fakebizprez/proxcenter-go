@@ -12,7 +12,7 @@
   --warn-soft: #f7ead3; --bad-soft: #f8e1dd; --ok-soft: #dfeee0; --busy-soft: #dfe8f5;
   --text: "Hyperlegible", system-ui, sans-serif;
   --mono: "Hyperlegible Mono", ui-monospace, monospace;
-  --gap: 1rem; --page: 78rem;
+  --page: 78rem;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-look="light"]) {
   color-scheme: dark;

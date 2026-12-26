@@ -25,7 +25,7 @@ To change the database, add a file to `backend/migrate/sql` whose name begins wi
 
 To add a route:
 
-1. Write it in `backend/<area>` on top of `backend/api`, and add it from `backend/server/<area>.go`.
+1. Write it in `backend/<area>` on top of `backend/api`, and add it from `backend/server/<area>.go`. `api.ForProvider` lets in only the provider, and `vdc.In` whoever holds a permission on the vDC of the path.
 2. Test it with `backend/api/apitest`, also for users who may not.
 3. When it changes what a recorded route does, explain the intended difference in its scenario.
 4. Update `docs/routes.md`, and `docs/security-fixes.md` if it is about security.

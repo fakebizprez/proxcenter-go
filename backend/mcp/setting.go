@@ -77,7 +77,7 @@ func (s *server) showSetting(c *api.Call) error {
 // something are among them while the switch is off, so that a person sees what
 // it would open.
 func (s *server) show(c *api.Call, token apitoken.Token, now setting) error {
-	opens, err := s.opens(c.Context(), token.Principal())
+	opens, err := s.opens(c.Context(), token.Principal(), tools)
 	if err != nil {
 		return err
 	}
@@ -138,10 +138,10 @@ func (s *server) changeSetting(c *api.Call) error {
 	return s.show(c, token, next)
 }
 
-// opens returns the tools whose routes a token opens, whatever its setting.
-func (s *server) opens(ctx context.Context, p principal.Principal) (map[string]bool, error) {
+// opens returns those of some tools whose routes a token opens, whatever its setting.
+func (s *server) opens(ctx context.Context, p principal.Principal, some []*tool) (map[string]bool, error) {
 	var entries []string
-	for _, t := range tools {
+	for _, t := range some {
 		entries = append(entries, t.entry)
 		if t.asks != nil && t.asks.look != "" {
 			entries = append(entries, t.asks.look)
@@ -152,33 +152,37 @@ func (s *server) opens(ctx context.Context, p principal.Principal) (map[string]b
 		return nil, err
 	}
 	out := map[string]bool{}
-	for _, t := range tools {
-		out[t.name] = open[t.entry] && (t.asks == nil || t.asks.look == "" || open[t.asks.look]) && (!t.keyed() || s.takesKey(t.entry))
+	for _, t := range some {
+		out[t.name] = open[t.entry] && (t.asks == nil || t.asks.look == "" || open[t.asks.look]) && (!t.keyed() || s.keyed()[t.entry])
 	}
 	return out, nil
 }
 
-// offered returns the tools a token can use now.
-func (s *server) offered(ctx context.Context, v *visit) (map[string]bool, error) {
-	out, err := s.opens(ctx, v.caller)
+// offered returns those of some tools that a token can use now.
+func (s *server) offered(ctx context.Context, v *visit, some []*tool) (map[string]bool, error) {
+	out, err := s.opens(ctx, v.caller, some)
 	if err != nil {
 		return nil, err
 	}
 	if v.setting, err = settingOf(ctx, s.DB, v.caller.TokenID); err != nil {
 		return nil, err
 	}
-	for _, t := range tools {
+	for _, t := range some {
 		out[t.name] = out[t.name] && (t.reads() || v.setting.Changes)
 	}
 	return out, nil
 }
 
-// takesKey reports whether the route of an entry knows the key of
-// docs/safe-retries.md. A tool that makes something is not there without it,
-// because the same call sent twice would make two.
-func (s *server) takesKey(entry string) bool {
-	return slices.ContainsFunc(s.OnceRoutes(), func(route string) bool {
+// takeKeys finds the entries whose routes know the key of docs/safe-retries.md. A tool
+// that makes something is not there without it, because the same call sent twice would make
+// two.
+func (s *server) takeKeys() map[string]bool {
+	out := map[string]bool{}
+	for _, route := range s.OnceRoutes() {
 		method, path, _ := strings.Cut(route, " ")
-		return slices.Contains(apitoken.Entries(method, path), entry)
-	})
+		for _, entry := range apitoken.Entries(method, path) {
+			out[entry] = true
+		}
+	}
+	return out
 }

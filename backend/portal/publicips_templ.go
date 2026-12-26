@@ -1100,7 +1100,7 @@ func newPublicIPPage(v *visit, all allIPs) templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = ui.Form{Post: v.makes("", ui.Value{Name: "for", Value: v.forValue()}), Wrong: v.wrong(), Do: ui.Button{Word: "Take it"}, Beside: ui.Link{Word: "Take none", To: toPublicIPs.To}}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var38), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ui.Form{Post: v.makes("", ui.Value{Name: "for", Value: v.meantFor()}), Wrong: v.wrong(), Do: ui.Button{Word: "Take it"}, Beside: ui.Link{Word: "Take none", To: toPublicIPs.To}}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var38), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1571,7 +1571,7 @@ func machineForPage(v *visit, a publicIP, list []machine, partial bool) templ.Co
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = v.pick(waysOut("")).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = v.pick(waysOut()).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -1665,7 +1665,7 @@ func ipForPage(v *visit, m machine, all allIPs) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = v.pick(waysOut("")).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = v.pick(waysOut()).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -1777,15 +1777,14 @@ func putOnPage(v *visit, a publicIP, m machine, plan ipPlan, way string) templ.C
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title:   v.title + "?",
 			Back:    a.link(v),
 			Changes: plan.changes(a, m, way),
 			Post:    v.sends("", a.openings(), ui.Value{Name: "way", Value: way}, ui.Value{Name: "seen", Value: plan.Seen}),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Put it on this machine"},
 			Leave:   ui.Link{Word: "Leave it as it is", To: a.at(v)},
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1839,7 +1838,7 @@ func takeOffPage(v *visit, a publicIP, m *machine) templ.Component {
 				var templ_7745c5c3_Var69 string
 				templ_7745c5c3_Var69, templ_7745c5c3_Err = templ.JoinStringErrs(a.Address)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `publicips.templ`, Line: 518, Col: 17}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `publicips.templ`, Line: 517, Col: 17}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var69))
 				if templ_7745c5c3_Err != nil {
@@ -1856,15 +1855,14 @@ func takeOffPage(v *visit, a publicIP, m *machine) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = ui.Question{
+			templ_7745c5c3_Err = v.question(ui.Question{
 				Title:   "Take " + a.Address + " off " + a.nameOf(m) + "?",
 				Back:    a.link(v),
 				Changes: a.goesOff(a.nameOf(m)),
 				Post:    v.sends("", ui.Value{Name: "on", Value: a.whose()}),
-				Wrong:   v.wrong(),
 				Do:      ui.Button{Word: "Take it off", Look: ui.Danger},
 				Leave:   ui.Link{Word: "Leave it there", To: a.at(v)},
-			}.With().Render(ctx, templ_7745c5c3_Buffer)
+			}).With().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1905,7 +1903,7 @@ func giveBackPage(v *visit, a publicIP) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title: "Give " + a.Address + " back?",
 			Back:  a.link(v),
 			Changes: ui.Changes{
@@ -1913,13 +1911,11 @@ func giveBackPage(v *visit, a publicIP) templ.Component {
 				{Is: ui.Text("Records that follow it, and its reverse name, are taken out as soon as the DNS server takes it. Those that somebody changed by hand stay."), Sign: ui.Goes},
 				{Is: ui.Text("It costs nothing any more. During its rest it still counts for your limit, and you can take it back.")},
 			},
-			Post:     v.sends(""),
-			Wrong:    v.wrong(),
-			Do:       ui.Button{Word: "Give " + a.Address + " back", Look: ui.Danger},
-			Leave:    ui.Link{Word: "Keep it", To: a.at(v)},
-			Name:     a.Address,
-			Mistyped: v.mistyped(),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+			Post:  v.sends(""),
+			Do:    ui.Button{Word: "Give " + a.Address + " back", Look: ui.Danger},
+			Leave: ui.Link{Word: "Keep it", To: a.at(v)},
+			Name:  a.Address,
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2073,7 +2069,7 @@ func ipTroublePart(v *visit, wrong []publicIP, notes []ipNote) templ.Component {
 						var templ_7745c5c3_Var76 string
 						templ_7745c5c3_Var76, templ_7745c5c3_Err = templruntime.NewAttributeExpression(a.at(v)).ResolveURL(ctx)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `publicips.templ`, Line: 611, Col: 25}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `publicips.templ`, Line: 607, Col: 25}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var76)
 						if templ_7745c5c3_Err != nil {
@@ -2086,7 +2082,7 @@ func ipTroublePart(v *visit, wrong []publicIP, notes []ipNote) templ.Component {
 						var templ_7745c5c3_Var77 string
 						templ_7745c5c3_Var77, templ_7745c5c3_Err = templ.JoinStringErrs(a.Address)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `publicips.templ`, Line: 611, Col: 39}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `publicips.templ`, Line: 607, Col: 39}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var77))
 						if templ_7745c5c3_Err != nil {

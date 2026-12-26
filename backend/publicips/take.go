@@ -15,6 +15,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/database"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
 	"github.com/fakebizprez/proxcenter-go/backend/tenantdns"
@@ -125,7 +126,7 @@ func take(ctx context.Context, tx pgx.Tx, w wish) (id string, err error) {
 	id = ids.UUID()
 	_, err = tx.Exec(ctx, `INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, taken_by, busy) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, nullif($12, ''), true)`,
 		id, ip.String(), p.ID, p.Name, w.VDC, name, tenant, tenantName, mac, w.Note, at, w.By)
-	if duplicate(err) {
+	if database.Duplicate(err) {
 		return "", errNotFree
 	}
 	return id, err
@@ -180,7 +181,7 @@ func takeAddress(c *api.Call, v vdc.Place) error {
 		Address string `json:"address"`
 		Note    string `json:"note"`
 	}
-	if err := read(c, &in); err != nil {
+	if err := c.DecodeStrict(&in); err != nil {
 		return err
 	}
 	if in.Pool == "" {

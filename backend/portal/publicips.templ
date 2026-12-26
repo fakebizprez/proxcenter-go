@@ -328,7 +328,7 @@ templ newPublicIPPage(v *visit, all allIPs) {
 		}
 	} else {
 		@ui.Part{Title: "The address", Under: "It costs from now on, also while no machine uses it."}.With() {
-			@ui.Form{Post: v.makes("", ui.Value{Name: "for", Value: v.forValue()}), Wrong: v.wrong(), Do: ui.Button{Word: "Take it"}, Beside: ui.Link{Word: "Take none", To: toPublicIPs.To}}.With() {
+			@ui.Form{Post: v.makes("", ui.Value{Name: "for", Value: v.meantFor()}), Wrong: v.wrong(), Do: ui.Button{Word: "Take it"}, Beside: ui.Link{Word: "Take none", To: toPublicIPs.To}}.With() {
 				if pools := all.toPick(); len(pools) > 1 {
 					@v.field(ui.Field{Name: "pool", Label: "From", Value: pools[0].Value, Options: pools})
 				} else {
@@ -439,7 +439,7 @@ templ machineForPage(v *visit, a publicIP, list []machine, partial bool) {
 		@ui.Part{Title: "The machine", Under: "The next page shows what happens. Nothing is changed before that."}.With() {
 			@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Go on"}, Beside: ui.Link{Word: "Leave it where it is", To: a.at(v)}}.With() {
 				@v.field(ui.Field{Name: "machine", Label: "Machine", Options: machinesToPick(list)})
-				@v.pick(waysOut(""))
+				@v.pick(waysOut())
 			}
 		}
 	}
@@ -476,7 +476,7 @@ templ ipForPage(v *visit, m machine, all allIPs) {
 		@ui.Part{Title: "The address", Under: "The next page shows what happens. Nothing is changed before that."}.With() {
 			@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Go on"}, Beside: m.link("Leave it without one")}.With() {
 				@v.field(ui.Field{Name: "address", Label: "Address", Value: free[0].Value, Options: free})
-				@v.pick(waysOut(""))
+				@v.pick(waysOut())
 			}
 		}
 	}
@@ -498,15 +498,14 @@ templ ipForPage(v *visit, m machine, all allIPs) {
 }
 
 templ putOnPage(v *visit, a publicIP, m machine, plan ipPlan, way string) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title:   v.title + "?",
 		Back:    a.link(v),
 		Changes: plan.changes(a, m, way),
 		Post:    v.sends("", a.openings(), ui.Value{Name: "way", Value: way}, ui.Value{Name: "seen", Value: plan.Seen}),
-		Wrong:   v.wrong(),
 		Do:      ui.Button{Word: "Put it on this machine"},
 		Leave:   ui.Link{Word: "Leave it as it is", To: a.at(v)},
-	}.With()
+	}).With()
 }
 
 templ takeOffPage(v *visit, a publicIP, m *machine) {
@@ -518,15 +517,14 @@ templ takeOffPage(v *visit, a publicIP, m *machine) {
 			<p>{ a.Address } is on no machine.</p>
 		}
 	} else {
-		@ui.Question{
+		@v.question(ui.Question{
 			Title:   "Take " + a.Address + " off " + a.nameOf(m) + "?",
 			Back:    a.link(v),
 			Changes: a.goesOff(a.nameOf(m)),
 			Post:    v.sends("", ui.Value{Name: "on", Value: a.whose()}),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Take it off", Look: ui.Danger},
 			Leave:   ui.Link{Word: "Leave it there", To: a.at(v)},
-		}.With()
+		}).With()
 	}
 }
 
@@ -546,7 +544,7 @@ func (a publicIP) goesOff(name string) ui.Changes {
 }
 
 templ giveBackPage(v *visit, a publicIP) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title: "Give " + a.Address + " back?",
 		Back:  a.link(v),
 		Changes: ui.Changes{
@@ -555,12 +553,10 @@ templ giveBackPage(v *visit, a publicIP) {
 			{Is: ui.Text("It costs nothing any more. During its rest it still counts for your limit, and you can take it back.")},
 		},
 		Post:     v.sends(""),
-		Wrong:    v.wrong(),
 		Do:       ui.Button{Word: "Give " + a.Address + " back", Look: ui.Danger},
 		Leave:    ui.Link{Word: "Keep it", To: a.at(v)},
 		Name:     a.Address,
-		Mistyped: v.mistyped(),
-	}.With()
+	}).With()
 }
 
 // ipPart is what the page of a machine says of its public address.

@@ -23,6 +23,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/k8stargets"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
 const (
@@ -260,7 +261,7 @@ func rebuild(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	nodes, err := onlineNodes(c, conn)
+	nodes, err := proxmox.NodesOn(c.Context(), c.Proxmox, conn)
 	if err != nil {
 		return err
 	}

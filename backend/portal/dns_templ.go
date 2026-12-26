@@ -1102,7 +1102,7 @@ func domainGonePage(v *visit, d domain) templ.Component {
 				var templ_7745c5c3_Var36 string
 				templ_7745c5c3_Var36, templ_7745c5c3_Err = templruntime.NewAttributeExpression(d.at(v, "file")).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `dns.templ`, Line: 305, Col: 29}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `dns.templ`, Line: 303, Col: 29}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var36)
 				if templ_7745c5c3_Err != nil {
@@ -1115,17 +1115,15 @@ func domainGonePage(v *visit, d domain) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = ui.Question{
-			Title:    d.removal() + "?",
-			Back:     d.link(v),
-			Changes:  d.goes(),
-			Post:     v.sends("", ui.Value{Name: "was", Value: d.State}),
-			Wrong:    v.wrong(),
-			Do:       ui.Button{Word: d.removalWord(), Look: ui.Danger},
-			Leave:    ui.Link{Word: "Keep it", To: d.at(v)},
-			Name:     d.Shown,
-			Mistyped: v.mistyped(),
-		}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var35), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = v.question(ui.Question{
+			Title:   d.removal() + "?",
+			Back:    d.link(v),
+			Changes: d.goes(),
+			Post:    v.sends("", ui.Value{Name: "was", Value: d.State}),
+			Do:      ui.Button{Word: d.removalWord(), Look: ui.Danger},
+			Leave:   ui.Link{Word: "Keep it", To: d.at(v)},
+			Name:    d.Shown,
+		}).With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var35), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

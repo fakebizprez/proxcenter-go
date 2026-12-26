@@ -75,14 +75,8 @@ func (a admitted) words() string {
 	return listed(out)
 }
 
-// publicAddress is one that the virtual datacenter has.
-type publicAddress struct {
-	ID, Address, Note string
-	Guest             *string
-	Rests             *time.Time `json:"restsUntil"` // it was given back
-}
-
-func (a publicAddress) about() string {
+// about says what a public address is for, as a choice.
+func (a publicIP) about() string {
 	out := "Your public address"
 	if a.Guest != nil {
 		out += " on " + *a.Guest
@@ -118,15 +112,15 @@ func (v *visit) mayConnect(o *platformOffer, now admitted) door {
 			}
 		}
 	}
-	var mine []publicAddress
+	var mine []publicIP
 	if o.Allow.Addresses {
-		var answer data[struct{ Addresses []publicAddress }]
-		answer, d.unread = ask[data[struct{ Addresses []publicAddress }]](v, get("/api/v1/vdcs/", v.vdc.ID, "/public-ips"))
-		mine = slices.DeleteFunc(answer.Data.Addresses, func(a publicAddress) bool { return a.Rests != nil })
+		var all allIPs
+		all, d.unread = v.publicIPs()
+		mine = slices.DeleteFunc(slices.Clone(all.Addresses), func(a publicIP) bool { return a.Rests != nil })
 	}
 	for _, a := range now.Addresses { // whatever else is known, the form takes nobody off by itself
-		if !slices.ContainsFunc(mine, func(m publicAddress) bool { return m.ID == a.ID }) {
-			mine = append(mine, publicAddress{ID: a.ID, Address: a.Address})
+		if !slices.ContainsFunc(mine, func(m publicIP) bool { return m.ID == a.ID }) {
+			mine = append(mine, publicIP{ID: a.ID, Address: a.Address})
 		}
 	}
 	for _, a := range mine {

@@ -161,7 +161,7 @@ func TestCreate(t *testing.T) {
 			t.Errorf("the public card of %d is %s", vmid, card)
 		}
 		peer := private[at[0]+at[1]-vmid]
-		if file := g.Inside.Files[aliveFile]; !strings.Contains(file, "unicast_src_ip "+own+"\n") || !strings.Contains(file, "        "+peer+"\n") || !strings.Contains(file, "203.0.113.10/24 dev ens19") || !strings.Contains(file, "interface ens18\n") || !strings.Contains(file, "via 203.0.113.1 dev ens19") {
+		if file := g.Inside.Files["/etc/keepalived/keepalived.conf"]; !strings.Contains(file, "unicast_src_ip "+own+"\n") || !strings.Contains(file, "        "+peer+"\n") || !strings.Contains(file, "203.0.113.10/24 dev ens19") || !strings.Contains(file, "interface ens18\n") || !strings.Contains(file, "via 203.0.113.1 dev ens19") {
 			t.Errorf("keepalived of %d has\n%s", vmid, file)
 		}
 		if file := g.Inside.Loaded; !strings.Contains(file, "bind 203.0.113.10:80\n") || !strings.Contains(file, "server t1 10.0.0.11:8080 ") || !strings.Contains(file, "server t1 10.0.0.12:5432 ") || strings.Contains(file, "web") {

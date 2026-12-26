@@ -14,6 +14,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/lease"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 	"github.com/fakebizprez/proxcenter-go/backend/walls"
@@ -184,7 +185,7 @@ func (j *job) attend(ctx context.Context, p plug, around func() ([]object, error
 		if v, err = w.judge(ctx); err != nil {
 			return fmt.Errorf("look at %s: %w", p, err)
 		}
-	case silent(err):
+	case proxmox.Silent(err):
 		return nil // its node is off or does not answer, and nothing is proven
 	case err != nil && !errors.Is(err, errGone):
 		return fmt.Errorf("look at %s: %w", p, err)

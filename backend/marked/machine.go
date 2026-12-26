@@ -60,6 +60,15 @@ func (m Machine) Config(ctx context.Context, p *proxmox.Client) (map[string]any,
 	return config, err
 }
 
+// ErrBeingMade is that Proxmox still works on a machine, so nobody knows yet whether it is
+// ours.
+var ErrBeingMade = errors.New("the machine is still being made")
+
+type beingMade string
+
+func (e beingMade) Error() string        { return string(e) }
+func (e beingMade) Is(target error) bool { return target == ErrBeingMade }
+
 // Own reads the configuration of the machine and makes sure that it carries the
 // mark, and that it has the name and the identity that are known of it. The machine may have moved to another node: then m.Node is set.
 func (m *Machine) Own(ctx context.Context, p *proxmox.Client) (config map[string]any, err error) {
@@ -83,7 +92,7 @@ func (m *Machine) Own(ctx context.Context, p *proxmox.Client) (config map[string
 		return config, nil
 	}
 	if lock := config["lock"]; loose.Truthy(lock) {
-		return nil, fmt.Errorf("Machine %d is still being made (%s)", m.Number, loose.Text(lock))
+		return nil, beingMade(fmt.Sprintf("Machine %d is still being made (%s)", m.Number, loose.Text(lock)))
 	}
 	return nil, ErrForeign
 }
@@ -299,6 +308,12 @@ func CloneTask(kind string) string {
 		return "vzclone"
 	}
 	return "qmclone"
+}
+
+// NameIn is the name of a guest in its configuration.
+func NameIn(kind string, config map[string]any) string {
+	name, _ := config[nameKey(kind)].(string)
+	return name
 }
 
 func nameKey(kind string) string {

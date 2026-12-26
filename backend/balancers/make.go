@@ -153,7 +153,7 @@ func (w *work) reserve(ctx context.Context, f *field, subnet *ipam.Subnet, mac s
 func (w *work) claim(ctx context.Context, subnet *ipam.Subnet, card ipam.Card) error {
 	name := label(w.Name)
 	card.Host = &name
-	pool := ipam.Pool{DB: w.DB, Proxmox: w.Proxmox, Conn: w.conn, Room: walls.Room(w.Kit, w.conn)}
+	pool := walls.Pool(w.Kit, w.conn)
 	_, _, err := pool.Reserve(ctx, subnet, card)
 	return err
 }
@@ -262,7 +262,7 @@ func (w *work) planned(ctx context.Context, at int) (*machine, error) {
 // standing returns the nodes where a machine could stand: they are on, have a template,
 // and reach the network of the tenant.
 func (p *platform) standing(ctx context.Context, k *api.Kit, conn proxmox.Connection, templates []template, bridge string) (out []string, err error) {
-	up, err := online(ctx, k, conn)
+	up, err := proxmox.NodesOn(ctx, k.Proxmox, conn)
 	if err != nil {
 		return nil, err
 	}

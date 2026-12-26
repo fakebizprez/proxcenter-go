@@ -655,17 +655,15 @@ func networkGonePage(v *visit, n vnet) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		lead, do := n.removal(v)
-		templ_7745c5c3_Err = ui.Question{
-			Title:    lead + "?",
-			Back:     ui.Link{Word: n.Name, To: n.at(v)},
-			Changes:  n.goes(v),
-			Post:     v.sends(""),
-			Wrong:    v.wrong(),
-			Do:       ui.Button{Word: do, Look: ui.Danger},
-			Leave:    ui.Link{Word: "Keep it", To: n.at(v)},
-			Name:     n.Name,
-			Mistyped: v.mistyped(),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = v.question(ui.Question{
+			Title:   lead + "?",
+			Back:    ui.Link{Word: n.Name, To: n.at(v)},
+			Changes: n.goes(v),
+			Post:    v.sends(""),
+			Do:      ui.Button{Word: do, Look: ui.Danger},
+			Leave:   ui.Link{Word: "Keep it", To: n.at(v)},
+			Name:    n.Name,
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

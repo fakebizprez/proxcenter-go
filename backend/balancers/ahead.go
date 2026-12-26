@@ -2,7 +2,6 @@ package balancers
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/netip"
@@ -42,7 +41,7 @@ type changeAhead struct {
 
 // lists reads the listeners of a query.
 func lists(q url.Values) (all []port, err error) {
-	return all, understand(json.NewDecoder(strings.NewReader(q.Get("listeners"))), &all)
+	return all, api.Strict(strings.NewReader(q.Get("listeners")), &all)
 }
 
 // lookAtOrder is for a GET of the list with an order in its query, or nil without one.

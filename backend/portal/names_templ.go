@@ -201,15 +201,14 @@ func reverseGonePage(v *visit, a publicIP, r reverse) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title:   "Delete the name of " + a.Address + "?",
 			Back:    a.link(v),
 			Changes: ui.Changes{{Is: templ.Join(ui.Mono(r.names()), ui.Text(" goes")), Sign: ui.Goes}, {Is: ui.Text("Other mail servers may refuse mail from this address then.")}},
 			Post:    v.sends("", ui.Value{Name: "seen", Value: r.Seen}),
-			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Delete it", Look: ui.Danger},
 			Leave:   ui.Link{Word: "Keep it", To: a.at(v)},
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

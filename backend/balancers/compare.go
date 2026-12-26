@@ -303,7 +303,7 @@ func resume(c *api.Call) error {
 	var in struct {
 		Seen string `json:"seen"`
 	}
-	if err := read(c, &in); err != nil {
+	if err := c.DecodeStrict(&in); err != nil {
 		return err
 	}
 	if in.Seen == "" {
@@ -358,11 +358,7 @@ func resume(c *api.Call) error {
 	}); err != nil {
 		return err
 	}
-	out := shownPlatform{platform: platform{Connection: id}, Name: name}
-	if err := out.read(ctx, c.DB); err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, data{out})
+	return answerPlatform(c, id, name)
 }
 
 // keep reserves a private address for its balancer again.

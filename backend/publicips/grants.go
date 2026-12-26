@@ -140,7 +140,7 @@ func putGrant(c *api.Call) error {
 	var in struct {
 		Most *int `json:"most"`
 	}
-	if err := read(c, &in); err != nil {
+	if err := c.DecodeStrict(&in); err != nil {
 		return err
 	}
 	if in.Most == nil || *in.Most < 0 || *in.Most > mostGranted {

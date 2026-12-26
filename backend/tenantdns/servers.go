@@ -18,6 +18,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/database"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
@@ -372,7 +373,7 @@ func (s *server) seal(k *api.Kit, key string) (err error) {
 }
 
 func serverNameTaken(err error) error {
-	if isTaken(err) {
+	if database.Duplicate(err) {
 		return conflict("There is a DNS server with this name already")
 	}
 	return err
@@ -456,12 +457,8 @@ func letGo(ctx context.Context, tx pgx.Tx, what, where string, args ...any) erro
 	if err != nil {
 		return err
 	}
-	if n := len(there); n > 0 {
-		list := strings.Join(there[:min(n, 5)], ", ")
-		if n > 5 {
-			list += fmt.Sprintf(" and %d more", n-5)
-		}
-		return conflict("%s is still used by the zones %s. Delete them first.", what, list)
+	if len(there) > 0 {
+		return conflict("%s is still used by the zones %s. Delete them first.", what, vdc.Shortened(there))
 	}
 	_, err = tx.Exec(ctx, `DELETE FROM dns_zones WHERE `+where, args...)
 	return err

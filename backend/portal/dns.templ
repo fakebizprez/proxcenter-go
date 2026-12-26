@@ -288,17 +288,15 @@ templ whereItPoints(d domain, to pointing) {
 }
 
 templ domainGonePage(v *visit, d domain) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title:    d.removal() + "?",
 		Back:     d.link(v),
 		Changes:  d.goes(),
 		Post:     v.sends("", ui.Value{Name: "was", Value: d.State}),
-		Wrong:    v.wrong(),
 		Do:       ui.Button{Word: d.removalWord(), Look: ui.Danger},
 		Leave:    ui.Link{Word: "Keep it", To: d.at(v)},
 		Name:     d.Shown,
-		Mistyped: v.mistyped(),
-	}.With() {
+	}).With() {
 		if !d.waits() && !d.isLost() {
 			<p>
 				You may need the records again.

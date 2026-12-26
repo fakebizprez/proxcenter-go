@@ -224,7 +224,7 @@ func Attach(ctx context.Context, k *api.Kit, id string, by Owner, to Machine, p 
 	if err := w.fits(ctx); err != nil {
 		return card, err
 	}
-	w.Name = nameOf(w.Kind, w.next)
+	w.Name = marked.NameIn(w.Kind, w.next)
 	if w.ID == "" {
 		if other, err := held.On(ctx, k.DB, w.Connection, w.Kind, w.VMID); err != nil {
 			return card, err

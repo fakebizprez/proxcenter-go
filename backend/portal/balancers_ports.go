@@ -338,48 +338,25 @@ func (v *visit) backToForm(no *problem) templ.Component {
 type newBalancer struct {
 	portForm
 	all   allBalancers
-	pools []addressPool
-	free  []heldAddress
-}
-
-// addressPool is one of public addresses that the virtual datacenter may use, and
-// heldAddress one that it has already.
-type addressPool struct {
-	ID, Name   string
-	Free       bool
-	Most, Used int
-}
-
-type heldAddress struct {
-	ID, Address, Note, State string
-	On                       *struct{ VMID int }
-	Holder                   *string
-	Rests                    *string `json:"restsUntil"`
+	pools []ipPool
+	free  []publicIP
 }
 
 func (v *visit) newBalancer() (n newBalancer, no *problem) {
 	var (
 		noForm, noAddresses *problem
-		has                 data[struct {
-			Pools     []addressPool
-			Addresses []heldAddress
-		}]
+		has                 allIPs
 	)
 	atOnce(
 		func() { n.all, no = v.balancers() },
 		func() { n.portForm, noForm = v.portForm(false) },
-		func() {
-			has, noAddresses = ask[data[struct {
-				Pools     []addressPool
-				Addresses []heldAddress
-			}]](v, get("/api/v1/vdcs/", v.vdc.ID, "/public-ips"))
-		},
+		func() { has, noAddresses = v.publicIPs() },
 	)
 	if no = cmp.Or(no, n.all.noBalancer(), noForm, noAddresses); no != nil {
 		return n, no
 	}
-	n.pools = has.Data.Pools
-	n.free = slices.DeleteFunc(has.Data.Addresses, func(a heldAddress) bool {
+	n.pools = has.Pools
+	n.free = slices.DeleteFunc(slices.Clone(has.Addresses), func(a publicIP) bool {
 		return a.State != "held" || a.On != nil || a.Holder != nil || a.Rests != nil
 	})
 	return n, nil
@@ -466,7 +443,7 @@ func orderBalancer(v *visit) templ.Component {
 		return v.backToForm(no)
 	}
 	if v.typed(settled) == "" {
-		return v.reviewBalancer(o, n, forms)
+		return v.reviewBalancer(o, forms)
 	}
 	made, no := ask[data[balancer]](v, post("/api/v1/vdcs/", v.vdc.ID, "/balancers").with(o).once())
 	if no != nil {
@@ -488,7 +465,7 @@ func (no *problem) publicly() *problem {
 	return no
 }
 
-func (v *visit) reviewBalancer(o balancerOrder, n newBalancer, forms map[int]int) templ.Component {
+func (v *visit) reviewBalancer(o balancerOrder, forms map[int]int) templ.Component {
 	ports, _ := json.Marshal(o.Ports) // these values always can
 	all, no := v.balancers("name", o.Name, "networkId", o.Network, "publicPool", o.Pool, "publicAddressId", o.Address, "machines", strconv.Itoa(o.Machines), "size", o.Size, "listeners", string(ports))
 	if no != nil {

@@ -499,7 +499,7 @@ func modesNow(mode string) (out []ui.Choice) {
 }
 
 templ jobGonePage(v *visit, j backupJob) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title: "Delete " + j.name() + "?",
 		Back:  ui.Link{Word: j.name(), To: j.at(v)},
 		Changes: ui.Changes{
@@ -507,12 +507,10 @@ templ jobGonePage(v *visit, j backupJob) {
 			{Is: ui.Text("The backups that it made stay.")},
 		},
 		Post:     v.sends(""),
-		Wrong:    v.wrong(),
 		Do:       ui.Button{Word: "Delete the job", Look: ui.Danger},
 		Leave:    ui.Link{Word: "Keep it", To: j.at(v)},
 		Name:     j.name(),
-		Mistyped: v.mistyped(),
-	}.With()
+	}).With()
 }
 
 func (b keptBackup) back(v *visit) ui.Link {
@@ -527,7 +525,7 @@ templ protectedPage(v *visit, b keptBackup) {
 }
 
 templ backupGonePage(v *visit, b keptBackup, others int) {
-	@ui.Question{
+	@v.question(ui.Question{
 		Title: "Delete a backup of " + b.name() + "?",
 		Back:  b.back(v),
 		Changes: ui.Changes{
@@ -535,12 +533,10 @@ templ backupGonePage(v *visit, b keptBackup, others int) {
 			b.left(others),
 		},
 		Post:     v.sends(""),
-		Wrong:    v.wrong(),
 		Do:       ui.Button{Word: "Delete the backup", Look: ui.Danger},
 		Leave:    ui.Link{Word: "Keep it", To: b.ofMachine(v, v.param("server"))},
 		Name:     b.name(),
-		Mistyped: v.mistyped(),
-	}.With()
+	}).With()
 }
 
 templ madeAt(b keptBackup) {

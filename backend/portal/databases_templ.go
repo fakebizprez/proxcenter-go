@@ -316,7 +316,7 @@ func (d database) lastBackup() templ.Component {
 	return ui.Unknown()
 }
 
-func (d database) head(v *visit) ui.Head {
+func (d database) head() ui.Head {
 	h := ui.Head{Title: d.Name, Back: toDatabases, Under: []templ.Component{d.state()}}
 	if serves := d.serves(); serves != "" {
 		h.Under = append(h.Under, ui.Text(serves))
@@ -391,7 +391,7 @@ func databasePage(v *visit, d database) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		may := v.may(changeDatabases)
-		templ_7745c5c3_Err = d.head(v).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = d.head().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1220,7 +1220,7 @@ func keptDatabasePage(v *visit, d database) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		may := v.may(changeDatabases)
-		templ_7745c5c3_Err = d.head(v).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = d.head().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1344,7 +1344,7 @@ func newLoginPage(v *visit, d database) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title: v.title + "?",
 			Back:  d.link(v),
 			Changes: ui.Changes{
@@ -1353,10 +1353,9 @@ func newLoginPage(v *visit, d database) templ.Component {
 				{Is: ui.Text("Connections that are open go on.")},
 			},
 			Post:  v.sends(""),
-			Wrong: v.wrong(),
 			Do:    ui.Button{Word: "Make a new password", Look: ui.Danger},
 			Leave: ui.Link{Word: "Keep the old one", To: d.at(v)},
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1417,7 +1416,7 @@ func loginPage(v *visit, d database, l login) templ.Component {
 			var templ_7745c5c3_Var47 string
 			templ_7745c5c3_Var47, templ_7745c5c3_Err = templruntime.NewAttributeExpression(d.at(v, "certificate")).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases.templ`, Line: 440, Col: 35}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases.templ`, Line: 439, Col: 35}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var47)
 			if templ_7745c5c3_Err != nil {

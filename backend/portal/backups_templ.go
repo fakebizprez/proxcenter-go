@@ -1220,20 +1220,18 @@ func jobGonePage(v *visit, j backupJob) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title: "Delete " + j.name() + "?",
 			Back:  ui.Link{Word: j.name(), To: j.at(v)},
 			Changes: ui.Changes{
 				{Is: ui.Text("The job goes. Unless there is another one, nothing backs up " + v.vdc.Name + " any more."), Sign: ui.Goes},
 				{Is: ui.Text("The backups that it made stay.")},
 			},
-			Post:     v.sends(""),
-			Wrong:    v.wrong(),
-			Do:       ui.Button{Word: "Delete the job", Look: ui.Danger},
-			Leave:    ui.Link{Word: "Keep it", To: j.at(v)},
-			Name:     j.name(),
-			Mistyped: v.mistyped(),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+			Post:  v.sends(""),
+			Do:    ui.Button{Word: "Delete the job", Look: ui.Danger},
+			Leave: ui.Link{Word: "Keep it", To: j.at(v)},
+			Name:  j.name(),
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1309,20 +1307,18 @@ func backupGonePage(v *visit, b keptBackup, others int) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Question{
+		templ_7745c5c3_Err = v.question(ui.Question{
 			Title: "Delete a backup of " + b.name() + "?",
 			Back:  b.back(v),
 			Changes: ui.Changes{
 				{Is: madeAt(b), Sign: ui.Goes},
 				b.left(others),
 			},
-			Post:     v.sends(""),
-			Wrong:    v.wrong(),
-			Do:       ui.Button{Word: "Delete the backup", Look: ui.Danger},
-			Leave:    ui.Link{Word: "Keep it", To: b.ofMachine(v, v.param("server"))},
-			Name:     b.name(),
-			Mistyped: v.mistyped(),
-		}.With().Render(ctx, templ_7745c5c3_Buffer)
+			Post:  v.sends(""),
+			Do:    ui.Button{Word: "Delete the backup", Look: ui.Danger},
+			Leave: ui.Link{Word: "Keep it", To: b.ofMachine(v, v.param("server"))},
+			Name:  b.name(),
+		}).With().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1362,7 +1358,7 @@ func madeAt(b keptBackup) templ.Component {
 		var templ_7745c5c3_Var36 string
 		templ_7745c5c3_Var36, templ_7745c5c3_Err = templ.JoinStringErrs(sizeWord(b.Size / (1 << 20)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backups.templ`, Line: 549, Col: 38}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backups.templ`, Line: 545, Col: 38}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var36))
 		if templ_7745c5c3_Err != nil {
