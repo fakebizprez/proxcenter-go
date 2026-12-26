@@ -73,6 +73,12 @@ func TestCount(t *testing.T) {
 	s.deleted(id, "name=shop&without=lastBackup")
 	s.kube.Close()
 	expect("after a deletion", "one:1 one:2 one:20")
+	// Nor from the moment that its deletion began, however long that takes.
+	apitest.Exec(t, s.k, `UPDATE databases SET kept_until = NULL WHERE id = '`+id+`' AND deleted_at IS NOT NULL`)
+	if d := s.row(id); d.Kept != nil || d.Deleted == nil {
+		t.Fatalf("it is not being deleted: %+v", d)
+	}
+	expect("while it is being deleted", "one:1 one:2 one:20")
 
 	// The page of the provider knows the meters.
 	showback.Register(s.k)
