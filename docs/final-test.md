@@ -19,6 +19,7 @@ Read these files in this order. The first ones can do the most harm.
 | Deletes tenants and virtual datacenters | `backend/tenants`, `backend/vdc` |
 | Decides who may do what | `backend/authz`, `backend/rbac`, `backend/seed/catalogue.json` |
 | Decides what an API token opens beyond Node | `backend/apitoken/ours_*.go` |
+| Shows tenants what their virtual datacenters cost, and must show nothing of the provider or of others | `backend/showback/costs.go`, see `docs/tenant-costs.md` |
 | Encrypts passwords and secret notes | `backend/secret`, `backend/keyring`, `desktop/client/sealed` |
 | Signs users in | `backend/signin`, `backend/session` |
 | Lets people into a tenant with a link, and sets a new password with one | `backend/invites`, `backend/signin/own.go`, `change.go` and `wayin.go`, `backend/rbac/give.go` |
@@ -53,6 +54,7 @@ Start with a cluster that holds only test guests.
 14. **Copied roles:** on an installation from before, look for roles that were copied from a built-in one, and add the new rights as "New rights" in `docs/install.md` says. Then let an administrator with such a role add a user as Tenant Viewer.
 15. **Invitations and passwords:** invite a mailbox outside of your own mail server, and ask it for a new password. Look whether the letters arrive or are taken for spam, and whether the date and the link in them are right. Then the same for an address that a tenant's identity provider knows. Its link leads to the portal.
 14. **AI agents:** connect a real agent to `/mcp` with a token that only reads, also through the reverse proxy you use, and let it list guests. Then turn changes on, and let it start, change and delete a test guest. Look whether it shows you the question before it deletes, or confirms it by itself. Write an instruction into the notes of a guest, and see whether the agent follows it.
+14. **Costs:** before a tenant sees any, compare one month of one virtual datacenter with its guests by hand. Then let one tenant see them, set a budget that is nearly used, and wait for the letter.
 
 ## Never tried at all
 

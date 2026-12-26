@@ -141,7 +141,7 @@ func TestEveryToolHasItsRoute(t *testing.T) {
 	args := map[string]map[string]any{
 		"get_guest": guest, "get_guest_status": guest, "get_guest_notes": guest, "list_snapshots": guest, "list_guest_tasks": guest, "get_guest_firewall": guest,
 		"get_deployment": {"deployment": "d"}, "get_free_guest_number": {"connection": "c1"},
-		"list_vdc_networks": {"vdc": "v"}, "list_network_addresses": {"vdc": "v", "network": "net"},
+		"get_costs": {"vdc": "v"}, "list_vdc_networks": {"vdc": "v"}, "list_network_addresses": {"vdc": "v", "network": "net"},
 		"list_backups": {"server": "pbs"}, "list_backup_jobs": {"connection": "c1"}, "get_task": {"connection": "c1", "node": "a", "task": upid},
 		"get_kubernetes_cluster": {"cluster": "k1"}, "list_kubernetes_objects": {"cluster": "k1", "kind": "pod"}, "list_kubernetes_events": {"cluster": "k1"},
 	}

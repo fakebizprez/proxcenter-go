@@ -87,10 +87,16 @@ func TestRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	apitest.Connect(t, k, "c1", "https://192.0.2.1:8006", "x")
 	apitest.Exec(t, k,
 		`INSERT INTO settings (key, tenant_id, value) VALUES ('a', 'default', '{"big": 12345678901234567, "token": "`+token+`", "looks": "AAAAAAAAAAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA==.AAAA"}')`,
 		`CREATE TABLE replication_jobs (n bigserial PRIMARY KEY, status text)`, `INSERT INTO replication_jobs VALUES (41, 'active')`,
-		`INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ('here', 'root', now(), now())`)
+		`INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ('here', 'root', now(), now())`,
+		`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('acme', 'acme', 'Acme', 'iaas', now(), now())`,
+		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v1', 'acme', 'c1', 'Shop', 'shop', 'shop')`,
+		`INSERT INTO tenant_cost_settings (tenant_id, shown, since, note, updated_at, updated_by) VALUES ('acme', true, '2026-10', 'Without VAT', now(), 'root')`,
+		`INSERT INTO vdc_budgets (vdc_id, amount, currency, warned_month, warned_level, updated_at) VALUES ('v1', 150, 'EUR', '2026-12', 80, now())`,
+		`INSERT INTO meter_prices (meter, vdc_id, price, monthly, updated_at) VALUES ('public-ip', '', 0.5, false, now()), ('public-ip', 'gone', 0.25, false, now())`)
 	c := apitest.Call(t, k, `{"passphrase": "`+pass+`"}`)
 	if err := export(c); err != nil {
 		t.Fatal(err)
@@ -110,7 +116,8 @@ func TestRoundTrip(t *testing.T) {
 	}
 	apitest.Exec(t, k, `DELETE FROM settings`, `INSERT INTO settings (key, tenant_id, value) VALUES ('later', 'default', '1'), ('syslog_orchestrator_cursor', 'default', '5')`,
 		`INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('later', 'later@example.test', 'user', now(), now())`,
-		`INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ('gone', 'later', now(), now())`, `DELETE FROM replication_jobs`)
+		`INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ('gone', 'later', now(), now())`, `DELETE FROM replication_jobs`,
+		`DELETE FROM tenant_cost_settings`, `DELETE FROM vdc_budgets`, `UPDATE meter_prices SET price = 9`)
 	if err := restore(send(t, k, file)); err != nil {
 		t.Fatal(err)
 	}
@@ -129,6 +136,15 @@ func TestRoundTrip(t *testing.T) {
 	}
 	if got := one[string](t, k, `SELECT status || nextval('replication_jobs_n_seq') FROM replication_jobs`); got != "paused42" {
 		t.Errorf("replication: %s", got)
+	}
+	for sql, want := range map[string]string{
+		`SELECT concat_ws(' ', shown, since, note) FROM tenant_cost_settings WHERE tenant_id = 'acme'`:             "t 2026-10 Without VAT",
+		`SELECT concat_ws(' ', amount, currency, warned_month, warned_level) FROM vdc_budgets WHERE vdc_id = 'v1'`: "150 EUR 2026-12 80",
+		`SELECT string_agg(concat_ws(' ', meter, vdc_id, price), ', ' ORDER BY vdc_id) FROM meter_prices`:          "public-ip  0.5, public-ip gone 0.25",
+	} {
+		if got := one[string](t, k, `SELECT coalesce((`+sql+`), 'nothing')`); got != want {
+			t.Errorf("%s: %q, not %q", sql, got, want)
+		}
 	}
 }
 

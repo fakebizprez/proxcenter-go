@@ -86,12 +86,22 @@ func own(c *api.Call, alsoGone bool) (Place, error) {
 // another tenant gets the answer of one that does not exist, and so does one that was
 // deleted. A vDC that the provider switched off is not there for its tenant either, by
 // session or by token. The provider may work on every vDC, and Off tells it.
-func May(c *api.Call, permission, id string) (Place, error) {
+func May(c *api.Call, permission, id string) (Place, error) { return may(c, permission, id, false) }
+
+// MayAlsoGone is May for what outlives a vDC, such as its costs. It also finds one that
+// was deleted, with the tenant, the connection and the pool it had last, and one that is
+// switched off, because that goes on costing.
+func MayAlsoGone(c *api.Call, permission, id string) (Place, error) {
+	return may(c, permission, id, true)
+}
+
+func may(c *api.Call, permission, id string, also bool) (Place, error) {
 	if err := c.Tenants.CheckTenant(c.Context(), c.TenantCaller()); err != nil {
 		return Place{}, err
 	}
 	p, err := ByID(c.Context(), c.DB, id)
-	if err == nil && (p.Gone || c.Caller.Tenant != authz.DefaultTenant && (p.Off || c.Caller.Tenant != p.Tenant)) {
+	foreign := c.Caller.Tenant != authz.DefaultTenant && c.Caller.Tenant != p.Tenant
+	if err == nil && (foreign || !also && (p.Gone || p.Off && c.Caller.Tenant != authz.DefaultTenant)) {
 		err = errNoVDC
 	}
 	if err == nil {

@@ -209,6 +209,7 @@ func (d *Card) priceKey() string {
 
 // hour is what one guest used of one card in an hour.
 type hour struct {
+	Hour                             time.Time
 	Connection, ConnectionName, Node string
 	VMID                             int
 	Name, Model, ModelName           string
@@ -397,12 +398,7 @@ func billOf(c *api.Call) (bill, error) {
 		return bill{}, code(http.StatusBadRequest, "invalid_month")
 	}
 	to := from.AddDate(0, 1, 0)
-	rows, err := c.DB.Query(c.Context(), `SELECT connection_id, connection_name, node, vmid, vm_name, model_key, model_name, vdc_id, vdc_name, tenant_id, tenant_name, running_seconds, reserved_seconds
-		FROM gpu_usage_hours WHERE hour >= $1 AND hour < $2 ORDER BY hour, id`, from, to)
-	if err != nil {
-		return bill{}, err
-	}
-	hours, err := pgx.CollectRows(rows, pgx.RowToStructByPos[hour])
+	hours, err := readHours(c.Context(), c.Kit, from, to, "")
 	if err != nil {
 		return bill{}, err
 	}
