@@ -210,6 +210,11 @@ func (w networks) addShared(v target, in wishes) error {
 // createShared writes down a shared network that no vDC carries yet, with a free
 // VNI of the zone.
 func (w networks) createShared(v target, in wishes, zone sharedZone, name string, targets []sharedVDC) (id string, err error) {
+	if in.subnet != nil {
+		if err := w.apart(v.tenant, in.subnet.cidr); err != nil {
+			return "", err
+		}
+	}
 	var (
 		first, last int
 		mtu         *int
