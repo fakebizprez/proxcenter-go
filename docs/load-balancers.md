@@ -23,12 +23,14 @@ A tenant puts a public address in front of guests of its virtual datacenter (vDC
 |---|---|
 | `tcp` | The bytes go through. With `proxyProtocol` the target learns the address of the client from a PROXY header of version 2. |
 | `passthrough` | As `tcp`, for TLS that ends at the target. The check makes a TLS handshake and does not look at the certificate. |
-| `http` | HAProxy reads the requests. It removes the client's own `X-Forwarded-For` and sets the right one. With `redirect` it sends everybody to HTTPS and needs no targets. |
+| `http` | HAProxy reads the requests. It removes the client's own `X-Forwarded-For` and sets the right one, and `X-Forwarded-Proto`. `Forwarded`, `X-Real-IP` and each header whose name has something else than letters, digits and hyphens go, because a target may take them for these. With `redirect` it sends everybody to HTTPS and has no targets. It answers 307, which no browser remembers. |
 | `https` | As `http`, and TLS of version 1.2 or later ends here, with up to 10 certificates. The name that the client asks for chooses. The first one answers when none fits. |
 
 - `method` is `roundrobin`, `leastconn` or `source`. `source` keeps a client on its target. It is worked out from the client's address with a consistent hash and stored nowhere, so both machines agree, also after a reload. For that each target has a fixed number, which its listener never gives out again.
 - A check is a connection, or a GET of a path that must answer 200 to 399. Every 2 to 60 seconds, down after 1 to 10 failures, up again after 1 to 10 answers.
-- HAProxy refuses a client from a network that is not allowed, before it reads anything. Limits: 20 listeners, with 50 targets and 20 networks each. Sizes: small (1 core, 1 GiB, 5,000 connections), medium (2, 2 GiB, 15,000), large (4, 4 GiB, 40,000). The connections are estimates. Only IPv4.
+- The networks that may come in must be named. `0.0.0.0/0` is everybody, and a request without any gets a 400, so nothing is open to everybody because a field was forgotten. HAProxy refuses a client from another network before it reads anything.
+- What is left out gets the usual value: `roundrobin`, a connection as the check, every 5 seconds, down after 3 failures, up after 2 answers, a weight of 1 (up to 100), and 60 idle seconds (10 to 86,400). A target that is not wanted for the moment is taken out. Its open connections finish.
+- Limits: 20 listeners, with 50 targets and 20 networks each. Sizes: small (1 core, 1 GiB, 5,000 connections), medium (2, 2 GiB, 15,000), large (4, 4 GiB, 40,000). The connections are estimates. Only IPv4.
 
 ## Targets
 
@@ -81,7 +83,7 @@ The request checks everything, takes the public address (`publicips.Take`), and 
 
 ProxCenter has no route into the network of a tenant, and needs none. Everything goes through the API of Proxmox to the guest agent.
 
-- **The file is built from values, not from text.** The code that writes a line takes only numbers, addresses, networks, fixed words, identifiers the server made, and a path or host name that fits a narrow pattern. No function takes other text, so nothing can add a word or a line. The name of a balancer is not in the file. Rows from the database pass the same types again.
+- **The file is built from values, not from text.** The code that writes a line takes only numbers, addresses, networks, fixed words, identifiers the server made, and a path or host name that fits a narrow pattern. No function takes other text, so nothing can add a word or a line. The compiler sees to that: a line is a constant with places for typed words. The name of a balancer is not in the file. Rows from the database pass the same types again.
 - `global` has `description pxc-…` with the SHA-256 of the rest of the file, and HAProxy tells it in `show info`. So the server knows what runs, and not only what lies on the disk.
 - A certificate and its key are one file, named by its SHA-256, in a folder that only root can open. So new content changes the configuration too. A key is never in a command, a log or an answer.
 
