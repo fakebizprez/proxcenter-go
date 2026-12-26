@@ -31,6 +31,7 @@ type who struct {
 	// any, and for who may see none.
 	vdc    vdc
 	vdcs   []vdc
+	off    []vdc    // those that the provider switched off, for their names
 	noVDCs *problem // why they could not be read
 
 	rights authz.Grants
@@ -160,7 +161,13 @@ func (v *visit) enter() (instead templ.Component, stop bool) {
 	for _, b := range banners.Data {
 		v.banner = append(v.banner, b.Message)
 	}
-	v.vdcs = slices.DeleteFunc(all.Data, func(d vdc) bool { return !d.Enabled })
+	for _, d := range all.Data {
+		if d.Enabled {
+			v.vdcs = append(v.vdcs, d)
+		} else {
+			v.off = append(v.off, d)
+		}
+	}
 	if noVDCs != nil && noVDCs.status != http.StatusForbidden { // who may see none has none
 		v.noVDCs = noVDCs
 	}

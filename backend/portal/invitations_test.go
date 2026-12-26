@@ -151,6 +151,28 @@ func TestInvitationsPage(t *testing.T) {
 		}
 	})
 
+	// A new link mends nothing when the role or its place is gone.
+	s.Run("one that cannot be mended", func(s *portaltest.Stage) {
+		s.Exec(`INSERT INTO rbac_roles (id, name, is_system, tenant_id, created_at, updated_at) VALUES ('short', 'Short', false, 'acme', now(), now())`, `INSERT INTO rbac_role_permissions (role_id, permission_id) VALUES ('short', 'vm.view')`)
+		link, _ := invited(s, "pia@example.com", "short")
+		s.Exec(`DELETE FROM rbac_roles WHERE id = 'short'`)
+		goesOn(s, s.Nobody(), link).Is(404)
+		page := b.Open(people).Has("pia@example.comShort. This role is not there any more, or it is not for your tenant. Revoke the invitation, and invite them anew. Does not work").Lacks("Role not found")
+		page = page.Follow("Send again of pia@example.com").Press("Send it again").Is(404).Has("This role is not there any more, or it is not for your tenant", "Revoke the invitation, and invite them anew.", "Nothing was changed.").Lacks("Choose another one", "role:")
+		s.Exec(`UPDATE invites SET expires_at = now() - interval '1 minute' WHERE email = 'pia@example.com'`)
+		page = b.Open(people).Follow("Send again of pia@example.com").Press("Send it again").Is(404).Has("Invite them anew.").Lacks("Revoke")
+		page.Follow("Invite somebody").At(people + "/invites/new")
+		s.Exec(`UPDATE invites SET expires_at = now() + interval '1 day' WHERE email = 'pia@example.com'`)
+		b.Open(people).Follow("Send again of pia@example.com").Press("Send it again").Follow("Revoke it").Is(200).Has("Revoke the invitation of pia@example.com?").Press("Revoke").Has("is revoked")
+
+		link, _ = invited(s, "quin@example.com", "role_tenant_viewer", "where", portaltest.Staging)
+		s.Exec(`UPDATE vdcs SET enabled = false WHERE id = 'staging'`)
+		defer s.Exec(`UPDATE vdcs SET enabled = true WHERE id = 'staging'`)
+		goesOn(s, s.Nobody(), link).Is(404)
+		b.Open(people).Has("quin@example.comTenant Viewer in Staging (switched off). This virtual datacenter is not there any more, or it is switched off. Revoke the invitation").
+			Follow("Send again of quin@example.com").Press("Send it again").Is(400).Has("This virtual datacenter is not there any more, or it is switched off").Lacks("Choose another one", "where:")
+	})
+
 	s.Run("who may", func(s *portaltest.Stage) {
 		// Somebody who sees people, and somebody who also manages them, but not the
 		// roles that an invitation gives.

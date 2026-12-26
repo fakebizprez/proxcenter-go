@@ -2,6 +2,7 @@ package portal
 
 import (
 	"cmp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -40,7 +41,7 @@ templ peoplePage(v *visit, c crowd) {
 		}
 	} else if len(c.roles) > 0 {
 		@ui.Part{Title: "Roles", Under: "What somebody can do in " + v.tenant.Name + "."}.With() {
-			@ui.Table{Columns: []ui.Column{{Name: "Role"}, {Name: "People", Number: true}}, Rows: roleRows(c.roles)}
+			@ui.Table{Columns: []ui.Column{{Name: "Role"}, {Name: "People", Number: true}}, Rows: roleRows(c)}
 		}
 	}
 }
@@ -95,9 +96,13 @@ func (m member) state() templ.Component {
 	return ui.State(ui.Off, "Switched off")
 }
 
-func roleRows(list []knownRole) (rows []ui.Row) {
-	for _, r := range list {
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(address("people", "roles", r.ID), r.Name, r.Description), ui.Text(strconv.Itoa(r.Holders))}})
+func roleRows(c crowd) (rows []ui.Row) {
+	for _, r := range c.roles {
+		holders := templ.Component(ui.Unknown())
+		if c.noRoles == nil {
+			holders = ui.Text(strconv.Itoa(c.holding[r.ID]))
+		}
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(address("people", "roles", r.ID), r.Name, r.Description), holders}})
 	}
 	return rows
 }
@@ -127,11 +132,14 @@ templ rolePage(v *visit, r knownRole, holders []holder) {
 func holderRows(v *visit, holders []holder) (rows []ui.Row) {
 	for _, h := range holders {
 		m := member{ID: h.ID, Name: h.Name, Email: h.Email}
-		under := ""
+		to, under := m.at(), ""
 		if h.Name != "" {
 			under = h.Email
 		}
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(m.at(), m.called(), under), ui.Text(v.where(h.Scope, h.Target))}})
+		if strings.HasSuffix(h.Email, "@service-account.invalid") {
+			to, under = "", "A service account" // no person, and so without a page
+		}
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(to, m.called(), under), ui.Text(v.where(h.Scope, h.Target))}})
 	}
 	return rows
 }
@@ -204,7 +212,7 @@ func (m member) now() string {
 
 func givenRows(v *visit, m member) (rows []ui.Row) {
 	for _, r := range m.roles {
-		until := templ.Component(ui.Text("It is taken away"))
+		until := templ.Component(ui.Text("No end"))
 		switch {
 		case r.ended():
 			until = ui.State(ui.Off, "It has ended")
@@ -274,15 +282,14 @@ templ rolePick(v *visit, roles []knownRole, more bool) {
 	@v.pick(pick)
 }
 
-// wherePick is where a role holds. It shows only when there is a choice.
+// wherePick is where a role holds. Without a choice it says that.
 templ wherePick(v *visit, roles []knownRole) {
+	{{ partly := slices.ContainsFunc(roles, knownRole.partly) }}
 	if len(v.vdcs) > 0 {
 		{{
 			whole := "The whole tenant"
-			for _, r := range roles {
-				if r.partly() {
-					whole = "The whole tenant, or the part that the role names"
-				}
+			if partly {
+				whole += ", or the part that the role names"
 			}
 			places := []ui.Option{{Value: "", Word: whole}}
 			for _, d := range v.vdcs {
@@ -290,8 +297,17 @@ templ wherePick(v *visit, roles []knownRole) {
 			}
 		}}
 		@v.field(ui.Field{Name: "where", Label: "Where", Options: places, Hint: "In one virtual datacenter a role gives no rights about the whole tenant, such as this page."})
-	} else if v.tenant.ownsClusters() {
-		<p class="quiet">It holds in the whole tenant. In the app you can give a role for a part of the tenant.</p>
+	} else {
+		<p class="quiet">
+			if partly {
+				It holds in the whole tenant, or in the part that the role names.
+			} else {
+				It holds in the whole tenant.
+			}
+			if v.tenant.ownsClusters() {
+				In the app you can give a role for a part of the tenant.
+			}
+		</p>
 	}
 }
 

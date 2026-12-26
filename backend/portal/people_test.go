@@ -126,9 +126,20 @@ func TestPeoplePage(t *testing.T) {
 		// desk, are not on offer.
 		s.Exec(`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at) VALUES ('oidc_x', 'ada', 'role_tenant_viewer', 'inherit', 'acme', now()), ('sd_1_acme', 'ada', 'role_tenant_admin', 'inherit', 'acme', now())`,
 			`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at, expires_at) VALUES ('old', 'ada', 'role_k8s_viewer', 'inherit', 'acme', now(), '2020-01-01')`)
-		b.Open(people+"/members/ada").Has("Comes from their groups", "Given by the provider", "It has ended").Withholds("Take away of Tenant Viewer", "Take away of Tenant Admin")
+		s.Exec(`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at, expires_at) VALUES ('gone', 'ada', 'role_tenant_operator', 'inherit', 'acme', now(), '2020-01-01')`)
+		b.Open(people+"/members/ada").Has("Comes from their groups", "Given by the provider", "It has ended", "No end").Withholds("Take away of Tenant Viewer", "Take away of Tenant Admin")
 		b.Open(people + "/members/ada/roles/sd_1_acme/delete").Is(409).Has("The provider gave this role")
 		b.Open(people + "/members/ada/roles/" + "operator%2Facme%2Frole_tenant_operator%2Fglobal%2F" + "/delete").Is(404)
+		// What has ended counts nowhere, and who has a role in two parts is one person.
+		page = b.Open(people)
+		for role, holders := range map[string]string{"Tenant Admin": "3", "Tenant Operator": "2", "Tenant Viewer": "2"} {
+			if !regexp.MustCompile(role + `[^0-9]+ ` + holders + `\b`).MatchString(page.Text[strings.Index(page.Text, "What somebody can do in"):]) {
+				s.Errorf("%s people do not have the role %s: %s", holders, role, page)
+			}
+		}
+		page.Has("ada@example.test Tenant Admin, Tenant Operator in Production, Tenant Viewer Off")
+		s.Exec(`UPDATE rbac_user_roles SET expires_at = '2020-01-01' WHERE user_id = 'ada'`)
+		b.Open(people + "/roles/role_tenant_admin").Has("admin@example.test").Lacks("ada@example.test")
 		s.Exec(`DELETE FROM rbac_user_roles WHERE user_id = 'ada'`)
 	})
 

@@ -67,13 +67,17 @@ func onMember(g page) page {
 
 var (
 	toPeople      = ui.Link{Word: "People", To: address("people")}
+	toInviting    = ui.Link{Word: "Invite somebody", To: address("people", "invites", "new")}
 	onlyProvider  = words{say: "Only the provider can do this.", sure: true, kind: asPage}
-	notForTenant  = words{field: "role", say: "This role is not there any more, or it is not for your tenant.", do: "Choose another one.", sure: true}
+	notForTenant  = words{field: "role", say: "This role is not there any more, or it is not for your tenant.", do: another, sure: true}
 	notHere       = words{say: "They are not in your tenant any more.", link: toPeople, sure: true, kind: asPage}
 	notByOneself  = words{say: "Nobody changes their own roles.", do: "Ask another administrator.", link: toPeople, sure: true, kind: asPage}
 	mayNot        = words{say: "Your role does not allow this.", do: "Another administrator can give you the right “Manage roles and permissions” (admin.rbac).", sure: true, kind: asPage}
 	noSuchAddress = words{field: "email", say: "Type an address such as ann@example.com, in plain letters.", sure: true}
 )
+
+// another is what to do in a form that has a choice.
+const another = "Choose another one."
 
 // peopleWords are for the routes of users, roles and assignments, and for those that
 // make and send invitations. Many of them have only a sentence.
@@ -142,7 +146,10 @@ type roleOf struct {
 // can change one without giving it anew.
 func (r roleOf) shown() string { return strings.Join([]string{r.Role.ID, r.Scope, r.Target}, "|") }
 
-func (r roleOf) ended() bool { return r.Expires != nil && !r.Expires.After(time.Now()) }
+func (r roleOf) ended() bool { return over(r.Expires) }
+
+// over reports whether a role has ended. The routes list those too.
+func over(end *time.Time) bool { return end != nil && !end.After(time.Now()) }
 
 // from says who decides about a role when it is nobody here, or "".
 func (r roleOf) from() string {
@@ -169,8 +176,18 @@ func (v *visit) partOf(scope, target string) string {
 	case authz.ScopeGlobal, authz.ScopeInherit:
 		return ""
 	case authz.ScopePool:
-		if i := slices.IndexFunc(v.vdcs, func(d vdc) bool { return d.Pool == target }); i >= 0 {
+		is := func(d vdc) bool { return d.Pool == target }
+		if i := slices.IndexFunc(v.vdcs, is); i >= 0 {
 			return v.vdcs[i].Name
+		}
+		if i := slices.IndexFunc(v.off, is); i >= 0 { // its roles count again when it is switched on
+			return v.off[i].Name + " (switched off)"
+		}
+		switch {
+		case v.noVDCs != nil:
+			return "a virtual datacenter that cannot be read now"
+		case !v.rights.CanGlobally("vm.view"): // the list has only what they see
+			return "a virtual datacenter that you do not see"
 		}
 		return "a virtual datacenter that is not there any more"
 	case authz.ScopeTag:
@@ -241,7 +258,25 @@ func showPeople(v *visit) templ.Component {
 		return !strings.Contains(strings.ToLower(m.Name+" "+m.Email), q)
 	})
 	few, pages := part(v, found, peopleOnPage)
-	return peoplePage(v, crowd{few: few, pages: pages, found: len(found), all: len(all), noRoles: noGiven, roles: forTenant(roles.Data), noKnown: noRoles, invited: invited, noInvites: noInvites})
+	return peoplePage(v, crowd{few: few, pages: pages, found: len(found), all: len(all), holding: holding(all), noRoles: noGiven, roles: forTenant(roles.Data), noKnown: noRoles, invited: invited, noInvites: noInvites})
+}
+
+// holding counts the people who have a role now, by its id. The route counts what was
+// given, also twice to one person, and what has ended.
+func holding(all []member) map[string]int {
+	out := map[string]int{}
+	for _, m := range all {
+		has := map[string]bool{}
+		for _, r := range m.roles {
+			has[r.Role.ID] = has[r.Role.ID] || !r.ended()
+		}
+		for id, now := range has {
+			if now {
+				out[id]++
+			}
+		}
+	}
+	return out
 }
 
 // crowd is what the first page of the area has.
@@ -249,6 +284,7 @@ type crowd struct {
 	few        []member // on this page
 	pages      ui.Pages
 	found, all int
+	holding    map[string]int
 	noRoles    *problem // of the people
 	roles      []knownRole
 	noKnown    *problem
@@ -273,7 +309,6 @@ type knownRole struct {
 	Audience              string
 	Defaults              json.RawMessage `json:"default_scopes"`
 	Permissions           []struct{ Name string }
-	Holders               int `json:"user_count"`
 }
 
 // forTenant leaves out the roles that nobody here can have.
@@ -305,11 +340,12 @@ func (v *visit) rolesToGive() (list []knownRole, more bool, no *problem) {
 
 // holder is somebody who has a role.
 type holder struct {
-	ID     string `json:"user_id"`
-	Email  string
-	Name   string
-	Scope  string `json:"scope_type"`
-	Target string `json:"scope_target"`
+	ID      string `json:"user_id"`
+	Email   string
+	Name    string
+	Scope   string     `json:"scope_type"`
+	Target  string     `json:"scope_target"`
+	Expires *time.Time `json:"expires_at"`
 }
 
 func showRole(v *visit) templ.Component {
@@ -321,7 +357,7 @@ func showRole(v *visit) templ.Component {
 		return v.failed(no)
 	}
 	v.title = r.Data.Name
-	return rolePage(v, r.Data.knownRole, r.Data.Users)
+	return rolePage(v, r.Data.knownRole, slices.DeleteFunc(r.Data.Users, func(h holder) bool { return over(h.Expires) }))
 }
 
 // member finds the person of the address.
@@ -364,8 +400,26 @@ func (v *visit) forMember(title, right string, show func(member) templ.Component
 	return show(m)
 }
 
-func askRole(v *visit) templ.Component {
+// choosesWhere is for a form that asks where a role holds. Without the list the choice
+// would be missing, and the role would hold in the whole tenant.
+func (v *visit) choosesWhere(show func() templ.Component) templ.Component {
+	if v.noVDCs == nil {
+		return show()
+	}
+	no := *v.noVDCs
+	no.sure = true // nothing was sent
+	return v.failed(&no)
+}
+
+// toGive is forMember for the form that gives a role.
+func (v *visit) toGive(show func(member) templ.Component) templ.Component {
 	return v.forMember("Give a role", rolesRight, func(m member) templ.Component {
+		return v.choosesWhere(func() templ.Component { return show(m) })
+	})
+}
+
+func askRole(v *visit) templ.Component {
+	return v.toGive(func(m member) templ.Component {
 		roles, more, no := v.rolesToGive()
 		if no != nil {
 			return v.failed(no)
@@ -375,7 +429,7 @@ func askRole(v *visit) templ.Component {
 }
 
 func giveRole(v *visit) templ.Component {
-	return v.forMember("Give a role", rolesRight, func(m member) templ.Component {
+	return v.toGive(func(m member) templ.Component {
 		body := map[string]any{"user_id": m.ID, "role_id": v.typed("role")}
 		in := ""
 		if id := v.typed("where"); id != "" {

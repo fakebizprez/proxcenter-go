@@ -4,7 +4,7 @@ An administrator of a tenant, or the provider, invites an e-mail address into a 
 
 ## What a person sees
 
-**Who invites** finds it under “Users”, in the app and in the portal. They give an address, a role and, if they want, where the role holds. The list shows each invitation as open, expired, accepted or revoked, who sent it, until when it is valid, and what went wrong. An open or expired one can be sent again, which makes a new link and ends the old one. An open one can be revoked.
+**Who invites** finds it under “Users”, in the app and in the portal. They give an address, a role and, if they want, where the role holds. The list shows each invitation as open, expired, accepted or revoked, who sent it, until when it is valid, and what went wrong. An open or expired one can be sent again, which makes a new link and ends the old one. An open one can be revoked. A new link does not mend everything: when the role is gone, or the virtual datacenter where it holds, or the identity provider does not know the address, the page says that and leads to the revocation.
 
 **Who is invited** opens the link and sees the tenant, the role, the address of the inviter and their own address. The page always shows both ways: “I am new here”, with a name and a password, and “I have an account”, which leads to the sign-in and back. Nothing happens before a click on “Join”, because mail scanners open links too. A new person then signs in with the password they just set. Somebody with an account stays in the tenant they work in, and gets to the list of their tenants, where a button switches. Everywhere else they are signed out, which the page says before. If somebody else may know their password, they first set one of their own.
 

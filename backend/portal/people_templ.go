@@ -11,6 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import (
 	"cmp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -150,7 +151,7 @@ func peoplePage(v *visit, c crowd) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = ui.Table{Columns: []ui.Column{{Name: "Role"}, {Name: "People", Number: true}}, Rows: roleRows(c.roles)}.Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ui.Table{Columns: []ui.Column{{Name: "Role"}, {Name: "People", Number: true}}, Rows: roleRows(c)}.Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -215,9 +216,13 @@ func (m member) state() templ.Component {
 	return ui.State(ui.Off, "Switched off")
 }
 
-func roleRows(list []knownRole) (rows []ui.Row) {
-	for _, r := range list {
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(address("people", "roles", r.ID), r.Name, r.Description), ui.Text(strconv.Itoa(r.Holders))}})
+func roleRows(c crowd) (rows []ui.Row) {
+	for _, r := range c.roles {
+		holders := templ.Component(ui.Unknown())
+		if c.noRoles == nil {
+			holders = ui.Text(strconv.Itoa(c.holding[r.ID]))
+		}
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(address("people", "roles", r.ID), r.Name, r.Description), holders}})
 	}
 	return rows
 }
@@ -273,7 +278,7 @@ func rolePage(v *visit, r knownRole, holders []holder) templ.Component {
 					var templ_7745c5c3_Var8 string
 					templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(cmp.Or(seed.Says(p.Name), p.Name))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `people.templ`, Line: 113, Col: 44}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `people.templ`, Line: 118, Col: 44}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 					if templ_7745c5c3_Err != nil {
@@ -331,11 +336,14 @@ func rolePage(v *visit, r knownRole, holders []holder) templ.Component {
 func holderRows(v *visit, holders []holder) (rows []ui.Row) {
 	for _, h := range holders {
 		m := member{ID: h.ID, Name: h.Name, Email: h.Email}
-		under := ""
+		to, under := m.at(), ""
 		if h.Name != "" {
 			under = h.Email
 		}
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(m.at(), m.called(), under), ui.Text(v.where(h.Scope, h.Target))}})
+		if strings.HasSuffix(h.Email, "@service-account.invalid") {
+			to, under = "", "A service account" // no person, and so without a page
+		}
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(to, m.called(), under), ui.Text(v.where(h.Scope, h.Target))}})
 	}
 	return rows
 }
@@ -390,7 +398,7 @@ func memberPage(v *visit, m member) templ.Component {
 				var templ_7745c5c3_Var12 string
 				templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(address("account")).ResolveURL(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `people.templ`, Line: 152, Col: 92}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `people.templ`, Line: 160, Col: 92}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
 				if templ_7745c5c3_Err != nil {
@@ -427,7 +435,7 @@ func memberPage(v *visit, m member) templ.Component {
 				var templ_7745c5c3_Var14 string
 				templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(m.called())
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `people.templ`, Line: 157, Col: 18}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `people.templ`, Line: 165, Col: 18}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 				if templ_7745c5c3_Err != nil {
@@ -569,7 +577,7 @@ func (m member) now() string {
 
 func givenRows(v *visit, m member) (rows []ui.Row) {
 	for _, r := range m.roles {
-		until := templ.Component(ui.Text("It is taken away"))
+		until := templ.Component(ui.Text("No end"))
 		switch {
 		case r.ended():
 			until = ui.State(ui.Off, "It has ended")
@@ -720,7 +728,7 @@ func rolePick(v *visit, roles []knownRole, more bool) templ.Component {
 	})
 }
 
-// wherePick is where a role holds. It shows only when there is a choice.
+// wherePick is where a role holds. Without a choice it says that.
 func wherePick(v *visit, roles []knownRole) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -738,12 +746,11 @@ func wherePick(v *visit, roles []knownRole) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
+		partly := slices.ContainsFunc(roles, knownRole.partly)
 		if len(v.vdcs) > 0 {
 			whole := "The whole tenant"
-			for _, r := range roles {
-				if r.partly() {
-					whole = "The whole tenant, or the part that the role names"
-				}
+			if partly {
+				whole += ", or the part that the role names"
 			}
 			places := []ui.Option{{Value: "", Word: whole}}
 			for _, d := range v.vdcs {
@@ -753,8 +760,29 @@ func wherePick(v *visit, roles []knownRole) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-		} else if v.tenant.ownsClusters() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<p class=\"quiet\">It holds in the whole tenant. In the app you can give a role for a part of the tenant.</p>")
+		} else {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<p class=\"quiet\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if partly {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "It holds in the whole tenant, or in the part that the role names. ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			} else {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "It holds in the whole tenant. ")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			if v.tenant.ownsClusters() {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "In the app you can give a role for a part of the tenant.")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -862,7 +890,7 @@ func theirPasswordPage(v *visit, m member) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<p>Only for somebody who gets no letters. Everybody else sets one with “Forgot your password?”, and then nobody else knows it.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<p>Only for somebody who gets no letters. Everybody else sets one with “Forgot your password?”, and then nobody else knows it.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
