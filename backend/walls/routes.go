@@ -2,6 +2,7 @@ package walls
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"fmt"
 	"maps"
@@ -100,11 +101,15 @@ type answer struct {
 		Allowed []way    `json:"allowed"`
 		Others  int      `json:"others"` // rules of people that also let something out
 	} `json:"outbound"`
-	State    string     `json:"state"` // held, wide, open, waiting, paused or changed
-	Problems []string   `json:"problems"`
-	Cards    []cardView `json:"cards"`
-	// Changes is what a PUT that switches the first protection on would do, and
-	// Wakes what else would take effect.
+	State string `json:"state"` // held, wide, open, waiting, paused or changed
+	// ClusterFirewall is on or off, and empty when nobody could ask. While it is off,
+	// nothing is filtered at any guest.
+	ClusterFirewall string     `json:"clusterFirewall"`
+	Problems        []string   `json:"problems"`
+	Cards           []cardView `json:"cards"`
+	// Changes is what a PUT that switches the first protection on would do, or one that
+	// blocks or opens what goes out when somebody asks for that. Wakes is what else
+	// would take effect.
 	Changes []string `json:"changes"`
 	Wakes   []string `json:"wakes"`
 	Seen    string   `json:"seen"`
@@ -159,11 +164,32 @@ func (d *desk) show(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	a, err := w.answer(c, w.ask(w.held(), w.stops(c.Context())))
+	want := w.held()
+	if to := c.R.URL.Query().Get("outbound"); to != "" {
+		if want, err = w.switched(c.Context(), to); err != nil {
+			return err
+		}
+	}
+	var stops []string
+	if want.Spoofing {
+		stops = w.stops(c.Context())
+	}
+	a, err := w.answer(c, w.ask(want, stops))
 	if err != nil {
 		return err
 	}
 	return c.JSON(http.StatusOK, data{a})
+}
+
+// switched is how the wall would be with outbound traffic "blocked" or "open", and the
+// rest as it is.
+func (w *work) switched(ctx context.Context, to string) (settings, error) {
+	if to != "blocked" && to != "open" {
+		return settings{}, bad("outbound is blocked or open")
+	}
+	blocked := to == "blocked"
+	want, _, err := w.aim(ctx, order{Outbound: &outbound{Blocked: &blocked}})
+	return want, err
 }
 
 const nodeIsOff = "The node of the guest is off or does not answer. The wall follows when it is back."
@@ -195,7 +221,7 @@ func (a *answer) outbound(s settings, servers []server) {
 }
 
 func (w *work) answer(c *api.Call, q question) (answer, error) {
-	a := answer{Changes: q.Changes, Wakes: q.Wakes, Seen: q.Seen}
+	a := answer{Changes: q.Changes, Wakes: q.Wakes, Seen: q.Seen, ClusterFirewall: map[bool]string{true: "on", false: "off"}[w.Cluster]}
 	have := w.has()
 	now := w.plan(w.Config, w.Runs, have)
 	a.Spoofing.On, a.Spoofing.Extra = have.Spoofing, shown(w.g, w.claims)

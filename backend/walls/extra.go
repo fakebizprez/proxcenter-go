@@ -36,6 +36,21 @@ func bad(format string, args ...any) error {
 	return api.Refuse(http.StatusBadRequest, fmt.Sprintf(format, args...))
 }
 
+// at says which value of a request a refusal is about, so that a form can show it there.
+func at(err error, field string, args ...any) error {
+	var no *api.Refusal
+	if !errors.As(err, &no) {
+		return err
+	}
+	body, coded := no.Body.(map[string]any)
+	if !coded {
+		body = map[string]any{"error": no.Error()}
+	}
+	text, _ := body["error"].(string)
+	body["details"] = map[string]any{"formErrors": []string{}, "fieldErrors": map[string][]string{fmt.Sprintf(field, args...): {text}}}
+	return &api.Refusal{Status: no.Status, Body: body}
+}
+
 func checkNote(note string) error {
 	if utf8.RuneCountInString(note) > longest || strings.ContainsFunc(note, unicode.IsControl) {
 		return bad("A note has at most %d characters, all in one line", longest)
@@ -59,27 +74,28 @@ func address(text string) (netip.Addr, error) {
 // card cannot have.
 func (w *work) wanted(all []extra) (out []claim, err error) {
 	per := map[string]int{}
-	for _, e := range all {
+	const field = "spoofing.extra.%d."
+	for i, e := range all {
 		if err := checkNote(e.Note); err != nil {
-			return nil, err
+			return nil, at(err, field+"note", i)
 		}
 		ip, err := address(e.Address)
 		if err != nil {
-			return nil, err
+			return nil, at(err, field+"address", i)
 		}
 		if !slices.Contains(marked.Cards(w.Config), e.Card) {
-			return nil, bad("This guest has no card %s", e.Card)
+			return nil, at(bad("This guest has no card %s", e.Card), field+"card", i)
 		}
 		n := w.nets[bridgeOf(w.Config, e.Card)]
 		if n == nil || n.Public {
-			return nil, bad("The addresses of the network of %s are not managed here, so it needs no extra ones", e.Card)
+			return nil, at(bad("The addresses of the network of %s are not managed here, so it needs no extra ones", e.Card), field+"card", i)
 		}
 		c := claim{Connection: w.g.Conn.ID, VMID: w.g.VMID, Card: e.Card, Subnet: n.Subnet, Who: For{Kind: Person}, Net: only(ip), Note: e.Note}
 		if slices.ContainsFunc(out, func(o claim) bool { return o.Card == c.Card && o.Net == c.Net }) {
 			continue
 		}
 		if err := w.free(c); err != nil {
-			return nil, err
+			return nil, at(err, field+"address", i)
 		}
 		if per[e.Card]++; per[e.Card] > mostExtra {
 			return nil, bad("A card has at most %d extra addresses", mostExtra)

@@ -21,12 +21,14 @@ type order struct {
 		On    *bool    `json:"on"`
 		Extra *[]extra `json:"extra"`
 	} `json:"spoofing"`
-	Outbound *struct {
-		Blocked *bool           `json:"blocked"`
-		DNS     json.RawMessage `json:"dns"` // null is not the same as missing
-		Allowed *[]way          `json:"allowed"`
-	} `json:"outbound"`
-	Seen string `json:"seen"`
+	Outbound *outbound `json:"outbound"`
+	Seen     string    `json:"seen"`
+}
+
+type outbound struct {
+	Blocked *bool           `json:"blocked"`
+	DNS     json.RawMessage `json:"dns"` // null is not the same as missing
+	Allowed *[]way          `json:"allowed"`
 }
 
 func readOrder(r *http.Request) (o order, err error) {
