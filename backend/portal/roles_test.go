@@ -47,6 +47,13 @@ var everyPage = []struct {
 	{web + "/backups/new", [5]int{200, 403, 403, 403, 404}}, // it asks for the right on the host
 	{web + "/copy", [5]int{200, 403, 403, 403, 404}},        // and this on the cluster, for a number
 	{web + "/delete", [5]int{200, 403, 403, 200, 404}},
+
+	{"/portal/machines/new", [5]int{200, 403, 403, 403, 200}}, // it asks for the right on the cluster
+	{"/portal/machines/new/production/image", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/machines/new/production/blueprint", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/machines/new/production/blank", [5]int{403, 403, 403, 403, 404}}, // the provider allows none
+	{"/portal/machines/new/beta/image", [5]int{404, 404, 404, 404, 200}},
+	{"/portal/machines/new/made/nothing", [5]int{404, 404, 404, 404, 404}},
 }
 
 // web is the page of web-01.

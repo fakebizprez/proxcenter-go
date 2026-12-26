@@ -1,7 +1,6 @@
 package lab
 
 import (
-	"cmp"
 	"maps"
 	"net/url"
 	"slices"
@@ -9,13 +8,17 @@ import (
 )
 
 // Storage adds a storage besides “disks” and the vaults, with the fields of its
-// configuration such as type, content, path and nodes.
+// configuration such as type, content, path and nodes. Library puts files there.
 func (c *Cluster) Storage(name string, fields map[string]any) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	s := obj{"storage": name, "shared": 0, "active": 1, "enabled": 1, "avail": 90 << 30, "total": 100 << 30, "used": 10 << 30}
 	maps.Copy(s, fields)
 	c.more = append(c.more, s)
+	if c.files == nil {
+		c.files = map[string][]string{}
+	}
+	c.files[name] = append([]string{}, c.files[name]...)
 }
 
 // at reports whether a node has a storage. Without a list all of them do.
@@ -29,38 +32,6 @@ func (c *Cluster) added(name string) obj {
 		return c.more[i]
 	}
 	return nil
-}
-
-// download puts an image from the internet on a storage, as query_url_metadata and
-// download_url in PVE::API2::Storage::Status do. A wrong checksum lets the task fail.
-func (c *Cluster) download(node, store string, form url.Values, trouble Trouble) any {
-	s := c.added(store)
-	switch {
-	case s == nil || !at(s, node):
-		return refuse(500, "storage '%s' does not exist", store)
-	case !slices.Contains(strings.Split(s["content"].(string), ","), form.Get("content")):
-		return refuse(500, "storage '%s' is not configured for content-type '%s'", store, form.Get("content"))
-	}
-	volume := store + ":" + form.Get("content") + "/" + form.Get("filename")
-	if form.Get("checksum") == "" || form.Get("checksum-algorithm") != "sha256" {
-		c.tb.Errorf("an image is downloaded without a checksum: %v", form)
-	}
-	return c.task(node, "download", 0, trouble, func() {
-		if !slices.Contains(c.images, volume) {
-			c.images = append(c.images, volume)
-		}
-	}, nil)
-}
-
-// volumes lists the images on a storage that was added.
-func (c *Cluster) volumes(store string) []any {
-	out := []any{}
-	for _, image := range c.images {
-		if strings.HasPrefix(image, store+":") {
-			out = append(out, obj{"volid": image, "content": "import", "format": cmp.Or(image[strings.LastIndex(image, ".")+1:], "raw"), "size": 1 << 30})
-		}
-	}
-	return out
 }
 
 // Denied takes rights from the account of the connection.

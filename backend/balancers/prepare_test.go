@@ -139,6 +139,11 @@ func TestPrepare(t *testing.T) {
 	if status != "done" {
 		t.Fatalf("%s\n%s", status, log)
 	}
+	if !slices.ContainsFunc(s.lab.Changes(), func(call string) bool {
+		return strings.Contains(call, "/download-url ") && strings.Contains(call, "checksum="+cloudimage.Sum) && strings.Contains(call, "checksum-algorithm=sha256")
+	}) {
+		t.Error("the image was downloaded without its checksum")
+	}
 	if got := s.templates(); !slices.Equal(got, []string{"pve1 9001 ours ready", "pve2 9002 ours ready"}) {
 		t.Errorf("the templates: %q", got)
 	}
@@ -373,7 +378,7 @@ func TestPrepareLostAnswers(t *testing.T) {
 func TestImageOnce(t *testing.T) {
 	s := newStage(t)
 	s.prepares()
-	s.lab.Images(cloudimage.Volume("local"))
+	s.lab.Library("local", "import/"+cloudimage.File)
 	if status, log := s.prepare("root"); status != "done" {
 		t.Fatalf("%s\n%s", status, log)
 	}

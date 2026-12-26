@@ -98,6 +98,31 @@ func (s *Store) UsedVMIDs(ctx context.Context, pve PVE, tenantID string) (used m
 	return used, unreachable, nil
 }
 
+// LongestDeployment is how long it may take to make a guest from an image. One that
+// is at it for longer broke off when its server stopped.
+const LongestDeployment = time.Hour
+
+// PromisedVMIDs returns the VM ids of guests that are being made from an image, on
+// a connection or, when it is "", on all. Proxmox calls such an id free until the
+// image is there, which can take minutes. A deployment that ended after since counts
+// too: whoever asked Proxmox then may not have seen its guest.
+func (s *Store) PromisedVMIDs(ctx context.Context, connection string, since time.Time) (map[int]bool, error) {
+	rows, err := s.db.Query(ctx, `SELECT vmid FROM deployments WHERE created_at > $1 AND (completed_at IS NULL OR completed_at >= $2) AND ($3 = '' OR connection_id = $3)`,
+		time.Now().UTC().Add(-LongestDeployment), since.UTC(), connection)
+	if err != nil {
+		return nil, fmt.Errorf("list the guests that are being made: %w", err)
+	}
+	all, err := pgx.CollectRows(rows, pgx.RowTo[int])
+	if err != nil {
+		return nil, fmt.Errorf("list the guests that are being made: %w", err)
+	}
+	promised := map[int]bool{}
+	for _, vmid := range all {
+		promised[vmid] = true
+	}
+	return promised, nil
+}
+
 // Free returns the lowest VM id of the range that is not used.
 func (r VMIDRange) Free(used map[int]bool) (vmid int, ok bool) {
 	for vmid := r.Start; vmid <= r.End; vmid++ {

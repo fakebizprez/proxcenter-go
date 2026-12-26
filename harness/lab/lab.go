@@ -76,7 +76,7 @@ func (v *Vault) Add(a Archive) {
 type Guest struct {
 	Kind, Node, Status string
 	Config             obj
-	Pool               string
+	Pool               string // see Cluster.Pool
 	// Silent says that its guest agent does not answer. Dies says that it stops
 	// right after its start. Stubborn says that it does not shut down. Fixed says
 	// that its hardware changes only at its next start.
@@ -157,8 +157,8 @@ type Cluster struct {
 	nodes   []string
 	guests  map[int]*Guest
 	vaults  map[string]*Vault
+	files   map[string][]string // in libraries, see Library
 	bridges []any
-	images  []string
 	servers []string // name servers of the nodes
 	shared  bool     // the storage "disks"
 	jobs    []any
@@ -231,14 +231,6 @@ func (c *Cluster) Change(vmid int, f func(*Guest)) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	f(c.guests[vmid])
-}
-
-// Images puts images that disks can be made from on the storage "disks", such as
-// "disks:import/debian.qcow2".
-func (c *Cluster) Images(volumes ...string) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.images = append(c.images, volumes...)
 }
 
 // NameServers sets the name servers of all nodes, three at most. Proxmox gives them to
@@ -455,7 +447,8 @@ func (c *Cluster) resources(kind string) []any {
 	out := []any{}
 	for _, id := range slices.Sorted(maps.Keys(c.guests)) {
 		g := c.guests[id]
-		row := obj{"id": g.Kind + "/" + strconv.Itoa(id), "type": g.Kind, "vmid": id, "node": g.Node, "status": g.Status, "name": g.name(), "maxmem": 1 << 30, "maxcpu": 1, "maxdisk": 4 << 30, "uptime": g.uptime(), "template": 0}
+		cpus, memory, disk := g.size()
+		row := obj{"id": g.Kind + "/" + strconv.Itoa(id), "type": g.Kind, "vmid": id, "node": g.Node, "status": g.Status, "name": g.name(), "maxmem": memory, "maxcpu": cpus, "maxdisk": disk, "uptime": g.uptime(), "template": 0}
 		if held := g.Config["lock"]; held != nil {
 			row["lock"] = held
 		}
@@ -473,7 +466,6 @@ func (c *Cluster) resources(kind string) []any {
 		}
 		if in := c.poolOf(id, g); in != "" {
 			row["pool"] = in
-			row["maxcpu"], row["maxmem"] = g.weight()
 		}
 		out = append(out, row)
 	}
@@ -512,6 +504,11 @@ func (c *Cluster) stores() []obj {
 			delete(s, "export")
 		}
 		out = append(out, s)
+	}
+	for _, name := range slices.Sorted(maps.Keys(c.files)) {
+		if c.added(name) == nil {
+			out = append(out, obj{"storage": name, "type": "dir", "content": "iso,import,vztmpl", "path": "/files", "shared": 0, "active": 1, "enabled": 1, "avail": 90 << 30, "total": 100 << 30, "used": 10 << 30})
+		}
 	}
 	return append(out, c.more...)
 }
@@ -581,13 +578,10 @@ func (c *Cluster) cluster(method string, path []string, form url.Values) any {
 			out = append(out, obj{"type": "node", "id": "node/" + n, "name": n, "nodeid": i + 1, "ip": "127.0.0.1", "online": 1, "local": 1})
 		}
 		return out
+	case call == "GET nextid" && form.Get("vmid") == "":
+		return strconv.Itoa(c.next())
 	case call == "GET nextid":
 		n, _ := strconv.Atoi(form.Get("vmid"))
-		if form.Get("vmid") == "" {
-			for n = 100; c.guests[n] != nil; n++ {
-			}
-			return strconv.Itoa(n)
-		}
 		if c.guests[n] != nil {
 			return refuse(400, "Parameter verification failed. vmid: guest ID %d is already in use", n)
 		}
@@ -680,10 +674,10 @@ func (c *Cluster) node(method, node string, path []string, form url.Values, trou
 			}
 		}
 		return out.String()
-	case len(path) == 3 && path[0] == "storage" && method+" "+path[2] == "POST download-url":
-		return c.download(node, path[1], form, trouble)
-	case len(path) >= 3 && path[0] == "storage" && path[2] == "content" && c.added(path[1]) != nil && method == "GET":
-		return c.volumes(path[1])
+	case len(path) == 3 && method == "POST" && path[0] == "storage" && path[2] == "download-url":
+		return c.fetch(node, path[1], form, trouble)
+	case len(path) == 3 && method == "GET" && path[0] == "storage" && path[2] == "content" && c.files[path[1]] != nil:
+		return c.kept(path[1], form.Get("content"))
 	case len(path) >= 3 && path[0] == "storage" && path[2] == "content":
 		return c.content(method, path[1], strings.Join(path[3:], "/"), form)
 	case call == "POST qemu", call == "POST lxc":
@@ -718,11 +712,7 @@ func (c *Cluster) archive(volume string) (*Archive, *Vault) {
 func (c *Cluster) content(method, store, name string, form url.Values) any {
 	v := c.vaults[store]
 	if v == nil {
-		out := []any{}
-		for _, image := range c.images {
-			out = append(out, obj{"volid": image, "content": "import", "format": "qcow2", "size": 1 << 30})
-		}
-		return out
+		return []any{}
 	}
 	if method == "DELETE" {
 		a, _ := c.archive(store + ":" + strings.TrimPrefix(name, store+":"))
@@ -778,7 +768,7 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 		if replaces {
 			return refuse(500, "unable to restore VM %d - vm is running", vmid)
 		}
-		return refuse(500, "unable to restore VM %d - VM %d already exists on node '%s'", vmid, vmid, g.Node)
+		return taken("restore", vmid, g)
 	}
 	a, _ := c.archive(name)
 	if a == nil || a.Kind != kind {
