@@ -364,6 +364,9 @@ func spoofEmptyMachine(t *testing.T) {
 	if g := c.Guest(200); g.Status != "stopped" {
 		t.Errorf("it is %s", g.Status)
 	}
+	if fmt.Sprint(asForm([]byte(`{"vmid": 100, "onboot": true, "name": "x", "cores": null}`))) != "map[name:[x] onboot:[1] vmid:[100]]" {
+		t.Error("JSON is not read as Proxmox does")
+	}
 	refuses(t, c, 500, "already exists", "POST", "/nodes/pve1/qemu", form...)
 	refuses(t, c, 500, "pool 'acme' does not exist", "POST", "/nodes/pve1/qemu", "vmid", "203", "pool", "acme")
 	form[1] = "201"
@@ -476,13 +479,8 @@ func spoofBackup(t *testing.T) {
 	c.Put(101, Guest{Kind: "lxc", Config: obj{"rootfs": "disks:vm-101-disk-0,size=4G", "net0": "name=eth0,bridge=front,hwaddr=" + dbMAC + ",ip=10.0.0.11/24"}})
 	c.Wall(100, obj{"enable": 1}, obj{"type": "in", "action": "ACCEPT", "enable": 1})
 	c.GuestSet(100, "ipfilter-net0", "[pc-wall]", "10.0.0.10")
-	names := map[string]string{}
-	for _, vmid := range []string{"100", "101"} {
-		does(t, c, "POST", "/nodes/pve1/vzdump", "vmid", vmid, "storage", "vault")
-	}
-	for _, a := range c.vaults["vault"].Archives() {
-		names[a.Kind] = "vault:" + a.Name
-	}
+	does(t, c, "POST", "/nodes/pve1/vzdump", "vmid", "100", "storage", "vault")
+	names := map[string]string{"qemu": "vault:" + c.vaults["vault"].Archives()[0].Name, "lxc": c.BackUp(101, "vault")}
 	c.GuestSet(100, "ipfilter-net0", "[pc-wall]", "10.0.0.99")
 	does(t, c, "POST", "/nodes/pve1/qemu", "vmid", "300", "archive", names["qemu"], "storage", "disks")
 	does(t, c, "POST", "/nodes/pve1/qemu", "vmid", "301", "archive", names["qemu"], "storage", "disks", "unique", "1", "start", "1", "force", "0")
@@ -576,6 +574,18 @@ func spoofMade(t *testing.T) {
 	does(t, c, "PUT", "/nodes/pve1/qemu/201/resize", "disk", "scsi0", "size", "20G")
 	if disk := c.Guest(201).Config["scsi0"]; disk != "disks:vm-201-disk-0,size=20G" {
 		t.Errorf("the larger disk is %v", disk)
+	}
+	// High availability starts what it gets.
+	does(t, c, "POST", "/cluster/ha/resources", "sid", "vm:201", "state", "started")
+	if g := c.Guest(201); g.Status != "running" || c.HA("vm:201") != "started" {
+		t.Errorf("under high availability it is %s and %s", g.Status, c.HA("vm:201"))
+	}
+	if shared := does(t, c, "GET", "/storage/disks").(obj)["shared"]; shared != 0.0 {
+		t.Errorf("a local storage is shared: %v", shared)
+	}
+	c.Shared()
+	if shared := does(t, c, "GET", "/storage/disks").(obj)["shared"]; shared != 1.0 {
+		t.Errorf("a shared storage is not: %v", shared)
 	}
 	if rows := does(t, c, "GET", "/nodes/pve1/storage/disks/content").([]any); len(rows) != 1 || rows[0].(obj)["volid"] != "disks:import/x.qcow2" || rows[0].(obj)["content"] != "import" {
 		t.Errorf("the storage has %v", rows)

@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/netip"
 	"slices"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
@@ -72,12 +74,33 @@ func (d *desk) hold(g Guest) (free, done func()) {
 	return free, func() { unlock(); free() }
 }
 
+// enter opens a guest for a change, which may be one of its configuration to next.
+// It keeps others from giving out addresses only when the guest has one that is not
+// stored yet. free lets them go on. Call done also after an error.
+func (d *desk) enter(ctx context.Context, g Guest, next object) (w *work, free, done func(), err error) {
+	unlock := d.lock(g.Conn.ID, g.VMID)
+	if w, err = d.openFor(ctx, g, next); err != nil || w.row != nil && w.row.State == listed || !w.unclaimed() {
+		return w, func() {}, unlock, err
+	}
+	unlock()
+	free, done = d.hold(g)
+	w, err = d.openFor(ctx, g, next)
+	return w, free, done, err
+}
+
 // makeRoom takes an address of a network out of the lists of all guests but its new
-// holder. The caller holds d.rooms.
-func (d *desk) makeRoom(ctx context.Context, subnet string, ip netip.Addr, holder Guest) error {
-	rows, err := rowsOf(ctx, d.k.DB, `WHERE strpos(lists::text, $1) > 0 AND NOT (connection_id = $2 AND vmid = $3) ORDER BY connection_id, vmid`, subnet, holder.Conn.ID, holder.VMID)
+// holder, and those that have it for the same reason. The caller holds d.rooms.
+func (d *desk) makeRoom(ctx context.Context, subnet string, ip netip.Addr, holder Guest, who For) error {
+	rows, err := rowsOf(ctx, d.k.DB, `WHERE strpos(lists::text, $1) > 0 AND NOT (connection_id = $2 AND vmid = $3) AND NOT EXISTS (SELECT 1 FROM guest_wall_addresses a
+		WHERE a.connection_id = guest_walls.connection_id AND a.vmid = guest_walls.vmid AND a.address = $4 AND a.who_kind = $5 AND a.who_id = $6) ORDER BY connection_id, vmid`,
+		subnet, holder.Conn.ID, holder.VMID, only(ip).String(), who.Kind, who.ID)
 	if err != nil {
 		return err
+	}
+	// Whoever asked may be a tenant, and the guest one that it may not see.
+	fails := func(r row, err error) error {
+		d.k.Log.Error("cannot take an address from a guest that may use all free ones", "connection", r.Connection, "vmid", r.VMID, "address", ip, "error", err)
+		return &api.Refusal{Status: http.StatusServiceUnavailable, Body: map[string]any{"error": ip.String() + " cannot be given out now, because another guest may still use it. Please retry in a moment", "code": "ADDRESS_NOT_FREE"}}
 	}
 	there := map[string]census{}
 	for _, r := range rows {
@@ -86,12 +109,12 @@ func (d *desk) makeRoom(ctx context.Context, subnet string, ip netip.Addr, holde
 		}
 		conn, err := d.connection(ctx, r.Connection)
 		if err != nil {
-			return err
+			return fails(r, err)
 		}
 		c, known := there[r.Connection]
 		if !known {
 			if c, err = d.census(ctx, conn); err != nil {
-				return fmt.Errorf("cannot tell where the guests are that may use %s: %w", ip, err)
+				return fails(r, err)
 			}
 			there[r.Connection] = c
 		}
@@ -100,7 +123,7 @@ func (d *desk) makeRoom(ctx context.Context, subnet string, ip netip.Addr, holde
 			continue // it sends nothing now, and its list follows
 		}
 		if err := d.narrow(ctx, Guest{conn, at.Kind, at.Node, r.VMID}, subnet, ip); err != nil {
-			return fmt.Errorf("cannot take %s from guest %d, which may use all free addresses: %w", ip, r.VMID, err)
+			return fails(r, err)
 		}
 	}
 	return nil
@@ -155,7 +178,7 @@ func (w *work) claimOwn(ctx context.Context, config object) error {
 			if !created {
 				continue
 			}
-			if err := w.makeRoom(ctx, n.Subnet, ip, w.g); err != nil {
+			if err := w.makeRoom(ctx, n.Subnet, ip, w.g, For{}); err != nil {
 				_, undone := w.k.DB.Exec(context.WithoutCancel(ctx), `DELETE FROM guest_wall_addresses WHERE connection_id = $1 AND vmid = $2 AND card = $3 AND address = $4 AND who_kind = $5`, w.g.Conn.ID, w.g.VMID, name, u.Net.String(), Itself)
 				return errors.Join(err, undone)
 			}
@@ -164,9 +187,32 @@ func (w *work) claimOwn(ctx context.Context, config object) error {
 	return w.stored(ctx)
 }
 
+// unclaimed reports whether the guest has an address in its configuration, or in its
+// next one, that is not stored yet.
+func (w *work) unclaimed() bool {
+	config := w.Config
+	if w.next != nil {
+		config = w.next
+	}
+	for name, a := range w.plan(config, nil, true).Allowed {
+		for _, u := range a.Uses {
+			if u.Why == Configuration && !slices.ContainsFunc(w.claims, func(c claim) bool { return c.of(w.g) && c.Card == name && c.Who.Kind == Itself && c.Net == u.Net }) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // forgetOwn gives back what a configuration does not have any more.
 func (w *work) forgetOwn(ctx context.Context, config object) error {
 	keep := []string{}
+	for _, c := range w.claims {
+		// While nobody manages its network, a card keeps its list and its address.
+		if had, there := w.before(c.Card); c.of(w.g) && there && had.Subnet == c.Subnet && had.Bridge == bridgeOf(config, c.Card) && w.nets[had.Bridge] == nil {
+			keep = append(keep, c.Card+" "+c.Net.String())
+		}
+	}
 	for name, a := range w.plan(config, nil, true).Allowed {
 		for _, u := range a.Uses {
 			if u.Why == Configuration {

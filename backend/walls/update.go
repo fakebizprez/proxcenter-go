@@ -9,7 +9,6 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
-	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
@@ -62,13 +61,21 @@ func (d *desk) update(c *api.Call) error {
 	}
 	// What was begun is finished, also when the client leaves.
 	ctx := context.WithoutCancel(c.Context())
+	var stops []string
+	if on {
+		w, err := d.open(ctx, g)
+		if err != nil {
+			return err
+		}
+		stops = w.stops(ctx)
+	}
 	free, done := d.hold(g)
 	defer done()
 	w, err := d.open(ctx, g)
 	if err != nil {
 		return err
 	}
-	q := w.ask(ctx, on)
+	q := w.ask(on, stops)
 	if name := w.foreign(); name != "" {
 		return conflict("LIST_IN_THE_WAY", inTheWay{name}.Error(), nil)
 	}
@@ -90,7 +97,7 @@ func (d *desk) update(c *api.Call) error {
 	kept := false
 	switch {
 	case on:
-		err = w.raise(ctx, q.Wakes, free)
+		err = w.raise(ctx, q.Wakes, true, free)
 	case w.row == nil:
 	case w.needed():
 		free()
@@ -101,7 +108,7 @@ func (d *desk) update(c *api.Call) error {
 		free()
 		kept = w.keepsFirewall()
 		if err = w.takeAway(ctx); err == nil {
-			_, err = d.k.DB.Exec(ctx, `DELETE FROM guest_walls WHERE connection_id = $1 AND vmid = $2`, g.Conn.ID, g.VMID)
+			err = w.forget(ctx)
 		}
 	}
 	if err != nil {
@@ -114,7 +121,7 @@ func (d *desk) update(c *api.Call) error {
 	if w, err = d.open(ctx, w.g); err != nil {
 		return err
 	}
-	a, err := w.answer(c, w.ask(ctx, true))
+	a, err := w.answer(c, w.ask(true, nil))
 	if err != nil {
 		return err
 	}
@@ -125,8 +132,9 @@ func (d *desk) update(c *api.Call) error {
 }
 
 // raise puts the wall of a guest up, or puts it right. agreed is what else takes
-// effect. free is called when nobody else has to wait any more.
-func (w *work) raise(ctx context.Context, agreed []string, free func()) error {
+// effect. Without all it only changes the lists. free is called when nobody else has
+// to wait any more.
+func (w *work) raise(ctx context.Context, agreed []string, all bool, free func()) error {
 	if err := w.adopt(ctx, agreed); err != nil {
 		return err
 	}
@@ -135,7 +143,7 @@ func (w *work) raise(ctx context.Context, agreed []string, free func()) error {
 		err = w.forgetOwn(ctx, w.Config)
 	}
 	if err == nil {
-		err = w.put(ctx, true, true)
+		err = w.put(ctx, true, all)
 	}
 	return w.finish(ctx, err)
 }
@@ -145,8 +153,8 @@ func (w *work) raise(ctx context.Context, agreed []string, free func()) error {
 func (w *work) adopt(ctx context.Context, agreed []string) error {
 	identity := marked.Identity(w.Config)
 	if w.row != nil && w.row.another(w.g.Kind, identity) {
-		if _, err := w.k.DB.Exec(ctx, `DELETE FROM guest_walls WHERE connection_id = $1 AND vmid = $2`, w.g.Conn.ID, w.g.VMID); err != nil {
-			return fmt.Errorf("forget the wall of another guest: %w", err)
+		if err := w.forget(ctx); err != nil {
+			return err
 		}
 	}
 	if agreed == nil {
@@ -163,7 +171,7 @@ func (w *work) adopt(ctx context.Context, agreed []string) error {
 // finish stores how it went. After a failure the job goes on.
 func (w *work) finish(ctx context.Context, err error) error {
 	if err != nil {
-		return errors.Join(err, w.write(ctx, `problem = $4`, firewall.Said(err)))
+		return errors.Join(err, w.write(ctx, `problem = $4`, problem(err)))
 	}
 	return w.write(ctx, `state = '`+held+`', problem = '', up_at = coalesce(up_at, $3)`)
 }

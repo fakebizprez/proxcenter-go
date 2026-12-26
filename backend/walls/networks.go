@@ -18,8 +18,8 @@ import (
 // network is one that a card is on, and that has rules of its own.
 type network struct {
 	Subnet    string // whose addresses are managed here
-	VDC       string
-	Automatic bool // new guests of the vDC are held by themselves
+	Tenant    string // of its vDC
+	Automatic bool   // new guests of the vDC are held by themselves
 	Range     netip.Prefix
 	Gateway   netip.Addr
 	Given     []given
@@ -64,11 +64,11 @@ func networkOf(ctx context.Context, db authz.Querier, connection, bridge string)
 	var n network
 	var cidr, gateway string
 	// A network stretched over clusters keeps its addresses in one place.
-	err := db.QueryRow(ctx, `SELECT coalesce(shared.id, s.id), s.cidr, s.gateway, v.id, coalesce(a.automatic, true)
+	err := db.QueryRow(ctx, `SELECT coalesce(shared.id, s.id), s.cidr, s.gateway, v.tenant_id, coalesce(a.automatic, true)
 		FROM vdc_vnets n JOIN vdcs v ON v.id = n.vdc_id JOIN vdc_subnets s ON s.vnet_id = n.id LEFT JOIN vdc_walls a ON a.vdc_id = v.id
 		LEFT JOIN tenant_network_members m ON m.vnet_id = n.id LEFT JOIN vdc_subnets shared ON shared.tenant_network_id = m.tenant_network_id
 		WHERE n.pve_name = $2 AND v.connection_id = $1 AND s.ipam_enabled AND coalesce(nullif(n.zone_name, ''), nullif(v.sdn_zone_name, '')) IS NOT NULL
-		ORDER BY v.enabled DESC, n.id LIMIT 1`, connection, bridge).Scan(&n.Subnet, &cidr, &gateway, &n.VDC, &n.Automatic)
+		ORDER BY v.enabled DESC, n.id LIMIT 1`, connection, bridge).Scan(&n.Subnet, &cidr, &gateway, &n.Tenant, &n.Automatic)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -114,11 +114,23 @@ func (g Guest) others(n *network, claims []claim, shared For) (out []netip.Prefi
 		}
 	}
 	for _, c := range claims {
-		if c.Subnet == n.Subnet && !c.of(g) && c.Net.IsValid() && c.Who != shared {
+		if c.Subnet == n.Subnet && !c.of(g) && c.Net.IsValid() && !c.Who.is(shared) {
 			out = append(out, c.Net)
 		}
 	}
 	return out
+}
+
+// minus is without for both kinds of addresses. A list has only single ones of
+// IPv6.
+func minus(net netip.Prefix, holes []netip.Prefix) []netip.Prefix {
+	switch {
+	case net.Addr().Is4():
+		return without(net, holes)
+	case covers(holes, net.Addr()):
+		return nil
+	}
+	return []netip.Prefix{net}
 }
 
 // without returns the smaller networks that are left of one when some addresses

@@ -65,6 +65,13 @@ type entry struct {
 func (s *set) ours() bool  { return marks(s.Comment) }
 func (e entry) ours() bool { return marks(e.Comment) && !e.Not && e.Net.IsValid() }
 
+// silent reports whether nobody can ask the node of a guest.
+func silent(err error) bool {
+	var lost *proxmox.ConnError
+	var no *proxmox.StatusError
+	return errors.As(err, &lost) || errors.As(err, &no) && no.Status >= 595 && no.Status <= 599
+}
+
 var errGone = errors.New("the guest is not there")
 
 // find looks for the node of a guest again after an error that says it is not on

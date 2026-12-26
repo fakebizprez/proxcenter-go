@@ -133,6 +133,21 @@ type Pool struct {
 	DB      *pgxpool.Pool
 	Proxmox *proxmox.Client
 	Conn    proxmox.Connection
+	// Room is asked before a card gets a new address. After an error it does not
+	// get it. See walls.Room.
+	Room func(ctx context.Context, subnet, ip string, card Card) error
+}
+
+// room gives an address back that others would not make room for.
+func (p Pool) room(ctx context.Context, s *Subnet, ip string, card Card) error {
+	if p.Room == nil {
+		return nil
+	}
+	err := p.Room(ctx, s.ID, ip, card)
+	if err != nil {
+		err = errors.Join(err, Release(context.WithoutCancel(ctx), p.DB, s.ID, ip))
+	}
+	return err
 }
 
 // Card is a network card that needs an address.
@@ -184,6 +199,9 @@ func (p Pool) Reserve(ctx context.Context, s *Subnet, card Card) (ip string, cre
 		} else if err != nil {
 			return "", false, fmt.Errorf("store an address: %w", err)
 		}
+		if err := p.room(ctx, s, address(n), card); err != nil {
+			return "", false, err
+		}
 		return address(n), true, nil
 	}
 	for range 20 { // others may take the same one meanwhile
@@ -206,6 +224,9 @@ func (p Pool) Reserve(ctx context.Context, s *Subnet, card Card) (ip string, cre
 			return "", false, ErrFull
 		}
 		if err = add(uint32(n)); err == nil {
+			if err := p.room(ctx, s, address(uint32(n)), card); err != nil {
+				return "", false, err
+			}
 			return address(uint32(n)), true, nil
 		}
 		if !isTaken(err) {
@@ -221,7 +242,8 @@ func isTaken(err error) bool {
 }
 
 // used returns the addresses that the guests of the datacenter have in their
-// configuration, whether or not there is a row. The card itself does not count.
+// configuration, whether or not there is a row, and those that walls keep for a
+// guest. The card itself does not count.
 func (p Pool) used(ctx context.Context, s *Subnet, vmid *int, mac string) (map[uint32]bool, error) {
 	pool, err := proxmox.Get[struct {
 		Members []struct {
@@ -232,9 +254,13 @@ func (p Pool) used(ctx context.Context, s *Subnet, vmid *int, mac string) (map[u
 	if err != nil {
 		return nil, fmt.Errorf("cannot tell which addresses are in use: %w", err)
 	}
+	kept, err := Kept(ctx, p.DB, s.ID, p.Conn.ID, vmid)
+	if err != nil {
+		return nil, err
+	}
 	var (
 		mu     sync.Mutex
-		out    = map[uint32]bool{}
+		out    = kept
 		failed error
 		work   sync.WaitGroup
 		free   = make(chan struct{}, 10)
@@ -264,6 +290,28 @@ func (p Pool) used(ctx context.Context, s *Subnet, vmid *int, mac string) (map[u
 	}
 	work.Wait()
 	return out, failed
+}
+
+// Kept returns the addresses of a subnet that walls keep for guests: those in the
+// configuration of a container, and extra ones. See docs/guest-walls.md. Those of
+// one guest are left out.
+func Kept(ctx context.Context, db *pgxpool.Pool, subnet, connection string, but *int) (map[uint32]bool, error) {
+	rows, err := db.Query(ctx, `SELECT split_part(a.address, '/', 1) FROM guest_wall_addresses a JOIN guest_walls w USING (connection_id, vmid)
+		WHERE a.subnet_id = $1 AND a.address IS NOT NULL AND w.gone_at IS NULL AND NOT (a.connection_id = $2 AND a.vmid IS NOT DISTINCT FROM $3::int)`, subnet, connection, but)
+	if err != nil {
+		return nil, fmt.Errorf("list the addresses that walls keep: %w", err)
+	}
+	ips, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("list the addresses that walls keep: %w", err)
+	}
+	out := map[uint32]bool{}
+	for _, ip := range ips {
+		if n, ok := parse(ip); ok {
+			out[n] = true
+		}
+	}
+	return out, nil
 }
 
 // Release removes the row of an address.

@@ -1,7 +1,7 @@
 package walls
 
 import (
-	"context"
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -9,6 +9,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/firewall"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
 // settling is firewall.Settling. Tests make it shorter.
@@ -49,8 +50,9 @@ type question struct {
 	Seen           string
 }
 
-// ask works out what switching the first protection on or off would change.
-func (w *work) ask(ctx context.Context, on bool) question {
+// ask works out what switching the first protection on or off would change. stops
+// is what stops at a guest that runs, see stops.
+func (w *work) ask(on bool, stops []string) question {
 	q := question{plan: w.plan(w.Config, w.Runs, on)}
 	if !on && !w.needed() {
 		q.Changes = w.undoing()
@@ -58,7 +60,7 @@ func (w *work) ask(ctx context.Context, on bool) question {
 		return q
 	}
 	q.Changes = w.changes(q.plan, true)
-	q.Wakes = append(append([]string{}, w.wakes(q.unheld(w.Config))...), w.stops(ctx, q.plan)...)
+	q.Wakes = append(append([]string{}, w.wakes(q.unheld(w.Config))...), stops...)
 	q.Seen = w.seen(q.plan, q.Changes, q.Wakes)
 	return q
 }
@@ -90,6 +92,16 @@ func (w *work) undoing() []string {
 		out = append(out, card+" loses its firewall, as it was before.")
 	}
 	return out
+}
+
+// problem words an error for the page. A tenant reads it, so it names no address of
+// a cluster.
+func problem(err error) string {
+	var lost *proxmox.ConnError
+	if errors.As(err, &lost) {
+		return "The cluster did not answer."
+	}
+	return firewall.Said(err)
 }
 
 const staysOn = "The firewall of the guest stays on, because somebody has made rules since it was switched on."

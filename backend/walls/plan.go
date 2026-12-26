@@ -35,16 +35,23 @@ type work struct {
 	claims  []claim
 	next    object // a configuration that is about to be written, if there is one
 	changed bool   // something was sent to Proxmox
+	byJob   bool   // no request asked for this
 }
 
 // open reads all about a guest.
-func (d *desk) open(ctx context.Context, g Guest) (*work, error) {
-	w := &work{desk: d, g: g}
+func (d *desk) open(ctx context.Context, g Guest) (*work, error) { return d.openFor(ctx, g, nil) }
+
+// openFor is open for a guest whose configuration is about to be another one.
+func (d *desk) openFor(ctx context.Context, g Guest, next object) (*work, error) {
+	w := &work{desk: d, g: g, next: next}
 	var err error
 	if w.sight, err = d.look(ctx, &w.g); err != nil {
 		return nil, err
 	}
-	return w, w.stored(ctx)
+	if err := w.stored(ctx); err != nil {
+		return nil, err
+	}
+	return w, nil
 }
 
 // stored reads what the database says about the guest and its networks.
@@ -100,6 +107,16 @@ func (w *work) plan(config, now object, on bool) plan {
 			next, stays := p.Allowed[name]
 			if !stays || next.How == Open && a.How != Open {
 				p.Allowed[name], from[name] = a, now
+				continue
+			}
+			// What it may use in its next network may belong to somebody in this one.
+			if n := w.nets[bridgeOf(now, name)]; n != nil && bridgeOf(now, name) != bridgeOf(config, name) && !next.Only && next.How != Open {
+				var left []netip.Prefix
+				for _, one := range next.List {
+					left = append(left, minus(one, append(w.g.others(n, w.claims, For{}), only(n.Gateway)))...)
+				}
+				next.List = tidied(left)
+				p.Allowed[name] = next
 			}
 		}
 	}
@@ -111,7 +128,7 @@ func (w *work) plan(config, now object, on bool) plan {
 		if n != nil {
 			l.Subnet = n.Subnet
 		}
-		if had, there := w.before(name); there && n == nil && a.How == Open && had.How != Open && had.Bridge == bridge {
+		if had, there := w.before(name); on && there && n == nil && a.How == Open && had.Subnet != "" && had.How != Open && had.Bridge == bridge {
 			// The network is not managed for the moment. That is no reason to open it.
 			p.Notes = append(p.Notes, fmt.Sprintf("The addresses of the network %s are not managed any more. %s keeps its list.", bridge, name))
 			a.How, a.List, l = had.How, had.Entries, had
@@ -152,7 +169,7 @@ func (p plan) unheld(config object) (out []string) {
 func (w *work) leaving(card string, a Allowed, at time.Time) (out []old) {
 	had, there := w.before(card)
 	s := w.Sets[setOf(card)]
-	if !there || w.row.Up == nil || w.Runs == nil || s == nil || had.How != Held && had.How != Wide {
+	if !there || w.Runs == nil || s == nil || had.How != Held && had.How != Wide {
 		return nil
 	}
 	var holes []netip.Prefix
@@ -173,13 +190,7 @@ func (w *work) leaving(card string, a Allowed, at time.Time) (out []old) {
 		if w.Started.After(since.Add(slack)) {
 			continue
 		}
-		left := []netip.Prefix{e.Net}
-		if e.Net.Addr().Is4() {
-			left = without(e.Net, holes)
-		} else if covers(holes, e.Net.Addr()) {
-			left = nil
-		}
-		for _, p := range left {
+		for _, p := range minus(e.Net, holes) {
 			if !within(a.List, p) {
 				out = append(out, old{p, subnet, since})
 			}
@@ -262,12 +273,14 @@ func ruleText(r object) string {
 }
 
 // stops says which addresses the running guest uses, by its own account, that it
-// may not use any more. Link-local ones are left out: nearly every system makes up
-// its own, and a managed network has no use for them.
-func (w *work) stops(ctx context.Context, p plan) (out []string) {
+// may not use when it is held. Link-local ones are left out: nearly every system
+// makes up its own, and a managed network has no use for them. A guest may take
+// long to answer, so nobody should have to wait for this.
+func (w *work) stops(ctx context.Context) (out []string) {
 	if w.Runs == nil {
 		return nil
 	}
+	p := w.plan(w.Config, w.Runs, true)
 	cards, err := guests.Live(ctx, w.k, w.g.Conn, w.g.Kind, w.g.Node, w.g.number(), w.Runs)
 	if err != nil {
 		return nil // it says nothing

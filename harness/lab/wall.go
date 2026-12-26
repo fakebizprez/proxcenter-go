@@ -45,6 +45,21 @@ func (c *Cluster) GuestSet(vmid int, name, comment string, entries ...string) {
 	c.fire.wall(vmid).sets[name] = s
 }
 
+// Entry adds an entry to an IP set of a guest by hand, and NoSets takes all sets
+// away.
+func (c *Cluster) Entry(vmid int, name, cidr string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	s := c.fire.wall(vmid).sets[name]
+	s.rows = append([]obj{{"cidr": cidr}}, s.rows...)
+}
+
+func (c *Cluster) NoSets(vmid int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.fire.wall(vmid).sets = map[string]*shelf{}
+}
+
 // Rules writes the rules of a guest as short texts, in their order.
 func (c *Cluster) Rules(vmid int) []string {
 	c.mu.Lock()

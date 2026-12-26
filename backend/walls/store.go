@@ -118,6 +118,11 @@ var errTaken = errors.New("another guest has this address")
 // claimOwn stores the address in the configuration of a card, so that nobody else
 // gets it. created is false when it was stored before.
 func claimOwn(ctx context.Context, db *pgxpool.Pool, g Guest, card, subnet string, ip netip.Addr) (created bool, err error) {
+	// The row of a guest that was deleted stays until its number is free.
+	if _, err := db.Exec(ctx, `DELETE FROM guest_wall_addresses a USING guest_walls w WHERE w.connection_id = a.connection_id AND w.vmid = a.vmid AND w.gone_at IS NOT NULL
+		AND a.subnet_id = $1 AND a.address = $2 AND a.who_kind = '`+Itself+`'`, subnet, only(ip).String()); err != nil {
+		return false, fmt.Errorf("take the address of a deleted guest: %w", err)
+	}
 	tag, err := db.Exec(ctx, `INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, created_at)
 		VALUES ($1, $2, $3, $4, $5, $6, '`+Itself+`', $7) ON CONFLICT DO NOTHING`, ids.UUID(), g.Conn.ID, g.VMID, card, only(ip).String(), subnet, now())
 	if err != nil {

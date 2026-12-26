@@ -25,10 +25,11 @@ ProxCenter manages the addresses of a network when its subnet has `ipam_enabled`
 - **Given out** is an address whose row in `vdc_ipam_allocations` has the cluster, the number and the hardware address of the card. The hardware address alone proves nothing, because a tenant can choose it, also that of a balancer.
 - An address in the configuration does not count when it is the gateway, the first or the last one of the network, outside of it, or of somebody else. The page then says so, and why.
 - The last line is needed: the filter is an option of the whole guest, and a card without a list of its own then loses all IPv4.
-- **A wide list follows** when an address is given out. The address is taken out of all wide lists of the network before its new holder gets it. If that fails, it is not given out. A guest on a node that is off sends nothing, so its list may follow later.
+- **A wide list follows** when an address is given out. The address is taken out of all wide lists of the network before its new holder gets it. If that fails, it is not given out. The answer is then 503 `ADDRESS_NOT_FREE` and names no guest. A guest on a node that is off sends nothing, so its list may follow later.
 - **Extra addresses** for something shared, such as a virtual IP of two guests. Only inside the managed network of the card, and not the gateway or an address that another guest or a balancer has. Two guests share one only when a person allowed it to both. One that later goes to somebody else counts no more, and the page says so. At most 32 for a card. Nobody else gets them any more: `ipam.Pool.used`, and `nextFree` in `backend/vdcnet/addresses.go`, which suggests a free address, read them too.
 - **IPv6.** Managed networks have IPv4 only. A card there also gets the link-local address made from its MAC, a fixed `ip6=` from its configuration, and extra addresses. Both must be single addresses that nobody else needs, and no link-local ones, because such a one may be that of a router. Other IPv6 stops, also the random link-local addresses that some systems choose.
-- **Containers** have no row in IPAM today. The address in their configuration counts, and is stored so that neither of the two gives it to a machine. Proxmox may always add that address by itself, so a list cannot take it away. Creating or changing a container with the gateway or the address of another guest is therefore refused with 409, where walls go on by themselves.
+- **An address in a configuration belongs to the first guest that is held with it.** It is stored with the reason `container`, because containers have no row in IPAM today. A machine that was made in Proxmox has none either, and gets one of these too. So neither IPAM nor walls give it to somebody else.
+- **Containers.** Proxmox may always add the address in their configuration by itself, so a list cannot take it away. Creating or changing a container with the gateway or the address of another guest is therefore refused with 409, where walls go on by themselves.
 
 ## When it goes on by itself
 
@@ -45,6 +46,9 @@ The steps of a clone have a fixed order: the public card out of the copy (`docs/
 
 - A guest that starts in the same request (`start=1`), or at once by hand, runs a few seconds without it.
 - A clone and a backup bring the firewall of the source with them, with its addresses. So a copy of a held guest is always looked at, also where walls are switched off. It loses the addresses of the source, and its extra ones. Blocked outbound traffic stays blocked.
+- Nobody knows what firewall a backup brings before it is restored. So each restored guest is looked at as soon as any guest here has a wall, or walls are on for a network of the cluster. Before that nothing is asked.
+- A copy of a guest whose cards are not all filtered gets its own lists, because they count at once. The firewall of the other card is left to a person.
+- Machines of Kubernetes clusters that ProxCenter builds get no wall by themselves. Their pods and services answer from addresses that nobody gave out. Neither do machines that a migration brings from another platform, which nobody has looked at yet. Both are listed like guests that exist already.
 - **Nothing wakes up by itself.** If the firewall of the new guest is off, but has rules that are switched on, a policy, or `dhcp` or `ndp` set to 0, the wall does not go on. The guest is in the list with the reason.
 - **Guests that exist already** are only listed. A person puts the wall up.
 

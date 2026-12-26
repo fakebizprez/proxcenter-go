@@ -33,6 +33,7 @@ func Register(k *api.Kit) {
 		"GET": {Do: d.show, Token: "vm-walls-get"},
 		"PUT": {Do: d.update, Token: "vm-walls-update", Audit: &audit.Route{Category: "firewall", Action: "walls.update", ResourceType: "guest", ResourceTypeParam: "type", ResourceParam: "vmid"}},
 	})
+	k.Background(d.watch)
 }
 
 // guestOf finds the guest of a path for a caller who holds a permission on it. It
@@ -58,7 +59,7 @@ func (d *desk) guestOf(c *api.Call, permission string) (g Guest, err error) {
 	if err := inside(node); err != nil {
 		return g, err
 	}
-	if _, err := proxmox.Get[object](c.Context(), c.Proxmox, g.Conn, g.path("/status/current")); err != nil {
+	if _, err := proxmox.Get[object](c.Context(), c.Proxmox, g.Conn, g.path("/status/current")); err != nil && !silent(err) {
 		if err := d.find(c.Context(), &g, err); errors.Is(err, errGone) {
 			return g, noGuest
 		} else if err != nil {
@@ -126,14 +127,39 @@ func (d *desk) show(c *api.Call) error {
 		return err
 	}
 	w, err := d.open(c.Context(), g)
+	if silent(err) {
+		r, stored := rowOf(c.Context(), c.DB, g)
+		if r == nil || stored != nil {
+			return errors.Join(stored, err)
+		}
+		return c.JSON(http.StatusOK, data{r.unseen()})
+	}
 	if err != nil {
 		return err
 	}
-	a, err := w.answer(c, w.ask(c.Context(), true))
+	a, err := w.answer(c, w.ask(true, w.stops(c.Context())))
 	if err != nil {
 		return err
 	}
 	return c.JSON(http.StatusOK, data{a})
+}
+
+// unseen is how a guest was the last time, for one whose node is off. It sends
+// nothing now, and its wall follows when it is back.
+func (r *row) unseen() answer {
+	a := answer{State: waiting, Problems: []string{"The node of the guest is off or does not answer. The wall follows when it is back."}, Cards: []cardView{}, Changes: []string{}, Wakes: []string{}}
+	if a.Spoofing.On = r.Spoofing; !r.Spoofing {
+		a.State = Open
+	}
+	for _, name := range slices.Sorted(maps.Keys(r.Lists)) {
+		l := r.Lists[name]
+		v := cardView{Card: name, Network: l.Bridge, How: l.How, Uses: []useView{}, Refused: []refusalView{}}
+		for _, p := range l.Entries {
+			v.Uses = append(v.Uses, useView{Address: text(p)})
+		}
+		a.Cards = append(a.Cards, v)
+	}
+	return a
 }
 
 func (w *work) answer(c *api.Call, q question) (answer, error) {
@@ -142,6 +168,9 @@ func (w *work) answer(c *api.Call, q question) (answer, error) {
 	a.Spoofing.On = w.row != nil && w.row.Spoofing
 	a.State, a.Problems = w.state(now)
 	a.Problems = append(a.Problems, q.refused()...)
+	for i, p := range a.Problems {
+		a.Problems[i] = proxmox.HideHosts(p, w.g.Conn.HideHosts)
+	}
 	for _, name := range slices.Sorted(maps.Keys(now.Lists)) {
 		l, allowed := now.Lists[name], now.Allowed[name]
 		v := cardView{Card: name, Network: l.Bridge, How: allowed.How, Uses: []useView{}, Refused: []refusalView{}, Filtered: firewall.HasFilter(loose.Text(w.Config[name]))}
@@ -180,6 +209,9 @@ func (w *work) state(p plan) (state string, problems []string) {
 	}
 	if w.row != nil && w.row.Problem != "" {
 		problems = append(problems, w.row.Problem)
+	}
+	if id := marked.Identity(w.Config); w.row != nil && w.g.Kind == "lxc" && w.row.Identity != "" && id != "" && !marked.Same(w.row.Identity, id) {
+		problems = append(problems, "The cards of this container were changed outside of ProxCenter. Check that it is still the same one.")
 	}
 	switch {
 	case w.row == nil || !w.row.Spoofing:

@@ -71,6 +71,7 @@ func newStand(t *testing.T) *stand {
 		"/pools/" + pool:                `{"members":[{"type":"qemu","vmid":7,"node":"a","maxcpu":2,"maxmem":1073741824}]}`,
 		"/cluster/resources":            `[{"type":"qemu","vmid":7,"node":"a","pool":"` + pool + `","status":"running"}]`,
 		"/nodes/a/qemu/7/config":        `{"cores":2,"memory":"1024","scsi0":"fast:vm-7-disk-0,size=10G","net0":"virtio=BC:24:11:00:00:07,bridge=net"}`,
+		"/nodes/a/qemu/7/pending":       `[]`,
 		"/nodes/a/storage/fast/content": `[{"content":"images","vmid":7,"size":10737418240}]`,
 		"/nodes/a/vzdump/extractconfig": `"cores: 2\nsockets: 2\nmemory: 2048\nscsi0: fast:vm-7-disk-0,size=10G\nide2: iso:iso/x.iso,media=cdrom\n\n[old]\ncores: 90\n"`,
 		"POST":                          `"UPID:a:00000001:00000001:00000001:qmcreate:1:root@pam:"`,

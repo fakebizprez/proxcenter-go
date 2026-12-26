@@ -79,9 +79,9 @@ func TestCreateOnce(t *testing.T) {
 			if first.replayed != "false" || (first.status == 200) != (tt.post != "") {
 				t.Errorf("the first answer is %+v", first)
 			}
-			addresses := `SELECT count(*) FROM vdc_ipam_allocations`
+			addresses, waits := `SELECT count(*) FROM vdc_ipam_allocations`, `SELECT count(*) FROM guest_walls`
 			if tt.free {
-				if first.Code != "" || number(t, s.kit, addresses) != 0 || number(t, s.kit, `SELECT count(*) FROM once_requests`) != 0 {
+				if first.Code != "" || number(t, s.kit, addresses) != 0 || number(t, s.kit, waits) != 0 || number(t, s.kit, `SELECT count(*) FROM once_requests`) != 0 {
 					t.Errorf("a refusal left something: %+v", first)
 				}
 				if fresh := create(101); fresh.status != 200 || fresh.replayed != "false" {
@@ -107,7 +107,7 @@ func TestCreateOnce(t *testing.T) {
 					t.Errorf("a fresh number: %+v", fresh)
 				}
 			}
-			if s.created() != 1 || number(t, s.kit, addresses) != 1 {
+			if s.created() != 1 || number(t, s.kit, addresses) != 1 || number(t, s.kit, waits) != 1 {
 				t.Errorf("asked %d times, and %d addresses are taken", s.created(), number(t, s.kit, addresses))
 			}
 		})
