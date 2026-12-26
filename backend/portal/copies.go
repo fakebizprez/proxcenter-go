@@ -43,7 +43,7 @@ type backup struct {
 	Path                             string  `json:"backupPath"`
 	Time                             float64 `json:"backupTime"`
 	Size                             string  `json:"sizeFormatted"`
-	Verified                         bool
+	Check                            *check  `json:"verification"`
 	Comment                          string
 }
 
@@ -78,7 +78,7 @@ func askBackup(v *visit) templ.Component {
 	case no != nil:
 		return v.failed(no)
 	case !v.mayOnNode(m, backupRight):
-		return v.without(backupRight)
+		return v.failed(v.lacks(backupRight))
 	}
 	v.title = "Back up " + m.Name
 	return newBackupPage(v, m)
@@ -103,9 +103,9 @@ func (v *visit) onBackup(show func(machine, backup) templ.Component) templ.Compo
 	case no != nil:
 		return v.failed(no)
 	case !v.mayOnNode(m, backupRight):
-		return v.without(backupRight)
+		return v.failed(v.lacks(backupRight))
 	case !v.mayOnNode(m, restoreRight):
-		return v.without(restoreRight)
+		return v.failed(v.lacks(restoreRight))
 	}
 	v.title = restoredTitle
 	all, no := v.backups(m)
@@ -200,7 +200,7 @@ func (v *visit) isAnother(m machine) *problem {
 // first. It is nil when the machine is the one of the form.
 func (v *visit) stays(m machine, right string) templ.Component {
 	if !v.mayTo(m, right) {
-		return v.without(right)
+		return v.failed(v.lacks(right))
 	}
 	if no := v.isAnother(m); no != nil {
 		return v.failed(no)
@@ -213,7 +213,7 @@ func (m machine) is() ui.Value { return ui.Value{Name: "is", Value: m.config.ide
 func askReplace(v *visit) templ.Component {
 	return v.onBackup(func(m machine, b backup) templ.Component {
 		if !v.mayTo(m, deleteRight) {
-			return v.without(deleteRight)
+			return v.failed(v.lacks(deleteRight))
 		}
 		return replacePage(v, m, b)
 	})

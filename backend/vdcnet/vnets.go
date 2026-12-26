@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
@@ -299,6 +300,7 @@ func addVNet(c *api.Call) error {
 	if err != nil {
 		return mapped(err, addStatus)
 	}
+	audit.Made(c.Context(), "vnet", n.ID, n.Name)
 	return c.JSON(http.StatusCreated, w.changed(n.full()))
 }
 
@@ -474,6 +476,9 @@ func (w networks) changeable(at place, ref string) (target, *vnet, error) {
 	n, err := w.find(v.id, ref)
 	if err == nil && n == nil {
 		err = problemf(`VNet "%s" not found`, ref)
+	}
+	if n != nil {
+		audit.Called(w.ctx, n.Name)
 	}
 	if err == nil && n.network != nil && !n.network.Shared {
 		err = problemf(`VNet "%s" belongs to tenant network "%s" and is managed by the provider.`, ref, n.network.Name)

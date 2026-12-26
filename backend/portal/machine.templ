@@ -36,7 +36,7 @@ templ machinePage(v *visit, m machine, p machineParts) {
 		@notesPart(v, m, p.notes, p.noNotes)
 	}
 	@ui.Live{ID: "tasks", Busy: busy}.With() {
-		@tasksPart(p.tasks, p.noTasks)
+		@tasksPart(v, p.tasks, p.noTasks)
 	}
 	@ui.Live{ID: "power", Busy: busy}.With() {
 		if len(seldom) > 0 {
@@ -78,14 +78,14 @@ templ cardsPart(v *visit, m machine) {
 	}
 }
 
-templ tasksPart(list []work, no *problem) {
+templ tasksPart(v *visit, list []work, no *problem) {
 	@ui.Part{Title: "Tasks", Under: "What was done with it lately, also by others."}.With() {
 		if no != nil {
 			@no
 		} else if len(list) == 0 {
 			<p class="quiet">Nothing has been done with it lately.</p>
 		} else {
-			@ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "State"}, {Name: "Started"}, {Name: "Took"}}, Rows: workRows(list)}
+			@ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "State"}, {Name: "Started"}, {Name: "Took", Number: true}}, Rows: workRows(v, list)}
 		}
 	}
 }
@@ -180,14 +180,14 @@ func cardRows(v *visit, m machine) (rows []ui.Row) {
 			state = ui.State(ui.Busy, map[bool]string{true: "Unplugged from the next start", false: "From the next start"}[c.Unplugged])
 		}
 		address := c.address()
-		row := ui.Row{Of: c.Key, Cells: []templ.Component{ui.Name("", c.Key, ""), ui.Text(v.vdc.network(c.Network)), address, state}}
+		row := ui.Row{Of: c.Key, Cells: []templ.Component{ui.Name("", c.Key, ""), v.toNetwork(c.Network), address, state}}
 		if v.mayTo(m, configure) {
 			row.Acts = []ui.Button{{Word: "Change", To: m.page("cards", c.Key)}, act, {Word: "Remove", To: m.page("cards", c.Key, "delete"), Asks: true}}
 		}
 		rows = append(rows, row)
 	}
 	for _, c := range m.cardsIn(m.config.goes()) {
-		rows = append(rows, ui.Row{Of: c.Key, Cells: []templ.Component{ui.Name("", c.Key, ""), ui.Text(v.vdc.network(c.Network)), c.address(), untilNext()}})
+		rows = append(rows, ui.Row{Of: c.Key, Cells: []templ.Component{ui.Name("", c.Key, ""), v.toNetwork(c.Network), c.address(), untilNext()}})
 	}
 	return rows
 }

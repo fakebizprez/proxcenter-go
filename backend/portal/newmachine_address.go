@@ -46,8 +46,7 @@ func (n vdcNetwork) toType(ip string) string {
 	case 1:
 		text += " and the DNS server " + servers[0]
 	default:
-		last := len(servers) - 1
-		text += " and the DNS servers " + strings.Join(servers[:last], ", ") + " and " + servers[last]
+		text += " and the DNS servers " + listed(servers)
 	}
 	return text
 }
@@ -67,15 +66,12 @@ func (n vdcNetwork) facts(ip string) ui.Facts {
 
 // keptFor returns the addresses in a network that the server keeps for a machine.
 func (v *visit) keptFor(d vdc, n vdcNetwork, vmid string) (ips []string, no *problem) {
-	given, no := ask[data[struct {
-		Allocations []struct {
-			IP   string
-			VMID int
-			VM   *struct{ Name string } // only of this cluster and pool
-		}
-	}]](v, get("/api/v1/vdcs/", d.ID, "/vnets/", n.ID, "/ipam"))
+	given, no := ask[data[leases]](v, get("/api/v1/vdcs/", d.ID, "/vnets/", n.ID, "/ipam"))
+	if no == nil && given.Data.Unread {
+		no = v.silent("Nobody knows the addresses in " + n.Name + ".")
+	}
 	for _, a := range given.Data.Allocations {
-		if strconv.Itoa(a.VMID) == vmid && a.VM != nil {
+		if strconv.Itoa(a.Number) == vmid && a.Machine != nil {
 			ips = append(ips, a.IP)
 		}
 	}

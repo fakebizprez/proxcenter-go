@@ -207,6 +207,7 @@ The original let every guest of a virtual datacenter send with any address of it
 | An address of a balancer that could not be taken from another guest was given to its machine later, although the caller was told that it failed. | In `backend/walls`: nothing is left of such an attempt, and the job takes an address from others before it gives it to a card. |
 | Zones and the firewall pages could switch off what a wall needs. | In `backend/zones` and `backend/firewall`. |
 | A copy or a restored backup of a machine whose outbound traffic was blocked would have been open. | In `backend/walls`: it is read from the firewall that came with it. |
+| The audit log had only the id of a network, backup job or service account, so nobody could tell later what was deleted. | Closed in `backend/audit` with `Called` and `Made`: the route gives the name that it has read itself, never one from the request. |
 
 ## Phase 3
 

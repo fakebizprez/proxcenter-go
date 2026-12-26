@@ -72,20 +72,21 @@ type vdc struct {
 	Storages   []string
 	Networks   []vdcNetwork                     `json:"vnets"`
 	Shared     []struct{ Bridge, Label string } `json:"sharedBridges"`
-	Backups    []struct {
-		Storages []struct {
-			Connection string `json:"pveConnectionId"`
-			Name       string `json:"pveStorageName"`
-		} `json:"pveStorages"`
-	} `json:"pbsBindings"`
-	Enabled bool
-	Quota   struct{ MaxVCPUs, MaxRAMMB, MaxStorageMB, MaxVMs *float64 }
-	Usage   *struct {
-		UsedVCPUs, UsedRAMMB, UsedStorageMB, UsedVMs float64
-		UsedStorageByStorage                         map[string]float64
-		LastSyncedAt                                 time.Time
+	Backups    []vault                          `json:"pbsBindings"` // see backups.go
+	Enabled    bool
+	Quota      struct{ MaxVCPUs, MaxRAMMB, MaxStorageMB, MaxVMs, MaxVNets, MaxBackups *float64 }
+	Usage      *struct {
+		UsedVCPUs, UsedRAMMB, UsedStorageMB, UsedVMs, UsedBackups float64
+		UsedStorageByStorage                                      map[string]float64
+		LastSyncedAt                                              time.Time
 	}
 	room // for new machines
+
+	// What networks can be made, see networks.go.
+	Zone       string      `json:"sdnZoneName"`
+	SharedZone string      `json:"evpnZoneId"`
+	Edge       string      `json:"edgeModel"`
+	VLANs      []vlanRange `json:"vlanPools"`
 }
 
 // vdcNetwork is a network of a virtual datacenter. Machines know it by Key.

@@ -46,6 +46,10 @@ type Archive struct {
 	Notes  string
 	Time   int64
 	Config obj
+	// Protected says that nobody can delete it on a BackupServer. Check is what the last
+	// look of that server found: "ok" when it is empty, "failed", or "none" without any.
+	Protected bool
+	Check     string
 
 	wall *wall // the firewall of the guest, if it has one
 }
@@ -70,6 +74,15 @@ func (v *Vault) Add(a Archive) {
 		a.Name = v.name(a)
 	}
 	v.archives = append(v.archives, &a)
+}
+
+// Each changes every backup in the vault.
+func (v *Vault) Each(f func(*Archive)) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	for _, a := range v.archives {
+		f(a)
+	}
 }
 
 // Guest is a machine or a container.
@@ -158,9 +171,10 @@ type Cluster struct {
 	bridges []any
 	servers []string // name servers of the nodes
 	shared  bool     // the storage "disks"
-	jobs    []any
+	jobs    []obj
 	ha      map[string]string
 	tasks   map[string]obj
+	logs    map[string]string // the first line of a task
 	calls   []string
 	made    int
 	fire    fire
@@ -175,7 +189,7 @@ type Cluster struct {
 // for backups, those of vaults.
 func New(t testing.TB, node string, vaults map[string]*Vault) *Cluster {
 	t.Helper()
-	c := &Cluster{nodes: []string{node}, guests: map[int]*Guest{}, vaults: vaults, ha: map[string]string{}, tasks: map[string]obj{}, tb: t,
+	c := &Cluster{nodes: []string{node}, guests: map[int]*Guest{}, vaults: vaults, ha: map[string]string{}, tasks: map[string]obj{}, logs: map[string]string{}, tb: t,
 		bridges: []any{obj{"iface": "vmbr0", "type": "bridge", "bridge_ports": "eno1", "address": "10.0.0.2"}, obj{"iface": "vmbr9", "type": "bridge", "bridge_ports": ""}}}
 	s := httptest.NewTLSServer(c)
 	s.Config.ErrorLog = nil
@@ -574,8 +588,8 @@ func (c *Cluster) cluster(method string, path []string, form url.Values) any {
 		return form.Get("vmid")
 	case call == "GET tasks":
 		return c.log(func(obj) bool { return true })
-	case call == "GET backup":
-		return append([]any{}, c.jobs...)
+	case path[1] == "backup":
+		return c.backupJobs(method, path[2:], form)
 	case call == "GET replication":
 		return []any{}
 	case call == "GET ha/resources":
@@ -646,6 +660,8 @@ func (c *Cluster) node(method, node string, path []string, form url.Values, trou
 			return maps.Clone(t)
 		}
 		return refuse(500, "no such task")
+	case len(path) == 3 && path[0] == "tasks" && path[2] == "log":
+		return []any{obj{"n": 1, "t": cmp.Or(c.logs[path[1]], "no content")}}
 	case call == "POST vzdump":
 		return c.backUp(node, form, trouble)
 	case call == "GET vzdump/extractconfig":
@@ -725,12 +741,21 @@ func (c *Cluster) content(method, store, name string, form url.Values) any {
 }
 
 func (c *Cluster) backUp(node string, form url.Values, trouble Trouble) any {
-	vmid, _ := strconv.Atoi(form.Get("vmid"))
+	all := strings.Split(form.Get("vmid"), ",")
+	vmid, _ := strconv.Atoi(all[0])
+	if len(all) > 1 {
+		vmid = 0
+	}
 	storage := form.Get("storage")
 	if c.vaults[storage] == nil {
 		return refuse(500, "could not get storage information for '%s'", storage)
 	}
-	return c.task(node, "vzdump", vmid, trouble, func() { c.archived(vmid, storage, form.Get("notes-template")) }, nil)
+	return c.task(node, "vzdump", vmid, trouble, func() {
+		for _, id := range all {
+			n, _ := strconv.Atoi(id)
+			c.archived(n, storage, form.Get("notes-template"))
+		}
+	}, nil)
 }
 
 var drives = []string{"scsi", "sata", "virtio", "ide", "rootfs", "mp"}

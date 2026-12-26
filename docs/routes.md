@@ -57,10 +57,23 @@ For the portal, some routes do more than those of Node:
 These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second guest or zone, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
 
 - `admin/dns-servers`, `admin/dns-servers/{id}/zones` and `vdcs/{id}/dns/zones`
+These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second one, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
+
+- `connections/{id}/backup-jobs`
 - `connections/{id}/guests/{type}/{node}`
 - `connections/{id}/guests/{type}/{node}/{vmid}/clone`
 - `connections/{id}/nodes/{node}/restore`
 - `templates/deploy`
+
+## What Go says besides
+
+Node leaves these out without a word. They are there only when something is missing.
+
+- `meta.unavailable` of `events` and `tasks/running`: the clusters and nodes whose tasks could not be read, as `events/archive` has it. All three also name a cluster that did not list its guests, when the caller sees only the tasks of some. A tenant with virtual datacenters gets no node.
+- `unread` of `connections/{id}/backup-jobs/runs`, for a tenant: a node of its own did not tell everything. `runsHidden` of a job: it has runs that the tenant does not see, because of a guest that is not in its pool.
+- `guestsUnread` of `vdcs/{id}/vnets/{vnet}/ipam`: the cluster did not list its guests, so `vm` is null for all addresses.
+
+`audit` takes several categories with commas between them. Its `search` takes small letters for capital ones and also finds a whole `resource_id`. `vdcs/{id}/evpn-networks/{networkId}` accepts a virtual datacenter that is switched off when the network is there already.
 
 ## Moved to Go
 

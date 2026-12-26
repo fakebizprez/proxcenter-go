@@ -3,6 +3,7 @@ package portal_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -69,10 +70,45 @@ var everyPage = []struct {
 	{"/portal/machines/new/production/blank", [5]int{403, 403, 403, 403, 404}}, // the provider allows none
 	{"/portal/machines/new/beta/image", [5]int{404, 404, 404, 404, 200}},
 	{"/portal/machines/new/made/nothing", [5]int{404, 404, 404, 404, 404}},
+
+	// A role in one virtual datacenter does not reach the routes for networks and jobs,
+	// nor the Backup Servers.
+	{"/portal/networks", [5]int{200, 200, 200, 403, 200}},
+	{"/portal/networks/production/new", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/networks/production/front", [5]int{200, 200, 200, 403, 404}},
+	{"/portal/networks/production/front/change", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/networks/production/front/places", [5]int{200, 403, 403, 403, 404}}, // it leads to the network, which is in one place
+	{"/portal/networks/production/front/delete", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/networks/production/hidden", [5]int{404, 404, 404, 403, 404}},
+	{"/portal/networks/beta/hidden", [5]int{404, 404, 404, 404, 200}},
+	{"/portal/backups", [5]int{200, 200, 200, 200, 200}},
+	{"/portal/backups/production/jobs/new", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/backups/production/jobs/nightly", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/backups/production/jobs/nightly/change", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/backups/production/jobs/nightly/delete", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/backups/production/jobs/theirs", [5]int{404, 403, 403, 403, 404}},
+	{stored + "vm/100", [5]int{200, 200, 200, 403, 404}},
+	{stored + "vm/200", [5]int{404, 404, 404, 403, 404}},
+	{stored + "main%2Fproduction%2Fvm%2F100%2F1790000000/delete", [5]int{200, 403, 403, 403, 404}},
+
+	{"/portal/activity", [5]int{200, 200, 200, 200, 200}},
+	{"/portal/activity/audit", [5]int{200, 403, 403, 403, 200}},
+	{"/portal/access-keys", [5]int{200, 403, 403, 403, 200}}, // both tenants may have them, see below
+	{"/portal/access-keys/tokens/new", [5]int{200, 403, 403, 403, 200}},
+	{"/portal/access-keys/tokens/deploy", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/access-keys/tokens/deploy/renew", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/access-keys/tokens/deploy/delete", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/access-keys/accounts/new", [5]int{200, 403, 403, 403, 200}},
+	{"/portal/access-keys/accounts/bot", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/access-keys/accounts/bot/change", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/access-keys/accounts/bot/roles", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/access-keys/accounts/bot/delete", [5]int{200, 403, 403, 403, 404}},
 }
 
 // web is the page of web-01, old that of a backup of it, and picture its screen.
+// Pages about what is on the Backup Server begin with stored.
 const (
+	stored  = "/portal/backups/production/stored/backups/"
 	web     = "/portal/machines/lab/qemu/100"
 	old     = web + "/backups/main%2Fproduction%2Fvm%2F100%2F1790000000"
 	picture = web + "/screen/picture"
@@ -97,6 +133,12 @@ func TestEveryPageEveryRole(t *testing.T) {
 	s := portaltest.New(t)
 	s.Lab.Change(100, func(g *lab.Guest) { g.Snapshots = []lab.Snapshot{{Name: "before", Time: 1790000000, Config: g.Config}} })
 	s.Vaults[portaltest.Production].Add(lab.Archive{Kind: "qemu", VMID: 100, Time: 1790000000, Config: s.Lab.Guest(100).Config})
+	s.Lab.Backups(map[string]any{"id": "nightly", "enabled": 1, "schedule": "02:00", "storage": "vault-production", "pool": portaltest.Production},
+		map[string]any{"id": "theirs", "enabled": 1, "schedule": "03:00", "storage": "vault-beta", "pool": portaltest.Beta, "comment": "secret-01"})
+	selfService(s, "acme", "beta")
+	s.Exec(`INSERT INTO users (id, tenant_id, email, name, role, auth_provider, service_account, enabled, created_at, updated_at) VALUES ('bot', 'acme', 'bot@service-account.invalid', 'bot', 'viewer', 'service_account', true, true, now(), now())`,
+		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('bot', 'acme', true, now())`,
+		`INSERT INTO api_tokens (id, tenant_id, name, token_hash, token_prefix, service_account_id, scopes, updated_at) VALUES ('deploy', 'acme', 'deploy', 'x', 'pxc_x', 'bot', '["vms:read"]', now())`)
 	for i, who := range []string{portaltest.Admin, portaltest.Operator, portaltest.Viewer, portaltest.OneVDC, portaltest.Neighbor} {
 		s.Run(who, func(s *portaltest.Stage) {
 			b := s.As(who)
@@ -114,13 +156,10 @@ func TestEveryPageEveryRole(t *testing.T) {
 		for _, who := range []string{"norole", portaltest.Owner, portaltest.Provider} {
 			b := s.As(who)
 			for _, page := range everyPage {
-				if !strings.HasPrefix(page.path, "/portal/machines") {
-					continue
-				}
-				if got := b.Open(page.path); got.Status == 200 && got.Address != "/portal" {
+				got := b.Open(page.path).Lacks("web-01", "secret-01", "test-01")
+				area, _, _ := strings.Cut(strings.TrimPrefix(page.path, "/portal/"), "/")
+				if slices.Contains([]string{"machines", "networks", "backups"}, area) && got.Status == 200 && got.Address != "/portal" {
 					s.Errorf("%s sees %s", who, got)
-				} else {
-					got.Lacks("web-01", "secret-01", "test-01")
 				}
 			}
 		}

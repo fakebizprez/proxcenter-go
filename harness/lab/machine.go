@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"maps"
 	"net/url"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -57,39 +56,6 @@ func (g *Guest) status(vmid int) obj {
 		out["qmpstatus"] = "paused"
 	}
 	return out
-}
-
-var hardware = regexp.MustCompile(`(?i)\b([0-9a-f]{2}:){5}[0-9a-f]{2}\b`) // the address of a card
-
-// log is a list of tasks, the newest first. There a task has its end as its state,
-// and one that runs has none.
-func (c *Cluster) log(fits func(obj) bool) []any {
-	out := []any{}
-	for _, id := range slices.Backward(slices.SortedFunc(maps.Keys(c.tasks), func(a, b string) int {
-		return strings.Compare(a[strings.Index(a[5:], ":"):], b[strings.Index(b[5:], ":"):])
-	})) {
-		t := c.tasks[id]
-		if !fits(t) {
-			continue
-		}
-		row := maps.Clone(t)
-		if delete(row, "status"); t["endtime"] != nil {
-			row["status"] = t["exitstatus"]
-		}
-		delete(row, "exitstatus")
-		out = append(out, row)
-	}
-	return out
-}
-
-// Backups sets the backup jobs of the cluster.
-func (c *Cluster) Backups(jobs ...map[string]any) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.jobs = nil
-	for _, j := range jobs {
-		c.jobs = append(c.jobs, j)
-	}
 }
 
 // atOnce are the settings that a guest that runs always takes, see

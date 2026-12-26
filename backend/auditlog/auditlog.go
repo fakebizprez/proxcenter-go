@@ -39,7 +39,7 @@ func list(c *api.Call) error {
 		Tenant: c.Caller.Tenant, Limit: limit(q.Get("limit")), Offset: max(leadingInt(q.Get("offset")), 0),
 		Category: q.Get("category"), Action: q.Get("action"), Status: q.Get("status"), UserID: q.Get("userId"),
 		ResourceType: q.Get("resourceType"), ResourceID: q.Get("resourceId"),
-		Start: q.Get("startDate"), End: q.Get("endDate"), Search: q.Get("search"),
+		Start: q.Get("startDate"), End: q.Get("endDate"), Search: q.Get("search"), Loose: true,
 	})
 	if err != nil {
 		return err

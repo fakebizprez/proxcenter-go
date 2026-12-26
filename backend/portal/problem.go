@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base32"
 	"encoding/json"
 	"io"
 	"maps"
@@ -12,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 
@@ -36,6 +39,7 @@ type problem struct {
 	fields map[string]string // what is wrong with a field, by its name in the route
 	used   bool              // the key of the form is of no use any more
 	taken  bool              // somebody else has the number of the new machine
+	said   string            // the words of the route, see read
 
 	keyed   bool // the question had a key, so it can be sent again
 	wait    time.Duration
@@ -74,10 +78,13 @@ type words struct {
 	kind kind
 
 	taken bool // see problem
+	// then is for what failed in the past, see whyFailed. Words with nothing else are
+	// for a failure that nobody can do anything about now.
+	then string
 }
 
 // numberTaken is for a new machine whose number a guest has by now.
-var numberTaken = words{say: "Somebody took the number of the new machine meanwhile.", do: "Send the form once more. It has another number now.", taken: true}
+var numberTaken = words{say: "Somebody took the number of the new machine meanwhile.", do: "Send the form once more. It has another number now.", taken: true, then: "Another machine had its number."}
 
 // common are the words for codes that any area can meet. A few routes have no
 // code but always the same sentence, which then stands for it.
@@ -124,14 +131,31 @@ type sentenceLike = struct {
 // proxmox are sentences of Proxmox that people meet often. All others can name
 // hosts, so they only go to the log.
 var proxmox = []sentenceLike{
-	{regexp.MustCompile(`is locked \((backup|snapshot|migrate|clone|rollback)\)`), words{say: "This machine is busy with something else: $1.", do: "Wait until that has ended, then try again."}},
-	{regexp.MustCompile(`can't lock file`), words{say: "Something else is being done with this machine.", do: "Wait until that has ended, then try again."}},
-	{regexp.MustCompile(`already running`), words{say: "This machine runs already."}},
-	{regexp.MustCompile(`not running`), words{say: "This machine does not run.", do: "Start it first."}},
+	{regexp.MustCompile(`is locked \((backup|snapshot|migrate|clone|rollback)\)`), words{say: "This machine is busy with something else: $1.", do: "Wait until that has ended, then try again.", then: "Something else was being done with the machine: $1."}},
+	{regexp.MustCompile(`can't lock file`), words{say: "Something else is being done with this machine.", do: "Wait until that has ended, then try again.", then: "Something else was being done with the machine."}},
+	{regexp.MustCompile(`already running`), words{say: "This machine runs already.", then: "The machine ran already."}},
+	{regexp.MustCompile(`not running`), words{say: "This machine does not run.", do: "Start it first.", then: "The machine did not run."}},
 	{regexp.MustCompile(`(VM|CT) \d+ already exists`), numberTaken},
-	{regexp.MustCompile(`protection mode enabled`), words{say: "This machine is protected against deletion.", do: "Take the protection off first."}},
-	{regexp.MustCompile(`clone of a running container`), words{say: "A container can be copied only while it is off."}},
-	{regexp.MustCompile(`shrinking disks is not supported`), words{say: "A disk can only grow."}},
+	{regexp.MustCompile(`protection mode enabled`), words{say: "This machine is protected against deletion.", do: "Take the protection off first.", then: "The machine was protected against deletion."}},
+	{regexp.MustCompile(`clone of a running container`), words{say: "A container can be copied only while it is off.", then: "A container can be copied only while it is off."}},
+	{regexp.MustCompile(`shrinking disks is not supported`), words{say: "A disk can only grow.", then: "A disk can only grow."}},
+	{regexp.MustCompile(`(?i)no space left|not enough (free )?space|out of space`), words{then: "There was no space left."}},
+	{regexp.MustCompile(`interrupted by signal`), words{then: "It was stopped."}},
+	{regexp.MustCompile(`(?i)got timeout|timed out`), words{then: "It took too long."}},
+	{regexp.MustCompile(`^job errors`), words{then: "At least one machine could not be backed up."}},
+	{regexp.MustCompile(`(?i)error pruning backups`), words{then: "Old backups could not be cleaned up."}},
+}
+
+// fromProxmox finds words of Proxmox in the sentence of a route. Some routes give them a
+// status that fits, so that alone does not say whose they are.
+var fromProxmox = regexp.MustCompile(`\b(PVE|PBS) (\d{3} /|invalid JSON)`)
+
+// fill puts the parts of a match into a sentence.
+func fill(sentence string, match []string) string {
+	for i, part := range match {
+		sentence = strings.ReplaceAll(sentence, "$"+strconv.Itoa(i), part)
+	}
+	return sentence
 }
 
 // thing is what a request with a key was about.
@@ -159,7 +183,7 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 		}
 	}
 	_ = json.Unmarshal(a.Body, &said) // what does not fit stays empty
-	no := &problem{status: a.Status, retry: v.here(), keyed: q.key}
+	no := &problem{status: a.Status, retry: v.here(), keyed: q.key, said: said.Error}
 	known, found := v.wordsFor(said.Code, said.Error)
 	denied, isRight := strings.CutPrefix(said.Error, "Permission denied: ")
 
@@ -174,6 +198,8 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 	case a.Status == http.StatusForbidden && isRight:
 		no.kind, no.sure = asPage, true
 		no.say, no.do = "Your role does not allow this.", v.whoGives(denied)
+	case fromProxmox.MatchString(said.Error):
+		v.failure(no, q, a.Status, said.Error)
 	case a.Status == http.StatusForbidden:
 		no.kind, no.sure = asPage, true
 		no.say, no.do = "You may not do this.", sentence(said.Error)
@@ -245,11 +271,9 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 // people can do something about.
 func inWords(list []sentenceLike, text string) (words, bool) {
 	for _, p := range list {
-		if m := p.like.FindStringSubmatch(text); m != nil {
+		if m := p.like.FindStringSubmatch(text); m != nil && p.say != "" {
 			w := p.words
-			for i, part := range m {
-				w.say = strings.ReplaceAll(w.say, "$"+strconv.Itoa(i), part)
-			}
+			w.say = fill(w.say, m)
 			return w, true
 		}
 	}
@@ -291,6 +315,45 @@ func (no *problem) askWith() string {
 		return ""
 	}
 	return " If you ask the provider, name the number " + no.number + "."
+}
+
+// whyFailed says why something in the past failed, when we know the sentence of Proxmox.
+// Otherwise it gives a number, under which the log has the text. id is that of the task
+// or the row, and the same one always gets the same number: such a page is read again
+// and again, and the log should have it once.
+func (v *visit) whyFailed(id, text string) string {
+	if text == "" {
+		return ""
+	}
+	for _, p := range proxmox {
+		if m := p.like.FindStringSubmatch(text); m != nil && p.then != "" {
+			return fill(p.then, m)
+		}
+	}
+	sum := sha256.Sum256([]byte(id))
+	number := base32.StdEncoding.EncodeToString(sum[:5])
+	if v.p.told.first(number) {
+		v.p.log.Info("the portal does not show why something failed", "number", number, "id", id, "text", text)
+	}
+	return "The provider can find out why, with the number " + number + "."
+}
+
+// told remembers which numbers the log has. After a while it starts again, so that the
+// numbers do not pile up.
+type told struct {
+	mu      sync.Mutex
+	numbers map[string]bool
+}
+
+func (t *told) first(number string) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.numbers == nil || len(t.numbers) >= 10_000 {
+		t.numbers = map[string]bool{}
+	}
+	was := t.numbers[number]
+	t.numbers[number] = true
+	return !was
 }
 
 // wordsFor looks for a code in the words of the area and then in the common ones.

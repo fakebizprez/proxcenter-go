@@ -132,7 +132,7 @@ func TestCards(t *testing.T) {
 	page = page.Press("Plug in of net0").At(web).Has("The card net0 is plugged in.")
 	has(s, 100, "net0", card)
 
-	page = page.Follow("Change of net0").At(web+"/cards/net0").Has("Storage").Lacks("Hidden", "Back")
+	page = page.Follow("Change of net0").At(web+"/cards/net0").Has("Storage").Lacks("Hidden", "Back (")
 	page.Press("Move it").Is(422).Has("It is in this network already.")
 	page = page.Press("Move it", "network", "store").At(web).Has("The card net0 is in Storage now.")
 	has(s, 100, "net0", strings.Replace(card, "front", "store", 1))
@@ -209,7 +209,7 @@ func TestTasksOfAMachine(t *testing.T) {
 	s.Lab.Trouble = nil
 	s.Lab.Change(100, func(g *lab.Guest) { g.Stubborn = true })
 	admin.Open(web).Press("Shut down")
-	b.Open(web).Has("Did not work", "got timeout")
+	b.Open(web).Has("Failed", "It took too long.").Lacks("got timeout")
 }
 
 // TestDiskThatDoesNotGrow has a task that is started, and then fails. Nobody may read
@@ -218,7 +218,7 @@ func TestDiskThatDoesNotGrow(t *testing.T) {
 	s := portaltest.New(t)
 	s.Lab.Trouble = func(string, string, url.Values) *lab.Trouble { return &lab.Trouble{Exit: "command 'lvextend' failed"} }
 	s.As(portaltest.Operator).Open(web+"/disks/scsi0/grow").Press("Make it larger", "size", "30").At(web).
-		Has("The disk scsi0 is being made larger. This page follows it.", "20 GiB", "Make a disk larger", "Did not work").Lacks("30 GiB")
+		Has("The disk scsi0 is being made larger. This page follows it.", "20 GiB", "Make a disk larger", "Failed", "the number").Lacks("30 GiB", "lvextend")
 }
 
 // TestWhatWaits changes a machine that takes its hardware only at its next start.

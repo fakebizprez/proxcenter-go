@@ -145,7 +145,7 @@ func machinePage(v *visit, m machine, p machineParts) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = tasksPart(p.tasks, p.noTasks).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = tasksPart(v, p.tasks, p.noTasks).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -362,7 +362,7 @@ func cardsPart(v *visit, m machine) templ.Component {
 	})
 }
 
-func tasksPart(list []work, no *problem) templ.Component {
+func tasksPart(v *visit, list []work, no *problem) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -402,7 +402,7 @@ func tasksPart(list []work, no *problem) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "State"}, {Name: "Started"}, {Name: "Took"}}, Rows: workRows(list)}.Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "State"}, {Name: "Started"}, {Name: "Took", Number: true}}, Rows: workRows(v, list)}.Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -632,14 +632,14 @@ func cardRows(v *visit, m machine) (rows []ui.Row) {
 			state = ui.State(ui.Busy, map[bool]string{true: "Unplugged from the next start", false: "From the next start"}[c.Unplugged])
 		}
 		address := c.address()
-		row := ui.Row{Of: c.Key, Cells: []templ.Component{ui.Name("", c.Key, ""), ui.Text(v.vdc.network(c.Network)), address, state}}
+		row := ui.Row{Of: c.Key, Cells: []templ.Component{ui.Name("", c.Key, ""), v.toNetwork(c.Network), address, state}}
 		if v.mayTo(m, configure) {
 			row.Acts = []ui.Button{{Word: "Change", To: m.page("cards", c.Key)}, act, {Word: "Remove", To: m.page("cards", c.Key, "delete"), Asks: true}}
 		}
 		rows = append(rows, row)
 	}
 	for _, c := range m.cardsIn(m.config.goes()) {
-		rows = append(rows, ui.Row{Of: c.Key, Cells: []templ.Component{ui.Name("", c.Key, ""), ui.Text(v.vdc.network(c.Network)), c.address(), untilNext()}})
+		rows = append(rows, ui.Row{Of: c.Key, Cells: []templ.Component{ui.Name("", c.Key, ""), v.toNetwork(c.Network), c.address(), untilNext()}})
 	}
 	return rows
 }

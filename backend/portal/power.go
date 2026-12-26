@@ -47,7 +47,7 @@ func (a action) ask(v *visit) templ.Component {
 		return v.failed(no)
 	}
 	if !v.mayTo(m, a.right) {
-		return v.without(a.right)
+		return v.failed(v.lacks(a.right))
 	}
 	v.title = a.word
 	return powerPage(v, m, a)

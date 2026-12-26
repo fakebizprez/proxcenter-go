@@ -4,7 +4,7 @@ import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
 
 templ screenPage(v *visit, m machine, p pass) {
 	@ui.Head{Title: "Screen of " + m.Name, Back: m.link(m.Name), Acts: []ui.Button{{Word: "Connect again", Post: v.sends(m.page("screen"))}}}
-	<div class="wide">
+	<div class="room">
 		<noscript>
 			<p>The screen needs a script, and your browser runs none here. There may be <a href={ m.page("screen") }>a picture of it</a>.</p>
 		</noscript>
