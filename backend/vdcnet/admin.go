@@ -83,7 +83,9 @@ func Open(ctx context.Context, k *api.Kit, connection string) (Cluster, error) {
 }
 
 // Alone runs f while no other vDC or network is made or changed. Calls must not
-// nest.
+// nest. Never call it inside a transaction: whoever is in f may wait for the lock of
+// that transaction, and PostgreSQL cannot end such a wait, because it does not know
+// the mutex here. Begin the transaction in f.
 func Alone(ctx context.Context, k *api.Kit, f func() error) error { return networks{k, ctx}.alone(f) }
 
 // Words returns the text of an error that a caller may see: one of Proxmox, or

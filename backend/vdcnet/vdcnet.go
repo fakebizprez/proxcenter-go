@@ -170,9 +170,10 @@ var (
 
 var making sync.Mutex
 
-// alone runs f while nobody else, on this server or another, adds a network. So
-// two requests cannot both take the last place of a quota or the same number.
-// Calls must not nest. The mutex comes first, so that those who wait hold no
+// alone runs f while nobody else, on this server or another, adds or deletes a
+// network. So two requests cannot both take the last place of a quota or the same
+// number. Calls must not nest, and none may be made inside a transaction that locks
+// something: see Holds in backend/vdc for the order. The mutex comes first, so that those who wait hold no
 // connection to the database.
 func (w networks) alone(f func() error) error {
 	making.Lock()

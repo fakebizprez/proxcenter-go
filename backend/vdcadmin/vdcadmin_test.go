@@ -463,9 +463,11 @@ func TestSyncGone(t *testing.T) {
 	expect(t, "sync", s)
 }
 
-// A feature that keeps a vDC, as the tests of this package play it.
+// A feature that keeps a vDC or one of its networks, as the tests of this package play it.
 func init() {
-	vdc.Holds("vdc", "testThings", `SELECT value #>> '{}' FROM settings WHERE key = 'test.holds.' || $1`)
+	for _, of := range []string{"vdc", "network"} {
+		vdc.Holds(of, "testThings", `SELECT value #>> '{}' FROM settings WHERE key = 'test.holds.' || $1`)
+	}
 }
 
 // While something still needs a vDC, nothing of it changes, also not in Proxmox. What
@@ -502,6 +504,15 @@ func TestDeleteInUse(t *testing.T) {
 	apitest.Exec(t, k, `DELETE FROM settings`)
 	s.answer("DELETE /pools/p1", nil)
 	inUse("in use at the last moment", apitest.Behind(t, k, []string{`SELECT FROM vdcs WHERE id = 'v1' FOR KEY SHARE`, hold}, try))
+	expect(t, "in use at the last moment", s, "PUT /pools/p1", "DELETE /cluster/sdn/zones/za", "DELETE /pools/p1", "PUT /cluster/sdn")
+
+	// The same for a feature that says only which network it needs.
+	const holdNetwork = `INSERT INTO settings (key, tenant_id, value) VALUES ('test.holds.n1', 'default', '"203.0.113.10"')`
+	apitest.Exec(t, k, `INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, vxlan_tag) VALUES ('n1', 'v1', 'net1', 'front', 1)`, `DELETE FROM settings`, holdNetwork)
+	inUse("a network in use", try())
+	expect(t, "a network in use", s)
+	apitest.Exec(t, k, `DELETE FROM settings`)
+	inUse("a network in use at the last moment", apitest.Behind(t, k, []string{`SELECT FROM vdc_vnets WHERE id = 'n1' FOR KEY SHARE`, holdNetwork}, try))
 
 	apitest.Exec(t, k, `DELETE FROM settings`)
 	if err := try(); err != nil || count(t, k, "vdcs") != 0 {

@@ -197,10 +197,13 @@ func clearCluster(ctx context.Context, k *api.Kit, pve vdcnet.Cluster, v vdc.Det
 
 // forget deletes the row of a vDC, and with it all that belongs to it, and the
 // grants its tenant had on parts of the cluster. It looks once more whether
-// something needs the vDC, and the lock makes it wait for what is being stored.
+// something needs the vDC or one of its networks, and the locks make it wait for what
+// is being stored.
 func forget(ctx context.Context, tx pgx.Tx, v vdc.Details) error {
-	if _, err := tx.Exec(ctx, `SELECT FROM vdcs WHERE id = $1 FOR UPDATE`, v.ID); err != nil {
-		return err
+	for _, lock := range []string{`SELECT FROM vdcs WHERE id = $1 FOR UPDATE`, `SELECT FROM vdc_vnets WHERE vdc_id = $1 ORDER BY id FOR UPDATE`} {
+		if _, err := tx.Exec(ctx, lock, v.ID); err != nil {
+			return err
+		}
 	}
 	if err := vdc.Free(ctx, tx, "vdc", v.ID); err != nil {
 		return err

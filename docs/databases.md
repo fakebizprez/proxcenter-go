@@ -54,7 +54,7 @@ Each database has one address from the range of the platform, which stays as lon
 
 - A network can be chosen only while its subnet overlaps no subnet of another tenant in `vdc_subnets` and no NAT address of the platform. A NAT address inside a chosen network is refused as well.
 - While a database lets in a network, no other tenant gets one that overlaps it, also not when the provider makes it. The answer is 409 with “This range cannot be used here”, and names nobody.
-- Both checks run under the lock of `vdcnet.Alone`, so neither misses the other. An alert names overlaps that are there already, such as after an import.
+- Both checks run under the lock of `vdcnet.Alone`, so neither misses the other. It comes before the transaction that stores the choice, and never inside it (“What still holds something” in `docs/public-addresses.md`). An alert names overlaps that are there already, such as after an import.
 
 What else holds for all three:
 
