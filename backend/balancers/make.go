@@ -110,6 +110,9 @@ func (w *work) addresses(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	for _, ip := range f.DNS { // for the guest that is to have it
+		used[ip] = true
+	}
 	for i := range w.Corners {
 		c := &w.Corners[i]
 		if c.Address, err = w.reserve(ctx, f, subnet, c.MAC, used); err != nil {

@@ -83,6 +83,27 @@ func TestAhead(t *testing.T) {
 	}
 
 	b := s.make(asked(pool, object{"machines": 1}))
+	free := object{"name": "two", "publicPool": nil, "publicAddressId": held}
+	for name, tt := range map[string]struct {
+		code   string
+		change object
+	}{
+		"a name that is taken": {"NAME_TAKEN", nil}, "the address of another balancer": {"PUBLIC_IP_OWNED", object{"name": "two", "publicPool": nil, "publicAddressId": b.body["publicAddress"].(object)["id"]}}, "nothing": {"", free},
+	} {
+		// The order itself says the same. The last one would be made.
+		if r := s.ask("ann", "GET", order(tt.change), nil); r.text("code") != tt.code || (r.Code == 409) != (tt.code != "") {
+			t.Errorf("%s: %d %s", name, r.Code, r.Body)
+		} else if tt.code != "" {
+			s.equal(name, r.Body, s.ask("ann", "POST", mine, asked(pool, tt.change)).Body)
+		}
+	}
+	s.want(200, "root", "PUT", "/admin/balancer-limits/v1", object{"most": 1})
+	if r := s.ask("ann", "GET", order(free), nil); r.Code != 409 || r.text("code") != "BALANCER_LIMIT" {
+		t.Errorf("one more than the limit: %d %s", r.Code, r.Body)
+	}
+	if got := s.names(`SELECT owner_kind FROM public_ips`); !slices.Equal(got, []string{"", "balancer"}) {
+		t.Errorf("looking took an address: %q", got)
+	}
 	one := mine + "/" + b.text("id")
 	change := func(listeners ...object) string { return one + query(t, object{"listeners": listeners}) }
 	if r := s.want(200, "ann", "GET", change(), nil); words(r, "change") != `{"after":["nothing"],"before":["port 80 (http) for everybody, to web-105 105 at port 8080"]}` {
@@ -97,6 +118,11 @@ func TestAhead(t *testing.T) {
 	if r := s.ask("ann", "GET", change(door(object{"targets": []object{{"address": "10.0.9.11", "port": 80}}})), nil); r.Code != 400 {
 		t.Errorf("a target in another network: %d %s", r.Code, r.Body)
 	}
+	s.exec(`UPDATE balancer_platforms SET paused = true`)
+	if r := s.ask("ann", "GET", change(), nil); r.Code != 409 || r.text("code") != "BALANCERS_PAUSED" {
+		t.Errorf("a change while they rest: %d %s", r.Code, r.Body)
+	}
+	s.exec(`UPDATE balancer_platforms SET paused = false`)
 	// Whoever does not see a guest reads its number and not its name.
 	s.role("balancing", "balancer.view", "balancer.manage")
 	s.user("pooled", "acme", "balancing", "pool", "vdc-acme-shop")

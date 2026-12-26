@@ -255,8 +255,14 @@ func TestRenewGoesBack(t *testing.T) {
 	t.Cleanup(func() { serveWithin = time.Minute })
 	b := s.make(asked(s.opens(), object{"machines": 1}))
 	id, old, before := b.text("id"), s.machines(b.text("id"))[0], s.known(b.text("id"))
+	var told []string // what the old machine was told about the address
 	s.lab.Changed = func(call string) {
-		if strings.Contains(call, "pxc-rest") {
+		for _, script := range []string{"pxc-rest", "pxc-rise"} {
+			if strings.Contains(call, "/qemu/"+fmt.Sprint(old)+"/") && strings.Contains(call, "command="+script) {
+				told = append(told, script)
+			}
+		}
+		if strings.Contains(call, "command=pxc-rest") {
 			s.lab.Open(9003, func(in *lab.Inside) { in.Loaded = "" })
 		}
 	}
@@ -265,6 +271,9 @@ func TestRenewGoesBack(t *testing.T) {
 	s.lab.Changed = nil
 	if got := s.lab.Holders("203.0.113.10"); !slices.Equal(got, []int{old}) || s.lab.Guest(old) == nil {
 		t.Errorf("%v have the address\n%s", got, s.log(id))
+	}
+	if !slices.Equal(told, []string{"pxc-rest", "pxc-rise"}) || !strings.Contains(s.log(id), "No machine took the public address") {
+		t.Errorf("the old machine was told %q\n%s", told, s.log(id))
 	}
 	if work, _ := b.body["work"].(object); b.text("state") != "serving" || work["status"] != "failed" || work["canContinue"] != true || !strings.Contains(b.text("problem"), "replaced") {
 		t.Errorf("it is %s", b.Body)
@@ -282,6 +291,43 @@ func TestRenewGoesBack(t *testing.T) {
 	s.clean(before, s.machines(id), false)
 }
 
+// The new machine fails once it is there and before the old one goes. The last one that
+// serves stays.
+func TestLastOneStays(t *testing.T) {
+	s := newStage(t)
+	b := s.make(asked(s.opens(), object{"machines": 1}))
+	id, old := b.text("id"), s.machines(b.text("id"))[0]
+	s.lab.Changed = func(call string) {
+		if strings.Contains(call, "/qemu/9003/") && strings.Contains(call, "command=pxc-look") {
+			s.lab.Open(9003, func(in *lab.Inside) { in.Loaded = "" })
+		}
+	}
+	s.want(202, "ann", "POST", mine+"/"+id+"/renew", nil)
+	b = s.after(id)
+	if got := s.lab.Holders("203.0.113.10"); !slices.Equal(got, []int{old}) || s.lab.Guest(old) == nil {
+		t.Errorf("%v have the address", got)
+	}
+	if work, _ := b.body["work"].(object); work["status"] != "failed" || work["canContinue"] != true || !strings.Contains(s.log(id), fmt.Sprintf("so the machine %d stays", old)) {
+		t.Errorf("it is %s\n%s", b.Body, s.log(id))
+	}
+	s.lab.Changed = nil
+
+	// A node that the cluster does not hear may still run its machines.
+	s.lab.Power(s.lab.Guest(old).Node, false)
+	stored, err := anyBalancer(t.Context(), s.DB, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := openWork(t.Context(), s.Kit, stored)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := slices.IndexFunc(w.machines, func(m machine) bool { return m.VMID == old })
+	if _, err := w.handOver(t.Context(), &w.machines[at]); err == nil || !strings.Contains(err.Error(), "stays") {
+		t.Errorf("with its node off: %v", err)
+	}
+}
+
 // The node of a single balancer is off. A machine on another node takes over, and the old
 // one goes once its node is back. It never takes the address again.
 func TestOldNodeComesBack(t *testing.T) {
@@ -291,7 +337,7 @@ func TestOldNodeComesBack(t *testing.T) {
 	node := s.lab.Guest(old).Node
 	s.lab.Power(node, false)
 	s.job()
-	if b = s.want(200, "ann", "GET", mine+"/"+id, nil); b.text("state") == "serving" {
+	if b = s.want(200, "ann", "GET", mine+"/"+id, nil); b.text("state") != "down" {
 		t.Errorf("without its node it is %s", b.Body)
 	}
 	s.want(202, "ann", "POST", mine+"/"+id+"/renew", nil)

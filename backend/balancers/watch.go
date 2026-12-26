@@ -18,7 +18,7 @@ const (
 	serves  = "serves"
 	broken  = "broken"  // HAProxy or keepalived does not run
 	silent  = "silent"  // its guest agent does not answer
-	off     = "off"     // or on a node that is off
+	off     = "off"     // or on a node that the cluster says is off
 	missing = "missing" // it is gone, or another one has its number
 	unseen  = "unseen"  // Proxmox does not answer
 )
@@ -33,6 +33,9 @@ type glimpse struct {
 	Since   *time.Time `json:"since,omitempty"` // when somebody saw for the first time that it does not serve
 
 	files []string // the certificates on its disk
+	// unheard says that its node is off for the cluster. It may still run there all the same,
+	// so nobody relies on it being off.
+	unheard bool
 }
 
 func (g glimpse) String() string {
@@ -80,6 +83,16 @@ func (w *work) look(ctx context.Context) seen {
 	return s
 }
 
+// unread says how a machine is whose node did not answer for it. The rest of the cluster may
+// know that the node is off, and then people have to hear of it.
+func (w *work) unread(ctx context.Context, node string, err error) glimpse {
+	all, no := nodesOf(ctx, w.Kit, w.conn)
+	if no == nil && all[node] == "offline" {
+		return glimpse{How: off, Why: "Its node is off", unheard: true}
+	}
+	return glimpse{How: unseen, Why: err.Error()}
+}
+
 func (w *work) glance(ctx context.Context, m machine, site publicips.Site) (glimpse, map[string]map[int]condition) {
 	made := m.made(w.conn)
 	config, err := made.Own(ctx, w.Proxmox)
@@ -87,14 +100,14 @@ func (w *work) glance(ctx context.Context, m machine, site publicips.Site) (glim
 	case errors.Is(err, marked.ErrForeign):
 		return glimpse{How: missing, Why: err.Error()}, nil
 	case err != nil:
-		return glimpse{How: unseen, Why: err.Error()}, nil
+		return w.unread(ctx, made.Node, err), nil
 	case config == nil:
 		return glimpse{How: missing, Why: "Nobody has this number"}, nil
 	}
 	m.Node = made.Node
 	state, err := made.State(ctx, w.Proxmox)
 	if err != nil {
-		return glimpse{How: unseen, Why: err.Error()}, nil
+		return w.unread(ctx, made.Node, err), nil
 	}
 	if state != "running" {
 		return glimpse{How: off, Why: "It is " + state}, nil

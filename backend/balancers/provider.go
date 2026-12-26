@@ -1,6 +1,7 @@
 package balancers
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
 // This file is what the provider sees of the balancers of all tenants: also their machines,
@@ -150,20 +152,31 @@ func startMachines(c *api.Call) error {
 			failed = errors.Join(failed, fmt.Errorf("The machine %d: %w", m.VMID, err))
 		}
 	}
+	refusal := error(nil)
 	if failed != nil {
-		return refuse(http.StatusConflict, "NOT_STARTED", failed.Error())
+		refusal = refuse(http.StatusConflict, "NOT_STARTED", failed.Error())
 	}
 	if !started {
-		return refuse(http.StatusConflict, "NOTHING_TO_START", "No machine of this load balancer is off")
+		return cmp.Or(refusal, refuse(http.StatusConflict, "NOTHING_TO_START", "No machine of this load balancer is off"))
 	}
 	if err := c.Tx(func(tx pgx.Tx) error {
-		return told(c, tx, w.home, audit.Entry{Action: "start", ResourceType: "balancer", ResourceID: b.ID, ResourceName: b.Name, Details: object{"vdcId": w.home.ID, "vdc": w.home.Name}})
+		row := audit.Entry{Action: "start", Category: "balancer", ResourceType: "balancer", ResourceID: b.ID, ResourceName: b.Name, Details: object{"vdcId": w.home.ID, "vdc": w.home.Name}}
+		if err := told(c, tx, w.home, row); err != nil || failed == nil {
+			return err
+		}
+		// Why the other one is still off is for the provider alone.
+		row.Status, row.Error = audit.Failure, failed.Error()
+		_, err := c.Audit.RecordTx(ctx, tx, row)
+		return err
 	}); err != nil {
 		return err
 	}
 	w.Seen = w.look(ctx)
 	if err := w.record(ctx); err != nil {
 		return err
+	}
+	if refusal != nil {
+		return refusal
 	}
 	o, err := oversee(ctx, c.Kit, w.balancer)
 	if err != nil {
@@ -172,7 +185,7 @@ func startMachines(c *api.Call) error {
 	return c.JSON(http.StatusOK, data{o})
 }
 
-// wake starts a machine that is off, and says whether it did.
+// wake starts a machine that is off, and says whether it did or may have done.
 func (w *work) wake(ctx context.Context, m *machine) (bool, error) {
 	if _, err := w.ours(ctx, m); err != nil {
 		return false, err
@@ -182,5 +195,6 @@ func (w *work) wake(ctx context.Context, m *machine) (bool, error) {
 	if err != nil || slices.Contains([]string{"running", "paused"}, state) {
 		return false, err
 	}
-	return true, made.Start(ctx, w.Proxmox)
+	err = made.Start(ctx, w.Proxmox)
+	return err == nil || proxmox.MaybeDone(err), err
 }
