@@ -2,6 +2,7 @@ package vdcadmin
 
 import (
 	"errors"
+	"fmt"
 	"net/http/httptest"
 	"net/url"
 	"slices"
@@ -248,4 +249,84 @@ func TestProvisionWaits(t *testing.T) {
 	if text := do(); !strings.Contains(text, `"node":"n1","iface":"eno1.7","action":"error","message":"The node did not load its network: command 'ifreload -a' failed: exit code 1"`) {
 		t.Errorf("a node that did not load its network: %s", text)
 	}
+}
+
+// A vDC is deleted and made again before an apply took its zone. That its zone has
+// one field less now is nobody else's doing.
+func TestVDCMadeAgain(t *testing.T) {
+	k, c := ground(t)
+	sized := strings.Replace(newVDC, `"slug"`, `"transport": {"mode": "peers", "peers": ["10.0.0.1"], "mtu": 1400}, "slug"`, 1)
+	plain := strings.Replace(sized, `, "mtu": 1400`, "", 1)
+	if text, err := answered(t, k, create, sized); err != nil || !strings.Contains(text, `"mtu":1400`) {
+		t.Fatalf("%s, %v", text, err)
+	}
+	var id string
+	if err := k.DB.QueryRow(t.Context(), `SELECT id FROM vdcs`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	c.Changed = func(string) { c.Stage("zones", "lab", row{"type": "simple"}) }
+	if text, err := answered(t, k, remove, "", "id", id); err != nil || !strings.Contains(text, `"notApplied":true`) {
+		t.Fatalf("%s, %v", text, err)
+	}
+	c.Changed = nil
+	c.Stage("zones", "lab", nil)
+	c.Changes()
+	if text, err := answered(t, k, create, plain); err != nil || strings.Contains(text, "notApplied") {
+		t.Errorf("made again: %s, %v", text, err)
+	}
+	if got := c.Changes(); len(got) == 0 || got[len(got)-1] != "PUT /cluster/sdn" {
+		t.Errorf("made again: %q", got)
+	}
+	if running, _ := c.Net("zones"); len(running) != 1 || running["za"]["peers"] != "10.0.0.1" || running["za"]["mtu"] != nil {
+		t.Errorf("what runs: %v", running)
+	}
+}
+
+// A refused change has the row of a failed request, and names nothing.
+func TestPausedVDCInAuditLog(t *testing.T) {
+	k, c := ground(t)
+	Register(k)
+	apitest.Exec(t, k, `INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('globex', 'globex', 'Globex', 'iaas', now(), now())`)
+	if w := apitest.Ask(t, k, "root", "POST", "/api/v1/admin/vdcs", newVDC); w.Code != 201 {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	var id string
+	if err := k.DB.QueryRow(t.Context(), `SELECT id FROM vdcs`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	c.Stage("zones", "za", row{"peers": "10.0.0.9"}) // so that a sync has something to do
+	c.Settle()
+	c.Stage("zones", "secret", row{"type": "simple"})
+	refuse := func(status int, code string) {
+		t.Helper()
+		for call, body := range map[string]string{
+			"POST /api/v1/admin/vdcs":                 strings.NewReplacer(`"acme"`, `"globex"`, `"slug": "a"`, `"slug": "b"`).Replace(newVDC),
+			"PUT /api/v1/admin/vdcs/" + id:            `{"transport": {"mode": "peers", "peers": ["10.0.0.1", "10.0.0.2"]}}`,
+			"DELETE /api/v1/admin/vdcs/" + id:         "",
+			"POST /api/v1/admin/vdcs/" + id + "/zone": "",
+		} {
+			apitest.Exec(t, k, `TRUNCATE audit_logs CASCADE`)
+			method, path, _ := strings.Cut(call, " ")
+			w := apitest.Ask(t, k, "root", method, path, body)
+			if w.Code != status || !strings.Contains(w.Body.String(), code) || !strings.Contains(w.Body.String(), "secret") && status == 409 {
+				t.Errorf("%s: %d %s", call, w.Code, w.Body)
+			}
+			var row string
+			if err := k.DB.QueryRow(t.Context(), `SELECT json_agg(a)::text FROM audit_logs a`).Scan(&row); err != nil {
+				t.Fatalf("%s: %v", call, err)
+			}
+			if !strings.Contains(row, `"status":"failure"`) || !strings.Contains(row, fmt.Sprintf(`"httpStatus": %d`, status)) || !strings.Contains(row, "Nothing was changed") || strings.Contains(row, "secret") || strings.Contains(row, "got timeout") {
+				t.Errorf("%s: the audit log has %s", call, row)
+			}
+		}
+	}
+	refuse(409, "NETWORK_PAUSED")
+	c.Stage("zones", "secret", nil)
+	c.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
+		if path == "/cluster/sdn/controllers" {
+			return &lab.Trouble{Status: 500, Message: "got timeout"}
+		}
+		return nil
+	}
+	refuse(502, "got timeout")
 }
