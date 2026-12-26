@@ -104,6 +104,8 @@ Start with a cluster that holds only test guests.
    - Look with `pve-firewall compile` or `nft list ruleset` whether “everything” is written as the design says, and whether the renamed list counts at once.
    - Do some of this from the app. What its question lists must be what Proxmox shows afterwards, and nothing else.
    - Restore the configuration of ProxCenter on a test server. The walls must rest until you let them go on.
+   - Put a public address on a guest, then import a configuration from before that. The guest must go on sending from it, also after the walls go on.
+   - Play a copy of the whole database back with `pg_restore`, and start the server. Its log must say that walls and load balancers rest. Do the same with a snapshot of the machine and `PROXCENTER_AT_REST=true`.
    - In the portal, block the outbound traffic of a machine that runs, with one allowed destination, and see that names are found, that destination answers and nothing else does. Then take an extra address away that the machine uses: the page asks first, and the address stops.
    - Sign in as a Tenant Admin. Add a rule whose note starts with spaces and `[pc-wall]`, and one with a line break in it, by hand with `curl`: both must be refused. Then add, move and delete a rule of your own on the page of a machine with a wall, while somebody else changes the list in Proxmox: one of the two is refused, and no rule of the wall is hit.
    - Switch script off in the browser, and press “Add the rule” and “Up” twice, as fast as you can. There is one rule, and it has moved once. Then write a rule with a list of addresses, a range, a macro and ports by name, and compare what Proxmox stored: the stand-in checks none of these.

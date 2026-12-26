@@ -42,6 +42,8 @@ type work struct {
 	// unsure says that a change was sent and nobody could look what became of it.
 	unsure bool
 	wrote  bool // the configuration was changed
+	// around returns the guests of the cluster, for the job, which reads them once.
+	around func() ([]object, error)
 }
 
 // open gets ready to work on a card. The row may still have to be written.

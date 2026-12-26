@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/fakebizprez/proxcenter-go/backend/atrest"
 	"github.com/fakebizprez/proxcenter-go/backend/database"
 	"github.com/fakebizprez/proxcenter-go/backend/edge"
 	"github.com/fakebizprez/proxcenter-go/backend/migrate"
@@ -102,6 +103,9 @@ func run(log *slog.Logger) (again bool, err error) {
 		return false, err
 	}
 	if err := seed.Run(ctx, db); err != nil {
+		return false, err
+	}
+	if err := atrest.Start(ctx, db, log, os.Getenv); err != nil {
 		return false, err
 	}
 

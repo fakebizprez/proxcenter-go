@@ -246,6 +246,8 @@ The original has none. A balancer stands in the network of a tenant and on the i
 | Another machine has the number of one of ours by now, and gets a command or is deleted. | Its name, mark and identifier are compared before each command, and once more before it is deleted. |
 | An address goes to somebody else while a machine still has it. | The machine loses its cards before it goes, and the addresses go back only when every machine is gone. |
 | An old file of the configuration, or a copy of the server, changes the machines that serve. | Everything rests after an import until the provider has compared the rows with the machines. |
+| A copy of the whole database that comes back, or is started beside the first one, changes guests to what it says. | The server notices a copy that was played back and rests as after an import. For a copy of the files there is `PROXCENTER_AT_REST`, see `docs/standby.md`. |
+| After an import from before a guest got its public address, the job took that address from it, although the walls rest. | It clears up only behind a card that may send nothing any more, and never while the wall rests. |
 | A change that forgets the listeners closes all ports, or a listener without networks is open to everybody. | What is left out of a change stays, and a listener without networks is refused. |
 | Somebody who may only look lets the machines run any number of commands. | Of many who ask how the targets are, one asks the machines, every ten seconds at most. |
 

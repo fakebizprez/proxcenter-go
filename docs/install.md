@@ -49,6 +49,7 @@ Often useful:
 | `PROXCENTER_SETUP_TOKEN` | Needed to make the first user | the server makes one and writes it to its log |
 | `PROXCENTER_REPORTING_URL` | Where the PDF program is | reports are HTML files |
 | `PROXCENTER_SERVER_NAME`, `PROXCENTER_SERVER_ADDRESS` | Name and address of this server, see `standby.md` | the host name |
+| `PROXCENTER_AT_REST` | `true` when the server starts on a copy of the files of a database, see “Copies” below. Take it out again before the next start | off |
 | `PROXCENTER_INSTANCE_ID` | Stays the same when a container is replaced, so that the new one ends what the old one left at once | the host name |
 | `SESSION_IDLE_TIMEOUT`, `SESSION_ABSOLUTE_TIMEOUT` | Seconds until a session ends | 12 hours and 7 days |
 | `PG_POOL_MAX` | Most connections to the database | the default of the library |
@@ -71,9 +72,13 @@ Tenants can have DNS zones on a PowerDNS server of the provider, see `tenant-dns
 - **The database** has everything. Copy it with `docker compose exec postgres pg_dump -U proxcenter -Fc proxcenter > proxcenter.dump`, and keep `.env` with it.
 - **The configuration alone** can be exported and restored in the app. A file of an older version, or of the original ProxCenter, works too. The built-in roles then have the rights of the version that runs. A role that people made has those of the file, so read "New rights" below.
 
+**When a copy of the database comes back**, it is older than the clusters. The server notices one from `pg_dump` at its first start, and then changes nothing by itself: the walls of guests, load balancers and DNS servers rest, and plans for replication and restore drills are off. Go through them in the app: “Its walls” of each virtual datacenter shows what would change, the cluster of the load balancers has a comparison, and plans are switched on again. A guest that got a public address after the copy was made keeps it as long as its wall rests, and the list names the address it would lose. Leave the walls of its virtual datacenter at rest until you have settled with the tenant what becomes of it.
+
+The server cannot notice a copy of the files, such as a snapshot of the machine or a restore to a point in time. Start it with `PROXCENTER_AT_REST=true` then, and take that out before the next start. Never let two servers with two copies of one database reach the same clusters.
+
 ## A new version
 
-Copy the database first. Then build and start the new version. The server brings the database to its new form before it answers, each step whole or not at all. An older version refuses to run on a newer database, so going back needs the copy.
+Copy the database first. Then build and start the new version. The server brings the database to its new form before it answers, each step whole or not at all. An older version refuses to run on a newer database, so going back needs the copy. Read “When a copy of the database comes back” first.
 
 With several servers, stop those that stand by, update the one in charge, then start the others with the new version.
 

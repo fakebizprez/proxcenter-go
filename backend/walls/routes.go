@@ -328,7 +328,7 @@ func (w *work) state(p plan) (is states, problems []string) {
 	case w.row == nil || w.row.State == listed || !p.needed() && !w.row.begun():
 		return have.all(Open), problems
 	case w.row.State == paused:
-		return have.all(paused), append(problems, "Walls rest since the configuration was imported.")
+		return have.all(paused), append(problems, "Walls rest since the configuration was imported or a copy of the database came back.")
 	case w.row.Up == nil || w.row.begun():
 		return have.all(waiting), problems
 	}

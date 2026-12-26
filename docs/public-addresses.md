@@ -134,7 +134,7 @@ Addresses, balancers, DNS zones and databases all have to say that a thing is st
 
 ## Proof before cleaning up
 
-A job (lease `public-addresses`) reads every five minutes. It changes only our own rows and never the configuration of a guest. There is one thing it does at a guest: when a person has asked to take an address off, and the card is in neither configuration any more, it deletes our rules and calls `walls.Revoke`. Otherwise both would stop the next card with that name, and nobody would come back for them. An address loses its card only when one of these is proven:
+A job (lease `public-addresses`) reads every five minutes. It changes only our own rows and never the configuration of a guest. There are two things it does at a guest. When a person has asked to take an address off, and the card is in neither configuration any more, it deletes our rules and calls `walls.Revoke`. Otherwise both would stop the next card with that name, and nobody would come back for them. And it clears up the wall of a card that may send nothing any more and has no row, see “Settling”. A wall that still lets an address through is never touched because a row is missing: an import takes rows away. While the wall of a guest rests after an import, the job does neither. An address loses its card only when one of these is proven:
 
 - **The guest is there and has no such card**, and nothing else of the address either: no rule of ours, and nothing that walls know of it. Its identity is the stored one, it has no lock, and both configurations were read. When the card is missing and something is left, such as after a rollback, a person decides: put it on again, or take it off, which clears up. Nobody asked for that, so the job changes nothing at the guest.
 - **The number is free.** `/cluster/nextid?vmid=` says so, the cluster is quorate, all nodes are online, and it was the same ten minutes before (`missing_since`). When somebody has the number in between, or nobody can say, the ten minutes start anew.
@@ -245,7 +245,7 @@ A refusal has a `code` beside its text. Those of the tenant's routes say nothing
 
 ## What is stored
 
-`20261226060000_public_ips.sql`, all times in UTC. All of it goes into the backup of the configuration, `public_ips` only where `busy`. After an import of an old backup the look is old, so nothing is given out before a new one. That one also finds the addresses of balancers that the file does not know.
+`20261226060000_public_ips.sql`, all times in UTC. All of it goes into the backup of the configuration, `public_ips` only where `busy`. After an import of an old backup the look is old, so nothing is given out before a new one. That one also finds the addresses of balancers that the file does not know. An address that a tenant took after the file was made stays beside those of the file, with its card and with what walls let through, unless its vDC, its pool or the address itself is somebody else's in the file. So a guest keeps sending, and the tenant can still take it off. The rows of an address of a balancer go, because without its balancer nobody could give it back, and its machine is left as it is (`TestImportFromBefore`).
 
 | Table | Holds |
 |---|---|

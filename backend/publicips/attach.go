@@ -128,19 +128,26 @@ func (t target) check() error {
 
 // listed finds a guest in the list of a cluster, or nil.
 func (e *engine) listed(ctx context.Context, conn proxmox.Connection, kind string, vmid int) (object, error) {
+	rows, err := e.residents(ctx, conn)
+	return in(rows, kind, vmid), err
+}
+
+// residents reads the list of the guests of a cluster.
+func (e *engine) residents(ctx context.Context, conn proxmox.Connection) ([]object, error) {
 	rows, err := proxmox.Get[[]object](ctx, e.Proxmox, conn, "/cluster/resources?type=vm")
 	if err == nil && rows == nil {
 		err = errors.New("the cluster returned no guest list")
 	}
-	if err != nil {
-		return nil, err
-	}
+	return rows, err
+}
+
+func in(rows []object, kind string, vmid int) object {
 	for _, r := range rows {
 		if n, ok := loose.Whole(r["vmid"]); ok && n == vmid && word(r["type"]) == kind {
-			return r, nil
+			return r
 		}
 	}
-	return nil, nil
+	return nil
 }
 
 // mayChange refuses a caller who may not change the cards of a guest.

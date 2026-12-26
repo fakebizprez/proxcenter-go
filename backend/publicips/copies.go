@@ -129,10 +129,13 @@ func (w *work) takeOut(ctx context.Context, b *Brought) (pool string, err error)
 	return pool, w.findWay(ctx, pool)
 }
 
+// stray is for whom the wall stops a public card that belongs to somebody else.
+const stray = "stray"
+
 // expel takes a public card out that belongs to somebody else. When the guest runs, or the
 // card has to stay, it may send nothing from here on. The job clears up behind it.
 func (w *work) expel(ctx context.Context, card string) error {
-	who := walls.For{Kind: walls.Public, ID: "stray", Agreed: true}
+	who := walls.For{Kind: walls.Public, ID: stray, Agreed: true}
 	nobody := single(netip.AddrFrom4([4]byte{255, 255, 255, 255})) // no guest can have it
 	stop := func() error { return walls.Allow(ctx, w.Kit, w.guest(), card, who, nobody) }
 	runs := w.runs != nil

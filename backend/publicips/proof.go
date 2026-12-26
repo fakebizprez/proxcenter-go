@@ -116,11 +116,15 @@ func (w *work) judge(ctx context.Context) (v verdict, err error) {
 			v.Problem = problem
 		}
 	}
-	row, err := w.listed(ctx, w.conn, w.Kind, w.VMID)
+	around := w.around
+	if around == nil {
+		around = func() ([]object, error) { return w.residents(ctx, w.conn) }
+	}
+	rows, err := around()
 	if err != nil {
 		return v, err
 	}
-	if !w.Owned && row != nil && word(row["pool"]) != w.Home {
+	if row := in(rows, w.Kind, w.VMID); !w.Owned && row != nil && word(row["pool"]) != w.Home {
 		add(guestLeft, "") // the page says it by itself
 	}
 	const again = " Put the address on the guest again, or take it off."

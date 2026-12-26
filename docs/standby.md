@@ -22,6 +22,16 @@ A server that stands by answers `/api/health/live` with 200. Everything else, al
 - `PROXCENTER_SERVER_NAME`: the name of the server. Without it, the host name. Every server needs its own, and it should stay the same after a restart, which matters in containers.
 - `PROXCENTER_SERVER_ADDRESS`: where the desktop app reaches this very server, such as `https://px2.example.com`.
 
+## A copy of the database
+
+Everything above goes by one database. A copy of it that is started somewhere else knows nothing of the first, and both servers would think that they are in charge. A copy that comes back in its own place is older than the clusters. In both cases the jobs would change guests to what the copy says, and cut off what came after it.
+
+So the server notices a copy at its start (`backend/atrest`). The table `database_home` has the identifier of the PostgreSQL server, the number of the database and the number of that table. PostgreSQL gives new ones when `pg_restore` or `psql` plays a copy back, also into the same database. When they are not those that are stored, the same rests as after an import of the configuration: walls, the public addresses behind them, load balancers and DNS servers, and plans for replication and drills are off. The log of the server and the audit log (`rest`) say so. The provider lets each go on where it does after an import. From the next start on, the copy counts as the database.
+
+It does not notice a copy of the files: a snapshot of the machine or the volume, a restore to a point in time, or a clone of a virtual machine. PostgreSQL has the same numbers there. For these, `PROXCENTER_AT_REST=true` lets everything rest at each start, until it is taken out again. A move to a new major version of PostgreSQL counts as a copy.
+
+What was there before these features does not rest: rules for alerts, reports by e-mail, the sets of zones, and migrations in a queue. So a second server on a copy, such as for a test, should not reach the clusters at all.
+
 ## How clients find the server in charge
 
 - **The desktop app** learns the addresses from the server after the sign-in and keeps them. When its server cannot be reached or stands by, it asks the others and goes on with the one in charge. The session stays valid, because it is in the database. The app only goes to another address over HTTPS if it used HTTPS before, and it trusts the same certificates.
