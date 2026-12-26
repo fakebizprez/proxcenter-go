@@ -1,6 +1,8 @@
 package tenantdns
 
 import (
+	"encoding/pem"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -80,6 +82,50 @@ func TestServers(t *testing.T) {
 		body["apiKey"] = "another"
 		s.want(200, "sets", "PUT", one1, body)
 		s.want(200, "sets", "PUT", one1, s.settings())
+	})
+	t.Run("the key is typed again for another authority", func(t *testing.T) {
+		proxy := httptest.NewTLSServer(nil)
+		defer proxy.Close()
+		ca := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: proxy.Certificate().Raw}))
+		body := s.settings()
+		delete(body, "apiKey")
+		for _, change := range []object{{"ca": ca}, {"ca": ca, "serverId": "other"}} {
+			for key, v := range change {
+				body[key] = v
+			}
+			if r := s.want(400, "sets", "PUT", one1, body); !strings.Contains(r.text("error"), "key") {
+				t.Errorf("the refusal is %s", r.Body)
+			}
+		}
+		delete(body, "serverId")
+		body["apiKey"] = s.dns.Key
+		s.want(200, "sets", "PUT", one1, body)
+		delete(body, "apiKey")
+		s.want(200, "sets", "PUT", one1, body) // the same one
+		delete(body, "ca")
+		s.want(400, "sets", "PUT", one1, body) // then the usual authorities count
+		s.want(200, "sets", "PUT", one1, s.settings())
+	})
+	t.Run("what is not sent stays", func(t *testing.T) {
+		body := s.settings()
+		body["reserved"], body["ttl"], body["holdDays"], body["paused"] = []string{"company.net"}, object{"least": 120, "most": 600}, 7, true
+		s.want(200, "sets", "PUT", one1, body)
+		for _, key := range []string{"parents", "reserved", "ttl", "holdDays", "paused"} {
+			delete(body, key)
+		}
+		if r := s.want(200, "sets", "PUT", one1, body); len(texts(r.body["parents"])) != 1 || len(texts(r.body["reserved"])) != 1 || r.body["ttl"].(object)["most"] != 600.0 || r.body["holdDays"] != 7.0 || r.body["paused"] != true {
+			t.Errorf("%s", r.Body)
+		}
+		// What stays must fit to what is sent.
+		body["reserved"] = []string{"cust.net"}
+		s.want(400, "sets", "PUT", one1, body)
+		body["parents"], body["reserved"] = []string{}, []string{}
+		if r := s.want(200, "sets", "PUT", one1, body); len(texts(r.body["parents"])) != 0 || len(texts(r.body["reserved"])) != 0 {
+			t.Errorf("a list cannot be emptied: %s", r.Body)
+		}
+		body = s.settings()
+		body["holdDays"], body["paused"], body["ttl"] = 90, false, object{"least": 60, "most": 86400}
+		s.want(200, "sets", "PUT", one1, body)
 	})
 	t.Run("what is refused", func(t *testing.T) {
 		for name, change := range map[string]object{

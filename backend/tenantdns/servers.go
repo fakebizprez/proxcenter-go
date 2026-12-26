@@ -98,8 +98,8 @@ func (s server) client(k *api.Kit) (*client, error) {
 	return open(s.URL, key, s.ServerID, s.CA)
 }
 
-// settings is what the provider sends. What is nil keeps its value, or gets the
-// usual one.
+// settings is what the provider sends. A list or number that is not sent keeps its
+// value. An empty text gets the usual one.
 type settings struct {
 	Name        string
 	APIURL      string
@@ -196,17 +196,21 @@ func (in settings) into(k *api.Kit, s *server) error {
 	if s.SOA, err = in.SOA.checked(); err != nil {
 		return err
 	}
-	if s.TTL = usualTTL; in.TTL != nil {
+	if in.TTL != nil {
 		s.TTL = *in.TTL
 	}
 	if s.TTL.Least < 1 || s.TTL.Most < s.TTL.Least || s.TTL.Most > longestTTL {
 		return bad("The shortest and the longest TTL are between 1 and %d seconds", longestTTL)
 	}
-	if s.Reserved, err = names("reserved name", in.Reserved, reservedName); err != nil {
-		return err
+	if in.Reserved != nil {
+		if s.Reserved, err = names("reserved name", in.Reserved, reservedName); err != nil {
+			return err
+		}
 	}
-	if s.Parents, err = names("parent domain", in.Parents, ascii); err != nil {
-		return err
+	if in.Parents != nil {
+		if s.Parents, err = names("parent domain", in.Parents, ascii); err != nil {
+			return err
+		}
 	}
 	for _, p := range s.Parents {
 		if err := s.checkParent(k, p); err != nil {
@@ -371,7 +375,7 @@ func createServer(c *api.Call) error {
 	if err := read(c, &in); err != nil {
 		return err
 	}
-	s := server{ID: ids.UUID(), HoldDays: usualHold}
+	s := server{ID: ids.UUID(), TTL: usualTTL, Parents: []string{}, Reserved: []string{}, HoldDays: usualHold}
 	if err := in.into(c.Kit, &s); err != nil {
 		return err
 	}
@@ -401,13 +405,14 @@ func changeServer(c *api.Call) error {
 		if s, err = serverByID(c.Context(), tx, c.Param("id")); err != nil {
 			return err
 		}
-		before := s.URL
+		before := s
 		if err := in.into(c.Kit, &s); err != nil {
 			return err
 		}
-		// Otherwise somebody could have the key sent to a server of theirs.
-		if in.APIKey == "" && s.URL != before {
-			return bad("Type the key again, because the address of the API is another one")
+		// Otherwise somebody could have the key sent to a server of theirs. The
+		// authority decides who can pass as the server too.
+		if in.APIKey == "" && (s.URL != before.URL || s.CA != before.CA) {
+			return bad("Type the key again, because the address of the API or its certificate authority is another one")
 		}
 		if in.APIKey != "" {
 			if err := s.seal(c.Kit, in.APIKey); err != nil {
