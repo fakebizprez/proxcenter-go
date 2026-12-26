@@ -132,11 +132,23 @@ func TestHoursOfUse(t *testing.T) {
 	check("7 NVIDIA 0x1 600 0 Provider, 8 NVIDIA 0x1 0 600 Provider")
 	pass(50 * time.Minute)
 	check("7 NVIDIA 0x1 1200 0 Provider, 8 NVIDIA 0x1 0 1200 Provider")
+	// A clock that was set back bills nothing twice: it counts again when it is past the
+	// last pass.
+	pass(-time.Hour)
+	for range 11 {
+		pass(5 * time.Minute)
+	}
+	check("7 NVIDIA 0x1 1200 0 Provider, 8 NVIDIA 0x1 0 1200 Provider")
+	pass(5 * time.Minute)
 	apitest.Exec(t, c.Kit, `INSERT INTO settings (key, tenant_id, value) VALUES ('gpu.billing', 'default', '{"enabled": false, "retentionDays": 1}')`)
 	pass(48 * time.Hour)
 	var left int
 	if err := c.DB.QueryRow(t.Context(), `SELECT count(*) FROM gpu_usage_hours`).Scan(&left); err != nil || left != 0 {
 		t.Errorf("%d old rows left (%v)", left, err)
+	}
+	var gone string
+	if err := c.DB.QueryRow(t.Context(), `SELECT string_agg(history || to_char(until, ' YYYY-MM-DD HH24:MI'), ', ') FROM history_deleted`).Scan(&gone); err != nil || gone != "gpu_usage_hours 2026-05-02 10:55" {
+		t.Errorf("the hours were deleted until %q (%v)", gone, err)
 	}
 }
 

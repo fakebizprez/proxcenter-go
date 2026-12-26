@@ -3,7 +3,7 @@ package showback
 import (
 	"context"
 	"errors"
-	"fmt"
+	"sync"
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
@@ -24,19 +24,35 @@ type job struct {
 func work(ctx context.Context, k *api.Kit) {
 	held := lease.New(k.DB, k.Getenv, "tenant-costs", 3*time.Minute)
 	defer held.Release()
-	j := &job{kit: k, take: held.Take}
-	lease.Every(ctx, 40*time.Second, jobTick, func(ctx context.Context) {
-		if err := j.pass(ctx, clock()); err != nil && ctx.Err() == nil {
-			k.Log.Error("cannot work on the costs of virtual datacenters", "error", err)
-		}
-	})
+	(&job{kit: k, take: held.Take}).run(ctx, 40*time.Second, jobTick)
 }
 
-func (j *job) pass(ctx context.Context, now time.Time) error {
+// run does the two parts beside each other. A meter that waited for a month of many
+// vDCs, or for a mail server that does not answer, would lose time that was held.
+func (j *job) run(ctx context.Context, first, every time.Duration) {
+	var parts sync.WaitGroup
+	for _, part := range []func(context.Context, time.Time) error{j.meters, j.others} {
+		parts.Go(func() {
+			lease.Every(ctx, first, every, func(ctx context.Context) {
+				if err := part(ctx, clock()); err != nil && ctx.Err() == nil {
+					j.kit.Log.Error("cannot work on the costs of virtual datacenters", "error", err)
+				}
+			})
+		})
+	}
+	parts.Wait()
+}
+
+func (j *job) meters(ctx context.Context, now time.Time) error {
 	if mine, err := j.take(ctx); err != nil || !mine {
 		return err
 	}
-	if err := count(ctx, j.kit, now); err != nil {
+	return count(ctx, j.kit, now)
+}
+
+// others closes months and sends letters, and deletes what is too old.
+func (j *job) others(ctx context.Context, now time.Time) error {
+	if mine, err := j.take(ctx); err != nil || !mine {
 		return err
 	}
 	if now.Sub(j.hourly) < time.Hour {
@@ -53,8 +69,6 @@ func forget(ctx context.Context, k *api.Kit, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	if _, err := k.DB.Exec(ctx, `DELETE FROM meter_hours WHERE hour < $1`, now.UTC().AddDate(0, 0, -s.RetentionDays)); err != nil {
-		return fmt.Errorf("delete old hours of the meters: %w", err)
-	}
-	return nil
+	_, err = vdc.Purge(ctx, k.DB, "meter_hours", "hour", now.UTC().AddDate(0, 0, -s.RetentionDays), 0)
+	return err
 }
