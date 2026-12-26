@@ -18,7 +18,7 @@ ProxCenter stored alert rules, but only its closed service applied them. This is
 - An alert ends by itself when its rule no longer holds, is switched off or is deleted.
 - An alert that ended opens again when the rule holds again. For five minutes it stays closed, so that a number close to the limit does not send many messages.
 - An acknowledged alert stays acknowledged until it ends.
-- Other parts of the server open alerts of their own at the same check, and end them. One says that somebody else is changing the network of a cluster, so that changes of tenants are paused (`docs/network-guard.md`). Others are about the databases of tenants, and their tenants get those too (`docs/databases.md`).
+- Other parts of the server open alerts of their own at the same check, and end them. One says that somebody else is changing the network of a cluster, so that changes of tenants are paused (`docs/network-guard.md`). Others are about the databases of tenants, and their tenants get those too (`docs/databases.md`). Such a part can also say that it cannot tell at the moment, such as right after a restart. Then nothing opens, and an open alert stays as it is.
 
 ## Messages
 

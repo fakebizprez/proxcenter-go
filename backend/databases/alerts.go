@@ -30,8 +30,10 @@ type watch struct {
 	kit  *api.Kit
 	now  func() time.Time
 	away map[string]time.Time // since when a database or the cluster of a platform does not answer
-	last map[string][]found   // what there was on each platform when its cluster answered
 }
+
+// clusterTells are the alerts about a database that only its cluster can tell of.
+var clusterTells = []string{"down", "disk", "backup", "log"}
 
 // found is something about a database of a tenant. Without a tenant only the provider
 // hears of it.
@@ -41,7 +43,7 @@ type found struct {
 }
 
 func watching(k *api.Kit) *watch {
-	return &watch{kit: k, now: time.Now, away: map[string]time.Time{}, last: map[string][]found{}}
+	return &watch{kit: k, now: time.Now, away: map[string]time.Time{}}
 }
 
 // findings returns them by the tenant that hears of them.
@@ -85,7 +87,7 @@ func (w *watch) findings(ctx context.Context) (map[string][]alerts.Finding, erro
 }
 
 // platform returns what there is to say about a platform and its databases. While its
-// cluster does not answer, that is what there was before: nobody knows whether it is over.
+// cluster does not answer, nobody knows whether something is over.
 func (w *watch) platform(ctx context.Context, p *shown, all []*database) []found {
 	about := func(what, severity, text string) found {
 		return found{"", alerts.Finding{Key: what + ":" + p.ID, Severity: severity, Message: text, Source: p.ClusterName, Kind: "database_platform", ID: p.ID, Name: p.Name}}
@@ -100,10 +102,15 @@ func (w *watch) platform(ctx context.Context, p *shown, all []*database) []found
 	}
 	if err != nil {
 		w.kit.Log.Warn("cannot look after the databases of a platform", "platform", p.ID, "error", err)
-		if w.gone(p.ID, false) {
-			return append(slices.Clone(w.last[p.ID]), about("away", "crit", "The cluster of the platform "+p.Name+" does not answer, so nobody can tell how its databases are"))
+		away := about("away", "crit", "The cluster of the platform "+p.Name+" does not answer, so nobody can tell how its databases are")
+		away.Unsure = !w.gone(p.ID, false)
+		out := []found{away, {"", unsure("room", p.ID)}}
+		for _, d := range all {
+			for _, what := range clusterTells {
+				out = append(out, found{d.Tenant, unsure(what, d.ID)})
+			}
 		}
-		return w.last[p.ID]
+		return out
 	}
 	w.gone(p.ID, true)
 	var out []found
@@ -120,11 +127,15 @@ func (w *watch) platform(ctx context.Context, p *shown, all []*database) []found
 	if full {
 		out = append(out, about("room", "warn", "The platform "+p.Name+" has no room for one more database, not even of the size "+p.Sizes[0].Name))
 	}
-	w.last[p.ID] = out
 	return out
 }
 
-// gone reports whether something has not answered for a while.
+func unsure(what, id string) alerts.Finding {
+	return alerts.Finding{Key: what + ":" + id, Unsure: true}
+}
+
+// gone reports whether something has not answered for a while. After a restart that is not
+// known for some time.
 func (w *watch) gone(id string, answers bool) bool {
 	if answers {
 		delete(w.away, id)
@@ -142,14 +153,20 @@ func (w *watch) about(d *database, has *seen) (out []alerts.Finding) {
 	say := func(what, severity, text string) {
 		out = append(out, alerts.Finding{Key: what + ":" + d.ID, Severity: severity, Message: "The database " + d.Name + " " + text})
 	}
-	if w.gone(d.ID, has != nil && has.serving > 0 && d.Address != "") {
+	switch answers := has != nil && has.serving > 0 && d.Address != ""; {
+	case w.gone(d.ID, answers):
 		say("down", "crit", "does not answer")
+	case !answers:
+		out = append(out, unsure("down", d.ID))
 	}
 	if has == nil {
 		return out
 	}
-	if has.disk > nearlyFull {
+	switch {
+	case has.disk > nearlyFull:
 		say("disk", "warn", fmt.Sprintf("has a disk that is %d percent full. It stops when the disk is full", has.disk))
+	case has.disk < 0:
+		out = append(out, unsure("disk", d.ID))
 	}
 	saved := *d.Ready
 	if has.last.After(saved) {
@@ -164,8 +181,12 @@ func (w *watch) about(d *database, has *seen) (out []alerts.Finding) {
 	return out
 }
 
-// full reports whether no node is left for one more database, not even for a small one.
+// full reports whether no node is left for one more database, not even for a small one. A
+// platform from a file that somebody edited may have no sizes, and then offers none.
 func (p *shown) full(ctx context.Context, k *api.Kit) (bool, error) {
+	if len(p.Sizes) == 0 || len(p.Instances) == 0 {
+		return false, nil
+	}
 	cl, err := k8s.Find(ctx, k, authz.DefaultTenant, p.Cluster)
 	if err != nil {
 		return false, err

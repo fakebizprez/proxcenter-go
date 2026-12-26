@@ -329,6 +329,36 @@ func TestTenants(t *testing.T) {
 		t.Error(all, err)
 	}
 
+	// Whether a tenant sees its costs, which begins with a month.
+	shown := func(sql string, args ...any) string {
+		t.Helper()
+		must(t, db, `DELETE FROM tenant_cost_settings`)
+		must(t, db, `INSERT INTO tenant_cost_settings (tenant_id, shown, since, updated_at, updated_by) VALUES ('acme', `+sql+`, now(), 'root')`, args...)
+		found, err := s.ForUser(ctx, "ann")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, x := range found {
+			if x.CostsShown {
+				out = append(out, x.ID)
+			}
+		}
+		return strings.Join(out, " ")
+	}
+	month := time.Now().UTC()
+	first := time.Date(month.Year(), month.Month(), 1, 0, 0, 0, 0, time.UTC)
+	for _, tt := range []struct{ sql, since, want string }{
+		{`true, $1`, first.Format("2006-01"), "acme"}, {`true, $1`, "2020-01", "acme"}, {`false, $1`, "2020-01", ""}, {`true, $1`, first.AddDate(0, 1, 0).Format("2006-01"), ""},
+	} {
+		if got := shown(tt.sql, tt.since); got != tt.want {
+			t.Errorf("%s from %s: %q see their costs", tt.sql, tt.since, got)
+		}
+	}
+	if body, err := json.Marshal(made); err != nil || strings.Contains(string(body), "costs") { // the recordings of Node have no such field
+		t.Errorf("%s %v", body, err)
+	}
+
 	// Disabling signs out only those who work there.
 	session := func(id, user string) {
 		must(t, db, `INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ($1, $2, now(), now())`, id, user)

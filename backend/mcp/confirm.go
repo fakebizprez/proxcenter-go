@@ -141,7 +141,12 @@ func (s *server) confirmed(ctx context.Context, v *visit, t *tool, g given, r *r
 		return s.refuse(ctx, v, t, err)
 	}
 	if g.confirm == "" {
-		return s.askFirst(v, t, g, sent, state, q.fill(t, g, target, hide), q.look != "")
+		will := q.fill(t, g, target, hide)
+		if len(will) > largestAnswer {
+			// Shortened it would hide something that the person agrees to.
+			return failed("Nothing was done: the question for a person has more than %d KB. They can do this in ProxCenter.", largestAnswer>>10)
+		}
+		return s.askFirst(v, t, g, sent, state, will, q.look != "")
 	}
 	if !hmac.Equal([]byte(state), []byte(sent.target)) {
 		return s.refuse(ctx, v, t, errChanged)
@@ -283,20 +288,21 @@ func valueAt(v any, path string) any {
 
 var hole = regexp.MustCompile(`\{[^{}]+\}`)
 
-// fill puts the target and the arguments into the question.
+// fill puts the target and the arguments into the question. Of the parts between
+// bars it takes the first that is there.
 func (q *asks) fill(t *tool, g given, target any, hide []string) string {
 	return hole.ReplaceAllStringFunc(q.says, func(m string) string {
-		name := strings.Trim(m, "{}")
-		if arg, ok := strings.CutPrefix(name, "args."); ok {
-			v, there := g.args[arg]
-			if missing := t.missing(arg); !there || v == "" && missing != "" {
-				return cmp.Or(missing, "not given")
+		for part := range strings.SplitSeq(strings.Trim(m, "{}"), "|") {
+			if arg, ok := strings.CutPrefix(part, "args."); ok {
+				v, there := g.args[arg]
+				if missing := t.missing(arg); !there || v == "" && missing != "" {
+					return cmp.Or(missing, "not given")
+				}
+				return plain(v, hide)
 			}
-			return plain(v, hide)
-		}
-		for path := range strings.SplitSeq(name, "|") {
-			if !strings.HasPrefix(path, "data.") {
-				return path
+			path, top := strings.CutPrefix(part, "target.")
+			if !top && !strings.HasPrefix(part, "data.") {
+				return part
 			}
 			if v := valueAt(target, path); v != nil && v != "" {
 				if s, ok := v.(string); ok {

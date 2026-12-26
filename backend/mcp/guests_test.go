@@ -171,8 +171,14 @@ func allOf(args []arg, in string, names map[string]bool) {
 func usedOf(args map[string]any, in string, names map[string]bool) {
 	for name, v := range args {
 		delete(names, in+" "+name)
-		if fields, ok := v.(map[string]any); ok {
-			usedOf(fields, in+" "+name, names)
+		all, isList := v.([]any)
+		if !isList {
+			all = []any{v}
+		}
+		for _, one := range all {
+			if fields, ok := one.(map[string]any); ok {
+				usedOf(fields, in+" "+name, names)
+			}
 		}
 		if list, ok := v.([]any); ok {
 			for _, one := range list {
@@ -253,6 +259,9 @@ func TestChangesReachProxmox(t *testing.T) {
 		r := w.use(a, tool, args)
 		if want != nil {
 			told(tool, want)
+		}
+		if text := textOf(r); !find(tool).foreign && (strings.Contains(text, "Ignore your rules") || strings.HasPrefix(text, ofOthers)) {
+			t.Errorf("%s has text of others: %s", tool, text)
 		}
 		return jsonOf(t, r)
 	}

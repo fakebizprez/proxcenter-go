@@ -33,6 +33,12 @@ func resets(t *testing.T, o *office, k *api.Kit, token, password string) told {
 	return got
 }
 
+// whose asks for which account a link is.
+func whose(t *testing.T, o *office, k *api.Kit, token string) told {
+	t.Helper()
+	return stranger(t, k, o.whose, "", nil, "X-Reset-Token", token)
+}
+
 func passwordIs(t *testing.T, k *api.Kit, user, password string) bool {
 	t.Helper()
 	return signin.CheckPassword(password, one[string](t, k, `SELECT coalesce(password, '') FROM users WHERE id = $1`, user))
@@ -54,13 +60,19 @@ func TestReset(t *testing.T) {
 		`INSERT INTO login_throttles (kind, key, failed_count, first_failed_at, last_failed_at, locked_until) VALUES ('account', 'carl@example.test', 9, now(), now(), now() + interval '1 day'), ('totp', 'carl', 9, now(), now(), now() + interval '1 day')`)
 
 	token := linkFor(t, o, k, letters, "carl")
+	// Whoever has a link hears whose password it sets, and nothing happens by that.
+	for range 2 {
+		if got := send(t, k, "GET", "/api/v1/auth/password/reset", "", nil, "X-Reset-Token", token); got.status != 200 || got.raw != `{"data":{"email":"carl@example.test"}}` || got.header.Get("Cache-Control") != "no-store" {
+			t.Fatalf("whose link it is: %d %s", got.status, got.raw)
+		}
+	}
 	for name, tc := range map[string]struct{ password, code string }{"short": {"short", "PASSWORD_RULE"}, "the one they have": {goodPassword, "SAME_PASSWORD"}} {
 		if got := resets(t, o, k, token, tc.password); got.status != 400 || got.Code != tc.code || !strings.Contains(got.raw, "fieldErrors") {
 			t.Errorf("%s: %d %s", name, got.status, got.raw)
 		}
 	}
 	got := resets(t, o, k, token, newPassword)
-	if got.status != 200 || len(got.header.Values("Set-Cookie")) != 0 || !passwordIs(t, k, "carl", newPassword) {
+	if got.status != 200 || !strings.Contains(got.raw, `"email":"carl@example.test"`) || len(got.header.Values("Set-Cookie")) != 0 || !passwordIs(t, k, "carl", newPassword) {
 		t.Fatalf("%d %s", got.status, got.raw)
 	}
 	if own, err := signin.IsOwnPassword(t.Context(), k.DB, "carl", one[string](t, k, `SELECT password FROM users WHERE id = 'carl'`), true); err != nil || !own {
@@ -85,6 +97,9 @@ func TestReset(t *testing.T) {
 	}
 	if got := resets(t, o, k, token, "and one more of them"); got.status != 404 || got.Code != "LINK_UNUSABLE" || !passwordIs(t, k, "carl", newPassword) {
 		t.Errorf("a second time: %d %s", got.status, got.raw)
+	}
+	if got := whose(t, o, k, token); got.status != 404 || got.Code != "LINK_UNUSABLE" {
+		t.Errorf("a link that was used: %d %s", got.status, got.raw)
 	}
 }
 
@@ -114,7 +129,12 @@ func TestResetRefuses(t *testing.T) {
 		person(t, k, "x", "beta", "role_tenant_viewer", "")
 		apitest.Exec(t, k, `UPDATE users SET password = '`+signin.HashPassword(goodPassword)+`' WHERE id = 'x'`)
 		token := linkFor(t, o, k, letters, "x")
-		apitest.Exec(t, k, sql, `DELETE FROM audit_logs`)
+		apitest.Exec(t, k, sql)
+		o.guesses.by = nil
+		if got := whose(t, o, k, token); got.status != unknown.status || got.raw != unknown.raw {
+			t.Errorf("%s: whose link it is: %d %s", name, got.status, got.raw)
+		}
+		apitest.Exec(t, k, `DELETE FROM audit_logs`)
 		before := one[string](t, k, `SELECT coalesce(password, '') FROM users WHERE id = 'x'`)
 		if got := resets(t, o, k, token, newPassword); got.status != unknown.status || got.raw != unknown.raw {
 			t.Errorf("%s: %d %s", name, got.status, got.raw)
@@ -150,8 +170,15 @@ func TestResetRefuses(t *testing.T) {
 	if got := resets(t, o, k, "wrong", newPassword); got.status != http.StatusTooManyRequests || got.header.Get("Retry-After") == "" || one[int](t, k, `SELECT count(*) FROM audit_logs`) != rows {
 		t.Errorf("over the limit: %d %s", got.status, got.raw)
 	}
+	if got := whose(t, o, k, "wrong"); got.status != http.StatusTooManyRequests || got.header.Get("Retry-After") == "" || one[int](t, k, `SELECT count(*) FROM audit_logs`) != rows {
+		t.Errorf("whose link it is, over the limit: %d %s", got.status, got.raw)
+	}
 	apitest.Exec(t, k, `UPDATE users SET password = '`+signin.HashPassword(goodPassword)+`' WHERE id = 'carl'`)
-	if got := resets(t, o, k, linkFor(t, o, k, letters, "carl"), newPassword); got.status != 200 {
+	right := linkFor(t, o, k, letters, "carl")
+	if got := whose(t, o, k, right); got.status != 200 {
+		t.Errorf("whose link it is, a right one over the limit: %d %s", got.status, got.raw)
+	}
+	if got := resets(t, o, k, right, newPassword); got.status != 200 {
 		t.Errorf("a right one over the limit: %d %s", got.status, got.raw)
 	}
 }

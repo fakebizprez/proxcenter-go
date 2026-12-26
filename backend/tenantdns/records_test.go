@@ -65,6 +65,11 @@ func TestRecords(t *testing.T) {
 	id := s.zone("ann", "v1", "example.org")
 	r := s.records("v1", id)
 
+	// Whoever is asked before a change has to know where it is, and an id says nothing.
+	if one := r.get("www", "A"); one.text("zone") != "example.org" || one.text("name") != "www" {
+		t.Errorf("a set says that it is in %s", one.Body)
+	}
+
 	t.Run("each type", func(t *testing.T) {
 		for _, tt := range []struct {
 			name, of      string

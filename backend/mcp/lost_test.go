@@ -218,11 +218,17 @@ func TestMakersTakeTheKey(t *testing.T) {
 		t.Run(r.name, func(t *testing.T) {
 			var made atomic.Int32
 			s := newStand(t, func(k *api.Kit) {
-				k.Path(r.Path, map[string]api.Route{r.Method: {Token: r.entry, NoAudit: "a test", Do: func(c *api.Call) error {
+				routes := map[string]map[string]api.Route{r.Path: {r.Method: {Token: r.entry, NoAudit: "a test", Do: func(c *api.Call) error {
 					return c.JSON(http.StatusCreated, map[string]any{"data": map[string]any{"made": made.Add(1)}})
-				}, Once: &once.Route{Right: "vm.view", Makes: func(*http.Request, loose.Object) once.Thing { return once.Thing{Kind: "thing"} }}}})
+				}, Once: &once.Route{Right: "vm.view", Makes: func(*http.Request, loose.Object) once.Thing { return once.Thing{Kind: "thing"} }}}}}
 				if look, ok := apitoken.EntryOf(r.question(given{}).look); ok {
-					k.Path(look.Path, map[string]api.Route{"GET": {Token: look.ID, Do: func(c *api.Call) error { return c.JSON(http.StatusOK, map[string]any{}) }}})
+					if routes[look.Path] == nil { // it can be another method of the same path
+						routes[look.Path] = map[string]api.Route{}
+					}
+					routes[look.Path]["GET"] = api.Route{Token: look.ID, Do: func(c *api.Call) error { return c.JSON(http.StatusOK, map[string]any{}) }}
+				}
+				for path, methods := range routes {
+					k.Path(path, methods)
 				}
 			})
 			apitest.Connect(t, s.Kit, "c1", "https://c1.example.test:8006", "x")

@@ -158,6 +158,10 @@ func TestTwoChanges(t *testing.T) {
 			t.Errorf("%v meanwhile: %d %v", body, status, out)
 		}
 	}
+	// Nobody is asked about a change that would be refused.
+	if status, out := s.ahead("ann", id, "storageGb", "100"); status != http.StatusConflict || out["code"] != "BUSY" {
+		t.Errorf("a look at a change meanwhile: %d %v", status, out)
+	}
 	if status, out := s.ask("ann", "POST", mine+"/"+id+"/password/reset", nil); status != http.StatusConflict || out["code"] != "BUSY" {
 		t.Errorf("a new password meanwhile: %d %v", status, out)
 	}

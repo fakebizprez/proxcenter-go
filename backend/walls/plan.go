@@ -33,11 +33,11 @@ type work struct {
 	*sight
 	nets    places
 	claims  []claim
-	nodes   []netip.Addr   // name servers of its node, when they matter
-	next    object         // a configuration that is about to be written, if there is one
-	changed bool           // something was sent to Proxmox
-	dropped []netip.Prefix // extra addresses that a person takes away now
-	byJob   bool           // no request asked for this
+	nodes   []netip.Addr // name servers of its node, when they matter
+	next    object       // a configuration that is about to be written, if there is one
+	changed bool         // something was sent to Proxmox
+	dropped []claim      // extra addresses that a person takes away now
+	byJob   bool         // no request asked for this
 }
 
 // open reads all about a guest.
@@ -232,7 +232,11 @@ func (w *work) leaving(card string, a Allowed, at time.Time) (out []old) {
 	if !there || w.Runs == nil || s == nil || had.How != Held && had.How != Wide {
 		return nil
 	}
-	holes, subnet := slices.Clone(w.dropped), ""
+	var holes []netip.Prefix
+	for _, c := range w.dropped {
+		holes = append(holes, c.Net)
+	}
+	subnet := ""
 	if n := w.nets.of(w.Runs, card); n != nil {
 		holes, subnet = append(append(holes, w.g.others(n, w.claims, For{})...), only(n.Gateway)), n.Subnet
 	}
@@ -462,7 +466,11 @@ func (w *work) changes(p plan, all bool) []string {
 	}
 	back := w.giveBack(p)
 	if slices.Contains(back, "policy_out") {
-		add("What the guest sends is not blocked any more.")
+		if before := w.row.Switched.Options["policy_out"]; refuses(before) && !slices.Contains(back, "enable") {
+			add("What goes out gets %s again unless a rule says otherwise, as before the wall.", before)
+		} else {
+			add("What the guest sends is not blocked any more.")
+		}
 	}
 	if slices.Contains(back, "enable") {
 		add("The firewall of the guest goes off, as it was before.")

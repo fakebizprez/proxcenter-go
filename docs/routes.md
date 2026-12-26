@@ -25,12 +25,12 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 These have no route of Node beside them:
 
 - `invites`: GET (`admin.users.view`) and POST (`admin.users` and `admin.rbac`), `invites/{id}/resend`: POST (the same), `invites/{id}`: DELETE (`admin.users`), and `invites/accept`: GET and POST (public, with the token of a link), see `docs/invites.md`
-- `auth/password/forgot` and `auth/password/reset`: POST (public), see `docs/invites.md`
+- `auth/password/forgot`: POST, and `auth/password/reset`: GET and POST (public, with the token of a link), see `docs/invites.md`
 - `auth/password`: POST (signed-in user, own account only, with the old password and a code of the second factor), see `docs/portal.md`
 
 Node has nothing like these:
 
-- `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, see `docs/guest-walls.md`
+- `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, see `docs/guest-walls.md`. The GET takes an order in its query, such as `?outbound.blocked=true`, and says what that would do. Like the PUT it needs `vm.walls` then, but for the short `?outbound=blocked` and `?outbound=open`
 - `vdcs/{id}/walls`: GET, the walls of the guests of a virtual datacenter
 - `admin/vdcs/{id}/walls`: GET, PUT, the same for the provider, with the switch for new guests and the go-ahead after an import
 - `vdcs/{id}/costs` and `vdcs/{id}/costs/export`: GET, with `costs.view` over the whole vDC. The provider needs `admin.settings.view` and `reports.view`. `vdcs/{id}/costs/budget`: PUT, for a tenant with `costs.manage`. See `docs/tenant-costs.md`
@@ -50,8 +50,8 @@ Node has nothing like these:
 - `admin/database-platforms/{id}/databases/{database}`: GET, DELETE
 - `admin/database-platforms/{id}/databases/{database}/backups`: DELETE
 - `admin/database-platforms/{id}/databases/{database}/settle`: POST
-- `vdcs/{id}/databases`: GET, POST
-- `vdcs/{id}/databases/{database}`: GET, PATCH, DELETE
+- `vdcs/{id}/databases`: GET, POST. The GET takes an order in its query, such as `?platform=…&size=small`, and says in words what it comes to. Like the POST it needs `database.manage` then
+- `vdcs/{id}/databases/{database}`: GET, PATCH, DELETE. The GET takes a change in its query, such as `?storageGb=30`, with `database.manage` too
 - `vdcs/{id}/databases/{database}/continue`: POST
 - `vdcs/{id}/databases/{database}/backups`: GET, POST, DELETE
 - `vdcs/{id}/databases/{database}/password/show` and `…/reset`: POST
@@ -71,19 +71,18 @@ For the portal, three routes do more than those of Node:
 For the portal, some routes do more than those of Node:
 
 - GET `connections/{id}/guests/{type}/{node}/{vmid}/config` has in `pendingDelete` what is out of the configuration, but in use until the next start of the guest, such as a card that is still connected.
+- GET, POST and PUT `firewall/vms/{connectionId}/{node}/{vmType}/{vmid}`, and PUT and DELETE of its `rules/{pos}`, also work for somebody of a tenant with virtual datacenters who holds `vm.firewall` on the guest, with narrower rules, see “What tenants cannot do today” in `docs/portal.md`.
 - PUT `connections/{id}/guests/{type}/{node}/{vmid}/config` takes `seen`, the digest of the configuration that somebody saw. If it is another one now, it answers 409 and changes nothing.
 - GET `connections/{id}/guests/{type}/{node}/{vmid}/status` answers `paused: true` for a machine that was paused. Its `status` stays `running`, as Proxmox has it.
 - GET `vdcs` and GET `admin/vdcs/{id}/usage` keep the figures of before while a cluster does not answer, with their `lastSyncedAt`. Node writes zeros then. A vDC that was never counted has no `usage`.
 
 ## Requests that can be sent again
 
-These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second guest or zone, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
+These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second one, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
 
 - `admin/public-ip-pools`
 - `admin/dns-servers`, `admin/dns-servers/{id}/zones` and `vdcs/{id}/dns/zones`
 - `admin/database-platforms`
-These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second one, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
-
 - `connections/{id}/backup-jobs`
 - `connections/{id}/guests/{type}/{node}`
 - `connections/{id}/guests/{type}/{node}/{vmid}/clone`
@@ -183,7 +182,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `auth/2fa/status`: GET
 - `auth/ldap`: GET, PUT
 - `auth/ldap/test`: POST (it answers what `auth/ldap/diagnose` did too)
-- `auth/me/tenants`: GET
+- `auth/me/tenants`: GET. A tenant that sees its costs in this month has `costsShown: true` (`docs/tenant-costs.md`)
 - `auth/oidc`: GET, PUT
 - `auth/oidc/connections`: GET
 - `auth/oidc/connections/[tenantId]`: GET, PUT, DELETE

@@ -3,6 +3,7 @@ package showback
 import (
 	"context"
 	"fmt"
+	"math"
 	"slices"
 	"time"
 
@@ -59,8 +60,17 @@ func forecastOf(ctx context.Context, k *api.Kit, p vdc.Place, s statement, now t
 	if s.total != nil {
 		so = *s.total
 	}
-	f.PerHour, f.Total = loose.Round(perHour, 4), cents(so+perHour*left)
+	f.PerHour, f.Total = readable(perHour), cents(so+perHour*left)
 	return f, nil
+}
+
+// readable rounds a price for an hour to four decimals, or to more when the first two
+// digits come later. Otherwise a small one would be 0, and that says that it is free.
+func readable(n float64) float64 {
+	if n <= 0 {
+		return n
+	}
+	return loose.Round(n, max(4, 1-int(math.Floor(math.Log10(n)))))
 }
 
 // rate is what a vDC costs in an hour now.

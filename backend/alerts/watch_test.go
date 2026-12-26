@@ -416,6 +416,19 @@ func TestOthers(t *testing.T) {
 		t.Errorf("after a failed check the alerts are %q", got)
 	}
 	failing = false
+	// What nobody can tell opens nothing, and ends and changes nothing that is open.
+	apitest.Exec(t, k, `UPDATE frontend_alerts SET status = 'acknowledged', acknowledged_by = 'root' WHERE tenant_id = 'acme'`)
+	sure := found
+	found = map[string][]Finding{"default": {{Key: "p:100", Unsure: true}, {Key: "p:8", Unsure: true}}, "acme": {{Key: "p:7", Unsure: true}}}
+	pass()
+	if got := append(inState(t, k, "acknowledged"), inState(t, k, "active")...); !slices.Equal(got, both) {
+		t.Errorf("when nobody can tell, the alerts are %q", got)
+	}
+	var text, seen string
+	if err := k.DB.QueryRow(t.Context(), `SELECT message, extract(epoch FROM $1 - last_seen_at)::int::text FROM frontend_alerts WHERE tenant_id = 'default'`, at).Scan(&text, &seen); err != nil || text != "The copy is old" || seen != "1200" {
+		t.Errorf("the alert says %q, seen %s seconds ago: %v", text, seen, err)
+	}
+	found = sure
 	delete(found, "acme")
 	pass()
 	if got := inState(t, k, "resolved"); !slices.Equal(got, both[:1]) {
