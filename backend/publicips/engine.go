@@ -200,7 +200,7 @@ func (w *work) plugged(ctx context.Context) error {
 		return nil
 	}
 	select {
-	case <-time.After(taking):
+	case <-time.After(Taking):
 	case <-ctx.Done():
 		return ctx.Err()
 	}

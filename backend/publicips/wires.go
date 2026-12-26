@@ -24,10 +24,10 @@ import (
 
 // Tests make these shorter.
 var (
-	settling = firewall.Settling
-	// taking is how long the nodes may need to take over a changed firewall. They look
+	Settling = firewall.Settling
+	// Taking is how long the nodes may need to take over a changed firewall. They look
 	// every ten seconds. Until then the cable of a new card is out.
-	taking = 15 * time.Second
+	Taking = 15 * time.Second
 )
 
 const cableOut = "link_down=1"
@@ -241,7 +241,7 @@ func (w *work) write(ctx context.Context, next step) error {
 
 func (w *work) send(ctx context.Context, next step) error {
 	sent := false
-	return firewall.Change(ctx, w.Proxmox, w.conn, settling, func(ctx context.Context) (*firewall.Write, error) {
+	return firewall.Change(ctx, w.Proxmox, w.conn, Settling, func(ctx context.Context) (*firewall.Write, error) {
 		if err := w.see(ctx); err != nil {
 			w.unsure = sent
 			return nil, err

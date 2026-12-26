@@ -22,6 +22,8 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/filerestore"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips"
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
 // TestMain also plays socat, for a computer that does not have it.
@@ -37,6 +39,7 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	}
 	marked.Every, pause = 2*time.Millisecond, 2*time.Millisecond
+	settling, walls.Settling, publicips.Settling, publicips.Taking = time.Millisecond, time.Millisecond, time.Millisecond, time.Millisecond
 	os.Exit(m.Run())
 }
 

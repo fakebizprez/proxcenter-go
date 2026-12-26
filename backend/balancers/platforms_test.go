@@ -158,14 +158,21 @@ func TestOwnTemplates(t *testing.T) {
 	own := func(vmid int, node, pool string, config object) {
 		s.lab.Put(vmid, lab.Guest{Kind: "qemu", Node: node, Pool: pool, Config: config})
 	}
-	whole := object{"name": "mine", "template": 1, "agent": "enabled=1", "scsi0": "disks:base-9100-disk-0,size=4G"}
+	whole := object{"name": "mine", "template": 1, "agent": "enabled=1", "smbios1": "uuid=aa", "scsi0": "disks:base-9100-disk-0,size=4G", "ide2": "disks:vm-9100-cloudinit,media=cdrom"}
+	but := func(key string) object {
+		out := maps.Clone(whole)
+		delete(out, key)
+		return out
+	}
 	own(9100, "pve1", "", whole)
 	own(9101, "pve2", "", whole)
 	own(9102, "pve1", "", object{"name": "a machine", "agent": "enabled=1"})
-	own(9103, "pve1", "", object{"name": "no agent", "template": 1})
+	own(9103, "pve1", "", but("agent"))
 	own(9104, "pve1", "vdc-acme-shop", whole)
 	s.lab.Put(9105, lab.Guest{Kind: "lxc", Config: object{"template": 1}})
-	for name, vmid := range map[string]int{"a machine": 9102, "one without an agent": 9103, "one of a tenant": 9104, "a container": 9105, "nothing": 9199} {
+	own(9106, "pve1", "", but("ide2"))
+	own(9107, "pve1", "", but("smbios1"))
+	for name, vmid := range map[string]int{"a machine": 9102, "one without an agent": 9103, "one of a tenant": 9104, "a container": 9105, "one without cloud-init": 9106, "one that cannot be told from another": 9107, "nothing": 9199} {
 		if r := s.ask("root", "PUT", one, settings(object{"ownTemplates": []int{vmid}})); r.Code != 400 || r.text("field") != "ownTemplates" {
 			t.Errorf("%s: %d %s", name, r.Code, r.Body)
 		}

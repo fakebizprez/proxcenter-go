@@ -12,19 +12,30 @@
 //   - scripts.go has what the machines run, and machine.go how the server asks for it
 //   - platforms.go has the settings of the provider, and prepare.go the run that makes the
 //     template which all machines are cloned from
+//   - routes.go has what a tenant sees and asks for, and store.go the rows
+//   - make.go has the run that makes a balancer. work.go is what every piece of work needs,
+//     configure.go gives the machines their files, and watch.go looks at them
+//   - certificates.go has the certificates of a tenant
 package balancers
 
 import (
+	"net/http"
+
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/once"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
 
 type object = map[string]any
 
-// The permissions of the provider.
+// The permissions of the provider, and those of a tenant.
 const (
 	seesSettings    = "admin.settings.view"
 	changesSettings = "admin.settings.vdcs"
+	view            = "balancer.view"
+	manage          = "balancer.manage"
 )
 
 type data struct {
@@ -45,6 +56,16 @@ func Register(k *api.Kit) {
 		"POST": {Do: provider(changesSettings, prepare), Audit: row("balancer_platform", "connection")},
 	})
 	k.Path(settings+"/{connection}/prepare/{action}", map[string]api.Route{"POST": {Do: provider(changesSettings, prepareOn), Audit: row("balancer_platform", "connection")}})
+	const mine = "/api/v1/vdcs/{id}/balancers"
+	k.Path(mine, map[string]api.Route{
+		"GET": {Do: in(view, listBalancers)},
+		"POST": {Do: in(manage, createBalancer), Audit: row("balancer", ""),
+			Once: &once.Route{Right: manage, Makes: func(_ *http.Request, body loose.Object) once.Thing {
+				return once.Thing{Kind: "load balancer", Name: body.String("name")}
+			}}},
+	})
+	k.Path(mine+"/{balancer}", map[string]api.Route{"GET": {Do: in(view, showBalancer)}})
+	k.Path(mine+"/{balancer}/continue", map[string]api.Route{"POST": {Do: in(manage, goOn), Audit: row("balancer", "balancer")}})
 	k.Path("/api/v1/admin/balancer-limits/{vdc}", map[string]api.Route{"PUT": {Do: provider(changesSettings, setLimit), Audit: row("balancer_limit", "vdc")}})
 }
 
@@ -55,5 +76,16 @@ func provider(permission string, do func(*api.Call) error) func(*api.Call) error
 			return err
 		}
 		return do(c)
+	}
+}
+
+// in lets in who holds a permission on the virtual datacenter of the path.
+func in(permission string, do func(*api.Call, vdc.Place) error) func(*api.Call) error {
+	return func(c *api.Call) error {
+		home, err := vdc.May(c, permission, c.Param("id"))
+		if err != nil {
+			return err
+		}
+		return do(c, home)
 	}
 }

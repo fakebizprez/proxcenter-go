@@ -497,6 +497,12 @@ func ownTemplates(ctx context.Context, k *api.Kit, conn proxmox.Connection, p pl
 		if !agentOn(config) {
 			return nil, no(vmid, "its guest agent is not switched on, and there is no other way into the machines")
 		}
+		if !hasDrive(config) {
+			return nil, no(vmid, "it has no drive for cloud-init, which gives each machine its address")
+		}
+		if marked.Identity(config) == "" {
+			return nil, no(vmid, "it has no identifier (smbios1), so nobody could tell it from another machine with its number")
+		}
 		shared := sharedDisks(config, stores)
 		if !shared && !slices.Contains(p.Nodes, m.Node) {
 			return nil, no(vmid, "it is on “"+m.Node+"”, which is none of the nodes, and its disk is not on a shared storage")

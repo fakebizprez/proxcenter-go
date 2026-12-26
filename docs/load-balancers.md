@@ -85,18 +85,22 @@ The timers are off so that no upgrade restarts HAProxy at a bad time. So **secur
 - The pool is none of a vDC, and its name does not begin with `vdc-`, because `backend/vdcadmin` gives such names to the pools of later vDCs. It stays while a template or a machine of ours is in it.
 - `network` is one of the provider with a way into the internet, for making the template. Without an `address` the machine asks for one. A network of a vDC is refused.
 - `aptProxy` has no name and no password, because it stands in a file on the node.
-- `ownTemplates` are templates that the provider made, with the guest agent switched on and in no vDC. They are only written down.
+- `ownTemplates` are templates that the provider made, with the guest agent switched on, a drive for cloud-init and an identifier (`smbios1`), and in no vDC. They are only written down.
 - The list says for each cluster whether it is `ready`, and `why` not. A node is ready when a template is there, or one is on a shared storage.
 - While balancers rest after an import, the settings cannot be changed either.
 
 ## Making one
 
-The request checks everything, takes the public address (`publicips.Take`), and stores the rows and the run in one transaction. The address comes from the pool that the request names, or is one that the vDC holds already and no guest has. The run does the rest, and each step first looks at what is there:
+The request checks everything, takes the public address (`publicips.Take`), and stores the rows and the run in one transaction. The address comes from the pool that the request names, or is one that the vDC holds already and no guest has. Two requests for the last place wait for each other at the row of the vDC. The run does the rest, and each step first looks at what is there:
 
-1. **Addresses**: the two private ones.
-2. **Machines**: a mark is stored first and becomes the first line of the notes (`backend/marked`). Then the clone, its size, the firewall, the filter of `net0`, that card, and `net1`. Proxmox gives a clone a new SMBIOS identifier, which is stored before the first start. A clone without an answer is found by its task and its mark.
-3. **Start**: until the agent answers. The names of the cards inside are found by their MACs.
-4. **Configuration**: keepalived, then HAProxy. It is done when one machine has the address and HAProxy runs exactly what was sent.
+1. **Addresses**: the two private ones, the lowest that are free. Left out is also what nobody gave out and somebody uses all the same: the address in the configuration of a container, and one that was typed in as a target.
+2. **Machines**: a row for the machine is stored first, and its mark with the ids of the balancer and of that row becomes the first line of the notes (`backend/marked`). Then the clone, and its SMBIOS identifier, which Proxmox makes anew and which is stored before the first start. Then the firewall with our rules only, the size and `net0`, the filter of that card, and `net1`. A clone without an answer is found by its task and its mark. The template is read right before: another machine that has its number by now is not copied. What a template of the provider has besides, its cards and its firewall rules, does not stay in the clone.
+3. **Start**: until the agent answers.
+4. **Configuration**: the names of the cards inside are found by their MACs. Then keepalived, then HAProxy. It is done when all machines serve and one has the address.
+
+**A node** is one of those the provider named that is on, has a template, and reaches both networks. The second machine goes to another node when there is one, otherwise to the same, and the answer says `sameHost`. Among several, the one with the fewest machines of balancers is taken. When there is none, the request is refused.
+
+`publicips.Attach` leaves the cable of a new card out for 15 seconds, until the nodes have taken over the firewall. So each machine takes that long.
 
 ## How the configuration gets in
 
@@ -153,7 +157,7 @@ Everything else is shown with a button: a machine that is off or gone, a file th
 | POST `A/balancer-platforms/{connection}/prepare/continue`, `/undo`, `/stop` | `admin.settings.vdcs`, and `vm.create` or `vm.delete` there | 202 |
 
 ```json
-{"id": "…", "name": "web", "note": "", "version": 7, "state": "serving", "problem": "", "publicAddress": {"id": "…", "address": "203.0.113.20"}, "network": {"id": "…", "name": "front", "cidr": "10.0.0.0/24"}, "privateAddresses": ["10.0.0.5", "10.0.0.6"], "size": "small", "machines": 2, "serving": 2, "newer": false, "checkedAt": "…",
+{"id": "…", "name": "web", "note": "", "version": 7, "state": "serving", "problem": "", "publicAddress": {"id": "…", "address": "203.0.113.20"}, "network": {"id": "…", "name": "front", "cidr": "10.0.0.0/24"}, "privateAddresses": ["10.0.0.5", "10.0.0.6"], "size": "small", "machines": 2, "serving": 2, "sameHost": false, "newer": false, "checkedAt": "…",
  "work": {"title": "Make the balancer", "status": "failed", "canContinue": true, "steps": [{"title": "Machines", "status": "done"}]},
  "listeners": [{"id": "…", "port": 443, "protocol": "https", "certificates": ["…"], "redirect": false, "sources": ["198.51.100.0/24"], "limit": 0, "idleSeconds": 60, "method": "roundrobin", "proxyProtocol": false,
    "check": {"type": "http", "path": "/health", "host": "", "every": 5, "fall": 3, "rise": 2}, "targets": [{"id": "…", "vmid": 105, "name": "web-1", "address": "10.0.0.11", "port": 8080, "weight": 1, "state": "down", "why": "answers 503"}]}]}
@@ -183,8 +187,8 @@ Everything else is shown with a button: a machine that is off or gone, a file th
 |---|---|
 | `balancer_platforms`, `balancer_limits` | the settings of a cluster with `paused`, and how many a vDC may have |
 | `balancer_templates` | node, number, identifiers, versions, whether it is ours |
-| `balancers` | vDC, network, public address, the two private ones, size, listeners as JSON, version, state, what was seen last, when it first served |
-| `balancer_machines` | balancer, a or b, node, number, name, mark, SMBIOS identifier, state, SHA-256 of what it runs. The row stays when an import takes its balancer away, so it still proves that the machine is ours |
+| `balancers` | vDC, network, public address, the two private ones, size, listeners as JSON, version, what stands for the plan of its machines, state, what was seen last, the last run, who works on it, when it first served |
+| `balancer_machines` | balancer, a or b, node, number, name, SMBIOS identifier, template, state, what it runs, what it refused, the ports that are open. The row stays when an import takes its balancer away, so it still proves that the machine is ours |
 | `balancer_certificates` | vDC, name, chain, encrypted key, names, end. Listeners refer to the pair of vDC and identifier |
 
 All are in the backup of the configuration, and the key is in the list of `backend/upkeep`. The machines need no backup.
@@ -230,14 +234,14 @@ No code of ProxCloud is copied. Its comments and drills taught this: systemd cal
 
 First comes the groundwork of `docs/self-service.md`: the permissions with their roles, the scopes and the second list for tokens, `ourPermissions`, `backend/once`, `vdc.May`, `vdc.Uses`, and runs that their own package shows. `TestOwnKinds` in `backend/k8sruns` is about the last: no route finds such a run, neither for an administrator of the tenant nor for a token under the older names, and its end is one row in the log of its tenant, without the raw words. This feature only adds its entries, rows and kinds there. Then come `backend/walls`, `backend/publicips` and the meters. Tests are in `backend/balancers`, on `apitest` and `harness/lab`, unless a package is named.
 
-**State:** steps 1 to 5 are built, against the stand-in and with the real HAProxy and keepalived of Ubuntu 24.04 in a sandbox. Making a balancer waits for `backend/publicips`.
+**State:** steps 1 to 6 are built, against the stand-in. The files and scripts also with the real HAProxy and keepalived of Ubuntu 24.04 in a sandbox.
 
 1. **The file.** `TestConfig` with stored examples of each protocol. `FuzzConfig`: whatever is in a text field, the lines and words stay the same. `TestRealPrograms` gives the examples to `haproxy -c` and `keepalived -t`, and is skipped where they are not installed.
 2. **Targets.** `TestTargets`: a guest of a neighbor, a number nobody has, a used number with another MAC, no card, the gateway, the edges, a balancer's own address, outside, special ranges, an overlap with the public network.
 3. **Agent.** `TestAgent` in `harness/lab`: `exec`, `file-write`, and a guest that plays HAProxy, its reload and its refusal. `TestAgentPut` in `backend/filerestore`: what is behind `overAgent` gets an exported `Agent` with `Run` and `Put`. `TestRealMachine` runs our scripts with the real HAProxy in a sandbox, and `TestStandInMachine` does the same steps with the stand-in, so the two cannot drift apart.
 4. **Settings.** `TestPlatform`: who may, the pool of a vDC, a firewall that is off. `TestKnowsEveryColumn` in `backend/upkeep` and `TestRoundTrip` in `backend/configbackup` get the tables.
 5. **Template.** `TestPrepare`: a second one replaces the first, no internet, a template of the provider that stays. `TestPrepareLostAnswers`: one machine, whatever answer is lost. `TestRealTemplate`: our scripts in a sandbox, and nobody can sign in afterwards. `TestSnippetCommands` in `backend/nodessh` gets one more name.
-6. **Make.** `TestCreate`: one and two machines, an address from a pool and one that the vDC holds, and what the firewall lets in and out. `TestCardsAreHeld`: each card sends only from its own address, also when walls are off for the vDC, and a held guest with DHCP cannot pass for the peer. `TestCreateLostAnswer` with `Trouble.Lost` at each change. `TestLastPlace`: two requests, one place.
+6. **Make.** `TestCreate`: one and two machines, an address from a pool and one that the vDC holds, and what the firewall lets in and out. `TestCreateRefuses`. `TestCardsAreHeld`: each card sends only from its own address, also when walls are off for the vDC, and a held guest with DHCP cannot pass for the peer. `TestCreateLostAnswer` with `Trouble.Lost` at each change, and `TestCreateGoesOn`. `TestCreateFromOwnTemplate`: nothing of a template of the provider comes along. `TestLastPlace`: two requests, one place.
 7. **Who.** `TestWho`: each tenant role, a right on the pool of the vDC, a right on one guest, another tenant, the provider. Also a balancer, a certificate, a network, a public address and a pool of another vDC, in the path and in the body. `TestNothingShows`: no list, console or quota of the tenant has the machines, `k8s/runs` has none of the runs, and no answer names a node, a number or a pool. `TestRunsInTheLog`: the end of a run is in the log of the tenant, also when the provider started it, without a word of Proxmox.
 8. **Change.** `TestChange`, `TestRefusedConfig` (the old file is back, the other machine untouched), `TestWaits` (a silent agent, then the job).
 9. **Certificates.** `TestCertificates`: a wrong key, a broken chain, an ended one, new content while it serves, and a stored listener that names one of another vDC. `TestNoKeyLeaks`: answers, logs, audit rows, commands and runs.

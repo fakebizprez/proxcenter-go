@@ -29,7 +29,7 @@ func TestBalancersRest(t *testing.T) {
 		`INSERT INTO balancer_limits (vdc_id, most, updated_at) VALUES ('v', 5, now())`,
 		`INSERT INTO balancer_templates (id, connection_id, node, vmid, name, ours, uuid, state, versions, created_at) VALUES ('tp', 'a', 'pve1', 9000, 'x', true, 'aa', 'ready', '{"haproxy": "2.8.30"}', now())`,
 		`INSERT INTO balancers (id, vdc_id, network_id, public_ip_id, name, size, machines, listeners, state, created_at, updated_at) VALUES ('b', 'v', 'n', 'ip', 'web', 'small', 2, '[{"port": 443}]', 'serving', now(), now())`,
-		`INSERT INTO balancer_machines (id, balancer_id, place, connection_id, node, vmid, name, run_id, uuid, template_id, state, created_at) VALUES ('m', 'b', 'a', 'a', 'pve1', 9001, 'y', 'r', 'bb', 'tp', 'serving', now())`,
+		`INSERT INTO balancer_machines (id, balancer_id, place, connection_id, node, vmid, name, uuid, template_id, state, created_at) VALUES ('m', 'b', 'a', 'a', 'pve1', 9001, 'y', 'bb', 'tp', 'serving', now())`,
 		`INSERT INTO balancer_certificates (id, vdc_id, name, chain, key_enc, names, ends_at, created_at, updated_at) VALUES ('c', 'v', 'www', 'chain', '`+key+`', '{www.example.test}', now(), now(), now())`)
 	const all = `SELECT coalesce((SELECT concat_ws(' ', p.paused, p.nodes[1], p.network->>'bridge', l.most, t.versions->>'haproxy', b.listeners->0->>'port', m.uuid, c.names[1])
 		FROM balancer_platforms p, balancer_limits l, balancer_templates t, balancers b, balancer_machines m, balancer_certificates c), 'something is gone')`

@@ -183,7 +183,7 @@ func TestPrepare(t *testing.T) {
 	}
 
 	// A second one replaces the first. One of the provider stays, whatever happens.
-	s.lab.Put(9100, lab.Guest{Kind: "qemu", Node: "pve1", Config: object{"name": "mine", "template": 1, "agent": "1", "scsi0": "disks:base-9100-disk-0,size=4G"}})
+	s.lab.Put(9100, lab.Guest{Kind: "qemu", Node: "pve1", Config: object{"name": "mine", "template": 1, "agent": "1", "smbios1": "uuid=aa", "scsi0": "disks:base-9100-disk-0,size=4G", "ide2": "disks:vm-9100-cloudinit,media=cdrom"}})
 	s.want(200, "root", "PUT", platforms+"/c1", settings(object{"ownTemplates": []int{9100}}))
 	before := s.lab.Guest(9100).Config
 	if status, log := s.prepare("root"); status != "done" {

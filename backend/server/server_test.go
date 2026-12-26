@@ -33,6 +33,7 @@ func TestOnceRoutes(t *testing.T) {
 		"POST /api/v1/connections/{id}/guests/{type}/{node}/{vmid}/clone", // TestCloneOnce
 		"POST /api/v1/connections/{id}/nodes/{node}/restore",              // TestRestoreOnce
 		"POST /api/v1/templates/deploy",                                   // TestDeployOnce in backend/templates
+		"POST /api/v1/vdcs/{id}/balancers",                                // TestLastPlace in backend/balancers
 		"POST /api/v1/vdcs/{id}/dns/zones",                                // TestMakeOnce in backend/tenantdns
 		"POST /api/v1/vdcs/{id}/public-ips",                               // TestTakeOne in backend/publicips
 	}

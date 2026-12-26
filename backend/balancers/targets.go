@@ -202,8 +202,12 @@ func (f *field) has(ctx context.Context, g member, mac string) (bool, error) {
 	return slices.ContainsFunc(p.cards, func(own string) bool { return strings.EqualFold(own, mac) }), p.err
 }
 
+func (f *field) config(ctx context.Context, g member) (object, error) {
+	return proxmox.Get[object](ctx, f.kit.Proxmox, f.conn, "/nodes/"+proxmox.Escape(g.Node)+"/"+g.Type+"/"+strconv.Itoa(g.VMID)+"/config")
+}
+
 func (f *field) cards(ctx context.Context, g member) (out []string, err error) {
-	config, err := proxmox.Get[object](ctx, f.kit.Proxmox, f.conn, "/nodes/"+proxmox.Escape(g.Node)+"/"+g.Type+"/"+strconv.Itoa(g.VMID)+"/config")
+	config, err := f.config(ctx, g)
 	if err != nil {
 		return nil, err
 	}

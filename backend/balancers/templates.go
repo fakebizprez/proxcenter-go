@@ -20,6 +20,16 @@ func agentOn(config object) bool {
 	return false
 }
 
+// hasDrive reports whether a machine has a drive for cloud-init.
+func hasDrive(config object) bool {
+	for _, v := range config {
+		if line, _ := v.(string); strings.Contains(line, "cloudinit") && strings.Contains(line, "media=cdrom") {
+			return true
+		}
+	}
+	return false
+}
+
 var buses = []string{"scsi", "virtio", "sata", "ide", "efidisk", "tpmstate"}
 
 // sharedDisks reports whether every node reaches all disks of a machine.

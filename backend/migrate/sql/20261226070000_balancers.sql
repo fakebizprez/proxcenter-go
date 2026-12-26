@@ -64,8 +64,11 @@ CREATE TABLE "balancer_templates" (
 CREATE INDEX "balancer_templates_connection_id_idx" ON "balancer_templates"("connection_id");
 
 -- listeners is what the tenant asked for, with the addresses of the targets when it was
--- saved. The two private addresses are kept as long as the balancer, also with one machine.
--- seen is what the job saw last. public_ip_id is a row of public_ips.
+-- saved. wanted stands for what the machines are to run, worked out from that, and is empty
+-- until somebody has done so. The two private addresses are kept as long as the balancer,
+-- also with one machine. public_ip_id is a row of public_ips. seen is what somebody saw
+-- last, and run_id the last work on it, a row of k8s_runs. holder and beat are those of
+-- the piece of work that has it at the moment.
 CREATE TABLE "balancers" (
     "id" TEXT NOT NULL,
     "vdc_id" TEXT NOT NULL,
@@ -77,6 +80,7 @@ CREATE TABLE "balancers" (
     "machines" INTEGER NOT NULL,
     "listeners" JSONB NOT NULL,
     "version" INTEGER NOT NULL DEFAULT 1,
+    "wanted" TEXT NOT NULL DEFAULT '',
     "address_a" TEXT NOT NULL DEFAULT '',
     "address_b" TEXT NOT NULL DEFAULT '',
     "mac_a" TEXT NOT NULL DEFAULT '',
@@ -84,6 +88,9 @@ CREATE TABLE "balancers" (
     "state" TEXT NOT NULL,
     "problem" TEXT NOT NULL DEFAULT '',
     "seen" JSONB NOT NULL DEFAULT '{}',
+    "run_id" TEXT NOT NULL DEFAULT '',
+    "holder" TEXT NOT NULL DEFAULT '',
+    "beat" TIMESTAMP(3),
     "checked_at" TIMESTAMP(3),
     "served_at" TIMESTAMP(3),
     "deleting_at" TIMESTAMP(3),
@@ -102,8 +109,11 @@ CREATE UNIQUE INDEX "balancers_public_ip_id_key" ON "balancers"("public_ip_id");
 
 CREATE INDEX "balancers_network_id_idx" ON "balancers"("network_id");
 
--- One machine stands at each of the two places, a and b. run_id is that of its mark. The
--- mark is stored before the machine is made, and its identifier uuid before it starts.
+-- One machine stands at each of the two places, a and b. The mark in its notes has the ids
+-- of the balancer and of this row, and is stored before the machine is made. Its
+-- identifier uuid is stored before it starts. has and refused stand for what it runs, or
+-- did not take, as wanted does above. runs is the SHA-256 that HAProxy tells, and ports are
+-- those that its firewall lets in.
 -- There is no foreign key to the balancer: a restored configuration may not have it any
 -- more, and what is known of a machine that is still there must not go with it.
 CREATE TABLE "balancer_machines" (
@@ -114,11 +124,13 @@ CREATE TABLE "balancer_machines" (
     "node" TEXT NOT NULL,
     "vmid" INTEGER NOT NULL,
     "name" TEXT NOT NULL,
-    "run_id" TEXT NOT NULL,
     "uuid" TEXT NOT NULL DEFAULT '',
     "template_id" TEXT NOT NULL,
     "state" TEXT NOT NULL,
+    "has" TEXT NOT NULL DEFAULT '',
+    "refused" TEXT NOT NULL DEFAULT '',
     "runs" TEXT NOT NULL DEFAULT '',
+    "ports" INTEGER[] NOT NULL DEFAULT '{}',
     "created_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "balancer_machines_pkey" PRIMARY KEY ("id")

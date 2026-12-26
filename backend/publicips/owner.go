@@ -12,6 +12,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
@@ -132,6 +133,31 @@ func Take(ctx context.Context, tx pgx.Tx, w Wish, by Owner) (Address, error) {
 		return Address{}, fmt.Errorf("store who has a public address: %w", err)
 	}
 	return out, by.told(ctx, tx, "take", a, nil)
+}
+
+// Site is where an address is used.
+type Site struct {
+	IP        netip.Addr
+	Network   netip.Prefix
+	Gateway   netip.Addr
+	MissingOn []string // the nodes that do not have the network
+}
+
+// SiteOf reads it for an address.
+func SiteOf(ctx context.Context, db authz.Querier, id string) (Site, error) {
+	var pool, ip string
+	if err := db.QueryRow(ctx, `SELECT pool_id, address FROM public_ips WHERE id = $1`, id).Scan(&pool, &ip); errors.Is(err, pgx.ErrNoRows) {
+		return Site{}, errNoAddress
+	} else if err != nil {
+		return Site{}, fmt.Errorf("read a public address: %w", err)
+	}
+	p, err := poolByID(ctx, db, pool, "")
+	if err != nil {
+		return Site{}, err
+	}
+	s := Site{Network: p.CIDR, Gateway: p.Gateway, MissingOn: p.MissingOn}
+	s.IP, err = netip.ParseAddr(ip)
+	return s, err
 }
 
 // owned reads an address of an owner, whatever virtual datacenter it is of.

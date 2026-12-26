@@ -52,6 +52,7 @@ var templateSteps = []k8sruns.Step{{Key: stepCheck, Title: "Check"}, {Key: stepI
 
 // addRuns tells what the runs of balancers do.
 func addRuns(k *api.Kit) {
+	addMaking(k)
 	k8sruns.Of(k).Add(templateRun, k8sruns.Kind{Do: makeTemplates, Undo: undoTemplates, Resumes: true, Row: func(r *k8sruns.Run, status string, err error) audit.Entry {
 		details := object{"result": status}
 		if err != nil {
@@ -433,16 +434,16 @@ func (w *workshop) firstStart() (string, error) {
 	return out.text.String(), out.err
 }
 
-// settled reads the machine of a template once Proxmox is done with what it does to it. It
-// is nil when there is none.
-func (w *workshop) settled(m *marked.Machine) (config object, err error) {
+// settled reads a machine once Proxmox is done with what it does to it. It is nil when
+// there is none.
+func settled(r *k8sruns.Run, m *marked.Machine) (config object, err error) {
 	var failed error
-	err = w.Until(patience, pause, "Proxmox was not done with the machine", func() (bool, error) {
-		config, failed = m.Own(w.Context(), w.Proxmox)
+	err = r.Until(patience, pause, "Proxmox was not done with the machine", func() (bool, error) {
+		config, failed = m.Own(r.Context(), r.Proxmox)
 		if failed != nil && !errors.Is(failed, marked.ErrForeign) && strings.Contains(failed.Error(), "still being made") {
 			return false, nil
 		}
-		return true, nil
+		return failed != nil || !loose.Truthy(config["lock"]), nil
 	})
 	return config, errors.Join(err, failed)
 }
@@ -453,7 +454,7 @@ func (w *workshop) machine(t *template) error {
 	var config object
 	if t.VMID != 0 {
 		var err error
-		if config, err = w.settled(m); errors.Is(err, marked.ErrForeign) {
+		if config, err = settled(w.Run, m); errors.Is(err, marked.ErrForeign) {
 			w.Warn("Another machine has the number %d by now, so the template gets a new one.", t.VMID)
 		} else if err != nil {
 			return err
@@ -544,7 +545,7 @@ func (w *workshop) create(t *template, m *marked.Machine) error {
 	} else if err := marked.Wait(w.Context(), w.Proxmox, w.conn, t.Node, task); err != nil {
 		return err
 	}
-	config, err := w.settled(m)
+	config, err := settled(w.Run, m)
 	if err != nil {
 		return err
 	}
