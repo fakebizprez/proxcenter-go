@@ -133,12 +133,16 @@ func monthsBefore(ctx context.Context, k *api.Kit, p vdc.Place, shown choice, ru
 
 // closable are the months of vDCs that nobody closed yet: of tenants that see them,
 // with something measured, and between two times. The vDCs that were deleted come
-// from the usage history, one step in its index for each.
+// from the usage history and the meters, one step in the index for each.
 const closable = `WITH RECURSIVE sampled AS (
 		SELECT min(vdc_id) AS id FROM vdc_usage_history
 		UNION ALL SELECT (SELECT min(vdc_id) FROM vdc_usage_history WHERE vdc_id > s.id) FROM sampled s WHERE s.id IS NOT NULL),
+	metered AS (
+		SELECT min(vdc_id) AS id FROM meter_hours
+		UNION ALL SELECT (SELECT min(vdc_id) FROM meter_hours WHERE vdc_id > m.id) FROM metered m WHERE m.id IS NOT NULL),
 	owned AS (SELECT id, tenant_id FROM vdcs
-		UNION ALL SELECT s.id, (SELECT tenant_id FROM vdc_usage_history WHERE vdc_id = s.id ORDER BY sampled_at DESC LIMIT 1) FROM sampled s WHERE s.id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM vdcs WHERE id = s.id))
+		UNION ALL SELECT g.id, coalesce((SELECT tenant_id FROM vdc_usage_history WHERE vdc_id = g.id ORDER BY sampled_at DESC LIMIT 1), (SELECT tenant_id FROM meter_hours WHERE vdc_id = g.id ORDER BY hour DESC LIMIT 1))
+			FROM (SELECT id FROM sampled UNION SELECT id FROM metered) g WHERE g.id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM vdcs WHERE id = g.id))
 	SELECT o.id, to_char(m.at, 'YYYY-MM') FROM owned o JOIN tenant_cost_settings c ON c.tenant_id = o.tenant_id AND c.shown,
 		generate_series(greatest((c.since || '-01')::timestamp, $1::timestamp), $2::timestamp, interval '1 month') AS m(at)
 	WHERE NOT EXISTS (SELECT 1 FROM cost_months WHERE vdc_id = o.id AND month = to_char(m.at, 'YYYY-MM'))
@@ -215,8 +219,8 @@ func closeMonth(ctx context.Context, k *api.Kit, id, month string, now time.Time
 	if whole, err := isWhole(ctx, k, month, now); err != nil || !whole {
 		return err
 	}
-	if _, err := k.DB.Exec(ctx, `INSERT INTO cost_months (vdc_id, month, tenant_id, vdc_name, currency, total, lines, closed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (vdc_id, month) DO NOTHING`,
-		id, month, p.Tenant, p.Name, s.currency, s.total, s.entries, now.UTC()); err != nil {
+	if _, err := k.DB.Exec(ctx, `INSERT INTO cost_months (vdc_id, month, tenant_id, vdc_name, connection_id, pve_pool_name, currency, total, lines, closed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (vdc_id, month) DO NOTHING`,
+		id, month, p.Tenant, p.Name, p.Connection, p.Pool, s.currency, s.total, s.entries, now.UTC()); err != nil {
 		return fmt.Errorf("store a closed month: %w", err)
 	}
 	return nil

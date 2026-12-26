@@ -2,6 +2,7 @@ package vdc
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
@@ -27,7 +28,7 @@ const (
 var errNoVDC = api.Refuse(http.StatusNotFound, "vDC not found")
 
 // ByID finds a vDC, also one that was deleted: then it is as the last usage sample
-// has it. It checks no right.
+// has it, or what it cost when there is none. It checks no right.
 func ByID(ctx context.Context, db authz.Querier, id string) (Place, error) {
 	for _, q := range []string{livePlace, gonePlace} {
 		rows, err := db.Query(ctx, q, id)
@@ -40,6 +41,21 @@ func ByID(ctx context.Context, db authz.Querier, id string) (Place, error) {
 		}
 		if len(found) > 0 {
 			return found[0], nil
+		}
+	}
+	return costly(ctx, db, id)
+}
+
+// costly finds a deleted vDC without usage samples by what a meter counted, or by a
+// month that is closed. Its tenant still sees what it cost.
+func costly(ctx context.Context, db authz.Querier, id string) (Place, error) {
+	p := Place{ID: id, Gone: true}
+	for _, q := range []string{
+		`SELECT vdc_name, tenant_id, connection_id, pve_pool_name FROM meter_hours WHERE vdc_id = $1 ORDER BY hour DESC LIMIT 1`,
+		`SELECT vdc_name, tenant_id, connection_id, pve_pool_name FROM cost_months WHERE vdc_id = $1 ORDER BY month DESC LIMIT 1`,
+	} {
+		if err := db.QueryRow(ctx, q, id).Scan(&p.Name, &p.Tenant, &p.Connection, &p.Pool); !errors.Is(err, pgx.ErrNoRows) {
+			return p, err
 		}
 	}
 	return Place{}, errNoVDC

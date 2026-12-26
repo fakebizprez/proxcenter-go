@@ -256,6 +256,50 @@ func TestMonthWithoutItsBeginningStaysOpen(t *testing.T) {
 	}
 }
 
+// What a deleted vDC cost stays open to its tenant after its samples are deleted too,
+// or when it never had any.
+func TestMonthsOfADeletedVDC(t *testing.T) {
+	k := stage(t)
+	var a addresses
+	Measure(k, a.meter())
+	november := day(1).AddDate(0, -1, 0)
+	usage(t, k, "v1", november, day(1), 1, 0, 0, 0, `{}`)
+	metered(t, k, "public-ip", "v2", "a", november, day(1), 1)
+	show(t, k, "acme", "2026-11")
+	ask(t, k, "root", "PUT", "admin/showback/settings", `{"rates": {"vcpuHour": 0.01}}`, 200)
+	ask(t, k, "root", "PUT", "admin/showback/meters", `{"meters": [{"name": "public-ip", "price": 0.1}]}`, 200)
+	apitest.Exec(t, k, `DELETE FROM vdcs WHERE id IN ('v1', 'v2')`)
+	member(t, k, "pool", "acme", "costs.view", "pool", "vdc-acme-shop")
+	member(t, k, "cluster2", "acme", "costs.view", "connection", "c2")
+	who := func(when string) {
+		t.Helper()
+		for user, status := range map[string][2]int{"ann": {200, 200}, "root": {200, 200}, "pool": {200, 403}, "cluster2": {403, 200}, "bob": {404, 404}, "": {401, 401}} {
+			for i, vdc := range []string{"v1", "v2"} {
+				for _, path := range []string{"/costs", "/costs/export"} {
+					if ask(t, k, user, "GET", "vdcs/"+vdc+path+"?month=2026-11", "", status[i]); t.Failed() {
+						t.Fatalf("%s: %q on %s", when, user, vdc)
+					}
+				}
+			}
+		}
+	}
+	who("before the month closes")
+	hourlyPass(t, k, today)
+	if got := closedMonths(t, k); got != "v1 2026-11 acme Shop EUR 7.2, v2 2026-11 acme Lab EUR 72" {
+		t.Errorf("closed: %s", got)
+	}
+	apitest.Exec(t, k, `DELETE FROM vdc_usage_history`, `DELETE FROM meter_hours`)
+	who("after everything else was deleted")
+	for vdc, want := range map[string]float64{"v1": 7.2, "v2": 72} {
+		if got := costsOf(t, k, "ann", vdc, "2026-11"); !got.Closed || got.Incomplete || amountOf(got.Total) != want {
+			t.Errorf("%s: %+v", vdc, got)
+		}
+		if got := costsOf(t, k, "ann", vdc, ""); len(got.Months) != 1 || amountOf(got.Months[0].Total) != want {
+			t.Errorf("the months of %s: %+v", vdc, got.Months)
+		}
+	}
+}
+
 func TestRework(t *testing.T) {
 	k := stage(t)
 	november := day(1).AddDate(0, -1, 0)

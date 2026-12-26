@@ -12,3 +12,8 @@ CREATE TABLE "history_deleted" (
 -- Until when an hour is counted. A clock that was set back counts nothing before that
 -- again. It is empty in rows from before this migration.
 ALTER TABLE "meter_hours" ADD COLUMN "counted_until" TIMESTAMP(3);
+
+-- Where the virtual datacenter was. Once its samples are deleted, nothing else says
+-- who may see what a deleted one cost.
+ALTER TABLE "cost_months" ADD COLUMN "connection_id" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "cost_months" ADD COLUMN "pve_pool_name" TEXT NOT NULL DEFAULT '';
