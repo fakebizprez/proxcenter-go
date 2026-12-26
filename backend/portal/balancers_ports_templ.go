@@ -335,7 +335,7 @@ func protocolPick(v *visit, f portForm, i int, now *balancerPort) ui.Pick {
 	}}
 	chosen := "http"
 	if now != nil {
-		chosen = kindOf(*now)
+		chosen = now.protocol()
 	}
 	for j := range p.Choices {
 		p.Choices[j].Chosen = p.Choices[j].Value == chosen

@@ -14,6 +14,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/apitoken"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips"
 	"github.com/fakebizprez/proxcenter-go/backend/showback"
@@ -62,8 +63,11 @@ func lookAtOrder(c *api.Call, home vdc.Place) (*orderAhead, error) {
 		return nil, err
 	}
 	ctx := c.Context()
-	f, listeners, _, err := in.check(c, home)
+	f, listeners, nodes, err := in.check(c, home)
 	if err != nil {
+		return nil, err
+	}
+	if err := in.try(c, home, f, listeners, nodes); err != nil {
 		return nil, err
 	}
 	out := &orderAhead{Network: fmt.Sprintf("%s (%s)", f.Name, f.Range)}
@@ -77,6 +81,25 @@ func lookAtOrder(c *api.Call, home vdc.Place) (*orderAhead, error) {
 	return out, err
 }
 
+// try stores an order and takes all of it back, so that it is refused for whatever the order
+// itself would be: the limit, the name, or somebody who has the address.
+func (in *order) try(c *api.Call, home vdc.Place, f *field, listeners []listener, nodes []string) error {
+	fine := errors.New("only tried")
+	// The rows for the audit log go too, so nobody hears of them, such as syslog.
+	ctx := new(audit.Log).With(c.Context())
+	err := pgx.BeginFunc(ctx, c.DB, func(tx pgx.Tx) error {
+		b := in.balancer(home, f, listeners)
+		if _, err := b.order(ctx, tx, home, f, nodes, *in, c.Caller.UserID); err != nil {
+			return err
+		}
+		return fine
+	})
+	if errors.Is(err, fine) {
+		return nil
+	}
+	return err
+}
+
 // lookAtChange is lookAtOrder for a change of the listeners of a balancer.
 func lookAtChange(c *api.Call, home vdc.Place, b *balancer) (*changeAhead, error) {
 	q := c.R.URL.Query()
@@ -84,6 +107,9 @@ func lookAtChange(c *api.Call, home vdc.Place, b *balancer) (*changeAhead, error
 		return nil, nil
 	}
 	if _, err := vdc.May(c, manage, home.ID); err != nil {
+		return nil, err
+	}
+	if err := awake(c.Context(), c.DB, home.Connection); err != nil {
 		return nil, err
 	}
 	if err := b.stands(); err != nil {

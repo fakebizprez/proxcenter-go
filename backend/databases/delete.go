@@ -126,7 +126,7 @@ func deleteDatabase(c *api.Call, where in) (*database, error) {
 	if err != nil {
 		return nil, err
 	}
-	return where.show(c, http.StatusAccepted, d.ID)
+	return where.begun(c, d)
 }
 
 // halts is how long a request waits for a work that it stopped.
@@ -469,7 +469,7 @@ func removeBackups(c *api.Call, where in) (*database, error) {
 	}); err != nil {
 		return nil, err
 	}
-	return where.show(c, http.StatusAccepted, d.ID)
+	return where.begun(c, d)
 }
 
 // unread refuses while a restore still reads the backups of a database.

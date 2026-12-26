@@ -78,13 +78,12 @@ func listOfPlatform(c *api.Call) error {
 	return c.JSON(http.StatusOK, data{out})
 }
 
-func showInside(c *api.Call) error { return answerInside(c, http.StatusOK) }
+func showInside(c *api.Call) error {
+	_, err := inPlatform(c.Param("id")).show(c, http.StatusOK, c.Param("database"))
+	return err
+}
 
-func answerInside(c *api.Call, status int) error {
-	d, err := inPlatform(c.Param("id")).one(c.Context(), c.DB, c.Param("database"), "")
-	if err != nil {
-		return err
-	}
+func answerInside(c *api.Call, status int, d *database) error {
 	n, err := namesFor(c.Context(), c.Kit, d.VDC, []*database{d})
 	if err != nil {
 		return err

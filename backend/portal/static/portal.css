@@ -92,6 +92,7 @@ main > * { max-width: var(--page) }
 .part p + form, .part p + .button, .part p + .acts, .part p + img, .part img + p { margin-top: .75rem }
 .part.wide { grid-template-columns: minmax(0, 1fr) }
 .room { padding: 1.25rem 0 }
+.part p + ul, .part p + .facts { margin-top: .375rem } .part ul + form, .part ul + p, .part p + .ledger, .changes + p { margin-top: .75rem }
 
 /* Buttons */
 .button, button { display: inline-flex; align-items: center; justify-content: center; gap: .4375rem; min-height: 2rem; padding: .25rem .8125rem; font: 600 1rem/1.25 var(--text); color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); border-radius: 2px; text-decoration: none; cursor: pointer }
@@ -130,7 +131,7 @@ button:disabled, button[aria-disabled="true"] { opacity: .55; cursor: default }
 .facts dd { padding: .3125rem 0 }
 .facts dt, .facts dd { border-bottom: 1px solid var(--line) }
 .facts dt:last-of-type, .facts dd:last-of-type { border-bottom: 0 }
-.facts + .ledger, .facts + p, .ledger + .ledger { margin-top: 1rem }
+.facts + .ledger, .facts + p, .facts + .limits, .ledger + .ledger { margin-top: 1rem } .steps + *, .ledger + .acts { margin-top: .75rem }
 
 /* Usage against a limit, as a ruler */
 .limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.25rem 2rem }

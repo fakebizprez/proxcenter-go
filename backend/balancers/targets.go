@@ -33,11 +33,13 @@ type field struct {
 	Subnet   string
 	Range    netip.Prefix
 	Gateway  netip.Addr
+	DNS      []netip.Addr // its name servers, which may be in it
 
 	kit    *api.Kit
 	conn   proxmox.Connection
 	given  []given
 	guests map[int]member
+	listed map[int]bool // all that the account sees on the cluster
 	read   map[int]plugged
 }
 
@@ -81,15 +83,16 @@ func fieldOf(ctx context.Context, k *api.Kit, place, network string) (*field, er
 	if err != nil {
 		return nil, err
 	}
-	f := &field{Place: at, kit: k, guests: map[int]member{}, read: map[int]plugged{}}
+	f := &field{Place: at, kit: k, guests: map[int]member{}, listed: map[int]bool{}, read: map[int]plugged{}}
 	var cidr, gateway *string
 	var managed *bool
+	var dns string
 	// A network stretched over clusters keeps its addresses in one place.
 	err = k.DB.QueryRow(ctx, `SELECT n.id, coalesce(nullif(n.display_name, ''), n.pve_name), n.pve_name, coalesce(shared.id, s.id, ''), s.cidr, s.gateway,
-			s.ipam_enabled AND coalesce(nullif(n.zone_name, ''), nullif(v.sdn_zone_name, '')) IS NOT NULL
+			s.ipam_enabled AND coalesce(nullif(n.zone_name, ''), nullif(v.sdn_zone_name, '')) IS NOT NULL, coalesce(s.dns_servers, '')
 		FROM vdc_vnets n JOIN vdcs v ON v.id = n.vdc_id LEFT JOIN vdc_subnets s ON s.vnet_id = n.id
 		LEFT JOIN tenant_network_members m ON m.vnet_id = n.id LEFT JOIN vdc_subnets shared ON shared.tenant_network_id = m.tenant_network_id
-		WHERE n.id = $1 AND n.vdc_id = $2`, network, at.ID).Scan(&f.ID, &f.Name, &f.Bridge, &f.Subnet, &cidr, &gateway, &managed)
+		WHERE n.id = $1 AND n.vdc_id = $2`, network, at.ID).Scan(&f.ID, &f.Name, &f.Bridge, &f.Subnet, &cidr, &gateway, &managed, &dns)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, errNoNetwork
 	}
@@ -106,6 +109,11 @@ func fieldOf(ctx context.Context, k *api.Kit, place, network string) (*field, er
 	if err != nil || !f.Range.Addr().Is4() {
 		return nil, fmt.Errorf("the subnet %s has no usable range: %s with %s", f.Subnet, *cidr, *gateway)
 	}
+	for server := range strings.SplitSeq(dns, ",") {
+		if ip, err := netip.ParseAddr(strings.TrimSpace(server)); err == nil {
+			f.DNS = append(f.DNS, ip)
+		}
+	}
 	if err := f.addresses(ctx); err != nil {
 		return nil, err
 	}
@@ -117,6 +125,7 @@ func fieldOf(ctx context.Context, k *api.Kit, place, network string) (*field, er
 		return nil, err
 	}
 	for _, g := range all {
+		f.listed[g.VMID] = true
 		if g.Pool == at.Pool && g.Pool != "" && g.Template == 0 {
 			f.guests[g.VMID] = g
 		}
@@ -158,9 +167,16 @@ func (f *field) fits(public netip.Prefix) error {
 // room refuses a network without two free addresses for a new balancer. Somebody may
 // be faster, so the one that gives them out has the last word.
 func (f *field) room() error {
-	free := 1<<(32-f.Range.Bits()) - 3 // without the first, the last and the gateway
+	used := map[netip.Addr]bool{}
 	for _, g := range f.given {
-		if f.forGuests(g.Address) {
+		used[g.Address] = f.forGuests(g.Address)
+	}
+	for _, ip := range f.DNS {
+		used[ip] = f.forGuests(ip)
+	}
+	free := 1<<(32-f.Range.Bits()) - 3 // without the first, the last and the gateway
+	for _, counts := range used {
+		if counts {
 			free--
 		}
 	}
@@ -200,6 +216,17 @@ func (f *field) has(ctx context.Context, g member, mac string) (bool, error) {
 		f.read[g.VMID] = p
 	}
 	return slices.ContainsFunc(p.cards, func(own string) bool { return strings.EqualFold(own, mac) }), p.err
+}
+
+// gone reports whether nobody has the number of a guest that is not in the list. Proxmox
+// leaves out of the list what the account may not see, but it refuses a number that is
+// taken.
+func (f *field) gone(ctx context.Context, vmid int) (bool, error) {
+	_, err := proxmox.Get[any](ctx, f.kit.Proxmox, f.conn, "/cluster/nextid?vmid="+strconv.Itoa(vmid))
+	if no := (*proxmox.StatusError)(nil); errors.As(err, &no) && no.Status == http.StatusBadRequest {
+		return false, errors.New("the account does not see this guest")
+	}
+	return err == nil, err
 }
 
 func (f *field) config(ctx context.Context, g member) (object, error) {
@@ -312,10 +339,18 @@ func (f *field) now(ctx context.Context, stored []listener) ([]listener, error) 
 		}
 		g, member := f.guests[t.VMID]
 		own, known := f.of(t.VMID, t.MAC)
-		if !member || !known || t.MAC == "" {
+		if !known || t.MAC == "" || !member && f.listed[t.VMID] {
 			return false
 		}
-		is, err := f.has(ctx, g, t.MAC)
+		var is bool
+		var err error
+		if member {
+			is, err = f.has(ctx, g, t.MAC)
+		} else if gone, no := f.gone(ctx, t.VMID); gone {
+			return false
+		} else {
+			err = no
+		}
 		if err != nil {
 			f.kit.Log.Warn("cannot read a target of a balancer, so it stays", "connection", f.Place.Connection, "vmid", t.VMID, "error", err)
 		}

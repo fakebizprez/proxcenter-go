@@ -569,33 +569,10 @@ func createBalancer(c *api.Call, home vdc.Place) error {
 	if err != nil {
 		return err
 	}
-	b := balancer{ID: ids.UUID(), VDC: home.ID, Network: f.ID, Name: in.Name, Note: in.Note, Size: in.Size, Machines: in.Machines, Listeners: listeners, Run: ids.UUID()}
+	b := in.balancer(home, f, listeners)
 	_, err = k8sruns.Of(c.Kit).Start(c, k8sruns.New{ID: b.Run, Kind: makeRun, Title: "Make the balancer", Target: b.Name, Tenant: home.Tenant, Lock: lockOf(b.ID), Plan: b.ID, Steps: makeSteps}, func(tx pgx.Tx) error {
-		if err := oneMore(ctx, tx, home); err != nil {
-			return err
-		}
-		a, err := publicips.Take(ctx, tx, publicips.Wish{VDC: home.ID, ID: in.Address, Pool: in.Pool, By: c.Caller.UserID}, b.owner())
+		a, err := b.order(ctx, tx, home, f, nodes, in, c.Caller.UserID)
 		if err != nil {
-			return err
-		}
-		b.PublicIP = a.ID
-		site, err := publicips.SiteOf(ctx, tx, a.ID)
-		if err != nil {
-			return err
-		}
-		if err := f.fits(site.Network); err != nil {
-			return err
-		}
-		if !slices.ContainsFunc(nodes, func(node string) bool { return !slices.Contains(site.MissingOn, node) }) {
-			return errNotReady
-		}
-		if err := certified(ctx, tx, home.ID, b.Listeners); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO balancers (id, vdc_id, network_id, public_ip_id, name, note, size, machines, listeners, mac_a, mac_b, state, run_id, created_by, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, nullif($14, ''), $15, $15)`,
-			b.ID, b.VDC, b.Network, b.PublicIP, b.Name, b.Note, b.Size, b.Machines, b.Listeners, ipam.NewMAC(), ipam.NewMAC(), building, b.Run, c.Caller.UserID, now()); duplicate(err) {
-			return errNameTaken
-		} else if err != nil {
 			return err
 		}
 		return told(c, tx, home, audit.Entry{Action: "create", ResourceType: "balancer", ResourceID: b.ID, ResourceName: b.Name,
@@ -605,6 +582,45 @@ func createBalancer(c *api.Call, home vdc.Place) error {
 		return err
 	}
 	return answer(c, http.StatusAccepted, home, b.ID)
+}
+
+// balancer is a new one as somebody ordered it.
+func (in *order) balancer(home vdc.Place, f *field, listeners []listener) balancer {
+	return balancer{ID: ids.UUID(), VDC: home.ID, Network: f.ID, Name: in.Name, Note: in.Note, Size: in.Size, Machines: in.Machines, Listeners: listeners, Run: ids.UUID()}
+}
+
+// order stores a new balancer and takes its public address, or says why it cannot be had.
+// nodes are those where a machine could stand.
+func (b *balancer) order(ctx context.Context, tx pgx.Tx, home vdc.Place, f *field, nodes []string, in order, by string) (publicips.Address, error) {
+	none := publicips.Address{}
+	if err := oneMore(ctx, tx, home); err != nil {
+		return none, err
+	}
+	a, err := publicips.Take(ctx, tx, publicips.Wish{VDC: home.ID, ID: in.Address, Pool: in.Pool, By: by}, b.owner())
+	if err != nil {
+		return none, err
+	}
+	b.PublicIP = a.ID
+	site, err := publicips.SiteOf(ctx, tx, a.ID)
+	if err != nil {
+		return none, err
+	}
+	if err := f.fits(site.Network); err != nil {
+		return none, err
+	}
+	if !slices.ContainsFunc(nodes, func(node string) bool { return !slices.Contains(site.MissingOn, node) }) {
+		return none, errNotReady
+	}
+	if err := certified(ctx, tx, home.ID, b.Listeners); err != nil {
+		return none, err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO balancers (id, vdc_id, network_id, public_ip_id, name, note, size, machines, listeners, mac_a, mac_b, state, run_id, created_by, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, nullif($14, ''), $15, $15)`,
+		b.ID, b.VDC, b.Network, b.PublicIP, b.Name, b.Note, b.Size, b.Machines, b.Listeners, ipam.NewMAC(), ipam.NewMAC(), building, b.Run, by, now()); duplicate(err) {
+		return none, errNameTaken
+	} else if err != nil {
+		return none, err
+	}
+	return a, nil
 }
 
 var (

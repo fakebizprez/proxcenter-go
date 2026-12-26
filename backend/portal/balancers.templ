@@ -155,13 +155,6 @@ func (b balancer) addressFacts(v *visit) ui.Facts {
 	return facts
 }
 
-templ copied(text, of string) {
-	<span>
-		@ui.Mono(text)
-		@ui.Copy{Text: text, Of: of}
-	</span>
-}
-
 templ withRange(name templ.Component, cidr string) {
 	<span>
 		@name

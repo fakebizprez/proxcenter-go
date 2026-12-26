@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
@@ -283,6 +284,17 @@ func (b *balancer) keep(c *api.Call, tx pgx.Tx, home vdc.Place, name, note strin
 // fresh is how old an answer about the targets may be.
 const fresh = 10 * time.Second
 
+// looks reports whether the caller is the one who asks the machines now. When many come at
+// once, one does, and the others get what is stored.
+func (b *balancer) looks(ctx context.Context, db *pgxpool.Pool) (bool, error) {
+	at := now()
+	tag, err := db.Exec(ctx, `UPDATE balancers SET asked_at = $2 WHERE id = $1 AND served_at IS NOT NULL AND (checked_at IS NULL OR checked_at < $3) AND (asked_at IS NULL OR asked_at < $3)`, b.ID, at, at.Add(-fresh))
+	if err != nil {
+		return false, fmt.Errorf("store that somebody looks at a balancer: %w", err)
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
 // showHealth asks the machines how they and the targets are, unless somebody did so just
 // now.
 func showHealth(c *api.Call, home vdc.Place) error {
@@ -291,7 +303,11 @@ func showHealth(c *api.Call, home vdc.Place) error {
 	if err != nil {
 		return err
 	}
-	if b.ServedAt != nil && (b.CheckedAt == nil || now().Sub(*b.CheckedAt) > fresh) {
+	looks, err := b.looks(ctx, c.DB)
+	if err != nil {
+		return err
+	}
+	if looks {
 		w, err := openWork(ctx, c.Kit, b)
 		if err != nil {
 			return err

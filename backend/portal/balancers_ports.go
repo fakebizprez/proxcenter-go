@@ -76,8 +76,8 @@ func (f portForm) options(now balancerTarget) []ui.Option {
 	return out
 }
 
-// kindOf is what the form has for a protocol.
-func kindOf(p balancerPort) string {
+// protocol is what the form has for one.
+func (p balancerPort) protocol() string {
 	if p.Redirect {
 		return toHTTPS
 	}

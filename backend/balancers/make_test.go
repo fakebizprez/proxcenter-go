@@ -232,6 +232,18 @@ func TestCreate(t *testing.T) {
 
 // What is wrong is said at once. Nothing is stored or taken then, and the cluster is as
 // it was.
+// The addresses that the network names as its name servers are for those.
+func TestLeavesNameServers(t *testing.T) {
+	s := newStage(t)
+	pool := s.opens()
+	s.exec(`UPDATE vdc_subnets SET dns_servers = '192.0.2.53, 10.0.0.2' WHERE id = 's-front'`)
+	b := s.make(asked(pool, object{"machines": 1}))
+	s.equal("the private addresses", b.body["privateAddresses"], "[10.0.0.3 10.0.0.4]")
+	if b.text("state") != "serving" {
+		t.Errorf("it is %s", b.Body)
+	}
+}
+
 func TestCreateRefuses(t *testing.T) {
 	s := newStage(t)
 	pool := s.opens()

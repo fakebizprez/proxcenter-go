@@ -205,7 +205,7 @@ func TestBalancersPage(t *testing.T) {
 		if n := s.Count(`SELECT count(*) FROM balancers`); n != 1 {
 			s.Errorf("there are %d load balancers", n)
 		}
-		b.Open(newOne).Press("Review it", append([]string{"name", "shop"}, asked...)...).Press("Make shop").Is(409).Has("There is one of this name already.").Offers("Review it")
+		b.Open(newOne).Press("Review it", append([]string{"name", "shop"}, asked...)...).Is(409).Has("There is one of this name already.").Offers("Review it")
 		b.Open(balancers).Has("1 of 3 load balancers", "shop", "Serves", "203.0.113.10", "80, 5432", "2 of 2")
 		for _, who := range []string{portaltest.Operator, portaltest.Viewer} {
 			s.As(who).Open(shop).Is(200).Has("web-01", "Serves").Offers("Check now").Withholds("Add a port", "Change of Port 80", "Close of Port 80", "Renew them", "Delete shop", "Change")

@@ -473,7 +473,7 @@ func TestDeletionRefused(t *testing.T) {
 	}
 	refuse(func() {})
 	got := s.deleted(id, "name=shop")
-	if row := s.row(id); got["state"] != "failed" || got["serving"] != 1.0 || row.Deleted != nil || row.From != nil || row.To != nil {
+	if row := s.row(id); got["state"] != "failed" || got["serving"] != 1.0 || got["deletedAt"] != nil || row.Deleted != nil || row.From != nil || row.To != nil {
 		t.Errorf("a deletion that was refused: %v\n%+v", got, row)
 	}
 	for _, path := range []string{"/password/show", "/password/reset", "/backups"} {
@@ -487,7 +487,7 @@ func TestDeletionRefused(t *testing.T) {
 	refuse(func() { s.kube.Refuse("GET "+path, http.StatusInternalServerError) })
 	got = s.deleted(id, "name=shop&without=lastBackup")
 	first := s.row(id).To
-	if got["state"] != "failed" || first == nil || s.row(id).Deleted == nil {
+	if got["state"] != "failed" || got["deletedAt"] == nil || first == nil || s.row(id).Deleted == nil {
 		t.Fatalf("while nobody knows: %v", got)
 	}
 	s.kube.Refuse("GET "+path, 0)
@@ -574,6 +574,31 @@ func TestDeleteWithoutVDC(t *testing.T) {
 				if log := strings.Join(s.logged("acme"), "\n"); !strings.Contains(log, "delete success database "+id+" shop root@example.test") || !strings.Contains(log, "delete_backups success database "+id+" shop root@example.test") {
 					t.Errorf("the log of the tenant is %s", log)
 				}
+			}
+		})
+	}
+}
+
+// A work that takes the row away can be over before its request has an answer. Then nobody
+// hears that there is no such database: it was there, and goes as they wanted.
+func TestDeleteFasterThanItsAnswer(t *testing.T) {
+	for who, under := range map[string]string{"ann": mine, "root": base + "/p/databases"} {
+		t.Run(who, func(t *testing.T) {
+			s := serving(t)
+			id, never := s.created(), s.created(set("name", "never"))
+			until := s.deleted(id, "name=shop")["keptUntil"].(string)
+			apitest.Exec(t, s.k, `UPDATE databases SET ready_at = NULL WHERE id = '`+never+`'`,
+				`CREATE FUNCTION at_once() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN DELETE FROM databases WHERE id = NEW.id; RETURN NULL; END'`,
+				`CREATE TRIGGER at_once AFTER UPDATE OF run_id ON databases FOR EACH ROW EXECUTE FUNCTION at_once()`)
+			for name, path := range map[string]string{"shop": id + "/backups?" + url.Values{"name": {"shop"}, "keptUntil": {until}}.Encode(), "never": never + "?name=never"} {
+				status, out := s.ask(who, "DELETE", under+"/"+path, nil)
+				if status != http.StatusAccepted || out["data"].(obj)["name"] != name || out["data"].(obj)["state"] != "deleting" {
+					t.Errorf("%s: %d %v", name, status, out)
+				}
+			}
+			s.runs.Wait()
+			if log := strings.Join(s.logged("acme"), "\n"); !strings.Contains(log, "delete_backups success database "+id) || !strings.Contains(log, "delete success database "+never) {
+				t.Errorf("the log of the tenant is %s", log)
 			}
 		})
 	}

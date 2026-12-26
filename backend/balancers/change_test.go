@@ -297,6 +297,9 @@ func TestWaits(t *testing.T) {
 	}
 	for name, turn := range silence {
 		for machines, states := range map[int][2]string{1: {"waiting", "failed"}, 2: {"degraded", "failed"}} {
+			if name == "a node that is off" && machines == 1 {
+				states[0] = "down" // nothing serves, not even what was there before
+			}
 			t.Run(fmt.Sprint(name, " of ", machines), func(t *testing.T) {
 				s := newStage(t)
 				b := s.make(asked(s.opens(), object{"machines": machines}))
@@ -368,6 +371,13 @@ func TestChangeAfterCrash(t *testing.T) {
 	if got := s.applied(); len(got) != 0 {
 		t.Errorf("the job works beside a run: %q", got)
 	}
+	// Between two steps of a run nobody holds the row.
+	s.exec(`UPDATE balancers SET holder = '', beat = NULL`)
+	s.job()
+	if got := s.applied(); len(got) != 0 {
+		t.Errorf("the job works between the steps of a run: %q", got)
+	}
+	s.exec(`UPDATE balancers SET holder = 'gone', beat = now() AT TIME ZONE 'UTC'`)
 	s.sweep()
 	s.job()
 	if got := s.applied(); len(got) != 0 {
@@ -417,7 +427,7 @@ func TestHealth(t *testing.T) {
 	if got := states(s.want(200, "vic", "GET", at, nil)); got != "serving2 80 [{1 up } {2 up } {3 up }]" || len(s.lab.Changes()) != 0 {
 		t.Errorf("just after it was made: %s", got)
 	}
-	s.exec(`UPDATE balancers SET checked_at = checked_at - interval '11 seconds'`)
+	s.exec(`UPDATE balancers SET checked_at = checked_at - interval '11 seconds', asked_at = asked_at - interval '11 seconds'`)
 	const now = "serving2 80 [{1 up } {2 down answers 503} {3 down refuses the connection}]"
 	if got := states(s.want(200, "vic", "GET", at, nil)); got != now {
 		t.Errorf("later: %s", got)
@@ -425,7 +435,21 @@ func TestHealth(t *testing.T) {
 	if s.lab.Changes(); states(s.want(200, "vic", "GET", at, nil)) != now || len(s.lab.Changes()) != 0 {
 		t.Error("the machines were asked twice")
 	}
-	s.exec(`UPDATE balancers SET checked_at = now() AT TIME ZONE 'UTC' - interval '11 seconds'`)
+	s.exec(`UPDATE balancers SET checked_at = checked_at - interval '11 seconds', asked_at = asked_at - interval '11 seconds'`)
+	s.lab.Changes()
+	var all sync.WaitGroup
+	for range 40 {
+		all.Go(func() {
+			if r := s.ask("vic", "GET", at, nil); r.Code != 200 {
+				t.Errorf("together with others: %d %s", r.Code, r.Body)
+			}
+		})
+	}
+	all.Wait()
+	if got := s.lab.Changes(); len(got) != 2 {
+		t.Errorf("40 people who asked at once made %d calls", len(got))
+	}
+	s.exec(`UPDATE balancers SET checked_at = checked_at - interval '11 seconds', asked_at = asked_at - interval '11 seconds'`)
 	for _, vmid := range s.machines(b.text("id")) {
 		s.lab.Change(vmid, func(g *lab.Guest) { g.Status = "stopped" })
 	}
