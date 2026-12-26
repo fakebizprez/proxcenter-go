@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/tenantdns/dnstest"
@@ -92,6 +93,19 @@ func TestVouch(t *testing.T) {
 		apitest.Connect(t, s.Kit, "c3", "https://127.0.0.1:1", "x")
 		s.exec(`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v4', 'acme', 'c3', 'None', 'none', 'vdc-acme-none')`)
 		give(409, "free.org", "v4") // no grant
+	})
+	t.Run("a tenant repeats what failed", func(t *testing.T) {
+		s.dns.Refuse(422, "no")
+		give(502, "later.org", "v1")
+		id := one[string](s, `SELECT id FROM dns_zones WHERE name = 'later.org' AND state = 'waiting'`)
+		// Since then the provider made a zone for itself.
+		s.dns.Put("later.org", "")
+		if r := s.want(409, "ann", "POST", under("v1")+"/"+id+"/prove", nil); code(r) != nameTaken || s.dns.Zone("later.org").Account != "" {
+			t.Errorf("a tenant got the zone of the provider: %s", r.Body)
+		}
+		s.dns.Drop("later.org")
+		s.later(11 * time.Second)
+		s.want(200, "ann", "POST", under("v1")+"/"+id+"/prove", nil)
 	})
 	t.Run("a label of the list", func(t *testing.T) {
 		if r := give(201, "mail.cust.net", "v3"); r.text("state") != "active" {

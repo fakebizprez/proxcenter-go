@@ -118,7 +118,7 @@ type settings struct {
 
 var (
 	idForm   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
-	mailForm = regexp.MustCompile(`^[a-z0-9]([a-z0-9._+-]{0,62}[a-z0-9])?$`)
+	mailForm = regexp.MustCompile(`^[a-z0-9]([a-z0-9._-]{0,62}[a-z0-9])?$`)
 	keyForm  = regexp.MustCompile(`^[!-~]{1,512}$`)
 	usualSOA = soa{Refresh: 10800, Retry: 3600, Expire: 604800, Minimum: 3600}
 	usualTTL = ttl{Least: 60, Most: 86400}

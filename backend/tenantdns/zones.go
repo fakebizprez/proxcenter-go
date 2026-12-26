@@ -495,13 +495,14 @@ func (d desk) make(z *zone, fresh bool) error {
 
 // onServer asks for the zones of the DNS server. A name below a parent domain is
 // also taken when the provider has a record there. adopt says that the zone is on
-// the server already, and that the provider gives it to the vDC. It is not in the
-// list then.
+// the server already, and that the provider gives it to the vDC at this moment. It
+// is not in the list then. A tenant who repeats an attempt of the provider never
+// gets a zone that is there: the provider may have made it for itself since.
 func (d desk) onServer(c *client, p *permit, z zone) (there []remote, adopt bool, err error) {
 	if there, err = c.zones(d.Context()); err != nil {
 		return nil, false, d.away(p.server, err)
 	}
-	if i := slices.IndexFunc(there, func(r remote) bool { return r.Name == z.Name && r.Account != z.Mark }); i >= 0 && z.Basis == byProvider {
+	if i := slices.IndexFunc(there, func(r remote) bool { return r.Name == z.Name && r.Account != z.Mark }); i >= 0 && z.Basis == byProvider && d.tells {
 		rows, err := zones(d.Context(), d.DB, `state <> 'waiting'`)
 		if err != nil {
 			return nil, false, err
@@ -599,6 +600,10 @@ func (d desk) turn(z zone) error {
 	return err
 }
 
+// looking waits for the other looks of a vDC. Otherwise a tenant could have this
+// server ask others for many domains at once.
+func (d desk) looking() (end func()) { return workshopOf(d.Kit).turn("looks of " + d.place.ID) }
+
 // ourNameServers are those of all DNS servers of the provider.
 func (d desk) ourNameServers() (out []string, err error) {
 	all, err := servers(d.Context(), d.DB, ``)
@@ -628,11 +633,10 @@ func proveZone(d desk, z zone) error {
 		return err
 	}
 	if z.Basis == byProof {
-		ours, err := d.ourNameServers()
+		v, err := d.proof(z)
 		if err != nil {
 			return err
 		}
-		v := NamesOf(d.Kit).prove(d.Context(), z.Name, z.Proof, ours)
 		if v.here {
 			return coded(http.StatusConflict, "DNS_POINTS_HERE", v.text+" Ask the provider to give you the zone.")
 		}
@@ -647,10 +651,20 @@ func proveZone(d desk, z zone) error {
 	return d.answer(http.StatusOK, z.ID)
 }
 
+func (d desk) proof(z zone) (verdict, error) {
+	ours, err := d.ourNameServers()
+	if err != nil {
+		return verdict{}, err
+	}
+	defer d.looking()()
+	return NamesOf(d.Kit).prove(d.Context(), z.Name, z.Proof, ours), nil
+}
+
 func lookZone(d desk, z zone) error {
 	if err := d.turn(z); err != nil {
 		return err
 	}
+	defer d.looking()()
 	s, err := serverByID(d.Context(), d.DB, z.Server)
 	if err != nil {
 		return err

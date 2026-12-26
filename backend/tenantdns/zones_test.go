@@ -1,10 +1,12 @@
 package tenantdns
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -256,6 +258,43 @@ func TestLastPlace(t *testing.T) {
 	}
 	if r := s.want(409, "ann", "POST", under("v3"), object{"name": "two.cust.net"}); code(r) != nameTaken {
 		t.Errorf("a name held for another tenant: %s", r.Body)
+	}
+}
+
+// One virtual datacenter does not have the server ask for many domains at once.
+func TestOneLookAtATime(t *testing.T) {
+	s := newStage(t)
+	s.server(nil)
+	var ids []string
+	for _, name := range []string{"a.org", "b.org", "c.org"} {
+		ids = append(ids, s.proven("ann", "v1", name))
+	}
+	var busy, most atomic.Int32
+	ask := NamesOf(s.Kit).LookupNS
+	NamesOf(s.Kit).LookupNS = func(ctx context.Context, zone string) ([]string, error) {
+		n := busy.Add(1)
+		defer busy.Add(-1)
+		if n > most.Load() {
+			most.Store(n)
+		}
+		time.Sleep(20 * time.Millisecond)
+		return ask(ctx, zone)
+	}
+	var wg sync.WaitGroup
+	for i, id := range ids {
+		wg.Go(func() {
+			path := "/look"
+			if i == 0 {
+				path = "/prove"
+			}
+			if r := s.ask("ann", "POST", under("v1")+"/"+id+path, nil); r.Code != 200 {
+				t.Errorf("%d %s", r.Code, r.Body)
+			}
+		})
+	}
+	wg.Wait()
+	if n := most.Load(); n != 1 {
+		t.Errorf("%d looks at once", n)
 	}
 }
 
