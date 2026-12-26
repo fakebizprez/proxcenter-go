@@ -11,7 +11,7 @@ import (
 func init() {
 	for name, steps := range map[string][]Step{
 		"security-accounts": secAccounts(), "security-roles": secRoles(), "security-secrets": secSecrets(),
-		"security-networks": secNetworks(), "security-drawing": secDrawing(),
+		"security-networks": oursNames(secNetworks(), []string{"delete a network when every guest can be read"}, "a VNI when every cluster answers"), "security-drawing": secDrawing(),
 	} {
 		scenarios[name] = steps
 	}

@@ -110,6 +110,7 @@ type portal struct {
 	log    *slog.Logger
 	areas  []*area
 	public string // the address of the server in its settings
+	told   told
 
 	// How long a page waits for a route that reads, and for one that changes
 	// something. An apply of networks takes up to two minutes.

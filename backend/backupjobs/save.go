@@ -215,6 +215,7 @@ func create(c *api.Call) error {
 	if err != nil {
 		return err
 	}
+	audit.Called(c.Context(), named(body, "comment"))
 	return c.JSON(http.StatusOK, answer{raw, "Backup job created successfully"})
 }
 

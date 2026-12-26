@@ -1,10 +1,11 @@
 // Package k8sbricks installs what ProxCenter offers for a cluster, and takes it
-// away again: the storage driver for Proxmox, MetalLB and Kyverno. See
-// docs/kubernetes-build.md.
+// away again: the storage driver for Proxmox, MetalLB, Kyverno and what databases
+// need. See docs/kubernetes-build.md.
 //
 //   - routes.go shows them, and lets the driver follow its guests
 //   - install.go checks what someone asks for, and begins a run
 //   - run.go has the steps, with the driver's user in Proxmox
+//   - databases.go has the steps for databases, with the operator and its plugin
 //   - values.go has the charts, which are part of this program, and their values
 //
 // What someone else installed is shown and never touched.

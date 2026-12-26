@@ -9,6 +9,7 @@ package k8sprojects
 import (
 	"context"
 	"errors"
+	"net/http"
 	"sync"
 	"time"
 
@@ -101,6 +102,8 @@ func members(ctx context.Context, db k8s.Querier, cl *k8s.Row, projects []Projec
 
 var errConflict = errors.New("conflict")
 
+var errDatabases = api.Refuse(http.StatusConflict, "database_platform")
+
 // taken turns the refusal of a name that exists into errConflict.
 func taken(err error) error {
 	var e *pgconn.PgError
@@ -124,10 +127,23 @@ func create(c *api.Call, cl *k8s.Row, in input) (*Project, error) {
 	if c.Caller.UserID != "" {
 		by = &c.Caller.UserID
 	}
-	_, err := c.DB.Exec(c.Context(), `INSERT INTO k8s_projects (id, tenant_id, cluster_id, name, description, quota_cpu, quota_memory, quota_pods, network_isolation, created_by, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)`, id, cl.Tenant, cl.ID, in.name, in.description, cpu, memory, pods, in.isolated == nil || *in.isolated, by, now)
+	err := c.Tx(func(tx pgx.Tx) error {
+		if _, err := tx.Exec(c.Context(), `INSERT INTO k8s_projects (id, tenant_id, cluster_id, name, description, quota_cpu, quota_memory, quota_pods, network_isolation, created_by, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)`, id, cl.Tenant, cl.ID, in.name, in.description, cpu, memory, pods, in.isolated == nil || *in.isolated, by, now); err != nil {
+			return taken(err)
+		}
+		// The new row waits for whoever makes a platform of the cluster, so this sees it.
+		var databases bool
+		if err := tx.QueryRow(c.Context(), `SELECT EXISTS (SELECT 1 FROM database_platforms WHERE cluster_id = $1)`, cl.ID).Scan(&databases); err != nil {
+			return err
+		}
+		if databases { // pods of others would stand beside them
+			return errDatabases
+		}
+		return nil
+	})
 	if err != nil {
-		return nil, taken(err)
+		return nil, err
 	}
 	return Get(c.Context(), c.DB, cl, id)
 }

@@ -1,8 +1,10 @@
 package portal
 
 import (
+	"maps"
 	"math"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -27,17 +29,45 @@ func changed() *problem {
 	return &problem{status: http.StatusConflict, kind: w.kind, say: w.say, do: w.do, sure: w.sure}
 }
 
+// saying is what the page of a machine says after a change of its configuration. It
+// must not claim more than what has come of it.
+type saying struct {
+	done, more string // it is done, and what else to know then
+	going      string // its task still runs
+	// The machine runs and takes it only at its next start, and what holds until then.
+	later, until string
+}
+
 // change sends a change of the configuration, bound to the one the form was made
 // from. Every form about a configuration has its digest.
-func (v *visit) change(m machine, values map[string]any) *problem {
+func (v *visit) change(m machine, values map[string]any, says saying) templ.Component {
 	seen := v.typed("digest")
 	if seen == "" {
 		seen = m.config.text("digest")
 	}
 	values["seen"] = seen
-	_, no := ask[none](v, put(m.path("/config")...).with(values))
-	return no
+	answer, no := ask[struct{ Pending bool }](v, put(m.path("/config")...).with(values))
+	if no != nil {
+		return v.again(no)
+	}
+	if answer.Pending {
+		return v.done(m.page(), says.going, follows)
+	}
+	if m.Status != "stopped" {
+		now, no := ask[data[config]](v, get(m.path("/config")...))
+		switch {
+		case no != nil: // nobody knows more than that it was started
+			return v.done(m.page(), says.going, follows)
+		case now.Data.waits(slices.Concat(slices.Collect(maps.Keys(values)), strings.Split(loose.Text(values["delete"]), ","))...):
+			v.note(ui.Note{Kind: ui.Care, Title: says.later, Text: says.until}) // it is not so yet
+			return v.goTo(m.page())
+		}
+	}
+	return v.done(m.page(), says.done, says.more)
 }
+
+// next ends a sentence about what a machine does not take while it runs.
+func (m machine) next() string { return " at the next start of " + m.Name + "." }
 
 // seen makes the hidden values of a form about the configuration.
 func (v *visit) seen(m machine, to string, more ...ui.Value) ui.Post {
@@ -61,9 +91,12 @@ func (m machine) memory() float64 {
 	return n
 }
 
-// cpus are the cores of one processor, and how many of these there are.
+// cpus are the cores of one processor, and how many of these there are. Without a
+// number a machine has one core. A container has all of the host then, which is 0 here.
 func (m machine) cpus() (cores, sockets float64) {
-	cores, _ = m.config.number("cores")
+	if cores, _ = m.config.number("cores"); cores == 0 && !m.container() {
+		cores = 1
+	}
 	sockets, _ = m.config.number("sockets")
 	return cores, max(1, sockets)
 }
@@ -78,7 +111,7 @@ func sizeFacts(m machine) ui.Facts {
 	}
 	n, sockets := m.cpus()
 	processors := cores(n * sockets)
-	if n == 0 { // a container without a number
+	if n == 0 {
 		processors = "All of the host"
 	}
 	out := ui.Facts{{Name: "Processors", Is: later(processors, "cores", "sockets")}, {Name: "Memory", Is: later(sizeWord(m.memory()), "memory")}}
@@ -114,7 +147,7 @@ func changeSize(v *visit) templ.Component {
 	values := map[string]any{}
 	for _, name := range []string{"cores", "sockets", "memory"} {
 		was, asked := now[name]
-		if !asked {
+		if !asked || was == 0 && v.typed(name) == "" { // it had no number, and gets none
 			continue
 		}
 		n, no := v.sized(name)
@@ -131,10 +164,8 @@ func changeSize(v *visit) templ.Component {
 	if len(values) == 0 {
 		return v.again(&problem{status: http.StatusUnprocessableEntity, say: "This is the size it has.", sure: true})
 	}
-	if no := v.change(m, values); no != nil {
-		return v.again(no)
-	}
-	return v.done(m.page(), m.Name+" has another size now.", "If it does not take it while it runs, this page says so.")
+	return v.change(m, values, saying{done: m.Name + " has another size now.", going: m.Name + " gets another size.",
+		later: m.Name + " gets another size at its next start.", until: "This page says what it does not use yet."})
 }
 
 // onlyWhole reads a number of GiB for a disk.

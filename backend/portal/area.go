@@ -192,6 +192,19 @@ func (p *portal) sorted() []*area {
 	})
 }
 
+// Pages returns the address of every page that shows something to people who are
+// signed in, for the test that has tried each of them in every role.
+func Pages() (all []string) {
+	for _, a := range areas {
+		for i := range a.pages {
+			if g := &a.pages[i]; !a.open && g.show != nil {
+				all = append(all, a.pattern(g))
+			}
+		}
+	}
+	return all
+}
+
 // Asks returns every route that a page may ask, for the test that all of them
 // are there. Values are written as {}.
 func Asks() []string {

@@ -6,10 +6,11 @@ type Part struct {
 	Title string
 	Under string   // a line that explains the title
 	Acts  []Button // such as "Change". They show as plain words below the title.
+	Wide  bool     // the title is above, because a table with many columns needs the room
 }
 
 templ (p Part) With() {
-	<section class="part">
+	<section class={ "part", templ.KV("wide", p.Wide) }>
 		<header>
 			<h2>{ p.Title }</h2>
 			if p.Under != "" {

@@ -86,6 +86,9 @@ func saveEtcd(c *api.Call) error {
 			}
 			return err
 		}
+		if err := k8stargets.NotOfDatabases(c, s.Target); err != nil {
+			return err
+		}
 		steps = append(steps, k8sruns.Step{Key: "keys", Title: "Write the keys of the storage"})
 	}
 	for _, m := range b.machines {

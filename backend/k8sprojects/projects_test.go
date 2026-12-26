@@ -159,3 +159,31 @@ func TestDeleteNeedsTheProjectOrTheCluster(t *testing.T) {
 		t.Errorf("in its own project: %v", err)
 	}
 }
+
+// A cluster that serves databases gets no project, also not one that is asked for
+// while the platform is being made, and nobody takes the namespaces of databases.
+func TestPlatformGuards(t *testing.T) {
+	k, _, cl := stage(t)
+	platform := `INSERT INTO database_platforms (id, cluster_id, name, storage_class, target_id, versions, instances, days, keep_days, created_at, updated_at) VALUES ('p', 'c1', 'Main', 'x', 'b', '{18}', '{1}', 7, 14, now(), now())`
+	apitest.Exec(t, k, `INSERT INTO backup_targets (id, tenant_id, name, endpoint, bucket, access_key, secret_key_enc, updated_at) VALUES ('b', 'default', 'b', 'x', 'x', 'x', 'x', now())`)
+	try := func(name string) error {
+		_, err := create(apitest.Call(t, k, ""), &cl.Row, input{name: name})
+		return err
+	}
+	if err := try("before"); err != nil {
+		t.Fatal(err)
+	}
+	if err := apitest.Behind(t, k, []string{`SELECT FROM kubernetes_clusters WHERE id = 'c1' FOR UPDATE`, platform}, func() error { return try("meanwhile") }); err == nil || err.Error() != "database_platform" {
+		t.Errorf("a project while the platform is made: %v", err)
+	}
+	if err := try("after"); err == nil || err.Error() != "database_platform" {
+		t.Errorf("a project on a platform: %v", err)
+	}
+	var names string
+	if err := k.DB.QueryRow(t.Context(), `SELECT string_agg(name, ' ' ORDER BY name) FROM k8s_projects`).Scan(&names); err != nil || names != "before one two" {
+		t.Errorf("the projects are %q, %v", names, err)
+	}
+	if !IsProtected("cnpg-system") || !IsProtected("pxc-db-abcdefghij") || IsProtected("pxc") {
+		t.Error("the namespaces of databases are not protected")
+	}
+}

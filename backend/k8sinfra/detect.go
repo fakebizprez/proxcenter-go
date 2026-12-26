@@ -47,6 +47,7 @@ type Detection struct {
 	CSI                Presence `json:"csi"`
 	MetalLB            Presence `json:"metallb"`
 	Kyverno            Presence `json:"kyverno"`
+	Databases          Presence `json:"databases,omitempty"` // CloudNativePG, left out while it is absent
 	Gatekeeper         bool     `json:"gatekeeper"`
 	OtherBalancer      *string  `json:"otherLb"` // cilium or kube-vip
 	ServiceLB          bool     `json:"serviceLb"`
@@ -106,6 +107,17 @@ func Detect(ctx context.Context, client *k8s.Client, bricks []Brick) (*Detection
 	if err != nil {
 		return nil, err
 	}
+	if named(definitions, "clusters.postgresql.cnpg.io") != nil {
+		if d.Databases = presence(true, "databases"); d.Databases == "foreign" {
+			there, err := operated(ctx, client)
+			if err != nil {
+				return nil, err
+			}
+			if !there { // an uninstall leaves the kinds, because all databases would go with them
+				d.Databases = ""
+			}
+		}
+	}
 	if cilium {
 		d.OtherBalancer = new("cilium")
 	} else if slices.ContainsFunc(sets, k8sfind.KubeVIP) {
@@ -138,6 +150,20 @@ func Detect(ctx context.Context, client *k8s.Client, bricks []Brick) (*Detection
 		d.Nodes = append(d.Nodes, node)
 	}
 	return d, nil
+}
+
+// operated reports whether a cluster has the operator CloudNativePG, or databases of
+// it.
+func operated(ctx context.Context, client *k8s.Client) (bool, error) {
+	operators, err := client.List(ctx, "/apis/apps/v1/deployments", url.Values{"labelSelector": {"app.kubernetes.io/name=cloudnative-pg"}, "limit": {"1"}})
+	if err != nil || len(operators.Items) > 0 {
+		return err == nil, err
+	}
+	databases, err := client.List(ctx, "/apis/postgresql.cnpg.io/v1/clusters", url.Values{"limit": {"1"}})
+	if k8s.IsNotFound(err) {
+		return false, nil
+	}
+	return len(databases.Items) > 0, err
 }
 
 func textOrNil(s string) *string {

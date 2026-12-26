@@ -47,7 +47,7 @@ func (a action) ask(v *visit) templ.Component {
 		return v.failed(no)
 	}
 	if !v.mayTo(m, a.right) {
-		return v.without(a.right)
+		return v.failed(v.lacks(a.right))
 	}
 	v.title = a.word
 	return powerPage(v, m, a)
@@ -57,6 +57,11 @@ func (a action) send(v *visit) templ.Component {
 	m, no := v.machine()
 	if no != nil {
 		return v.failed(no)
+	}
+	if a.loses != "" { // what is lost must be that of the machine in the question
+		if instead := v.stays(m, a.right); instead != nil {
+			return instead
+		}
 	}
 	if _, no := ask[none](v, post(m.path("/", a.name)...)); no != nil {
 		return v.again(no)

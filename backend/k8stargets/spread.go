@@ -54,6 +54,11 @@ func spread(c *api.Call, t *Target) (*outcome, error) {
 	if err != nil {
 		return nil, err
 	}
+	platforms, err := in(`SELECT p.cluster_id, 0 FROM database_platforms p JOIN kubernetes_clusters k ON k.id = p.cluster_id WHERE p.target_id = $1 AND k.tenant_id = $2
+		AND EXISTS (SELECT FROM database_spaces s WHERE s.platform_id = p.id) ORDER BY k.name, k.id`)
+	if err != nil {
+		return nil, err
+	}
 	note := func(list *[]string, name string) {
 		if !slices.Contains(*list, name) {
 			*list = append(*list, name)
@@ -88,7 +93,10 @@ func spread(c *api.Call, t *Target) (*outcome, error) {
 	}); err != nil {
 		return nil, err
 	}
-	err = each(veleros, func(cl *k8s.Cluster, client *k8s.Client, _ use) (bool, error) { return t.toVelero(c, cl, client) })
+	if err := each(veleros, func(cl *k8s.Cluster, client *k8s.Client, _ use) (bool, error) { return t.toVelero(c, cl, client) }); err != nil {
+		return nil, err
+	}
+	err = each(platforms, func(cl *k8s.Cluster, client *k8s.Client, _ use) (bool, error) { return t.toDatabases(c, cl, client) })
 	return out, err
 }
 

@@ -29,6 +29,22 @@ func TestParseSubnet(t *testing.T) {
 	}
 }
 
+func TestRange(t *testing.T) {
+	for in, want := range map[string][2]string{
+		"10.0.0.0/24": {"10.0.0.0/24", "10.0.0.0/24"}, "10.0.0.7/24": {"10.0.0.0/24", "10.0.0.7/24"}, "10.9.0.0/024": {"10.9.0.0/24", "10.9.0.0/24"}, "10.9.0.0/24 x": {"10.9.0.0/24", "10.9.0.0/24"},
+		"10.0.0.6/31": {"10.0.0.6/31", "10.0.0.6/31"}, "0.0.0.0/0": {"0.0.0.0/0", "0.0.0.0/0"},
+	} {
+		if got, ok := Range(in); !ok || got.String() != want[0] || clean(in) != want[1] {
+			t.Errorf("%s is %s, and is written as %s", in, got, clean(in))
+		}
+	}
+	for _, in := range []string{"", "x", "10.0.0.0/33", "::1/64"} {
+		if got, ok := Range(in); ok {
+			t.Errorf("%s is read as %s", in, got)
+		}
+	}
+}
+
 func TestUsable(t *testing.T) {
 	for _, tt := range []struct {
 		cidr, gateway string

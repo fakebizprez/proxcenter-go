@@ -37,7 +37,7 @@ const (
 
 // Protected are the namespaces of Kubernetes and of what ProxCenter installs,
 // which hold its credentials. Nobody makes, deletes or gives them to a project.
-var Protected = []string{"default", "kube-system", "kube-public", "kube-node-lease", "proxcenter-users", "velero", "csi-proxmox", "metallb-system", "kyverno"}
+var Protected = []string{"default", "kube-system", "kube-public", "kube-node-lease", "proxcenter-users", "velero", "csi-proxmox", "metallb-system", "kyverno", "cnpg-system"}
 
 var (
 	keyName   = regexp.MustCompile(`^[A-Za-z0-9](?:[-A-Za-z0-9_.]{0,61}[A-Za-z0-9])?$`)
@@ -243,4 +243,8 @@ func readProject(body k8s.Object) (in input, err error) {
 	return in, nil
 }
 
-func isProtected(namespace string) bool { return slices.Contains(Protected, namespace) }
+// IsProtected reports whether a namespace is one of Protected, or has databases of
+// tenants.
+func IsProtected(namespace string) bool {
+	return slices.Contains(Protected, namespace) || strings.HasPrefix(namespace, k8s.DatabaseSpaces)
+}

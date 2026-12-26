@@ -66,7 +66,7 @@ func read(ctx context.Context, client *k8s.Client, name string) (*state, error) 
 		return nil, err
 	}
 	labels, annotations := k8s.Texts(o, "metadata", "labels"), k8s.Texts(o, "metadata", "annotations")
-	s := &state{Name: name, Phase: k8s.String(o, "status", "phase"), Labels: editable(labels), Annotations: editable(annotations), Reserved: map[string]string{}, OtherQuotas: []string{}, Protected: isProtected(name)}
+	s := &state{Name: name, Phase: k8s.String(o, "status", "phase"), Labels: editable(labels), Annotations: editable(annotations), Reserved: map[string]string{}, OtherQuotas: []string{}, Protected: IsProtected(name)}
 	all := maps.Clone(labels)
 	maps.Copy(all, annotations)
 	gitops := ""

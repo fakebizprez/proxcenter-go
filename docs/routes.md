@@ -40,6 +40,22 @@ Node has nothing like these:
 - `vdcs/{id}/dns/zones`: GET, POST, `vdcs/{id}/dns/zones/{zoneId}`: GET, DELETE, with `prove` and `look` (POST) and `file` (GET) below it. With `dns.view` and `dns.manage` over the whole vDC
 - `vdcs/{id}/dns/zones/{zoneId}/records`: GET, and `vdcs/{id}/dns/zones/{zoneId}/records/{type}/{name}`: GET, PUT, DELETE
 
+Node has nothing like these:
+
+- `admin/database-platforms`: GET, POST, see `docs/databases.md`
+- `admin/database-platforms/check`: POST
+- `admin/database-platforms/{id}`: GET, PUT, DELETE
+- `admin/database-platforms/{id}/grants/{vdcId}`: PUT, DELETE
+- `admin/database-platforms/{id}/databases`: GET
+- `admin/database-platforms/{id}/databases/{database}`: GET, DELETE
+- `admin/database-platforms/{id}/databases/{database}/backups`: DELETE
+- `admin/database-platforms/{id}/databases/{database}/settle`: POST
+- `vdcs/{id}/databases`: GET, POST
+- `vdcs/{id}/databases/{database}`: GET, PATCH, DELETE
+- `vdcs/{id}/databases/{database}/continue`: POST
+- `vdcs/{id}/databases/{database}/backups`: GET, POST, DELETE
+- `vdcs/{id}/databases/{database}/password/show` and `…/reset`: POST
+
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
 
 AI agents use `/mcp` with an API token. It is no route of the API either: each of its tools calls one that is, see `docs/mcp.md`. What agents may do with a token is `settings/api-tokens/{id}/mcp` (GET, PUT), for `admin.apitokens` and a signed-in person only.
@@ -52,7 +68,9 @@ AI agents use `/mcp` with an API token. It is no route of the API either: each o
   In a cluster with a pool, some routes refuse with 409 `PUBLIC_ADDRESS` what would move, copy or change a public card: PUT `config`, `restore` with `live`, `template`, `start`, `reboot` and `resume`, a rollback, `migrate`, `move-vdc`, `remote-migrate` and `handover`. DELETE of a guest answers with `publicAddress` and `notice` when its vDC keeps an address.
 
 For the portal, three routes do more than those of Node:
+For the portal, some routes do more than those of Node:
 
+- GET `connections/{id}/guests/{type}/{node}/{vmid}/config` has in `pendingDelete` what is out of the configuration, but in use until the next start of the guest, such as a card that is still connected.
 - PUT `connections/{id}/guests/{type}/{node}/{vmid}/config` takes `seen`, the digest of the configuration that somebody saw. If it is another one now, it answers 409 and changes nothing.
 - GET `connections/{id}/guests/{type}/{node}/{vmid}/status` answers `paused: true` for a machine that was paused. Its `status` stays `running`, as Proxmox has it.
 - GET `vdcs` and GET `admin/vdcs/{id}/usage` keep the figures of before while a cluster does not answer, with their `lastSyncedAt`. Node writes zeros then. A vDC that was never counted has no `usage`.
@@ -63,11 +81,26 @@ These POST routes take a key in the header `Idempotency-Key`. The same request s
 
 - `admin/public-ip-pools`
 - `admin/dns-servers`, `admin/dns-servers/{id}/zones` and `vdcs/{id}/dns/zones`
+- `admin/database-platforms`
+These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second one, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
+
+- `connections/{id}/backup-jobs`
 - `connections/{id}/guests/{type}/{node}`
 - `connections/{id}/guests/{type}/{node}/{vmid}/clone`
 - `connections/{id}/nodes/{node}/restore`
 - `templates/deploy`
 - `vdcs/{id}/public-ips`
+- `vdcs/{id}/databases`
+
+## What Go says besides
+
+Node leaves these out without a word. They are there only when something is missing.
+
+- `meta.unavailable` of `events` and `tasks/running`: the clusters and nodes whose tasks could not be read, as `events/archive` has it. All three also name a cluster that did not list its guests, when the caller sees only the tasks of some. A tenant with virtual datacenters gets no node.
+- `unread` of `connections/{id}/backup-jobs/runs`, for a tenant: a node of its own did not tell everything. `runsHidden` of a job: it has runs that the tenant does not see, because of a guest that is not in its pool.
+- `guestsUnread` of `vdcs/{id}/vnets/{vnet}/ipam`: the cluster did not list its guests, so `vm` is null for all addresses.
+
+`audit` takes several categories with commas between them. Its `search` takes small letters for capital ones and also finds a whole `resource_id`. `vdcs/{id}/evpn-networks/{networkId}` accepts a virtual datacenter that is switched off when the network is there already.
 
 ## Moved to Go
 

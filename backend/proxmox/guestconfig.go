@@ -31,7 +31,7 @@ func (c *Client) WriteGuestConfig(ctx context.Context, conn Connection, kind, no
 	if on == "" {
 		return "", false, nil
 	}
-	exit, stopped, err := c.WaitForTaskStopped(ctx, conn, on, task, TaskWait{Timeout: configWait, Interval: configPoll})
+	exit, stopped, err := c.WaitForTaskStopped(ctx, conn, on, task, ConfigWait)
 	switch {
 	case err != nil:
 		return task, true, err
@@ -45,5 +45,6 @@ func (c *Client) WriteGuestConfig(ctx context.Context, conn Connection, kind, no
 	return task, false, nil
 }
 
-// Tests make these shorter.
-var configWait, configPoll = 45 * time.Second, time.Second
+// ConfigWait is how long a change of a configuration is waited for. Tests make it
+// shorter.
+var ConfigWait = TaskWait{Timeout: 45 * time.Second, Interval: time.Second}

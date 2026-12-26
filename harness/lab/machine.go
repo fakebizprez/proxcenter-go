@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"maps"
 	"net/url"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -62,36 +61,40 @@ func (g *Guest) status(vmid int) obj {
 	return out
 }
 
-var hardware = regexp.MustCompile(`(?i)\b([0-9a-f]{2}:){5}[0-9a-f]{2}\b`) // the address of a card
+// atOnce are the settings that a guest that runs always takes, see
+// $fast_plug_option in PVE::QemuServer.
+var atOnce = []string{"description", "name", "onboot", "protection", "shares", "startup", "tags"}
 
-// log is a list of tasks, the newest first. There a task has its end as its state,
-// and one that runs has none.
-func (c *Cluster) log(fits func(obj) bool) []any {
-	out := []any{}
-	for _, id := range slices.Backward(slices.SortedFunc(maps.Keys(c.tasks), func(a, b string) int {
-		return strings.Compare(a[strings.Index(a[5:], ":"):], b[strings.Index(b[5:], ":"):])
-	})) {
-		t := c.tasks[id]
-		if !fits(t) {
-			continue
-		}
-		row := maps.Clone(t)
-		if delete(row, "status"); t["endtime"] != nil {
-			row["status"] = t["exitstatus"]
-		}
-		delete(row, "exitstatus")
-		out = append(out, row)
+// follow lets a guest that runs take what does not wait for its next start.
+func (g *Guest) follow() {
+	if g.runs == nil {
+		return
 	}
-	return out
+	for _, key := range atOnce {
+		if value, there := g.Config[key]; there {
+			g.runs[key] = value
+		} else {
+			delete(g.runs, key)
+		}
+	}
+	maps.DeleteFunc(g.runs, func(key string, _ any) bool { return strings.HasPrefix(key, "unused") && g.Config[key] == nil })
 }
 
-// Backups sets the backup jobs of the cluster.
-func (c *Cluster) Backups(jobs ...map[string]any) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.jobs = nil
-	for _, j := range jobs {
-		c.jobs = append(c.jobs, j)
+// settle takes over what waited for the next start.
+func (g *Guest) settle() {
+	for _, volume := range g.off {
+		g.unuse(volume)
+	}
+	g.runs, g.off = nil, nil
+}
+
+// unuse keeps a volume that no disk has any more.
+func (g *Guest) unuse(volume string) {
+	for n := range 16 {
+		if free := "unused" + strconv.Itoa(n); g.Config[free] == nil {
+			g.Config[free] = volume
+			return
+		}
 	}
 }
 
@@ -118,11 +121,10 @@ func (g *Guest) plug(vmid int, form url.Values) {
 		if !disk(key) || !strings.Contains(volume, ":") || strings.Contains(line, "media=cdrom") {
 			continue
 		}
-		for n := range 16 {
-			if free := "unused" + strconv.Itoa(n); g.Config[free] == nil {
-				g.Config[free] = volume
-				break
-			}
+		if g.runs != nil {
+			g.off = append(g.off, volume)
+		} else {
+			g.unuse(volume)
 		}
 	}
 }
@@ -174,7 +176,10 @@ func (c *Cluster) machine(method, path string, vmid int, g *Guest, form url.Valu
 			return refuse(500, "shrinking disks is not supported"), true
 		}
 		return still("resize", func() {
-			g.Config[form.Get("disk")] = strings.Join(append(rest, fmt.Sprintf("size=%dG", size)), ",")
+			line := strings.Join(append(rest, fmt.Sprintf("size=%dG", size)), ",")
+			if g.Config[form.Get("disk")] = line; g.runs != nil {
+				g.runs[form.Get("disk")] = line
+			}
 		}), true
 	case "GET pending":
 		out := []any{}
