@@ -128,6 +128,22 @@ var everyPage = []struct {
 	{shop + "/records/A/www/delete", [5]int{200, 403, 403, 200, 404}},
 	{"/portal/dns/production/theirs", [5]int{404, 404, 404, 404, 404}},
 	{"/portal/dns/beta/theirs", [5]int{404, 404, 404, 404, 200}},
+	{"/portal/databases", [5]int{200, 200, 200, 200, 200}},
+	{"/portal/databases/production/new", [5]int{200, 403, 403, 200, 404}},
+	{stock, [5]int{200, 200, 200, 200, 404}},
+	{stock + "/certificate", [5]int{200, 200, 200, 200, 404}},
+	{stock + "/password/new", [5]int{200, 403, 403, 200, 404}},
+	{stock + "/access", [5]int{200, 403, 403, 200, 404}},
+	{stock + "/size", [5]int{200, 403, 403, 200, 404}},
+	{stock + "/storage", [5]int{200, 403, 403, 200, 404}},
+	{stock + "/instances", [5]int{200, 403, 403, 200, 404}},
+	{stock + "/update", [5]int{200, 403, 403, 200, 404}}, // it leads to the database, which has the newest
+	{stock + "/backups", [5]int{200, 200, 200, 200, 404}},
+	{stock + "/backups/delete", [5]int{200, 403, 403, 200, 404}}, // and so does this, while it is there
+	{stock + "/restore", [5]int{200, 403, 403, 200, 404}},
+	{stock + "/delete", [5]int{200, 403, 403, 200, 404}},
+	{"/portal/databases/production/theirs", [5]int{404, 404, 404, 404, 404}},
+	{"/portal/databases/beta/theirs", [5]int{404, 404, 404, 404, 200}},
 	{"/portal/backups", [5]int{200, 200, 200, 200, 200}},
 	{"/portal/backups/production/jobs/new", [5]int{200, 403, 403, 403, 404}},
 	{"/portal/backups/production/jobs/nightly", [5]int{200, 403, 403, 403, 404}},
@@ -154,8 +170,9 @@ var everyPage = []struct {
 
 // web is the page of web-01, old that of a backup of it, and picture its screen.
 // Pages about what is on the Backup Server begin with stored. shop is the page of a
-// domain.
+// domain, and stock that of a database.
 const (
+	stock   = "/portal/databases/production/stock"
 	shop    = "/portal/dns/production/shop"
 	stored  = "/portal/backups/production/stored/backups/"
 	web     = "/portal/machines/lab/qemu/100"
@@ -193,6 +210,14 @@ func TestEveryPageEveryRole(t *testing.T) {
 	names.lets(portaltest.Beta, 5)
 	names.has(portaltest.Production, "shop", "shop.cust.net", records("www.shop.cust.net", "A", "203.0.113.10"))
 	names.has(portaltest.Beta, "theirs", "secret-01.cust.net")
+	store := openDatabases(s)
+	store.lets(portaltest.Production, 5)
+	store.lets(portaltest.Beta, 5)
+	store.made(s.As(portaltest.Admin), portaltest.Production, "stock")
+	store.made(s.As(portaltest.Neighbor), portaltest.Beta, "secret-02")
+	// The server chooses the ids of these.
+	real := strings.NewReplacer("/databases/production/stock", "/databases/production/"+store.row("stock", "id"), "/databases/production/theirs", "/databases/production/"+store.row("secret-02", "id"),
+		"/databases/beta/theirs", "/databases/beta/"+store.row("secret-02", "id")).Replace
 	s.Exec(`INSERT INTO users (id, tenant_id, email, name, role, auth_provider, service_account, enabled, created_at, updated_at) VALUES ('bot', 'acme', 'bot@service-account.invalid', 'bot', 'viewer', 'service_account', true, true, now(), now())`,
 		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('bot', 'acme', true, now())`,
 		`INSERT INTO api_tokens (id, tenant_id, name, token_hash, token_prefix, service_account_id, scopes, updated_at) VALUES ('deploy', 'acme', 'deploy', 'x', 'pxc_x', 'bot', '["vms:read"]', now())`)
@@ -203,7 +228,7 @@ func TestEveryPageEveryRole(t *testing.T) {
 		s.Run(who, func(s *portaltest.Stage) {
 			b := s.As(who)
 			for _, page := range everyPage {
-				got := b.Open(page.path).Is(page.status[i])
+				got := b.Open(real(page.path)).Is(page.status[i])
 				if page.status[i] == 404 && (page.path != picture || who == portaltest.Neighbor) {
 					got.Lacks("web-01", "secret-01", "test-01")
 				}
@@ -219,9 +244,9 @@ func TestEveryPageEveryRole(t *testing.T) {
 		for _, who := range []string{"norole", portaltest.Owner, portaltest.Provider} {
 			b := s.As(who)
 			for _, page := range everyPage {
-				got := b.Open(page.path).Lacks("web-01", "secret-01", "test-01")
+				got := b.Open(real(page.path)).Lacks("web-01", "secret-01", "secret-02", "test-01")
 				area, _, _ := strings.Cut(strings.TrimPrefix(page.path, "/portal/"), "/")
-				hidden := slices.Contains([]string{"machines", "networks", "dns", "backups", "costs"}, area) || area == "people" && who != portaltest.Owner
+				hidden := slices.Contains([]string{"machines", "networks", "dns", "databases", "backups", "costs"}, area) || area == "people" && who != portaltest.Owner
 				if hidden && got.Status == 200 && got.Address != "/portal" {
 					s.Errorf("%s sees %s", who, got)
 				}

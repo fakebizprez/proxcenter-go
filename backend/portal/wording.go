@@ -51,6 +51,19 @@ func (no *problem) lost(where ui.Link) *problem {
 	return no
 }
 
+// back gives a refusal without a way out a link to the thing, and one that is only for
+// the moment the link that tries again.
+func (no *problem) back(v *visit, where ui.Link) *problem {
+	switch {
+	case no == nil || no.link.To != "":
+	case no.kind == asPaused && v.form == nil:
+		no.link = ui.Link{Word: "Try again", To: v.here()}
+	case no.kind == asPage:
+		no.link = where
+	}
+	return no.lost(where)
+}
+
 // listed joins names as a sentence does: "a, b and c".
 func listed(names []string) string {
 	if n := len(names); n > 1 {

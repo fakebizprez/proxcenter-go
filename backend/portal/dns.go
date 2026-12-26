@@ -176,19 +176,6 @@ func (v *visit) domainToChange() (domain, *problem) {
 	return d, no
 }
 
-// ofDomain gives a refusal without a way out a link to the domain, and one while the DNS
-// server is away the link that tries again.
-func (no *problem) ofDomain(v *visit, d domain) *problem {
-	switch {
-	case no == nil || no.link.To != "":
-	case no.kind == asPaused && v.form == nil:
-		no.link = ui.Link{Word: "Try again", To: v.here()}
-	case no.kind == asPage:
-		no.link = d.link(v)
-	}
-	return no.lost(d.link(v))
-}
-
 func askDomain(v *visit) templ.Component {
 	if !v.may(changeDNS) {
 		return v.failed(v.lacks(changeDNS))
@@ -310,7 +297,7 @@ func checkDomain(v *visit) templ.Component {
 		return v.ready(made)
 	}
 	if no.code != "DNS_NOT_PROVEN" {
-		return v.again(no.read([]reading{{like: isTaken, say: "This name cannot be used here any more.", do: "Ask the provider."}}).ofDomain(v, d))
+		return v.again(no.read([]reading{{like: isTaken, say: "This name cannot be used here any more.", do: "Ask the provider."}}).back(v, d.link(v)))
 	}
 	var said struct{ Asked []asked }
 	no.tells(&said)
@@ -340,7 +327,7 @@ func domainFile(v *visit) templ.Component {
 	}
 	file, no := ask[[]byte](v, get(d.route(v, "/file")...))
 	if no != nil {
-		return v.failed(no.ofDomain(v, d))
+		return v.failed(no.back(v, d.link(v)))
 	}
 	return v.saves(d.Name+".zone", "text/plain; charset=utf-8", file)
 }
@@ -377,7 +364,7 @@ func deleteDomain(v *visit) templ.Component {
 		return v.again(changed())
 	}
 	if _, no := ask[none](v, del(d.route(v)...).where("name", d.Name)); no != nil {
-		return v.again(no.ofDomain(v, d))
+		return v.again(no.back(v, d.link(v)))
 	}
 	if d.waits() {
 		return v.done(v.area.address(), d.Shown+" is given up.", "")

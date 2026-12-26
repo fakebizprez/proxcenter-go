@@ -160,7 +160,7 @@ func (v *visit) sets(d domain) ([]recordSet, domain, *problem) {
 	} else if d.isLost() {
 		d.Problem = nil
 	}
-	return answer.Sets, d, no.ofDomain(v, d)
+	return answer.Sets, d, no.back(v, d.link(v))
 }
 
 // mostSets is how many sets a page shows.
@@ -282,7 +282,7 @@ func makeRecord(v *visit) templ.Component {
 	}
 	set, no := v.readSet(d, of, name)
 	if no != nil {
-		return v.again(no.read(recordSentences(of)).ofDomain(v, d))
+		return v.again(no.read(recordSentences(of)).back(v, d.link(v)))
 	}
 	if set.stays() != "" {
 		return v.again(&problem{status: http.StatusConflict, sure: true, say: set.stays()})
@@ -332,7 +332,7 @@ func (v *visit) theSet() (domain, recordSet, *problem) {
 	if no == nil && !set.Writable {
 		no = &problem{status: http.StatusForbidden, kind: asPage, sure: true, say: set.Why}
 	}
-	return d, set, no.ofDomain(v, d)
+	return d, set, no.back(v, d.link(v))
 }
 
 func (r recordSet) gone(v *visit, d domain) *problem {
@@ -410,7 +410,7 @@ func (v *visit) write(d domain, set recordSet, seen string, values []string, ttl
 	}{ttl, values, seen}
 	written, no := ask[recordSet](v, put(d.route(v, "/records/", set.Type, "/", set.Name)...).with(wish))
 	if no != nil {
-		return v.again(no.read(recordSentences(field)).ofDomain(v, d))
+		return v.again(no.read(recordSentences(field)).back(v, d.link(v)))
 	}
 	if written.Seen == seen {
 		return v.done(d.at(v), "This is how it was already.", "Nothing was changed.")
@@ -440,7 +440,7 @@ func deleteSet(v *visit) templ.Component {
 		return v.failed(no)
 	}
 	if _, no := ask[none](v, del(d.route(v, "/records/", set.Type, "/", set.Name)...).where("seen", v.typed("seen"))); no != nil {
-		return v.again(no.ofDomain(v, d))
+		return v.again(no.back(v, d.link(v)))
 	}
 	return v.done(d.at(v), set.done(d, "deleted"), "Others may have the old answer for up to "+set.kept()+".")
 }

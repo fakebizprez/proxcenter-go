@@ -183,7 +183,7 @@ func (t thing) String() string {
 // refused puts the answer of a route into words.
 func (v *visit) refused(q question, a *api.Answered) *problem {
 	var said struct {
-		Error, Code, Way, ID                string
+		Error, Code, Way, ID, Field         string
 		Look                                thing
 		Seen                                string
 		Changes, Wakes, Effects, Violations []string
@@ -266,6 +266,8 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 		}
 		if len(no.fields) > 0 || len(said.Details.FormErrors) > 0 {
 			no.say = strings.Join(sentences(said.Details.FormErrors), " ")
+		} else if said.Field != "" {
+			no.fields[said.Field], no.say = no.say, ""
 		}
 	default:
 		v.failure(no, q, a.Status, said.Error)

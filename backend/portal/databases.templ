@@ -1,0 +1,446 @@
+package portal
+
+import (
+	"slices"
+	"strconv"
+	"time"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+templ databasesPage(v *visit, all allDatabases) {
+	{{
+		there, kept := all.split()
+		mayMake := v.may(changeDatabases) && len(all.open()) > 0
+	}}
+	@ui.Head{Title: "Databases", Under: all.summary(v), Acts: only(mayMake && len(there) > 0, newDatabaseButton(v))}
+	if len(all.Offers) == 0 {
+		if len(all.Databases) == 0 {
+			@ui.Empty{Title: "The provider has not opened databases for " + v.vdc.Name, Text: "With them you order a PostgreSQL database, and somebody else looks after its server and its backups. Ask the provider for it."}
+		} else {
+			@ui.Note{Kind: ui.Care, Title: "The provider has closed databases for " + v.vdc.Name + ".", Text: "Those that are there go on. Ask the provider before you change one."}
+		}
+	} else if len(all.open()) == 0 {
+		@ui.Note{Kind: ui.Care, Title: "No database can be made at the moment.", Text: "Those that are there go on. Ask the provider when it is possible again."}
+	}
+	if len(there) > 0 {
+		@ui.Live{ID: "databases", Busy: all.isBusy()}.With() {
+			@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "State"}, {Name: "Address", Mono: true}, {Name: "Size"}, {Name: "Last backup"}}, Rows: databaseRows(v, there)}
+		}
+	} else if len(all.Offers) > 0 {
+		@ui.Empty{Title: "There is no database yet", Text: "You get an address, a user and a password, and never see a server. A backup is taken every day, and you can go back to any moment of the last days.", Do: offer(mayMake, newDatabaseButton(v))}
+	}
+	if len(kept) > 0 {
+		@ui.Part{Title: "Deleted, with backups", Under: "They cost nothing."}.With() {
+			<p>Until the day that stands there you can make a new database from the backups.</p>
+			@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "State"}, {Name: "Backups until"}}, Rows: keptRows(v, kept)}
+		}
+	}
+	for _, o := range all.Offers {
+		@ui.Part{Title: "What you may have", Under: o.where(all)}.With() {
+			@o.limits()
+		}
+	}
+}
+
+// where names the platform when there are several.
+func (o platformOffer) where(all allDatabases) string {
+	if len(all.Offers) < 2 {
+		return "With all instances together."
+	}
+	return "On " + o.Name + ", with all instances together."
+}
+
+func (a allDatabases) summary(v *visit) []templ.Component {
+	if len(a.Offers) == 0 {
+		return nil
+	}
+	used, most := a.used()
+	return []templ.Component{ui.Text(strconv.Itoa(used) + " of " + count(most, "database") + " in " + v.vdc.Name)}
+}
+
+func newDatabaseButton(v *visit) ui.Button {
+	return ui.Button{Word: "New database", Look: ui.Main, To: address("databases", v.vdc.ID, "new")}
+}
+
+func databaseRows(v *visit, list []database) (rows []ui.Row) {
+	for _, d := range list {
+		var at templ.Component
+		if d.Ready != nil && d.Host != "" {
+			at = ui.Text(d.where())
+		}
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(d.at(v), d.Name, "PostgreSQL "+d.Version), databaseState(d), at, databaseSizeCell(d), d.lastBackup()}})
+	}
+	return rows
+}
+
+func keptRows(v *visit, list []database) (rows []ui.Row) {
+	for _, d := range list {
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(d.at(v), d.Name, "PostgreSQL "+d.Version), d.state(), d.keptUntil()}})
+	}
+	return rows
+}
+
+// databaseState is the state of the last work, and beside it whether the database serves.
+templ databaseState(d database) {
+	<span>
+		@d.state()
+		if serves := d.serves(); serves != "" {
+			<br/>
+			<span class="quiet">{ serves }</span>
+		}
+	</span>
+}
+
+templ databaseSizeCell(d database) {
+	<span>
+		{ d.Size.Name }
+		<br/>
+		<span class="quiet">
+			{ strconv.Itoa(d.StorageGB) + " GiB" }
+			if d.Instances > 1 {
+				{ ", " + count(d.Instances, "instance") }
+			}
+		</span>
+	</span>
+}
+
+func (d database) lastBackup() templ.Component {
+	switch {
+	case d.isBeingMade():
+		return nil
+	case !d.Backups.Last.IsZero():
+		return ui.Time(d.Backups.Last)
+	case d.Backups.Problem != "":
+		return ui.Text("None yet")
+	}
+	return ui.Unknown()
+}
+
+func (d database) head(v *visit) ui.Head {
+	h := ui.Head{Title: d.Name, Back: toDatabases, Under: []templ.Component{d.state()}}
+	if serves := d.serves(); serves != "" {
+		h.Under = append(h.Under, ui.Text(serves))
+	}
+	h.Under = append(h.Under, ui.Text("PostgreSQL "+d.Version))
+	if d.Newer != "" && !d.isKept() {
+		h.Under = append(h.Under, ui.Text(d.Newer+" is there"))
+	}
+	return h
+}
+
+// wholeDatabase is around everything on the page of a database, so that it follows the
+// work. Nothing changes any more once only its backups are left.
+templ wholeDatabase(d database, contents templ.Component) {
+	@ui.Live{ID: "database", Busy: d.isBusy(), Over: d.isKept() && !d.isBusy()}.With() {
+		@contents
+	}
+}
+
+templ databasePage(v *visit, d database) {
+	{{ may := v.may(changeDatabases) }}
+	@d.head(v)
+	@noteIf(d.trouble())
+	if d.isBusy() || d.hasStopped() {
+		@databaseWork(v, d, may)
+	}
+	if d.isUsable() {
+		@connectPart(v, d, may)
+		@accessPart(v, d, may)
+		@databaseSizePart(v, d, may)
+		@databaseBackupsPart(v, d, may)
+	}
+	if may && (!d.isBusy() || d.isBeingMade()) && !(d.hasStopped() && d.isBeingDeleted()) {
+		@ui.Part{Title: "Delete"}.With() {
+			if d.leavesNothing() {
+				<p class="quiet">Nothing of it stays, because it was never ready.</p>
+			} else if d.offer != nil {
+				<p class="quiet">{ "Its backups stay for " + count(d.offer.KeepDays, "day") + " after that." }</p>
+			}
+			<p>
+				@ui.Button{Word: "Delete " + d.Name, Look: ui.Danger, To: d.at(v, "delete")}
+			</p>
+		}
+	}
+}
+
+// databaseWork is the work that goes on, or that stopped, step by step.
+templ databaseWork(v *visit, d database, may bool) {
+	@ui.Part{Title: d.Work.Title, Under: d.workHint()}.With() {
+		@d.steps()
+		if may && d.waitsForBackup() {
+			<p>
+				@ui.Button{Word: "Delete it without a last backup", To: d.at(v, "delete")}
+			</p>
+		}
+		if may && d.hasStopped() && d.Work.CanContinue {
+			switch {
+				case d.isBeingDeleted():
+					<p>
+						@ui.Button{Word: "Go on deleting " + d.Name, Look: ui.Danger, To: d.at(v, "delete")}
+					</p>
+				case d.isPurged():
+					<p>
+						@ui.Button{Word: "Go on deleting them", Look: ui.Danger, To: d.at(v, "backups", "delete")}
+					</p>
+				default:
+					<div class="acts">
+						@ui.Button{Word: "Go on", Look: ui.Main, Post: v.sends(d.at(v, "continue"))}
+					</div>
+			}
+		}
+	}
+}
+
+func (d database) workHint() string {
+	switch {
+	case !d.isBusy():
+		return "It did not get to its end."
+	case d.waitsForBackup():
+		return "The last backup of a large database can take hours."
+	case d.doesWork("restore"):
+		return "A large database takes hours. It goes on without this page."
+	}
+	return "It goes on without this page, and mostly takes some minutes."
+}
+
+templ connectPart(v *visit, d database, may bool) {
+	@ui.Part{Title: "Connect", Under: "What an application needs.", Acts: only(may && !v.guest, ui.Button{Word: "New password", To: d.at(v, "password", "new")})}.With() {
+		if d.Host == "" {
+			<p>It has no address at the moment.</p>
+		} else {
+			@ui.Facts{
+				{Name: "Address", Is: copied(d.Host, "the address of "+d.Name)},
+				{Name: "Port", Is: ui.Mono(strconv.Itoa(d.Port))},
+				{Name: "Database", Is: ui.Mono(d.Database)},
+				{Name: "User", Is: ui.Mono(d.User)},
+				{Name: "Password", Is: passwordWay(v, d, may)},
+				{Name: "Certificate", Is: certificateWay(v, d)},
+				{Name: "On a machine", Is: copied(d.line(), "the line for a machine")},
+			}
+			<p class="quiet">Have the application check the certificate (sslmode verify-ca). Otherwise somebody on the way could read the password.</p>
+		}
+	}
+}
+
+templ passwordWay(v *visit, d database, may bool) {
+	if v.guest {
+		<span class="quiet">{ "Only people of " + v.tenant.Name + " may see it." }</span>
+	} else if may {
+		@ui.Button{Word: "Show the password", Post: v.sends(d.at(v, "password"))}
+	} else {
+		<span class="quiet">{ "An administrator of " + v.tenant.Name + " can show it." }</span>
+	}
+}
+
+templ certificateWay(v *visit, d database) {
+	<a href={ d.at(v, "certificate") }>Download the certificate</a>
+}
+
+templ accessPart(v *visit, d database, may bool) {
+	@ui.Part{Title: "Who may connect", Acts: only(may && d.canChange(), ui.Button{Word: "Change who may connect", To: d.at(v, "access")})}.With() {
+		if d.Allowed.isNobody() {
+			@ui.Note{Kind: ui.Care, Title: "Nobody may connect yet.", Text: "Choose the networks whose machines need the database."}
+		} else {
+			<ul>
+				for _, n := range d.Allowed.Networks {
+					<li>
+						{ n.Name + " " }
+						@ui.Mono(n.CIDR)
+					</li>
+				}
+				for _, a := range d.Allowed.Addresses {
+					<li>
+						@ui.Mono(a.Address)
+					</li>
+				}
+				if d.Allowed.Shared {
+					<li>{ upper(everyMachine) }</li>
+				}
+			</ul>
+		}
+		if d.Allowed.Leaving {
+			@ui.Note{Kind: ui.Care, Title: "What was taken off may still get through.", Text: "It does until the change has reached the database."}
+		}
+		if !d.Allowed.isNobody() && d.Host != "" {
+			<p class="quiet">
+				Whether a machine gets through, this line on it tells:
+				@ui.Mono("nc -zv " + d.Host + " " + strconv.Itoa(d.Port))
+			</p>
+			<p class="quiet">A machine whose outbound traffic is blocked does not reach it either.</p>
+		}
+	}
+}
+
+templ databaseSizePart(v *visit, d database, may bool) {
+	@ui.Part{Title: "Size", Acts: d.sizeActs(v, may)}.With() {
+		@ui.Facts(d.sizeFacts())
+		if d.DiskPercent != nil {
+			@ui.Limits{{Name: "Storage in use", Used: strconv.Itoa(*d.DiskPercent) + " percent", Of: strconv.Itoa(d.StorageGB) + " GiB", Share: float64(*d.DiskPercent) / 100}}
+		}
+	}
+}
+
+func (d database) sizeActs(v *visit, may bool) []ui.Button {
+	if !may || !d.canChange() {
+		return nil
+	}
+	acts := []ui.Button{{Word: "Change the size", To: d.at(v, "size")}, {Word: "Give it more storage", To: d.at(v, "storage")}}
+	if len(d.offer.Instances) > 1 || !slices.Contains(d.offer.Instances, d.Instances) {
+		acts = append(acts, ui.Button{Word: "Change the instances", To: d.at(v, "instances")})
+	}
+	if d.Newer != "" {
+		acts = append(acts, ui.Button{Word: "Install " + d.Newer, To: d.at(v, "update")})
+	}
+	return acts
+}
+
+func (d database) sizeFacts() ui.Facts {
+	size, instances := "Processors and memory", "Instances"
+	if d.hasStopped() && d.doesWork("size") {
+		size = "You asked for"
+	}
+	if d.hasStopped() && d.doesWork("instances") {
+		instances = "Instances you asked for"
+	}
+	run := strconv.Itoa(d.Instances)
+	if d.Serving != nil && d.Instances > 1 {
+		run = strconv.Itoa(*d.Serving) + " of " + run + " serve"
+	}
+	return ui.Facts{{Name: size, Is: ui.Text(d.Size.Name + ": " + d.Size.words())}, {Name: "Storage", Is: ui.Text(strconv.Itoa(d.StorageGB) + " GiB")}, {Name: instances, Is: ui.Text(run)}, {Name: "Made", Is: d.origin()}}
+}
+
+// origin is when it was made, and from what.
+func (d database) origin() templ.Component {
+	if d.Source == nil {
+		return ui.Time(d.Made)
+	}
+	return madeFrom(d)
+}
+
+templ madeFrom(d database) {
+	<span>
+		@ui.Time(d.Made)
+		<br/>
+		<span class="quiet">
+			if d.Source.Name == "" {
+				{ "It began with the backups of a database that is gone, " }
+			} else {
+				{ "It began with the backups of " + d.Source.Name + ", " }
+			}
+			if d.Source.At == nil {
+				{ "in their newest state." }
+			} else {
+				{ "as it was at " }
+				@ui.Time(*d.Source.At)
+			}
+		</span>
+	</span>
+}
+
+templ databaseBackupsPart(v *visit, d database, may bool) {
+	@ui.Part{Title: "Backups", Under: d.backupRhythm(), Acts: d.backupActs(v, may)}.With() {
+		if d.Backups.Problem != "" {
+			@ui.Note{Kind: ui.Care, Title: sentence(d.Backups.Problem)}
+		}
+		if !d.Backups.From.IsZero() {
+			@ui.Facts{{Name: "You can go back to", Is: anyMoment(d.Backups.From)}, {Name: "Last backup", Is: d.lastBackup()}}
+		} else if d.Backups.Problem == "" {
+			<p class="quiet">Nobody can see at the moment how far you can go back.</p>
+		}
+	}
+}
+
+func (d database) backupRhythm() string {
+	if d.offer == nil {
+		return "One is taken every day."
+	}
+	return "One is taken every day, and they reach back " + count(d.offer.Days, "day") + "."
+}
+
+func (d database) backupActs(v *visit, may bool) []ui.Button {
+	acts := []ui.Button{{Word: "All backups", To: d.at(v, "backups")}}
+	if may && d.offer != nil && !d.Backups.From.IsZero() {
+		acts = append(acts, ui.Button{Word: "Go back to a moment", To: d.at(v, "restore")})
+	}
+	return acts
+}
+
+templ anyMoment(since time.Time) {
+	<span>
+		{ "Any moment since " }
+		@ui.Time(since)
+	</span>
+}
+
+templ keptDatabasePage(v *visit, d database) {
+	{{ may := v.may(changeDatabases) }}
+	@d.head(v)
+	@noteIf(d.trouble())
+	if d.isBusy() || d.hasStopped() && d.isPurged() {
+		@databaseWork(v, d, may)
+	}
+	if !d.isPurged() {
+		@ui.Part{Title: "What is left"}.With() {
+			<p>
+				{ "Its backups are kept until " }
+				@d.keptUntil()
+				{ ". It costs nothing, and nobody can connect." }
+			</p>
+			if d.Backups.From.IsZero() {
+				<p class="quiet">No backup of it was ever done.</p>
+			} else {
+				@ui.Facts{{Name: "You can go back to", Is: anyMoment(d.Backups.From)}, {Name: "The newest state", Is: ui.Time(d.Backups.Last)}}
+				if may && d.offer != nil {
+					<p>
+						@ui.Button{Word: "Go back to a moment", Look: ui.Main, To: d.at(v, "restore")}
+					</p>
+				}
+			}
+		}
+		if may {
+			@ui.Part{Title: "Delete the backups"}.With() {
+				<p class="quiet">They are the only copy that is left.</p>
+				<p>
+					@ui.Button{Word: "Delete the backups", Look: ui.Danger, To: d.at(v, "backups", "delete")}
+				</p>
+			}
+		}
+	}
+}
+
+templ newLoginPage(v *visit, d database) {
+	@ui.Question{
+		Title: v.title + "?",
+		Back:  d.link(v),
+		Changes: ui.Changes{
+			{Is: ui.Text("The server makes a new password, and shows it to you.")},
+			{Is: ui.Text("The old one stops working within a minute. Every application that has it needs the new one then."), Sign: ui.Goes},
+			{Is: ui.Text("Connections that are open go on.")},
+		},
+		Post:  v.sends(""),
+		Wrong: v.wrong(),
+		Do:    ui.Button{Word: "Make a new password", Look: ui.Danger},
+		Leave: ui.Link{Word: "Keep the old one", To: d.at(v)},
+	}.With()
+}
+
+// loginPage is the answer to a form, and the only page that has the password.
+templ loginPage(v *visit, d database, l login) {
+	@ui.Head{Title: v.title, Back: d.link(v)}
+	@ui.Note{Kind: ui.Care, Title: "Whoever has it can read and change everything in the database.", Text: "Put it where the application reads it, or into a password manager. The audit log says that you have seen it."}
+	@ui.Part{Title: "The password"}.With() {
+		@ui.Facts{
+			{Name: "User", Is: ui.Mono(l.User)},
+			{Name: "Password", Is: copied(l.Password, "the password of "+d.Name)},
+			{Name: "All in one address", Is: copied(l.URI, "the address with the password")},
+		}
+		<p class="quiet">
+			PostgreSQL checks the certificate with it only when it knows that:
+			<a href={ d.at(v, "certificate") }>download the certificate</a>, and keep it as ~/.postgresql/root.crt.
+		</p>
+		<p>
+			@ui.Button{Word: "I have it", Look: ui.Main, To: d.at(v)}
+		</p>
+	}
+}
