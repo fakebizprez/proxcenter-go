@@ -49,7 +49,7 @@ POST must not tell who has an account elsewhere. It runs `rbac.Check` without a 
 
 ## Where the role holds
 
-Without a scope, the role applies as when it is given under “Users”: at the default places of the role, or in the whole tenant.
+Without a scope, the role applies as when it is given under “Users”: at the default places of the role, or in the whole tenant. A target without a type, with the type `global` or `inherit`, or beside `vdc`, gets 400. Otherwise a mistake in a form would give the role in the whole tenant.
 
 - A connection, node, guest or storage must be on a connection of the tenant.
 - `vdc` names a virtual datacenter of the tenant. It is stored as the pool behind it, as the group mapping of single sign-on does. `vdc.May` asks with this pool too, so the role also counts for the public addresses, balancers, DNS zones and databases of this virtual datacenter, and of no other. In a tenant with virtual datacenters, a pool must belong to one of them. One that is switched off counts as none.

@@ -104,6 +104,13 @@ func TestReadScope(t *testing.T) {
 		{"default", role, "connection", "none", "", ""},
 		{"acme", role, "connection", "", "", ""},
 		{"acme", role, "nonsense", "c", "", ""},
+		// A target that would be ignored is a mistake, and the role would hold in the
+		// whole tenant.
+		{"acme", role, "", "acme-one", "", ""},
+		{"acme", role, "", "c:n:qemu:100", "", ""},
+		{"acme", role, "inherit", "acme-one", "", ""},
+		{"acme", role, "global", "c:n:qemu:100", "", ""},
+		{"acme", role, "", "acme-one", "v1", ""},
 		{"acme", "role_k8s_viewer", "k8s_cluster", "k1", "", "k8s_cluster k1"},
 		{"acme", "role_k8s_viewer", "k8s_cluster", "k2", "", ""},
 		{"acme", "role_k8s_project_member", "k8s_project", "p1", "", "k8s_project p1"},

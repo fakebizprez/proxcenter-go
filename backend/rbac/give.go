@@ -54,12 +54,15 @@ var projectRoles = []string{"role_k8s_project_owner", "role_k8s_project_member",
 // ReadScope reads where a role is to hold in a tenant, and checks it as
 // CheckScope does. Without a kind it is where the role holds by default. vdc
 // names a virtual datacenter in place of a kind and a target. It becomes the
-// pool behind it.
+// pool behind it. A target that would not count is refused: somebody meant a part
+// of the tenant, and the role would hold in all of it.
 func ReadScope(c *api.Call, in, role, kind, target, vdc string) (authz.Scope, error) {
 	s := authz.Scope{Type: authz.ScopeInherit}
 	switch {
 	case vdc != "" && kind != "":
 		return s, api.Refuse(http.StatusBadRequest, "Name either a scope or a virtual datacenter")
+	case target != "" && (vdc != "" || kind == "" || kind == authz.ScopeGlobal || kind == authz.ScopeInherit):
+		return s, api.Refuse(http.StatusBadRequest, "The target of the scope needs a type that has one, such as pool or connection")
 	case vdc != "":
 		s.Type = authz.ScopePool
 		err := c.DB.QueryRow(c.Context(), `SELECT pve_pool_name FROM vdcs WHERE id = $1 AND tenant_id = $2 AND enabled`, vdc, in).Scan(&s.Target)

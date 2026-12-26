@@ -190,6 +190,7 @@ func TestInvite(t *testing.T) {
 		"what they do not hold there": {"boss", "acme", `{"email":"x@example.test","role":"role_k8s_viewer"}`, 403, "PERMISSION_NOT_HELD"},
 		"a custom role":               {"boss", "acme", `{"email":"x2@example.test","role":"starter","scope":{"type":"node","target":"c:n1"}}`, 201, ""},
 		"a scope of another":          {"bea", "beta", `{"email":"x@example.test","role":"role_tenant_viewer","scope":{"type":"node","target":"c:n1"}}`, 400, ""},
+		"a target without a type":     {"boss", "acme", `{"email":"x@example.test","role":"role_tenant_operator","scope":{"target":"acme-one"}}`, 400, ""},
 		"a datacenter of another":     {"bea", "beta", `{"email":"x@example.test","role":"role_tenant_viewer","vdc":"v1"}`, 400, ""},
 		"oneself":                     {"boss", "acme", `{"email":"BOSS@example.test","role":"role_tenant_viewer"}`, 400, ""},
 		"a member":                    {"boss", "acme", `{"email":"op@example.test","role":"role_tenant_viewer"}`, 409, "ALREADY_MEMBER"},
