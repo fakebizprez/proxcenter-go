@@ -106,6 +106,9 @@ func TestTakeOne(t *testing.T) {
 				t.Errorf("%s: %d %s", name, r.Code, r.Body)
 			}
 		}
+		if r := s.ask("ann", "POST", shop, object{"pool": id, "address": "web"}); r.text("field") != "address" || !r.says("such as 203.0.113.10") {
+			t.Errorf("an address that is none: %s", r.Body)
+		}
 		s.want(404, "ann", "POST", shop, object{"pool": "none"})
 		far := s.want(201, "root", "POST", adminPools, with(object{"name": "Not theirs", "first": "203.0.113.40", "last": "203.0.113.41"})).text("id")
 		a, b := s.ask("ann", "POST", shop, object{"pool": far}), s.ask("ann", "POST", shop, object{"pool": "none"})

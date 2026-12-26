@@ -101,7 +101,7 @@ func (r *restoration) expectPublic(c *api.Call) error {
 	saved, err := r.read(c)
 	if err != nil {
 		c.Log.Warn("cannot read the configuration of a backup", "connection", r.conn.ID, "error", err)
-		return api.Refuse(http.StatusServiceUnavailable, "The backup cannot be read now, so nobody can tell whether it brings a public address of somebody else")
+		return &api.Refusal{Status: http.StatusServiceUnavailable, Body: object{"error": "The backup cannot be read now, so nobody can tell whether it brings a public address of somebody else", "code": "BACKUP_UNREADABLE"}}
 	}
 	vmid := r.walled().VMID
 	if card, err := held.On(c.Context(), c.DB, r.conn.ID, r.kind, vmid); err != nil {

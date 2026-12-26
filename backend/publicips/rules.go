@@ -33,25 +33,27 @@ const (
 	allElse  = held.Mark + " all else"
 )
 
-// opened checks what a tenant wants to open, and writes it as Proxmox does.
+// opened checks what a tenant wants to open, and writes it as Proxmox does. A refusal
+// names the field, such as open.0.ports.
 func opened(all []Opening) ([]Opening, error) {
 	if len(all) > mostOpen {
 		return nil, wrong("open", "An address has up to 20 openings")
 	}
 	out := []Opening{}
-	for _, o := range all {
+	for i, o := range all {
+		at := "open." + strconv.Itoa(i) + "."
 		o.Ports = strings.ReplaceAll(strings.ReplaceAll(o.Ports, " ", ""), "-", ":")
 		o.Note = strings.TrimSpace(o.Note)
 		switch {
 		case o.Proto == "icmp" && o.Ports != "":
-			return nil, wrong("open", "ICMP has no ports")
+			return nil, wrong(at+"ports", "ICMP has no ports")
 		case o.Proto != "icmp" && o.Proto != "tcp" && o.Proto != "udp":
-			return nil, wrong("open", "The protocol is tcp, udp or icmp")
+			return nil, wrong(at+"proto", "The protocol is tcp, udp or icmp")
 		case o.Proto != "icmp" && o.Ports == "":
-			return nil, wrong("open", "Name the ports, such as 80,443 or 8000:8100")
+			return nil, wrong(at+"ports", "Name the ports, such as 80,443 or 8000:8100")
 		}
 		if err := firewall.CheckPorts(o.Ports); err != nil {
-			return nil, wrong("open", err.Error())
+			return nil, wrong(at+"ports", err.Error())
 		}
 		if o.From != "" {
 			net, err := netip.ParsePrefix(o.From)
@@ -59,7 +61,7 @@ func opened(all []Opening) ([]Opening, error) {
 				net, err = netip.PrefixFrom(a, 32), nil
 			}
 			if err != nil || !net.Addr().Is4() {
-				return nil, wrong("open", o.From+" is no IPv4 address and no network such as 198.51.100.0/24")
+				return nil, wrong(at+"from", o.From+" is no IPv4 address and no network such as 198.51.100.0/24")
 			}
 			switch o.From = net.Masked().String(); {
 			case net.Bits() == 0:
@@ -69,7 +71,7 @@ func opened(all []Opening) ([]Opening, error) {
 			}
 		}
 		if noted(o.Note) != nil {
-			return nil, wrong("open", "The note of an opening is one line of up to 200 characters")
+			return nil, wrong(at+"note", "The note of an opening is one line of up to 200 characters")
 		}
 		if !slices.Contains(out, o) {
 			out = append(out, o)

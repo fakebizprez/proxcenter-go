@@ -53,6 +53,7 @@ type Details struct {
 	PBSBindings     json.RawMessage `json:"pbsBindings"`
 	ISOLibraries    json.RawMessage `json:"isoLibraries"`
 	CatalogGrants   json.RawMessage `json:"catalogGrants"`
+	Offers          []string        `json:"offers,omitempty"` // see offers.go
 
 	counted *time.Time // when the usage was read
 }
@@ -121,7 +122,7 @@ var detailsSQL = `SELECT v.id, v.tenant_id, t.name, v.connection_id, v.name, v.s
 		FROM vdc_pbs_namespaces b LEFT JOIN "Connection" c ON c.id = b.pbs_connection_id WHERE b.vdc_id = v.id), '[]'),
 	coalesce((SELECT json_agg(json_build_object('storageId', storage_id, 'allowUploads', allow_uploads) ORDER BY storage_id) FROM vdc_iso_libraries WHERE vdc_id = v.id), '[]'),
 	(SELECT json_build_object('imageIds', coalesce(json_agg(image_id) FILTER (WHERE image_id IS NOT NULL), '[]'), 'blueprintIds', coalesce(json_agg(blueprint_id) FILTER (WHERE blueprint_id IS NOT NULL), '[]')) FROM catalog_grants WHERE vdc_id = v.id),
-	(SELECT last_synced_at FROM vdc_usage_cache WHERE vdc_id = v.id)
+	` + offersSQL() + `, (SELECT last_synced_at FROM vdc_usage_cache WHERE vdc_id = v.id)
 	FROM vdcs v JOIN tenants t ON t.id = v.tenant_id `
 
 // List returns vDCs by name, where the condition is about vdcs v.
@@ -138,7 +139,7 @@ func List(ctx context.Context, db authz.Querier, where string, args ...any) ([]D
 		p := &d.ComputePolicy
 		err := row.Scan(append(append([]any{&d.ID, &d.TenantID, &d.TenantName, &d.Connection, &d.Name, &d.Slug, &d.Description, &d.Pool, &d.Zone, &d.EVPNZone, &d.PrimaryStorage,
 			&p.Mode, &p.Allowed, &p.Default, &p.Advanced, &d.BlankVMs}, t.Fields()...), &d.EdgeModel, &d.Enabled, &d.CreatedBy, &d.CreatedAt, &d.UpdatedAt, &d.Nodes, &d.Storages,
-			&d.Quota, &d.Usage, &d.SharedBridges, &d.VNets, &d.VLANPools, &d.StoragePolicies, &d.PBSBindings, &d.ISOLibraries, &d.CatalogGrants, &d.counted)...)
+			&d.Quota, &d.Usage, &d.SharedBridges, &d.VNets, &d.VLANPools, &d.StoragePolicies, &d.PBSBindings, &d.ISOLibraries, &d.CatalogGrants, &d.Offers, &d.counted)...)
 		if err != nil {
 			return d, err
 		}

@@ -176,9 +176,9 @@ func logged(c *api.Call, tx pgx.Tx, action string, a address, v vdc.Place) error
 
 func takeAddress(c *api.Call, v vdc.Place) error {
 	var in struct {
-		Pool    string     `json:"pool"`
-		Address netip.Addr `json:"address"`
-		Note    string     `json:"note"`
+		Pool    string `json:"pool"`
+		Address string `json:"address"`
+		Note    string `json:"note"`
 	}
 	if err := read(c, &in); err != nil {
 		return err
@@ -189,9 +189,16 @@ func takeAddress(c *api.Call, v vdc.Place) error {
 	if err := noted(in.Note); err != nil {
 		return err
 	}
+	var ip netip.Addr
+	if in.Address != "" {
+		var err error
+		if ip, err = netip.ParseAddr(in.Address); err != nil {
+			return wrong("address", "Name an address such as 203.0.113.10")
+		}
+	}
 	var a address
 	if err := c.Tx(func(tx pgx.Tx) error {
-		id, err := take(c.Context(), tx, wish{VDC: v.ID, Pool: in.Pool, IP: in.Address, Note: in.Note, By: author(c)})
+		id, err := take(c.Context(), tx, wish{VDC: v.ID, Pool: in.Pool, IP: ip, Note: in.Note, By: author(c)})
 		if err != nil {
 			return err
 		}
