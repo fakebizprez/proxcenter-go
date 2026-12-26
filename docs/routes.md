@@ -30,7 +30,7 @@ These have no route of Node beside them:
 
 Node has nothing like these:
 
-- `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, see `docs/guest-walls.md`
+- `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, which with `look` only says what it would change, see `docs/guest-walls.md`
 - `vdcs/{id}/walls`: GET, the walls of the guests of a virtual datacenter
 - `admin/vdcs/{id}/walls`: GET, PUT, the same for the provider, with the switch for new guests and the go-ahead after an import
 - `vdcs/{id}/costs` and `vdcs/{id}/costs/export`: GET, with `costs.view` over the whole vDC. The provider needs `admin.settings.view` and `reports.view`. `vdcs/{id}/costs/budget`: PUT, for a tenant with `costs.manage`. See `docs/tenant-costs.md`

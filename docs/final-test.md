@@ -59,6 +59,7 @@ Start with a cluster that holds only test guests.
    - Restore a backup from before the wall over such a machine, with a start. It must not run before its wall is there again.
    - Make a machine without a card, start it, and put a card on the network. Right after that it must not pass for the gateway.
    - Look with `pve-firewall compile` or `nft list ruleset` whether “everything” is written as the design says, and whether the renamed list counts at once.
+   - Do some of this from the app. What its question lists must be what Proxmox shows afterwards, and nothing else.
    - Restore the configuration of ProxCenter on a test server. The walls must rest until you let them go on.
    - Measure how long a round of the job takes with all guests: it reads about ten paths for each, every five minutes. Then measure a creation in a network where many guests ask for a lease, because each of them loses the new address first.
 7. **Backups:** open the files of a backup, put one back through the agent and one over SSH, and let a restore drill run.
@@ -78,7 +79,7 @@ Start with a cluster that holds only test guests.
 
 ## Never tried at all
 
-- The app in a real window: the keychain, the file dialogs, the window for single sign-on and the terminal window. All its pages were tested without a window.
+- The app in a real window: the keychain, the file dialogs, the window for single sign-on, the terminal window, copying a link or an address, and "Forgot password?", which opens the browser. All its pages were tested without a window.
 - A real mail server, directory, identity provider or certificate authority.
 - The portal with a real identity provider: the way there from the link, the way back, and the sign-out, where the header `Refresh` leads on.
 - Debian's full list of weaknesses.
