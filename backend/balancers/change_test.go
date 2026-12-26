@@ -296,7 +296,7 @@ func TestWaits(t *testing.T) {
 		"a node that is off": {func(s *stage, vmid int) { s.lab.Power(s.lab.Guest(vmid).Node, false) }, func(s *stage, vmid int) { s.lab.Power(s.lab.Guest(vmid).Node, true) }},
 	}
 	for name, turn := range silence {
-		for machines, states := range map[int][2]string{1: {"waiting", "failed"}, 2: {"degraded", "failed"}} {
+		for machines, states := range map[int][2]string{1: {"unknown", "failed"}, 2: {"degraded", "failed"}} {
 			if name == "a node that is off" && machines == 1 {
 				states[0] = "down" // nothing serves, not even what was there before
 			}
@@ -316,6 +316,9 @@ func TestWaits(t *testing.T) {
 				b = s.after(id)
 				if work, _ := b.body["work"].(object); b.text("state") != states[0] || work["status"] != states[1] || b.text("problem") == "" {
 					t.Fatalf("it is %s\n%s", b.Body, s.log(id))
+				}
+				if says := strings.Contains(b.text("problem"), "nobody can see"); says != (states[0] == "unknown") || strings.Contains(b.text("problem"), "The one before it serves") {
+					t.Errorf("it says %q", b.text("problem"))
 				}
 				for _, vmid := range at {
 					if has := strings.Contains(s.loaded(vmid), ":8080\n"); has == (vmid == away) {

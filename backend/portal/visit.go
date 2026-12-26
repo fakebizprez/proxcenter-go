@@ -236,10 +236,11 @@ func (v *visit) sends(to string, hidden ...ui.Value) ui.Post {
 }
 
 // saw is a value that a form carries of the thing it changes, so that nobody undoes what
-// somebody else has done meanwhile. now is the one of now. After a refusal the form keeps
-// the one that the person saw, until a page has shown them what is there now.
+// somebody else has done meanwhile. now is the one of now. After a refusal, and back from a
+// second page, the form keeps the one that the person saw, until a page has shown them what
+// is there now.
 func (v *visit) saw(name, now string) ui.Value {
-	if v.no != nil && v.no.kind != asChanged {
+	if v.no != nil && v.no.kind != asChanged || v.no == nil && v.form.Has(name) {
 		now = v.typed(name)
 	}
 	return ui.Value{Name: name, Value: now}

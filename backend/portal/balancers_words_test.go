@@ -51,7 +51,7 @@ func TestBalancersAreWorded(t *testing.T) {
 	if codes < 15 || titles < 12 {
 		t.Errorf("only %d codes and %d titles were found", codes, titles)
 	}
-	for _, sentence := range []string{"There is no such guest", "%s is not in the network of the balancer, %s", "%s belongs to a balancer, or"} {
+	for _, sentence := range []string{"There is no such guest", "This guest is a target already", "%s is not in the network of the balancer, %s", "%s belongs to a balancer, or"} {
 		if !strings.Contains(all, sentence) {
 			t.Errorf("the routes do not say %q any more, see targetSentences", sentence)
 		}

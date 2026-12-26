@@ -153,9 +153,13 @@ templ paperChoice(v *visit, f portForm, i int, now *balancerPort) {
 }
 
 func papersPick(f portForm, i int, now *balancerPort) ui.Pick {
-	p := ui.Pick{Name: portField(i, "certificates"), Label: "Certificate", Many: true, Hint: "With several, a browser gets the one for the name it asks for.", Few: 6, Rest: "More certificates"}
+	p := ui.Pick{Name: portField(i, "certificates"), Label: "Certificate", Many: true, Hint: "With several, a browser gets the one for the name it asks for. When none fits, it gets the one that was chosen first. Of those chosen together, that is the upper one.", Few: 6, Rest: "More certificates"}
 	for _, c := range f.papers {
-		p.Choices = append(p.Choices, ui.Choice{Value: c.ID, Word: c.Name, Under: "For " + some(c.Names) + ", until " + ui.Time(c.Ends).String() + ".", Chosen: now != nil && slices.Contains(now.Certificates, c.ID) || len(f.papers) == 1 && now == nil})
+		under := "For " + some(c.Names) + ", until " + ui.Time(c.Ends).String() + "."
+		if now != nil && len(now.Certificates) > 0 && now.Certificates[0] == c.ID {
+			under += " It answers when no name fits."
+		}
+		p.Choices = append(p.Choices, ui.Choice{Value: c.ID, Word: c.Name, Under: under, Chosen: now != nil && slices.Contains(now.Certificates, c.ID) || len(f.papers) == 1 && now == nil})
 	}
 	return p
 }
@@ -250,11 +254,11 @@ func reviewFacts(o balancerOrder, all allBalancers) ui.Facts {
 		{Name: "Machines", Is: ui.Text(strconv.Itoa(o.Machines) + ", " + strings.ToLower(balancerSizes[o.Size]) + ": " + cores(float64(size.Cores)) + ", " + sizeWord(float64(size.MemoryMB)))},
 	}
 	if p := all.Price; p != nil {
-		costs := p.of(size, o.Machines)
+		costs := p.of(size, o.Machines) + " from the moment it serves"
 		if p.Address != nil && o.Pool != "" {
-			costs += ", and " + money(*p.Address, p.Currency) + " for the public address"
+			costs += ", and " + money(*p.Address, p.Currency) + " a month for the public address from now on"
 		}
-		facts = append(facts, ui.Fact{Name: "Costs", Is: ui.Text(costs + ", from the moment it serves.")})
+		facts = append(facts, ui.Fact{Name: "Costs", Is: ui.Text(costs + ".")})
 	}
 	return append(facts, ui.Fact{Name: "Your limit", Is: ui.Text("This is number " + strconv.Itoa(len(all.Balancers)+1) + " of " + strconv.Itoa(all.Limit) + ".")})
 }
@@ -270,7 +274,7 @@ func opened(lines []string, sign ui.Sign) (out ui.Changes) {
 // portFormPage has everything that a port can be. now is nil for a new one.
 templ portFormPage(v *visit, b balancer, f portForm, now *balancerPort) {
 	@ui.Head{Title: v.title, Back: b.link(v, b.Name), Under: []templ.Component{ui.Mono(b.Public.Address)}}
-	@ui.Form{Long: true, Post: v.sends("", b.seen()), Wrong: v.wrong(), Do: ui.Button{Word: "Review it"}, Beside: b.link(v, "Leave it as it is")}.With() {
+	@ui.Form{Long: true, Post: v.sends("", b.seen(v)), Wrong: v.wrong(), Do: ui.Button{Word: "Review it"}, Beside: b.link(v, "Leave it as it is")}.With() {
 		@ui.Part{Title: "Port"}.With() {
 			@portFields(v, f, 0, now)
 		}
@@ -358,7 +362,7 @@ templ portGonePage(v *visit, b balancer, p balancerPort) {
 			{Is: ui.Text("Nobody reaches port " + strconv.Itoa(p.Port) + " of " + b.Public.Address + " any more. Open connections end within half an hour."), Sign: ui.Goes},
 			{Is: ui.Text("Its targets and certificates stay.")},
 		},
-		Post:  v.sends("", b.seen()),
+		Post:  v.sends("", b.seen(v)),
 		Wrong: v.wrong(),
 		Do:    ui.Button{Word: "Close port " + strconv.Itoa(p.Port), Look: ui.Danger},
 		Leave: b.link(v, "Leave it open"),

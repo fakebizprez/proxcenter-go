@@ -249,6 +249,7 @@ The original has none. A balancer stands in the network of a tenant and on the i
 | Way | Closed |
 |---|---|
 | A tenant reaches the network of the provider, or that of another tenant, through a target. | A target is a guest of the same virtual datacenter or an address of that one network, checked when it is saved and each time the file is built. The firewall of the machine is the second wall. |
+| Somebody who does not see a guest opens it to more people, by changing the port of a listener that has it as a target already. | `wished` in `backend/balancers/routes.go`: without `vm.view` on it, its listener can only stay as it is, lose the target or be closed. |
 | A name, a path or a host adds a line to the file of HAProxy. | `backend/balancers/words.go`: a line is a constant with places for typed words. |
 | A tenant serves TLS with the certificate of another one, or reads a key. | Certificates are looked up with the virtual datacenter. No answer, log, command or audit row has a key. |
 | The machines show in a list, a console or an error of a tenant. | They are in a pool of the provider. `TestNothingShows` asks every route that reads. |

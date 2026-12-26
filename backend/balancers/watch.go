@@ -165,9 +165,9 @@ func (w *work) judge() (state, problem string) {
 		refused = refused || m.Refused == w.Wanted && w.Wanted != ""
 	}
 	switch {
-	case (holds || count[silent]+count[unseen] > 0) && late && refused:
+	case holds && late && refused:
 		return waiting, "The load balancer did not take the last change. The one before it serves. Change it again, or ask the provider."
-	case (holds || count[silent]+count[unseen] > 0) && late:
+	case holds && late:
 		return waiting, lateText
 	case holds && holders > 1:
 		return degraded, "Both of its machines have the public address, because they do not hear each other. That ends once they do."
@@ -177,6 +177,8 @@ func (w *work) judge() (state, problem string) {
 		return serving, "Somebody has changed one of its machines by hand. Renew it."
 	case holds:
 		return serving, ""
+	case count[silent]+count[unseen] > 0 && late:
+		return unknown, "The last change is not in yet, and nobody can see at the moment whether the one before it serves."
 	case count[silent]+count[unseen] > 0:
 		return unknown, "Nobody can see at the moment whether it serves."
 	}

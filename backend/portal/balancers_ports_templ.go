@@ -389,9 +389,13 @@ func paperChoice(v *visit, f portForm, i int, now *balancerPort) templ.Component
 }
 
 func papersPick(f portForm, i int, now *balancerPort) ui.Pick {
-	p := ui.Pick{Name: portField(i, "certificates"), Label: "Certificate", Many: true, Hint: "With several, a browser gets the one for the name it asks for.", Few: 6, Rest: "More certificates"}
+	p := ui.Pick{Name: portField(i, "certificates"), Label: "Certificate", Many: true, Hint: "With several, a browser gets the one for the name it asks for. When none fits, it gets the one that was chosen first. Of those chosen together, that is the upper one.", Few: 6, Rest: "More certificates"}
 	for _, c := range f.papers {
-		p.Choices = append(p.Choices, ui.Choice{Value: c.ID, Word: c.Name, Under: "For " + some(c.Names) + ", until " + ui.Time(c.Ends).String() + ".", Chosen: now != nil && slices.Contains(now.Certificates, c.ID) || len(f.papers) == 1 && now == nil})
+		under := "For " + some(c.Names) + ", until " + ui.Time(c.Ends).String() + "."
+		if now != nil && len(now.Certificates) > 0 && now.Certificates[0] == c.ID {
+			under += " It answers when no name fits."
+		}
+		p.Choices = append(p.Choices, ui.Choice{Value: c.ID, Word: c.Name, Under: under, Chosen: now != nil && slices.Contains(now.Certificates, c.ID) || len(f.papers) == 1 && now == nil})
 	}
 	return p
 }
@@ -667,11 +671,11 @@ func reviewFacts(o balancerOrder, all allBalancers) ui.Facts {
 		{Name: "Machines", Is: ui.Text(strconv.Itoa(o.Machines) + ", " + strings.ToLower(balancerSizes[o.Size]) + ": " + cores(float64(size.Cores)) + ", " + sizeWord(float64(size.MemoryMB)))},
 	}
 	if p := all.Price; p != nil {
-		costs := p.of(size, o.Machines)
+		costs := p.of(size, o.Machines) + " from the moment it serves"
 		if p.Address != nil && o.Pool != "" {
-			costs += ", and " + money(*p.Address, p.Currency) + " for the public address"
+			costs += ", and " + money(*p.Address, p.Currency) + " a month for the public address from now on"
 		}
-		facts = append(facts, ui.Fact{Name: "Costs", Is: ui.Text(costs + ", from the moment it serves.")})
+		facts = append(facts, ui.Fact{Name: "Costs", Is: ui.Text(costs + ".")})
 	}
 	return append(facts, ui.Fact{Name: "Your limit", Is: ui.Text("This is number " + strconv.Itoa(len(all.Balancers)+1) + " of " + strconv.Itoa(all.Limit) + ".")})
 }
@@ -870,7 +874,7 @@ func portFormPage(v *visit, b balancer, f portForm, now *balancerPort) templ.Com
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = ui.Form{Long: true, Post: v.sends("", b.seen()), Wrong: v.wrong(), Do: ui.Button{Word: "Review it"}, Beside: b.link(v, "Leave it as it is")}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var21), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ui.Form{Long: true, Post: v.sends("", b.seen(v)), Wrong: v.wrong(), Do: ui.Button{Word: "Review it"}, Beside: b.link(v, "Leave it as it is")}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var21), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1036,7 +1040,7 @@ func portsReviewPage(v *visit, b balancer, before, after []string) templ.Compone
 			var templ_7745c5c3_Var32 string
 			templ_7745c5c3_Var32, templ_7745c5c3_Err = templruntime.NewAttributeExpression(b.at(v)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `balancers_ports.templ`, Line: 348, Col: 20}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `balancers_ports.templ`, Line: 352, Col: 20}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var32)
 			if templ_7745c5c3_Err != nil {
@@ -1080,7 +1084,7 @@ func portGonePage(v *visit, b balancer, p balancerPort) templ.Component {
 				{Is: ui.Text("Nobody reaches port " + strconv.Itoa(p.Port) + " of " + b.Public.Address + " any more. Open connections end within half an hour."), Sign: ui.Goes},
 				{Is: ui.Text("Its targets and certificates stay.")},
 			},
-			Post:  v.sends("", b.seen()),
+			Post:  v.sends("", b.seen(v)),
 			Wrong: v.wrong(),
 			Do:    ui.Button{Word: "Close port " + strconv.Itoa(p.Port), Look: ui.Danger},
 			Leave: b.link(v, "Leave it open"),

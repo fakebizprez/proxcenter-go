@@ -1,6 +1,7 @@
 package balancers
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -74,8 +75,14 @@ var (
 	errNoNetwork = wrong("networkId", "There is no such network in this virtual datacenter")
 	// One answer for everything that is not a guest here, so that nobody learns
 	// anything about another tenant from it.
-	errNoGuest = wrong("targets", "There is no such guest in this virtual datacenter with an address in the network of the balancer. A container, or a guest whose address was not given out here, is chosen by its address")
+	errNoGuest = wrong("targets", noGuest)
+	// A guest that only this caller may not see. He reads the same.
+	errUnseen = wrong("targets", noGuest)
+	// This one is for a target that is there already, so its number is no secret.
+	errKeptOnly = wrong("targets", "This guest is a target already, but you do not see it here. So this listener can stay as it is, lose this target or be closed, and nothing else")
 )
+
+const noGuest = "There is no such guest in this virtual datacenter with an address in the network of the balancer. A container, or a guest whose address was not given out here, is chosen by its address"
 
 // fieldOf reads a network of a vDC and the guests of the vDC. It checks no right.
 func fieldOf(ctx context.Context, k *api.Kit, place, network string) (*field, error) {
@@ -282,17 +289,17 @@ func (f *field) settle(c *api.Call, t *target) error {
 		t.MAC = ""
 		return f.typed(t.Address)
 	}
+	// One that is not here now may come back, so the right counts as if it were.
 	g, member := f.guests[t.VMID]
+	on := authz.VM(f.Place.Connection, g.Node, cmp.Or(g.Type, "qemu"), strconv.Itoa(t.VMID))
+	on.Pool, on.Tags = f.Place.Pool, tenant.Tags(g.Tags)
+	if err := c.Can("vm.view", on); refusedAs(err, http.StatusForbidden) {
+		return errUnseen
+	} else if err != nil {
+		return err
+	}
 	if !member {
 		return errNoGuest
-	}
-	on := authz.VM(f.Place.Connection, g.Node, g.Type, strconv.Itoa(g.VMID))
-	on.Pool, on.Tags = g.Pool, tenant.Tags(g.Tags)
-	if err := c.Can("vm.view", on); err != nil {
-		if no := (*api.Refusal)(nil); errors.As(err, &no) && no.Status == http.StatusForbidden {
-			return errNoGuest
-		}
-		return err
 	}
 	own, known := f.of(t.VMID, t.MAC)
 	if !known {
@@ -328,40 +335,43 @@ func (f *field) follow(stored []listener) (out []listener, moved bool) {
 	return out, moved
 }
 
-// now returns the listeners with the targets they have at this moment. The rules are
-// the same as when somebody saved them. Who breaks one is left out: a guest that is
-// gone, left the vDC or was replaced, and an address that is no target any more. While
-// a guest cannot be read, its address stays.
-func (f *field) now(ctx context.Context, stored []listener) ([]listener, error) {
-	here := func(t *target) bool {
-		if t.VMID == 0 {
-			return f.typed(t.Address) == nil
-		}
-		g, member := f.guests[t.VMID]
-		own, known := f.of(t.VMID, t.MAC)
-		if !known || t.MAC == "" || !member && f.listed[t.VMID] {
-			return false
-		}
-		var is bool
-		var err error
-		if member {
-			is, err = f.has(ctx, g, t.MAC)
-		} else if gone, no := f.gone(ctx, t.VMID); gone {
-			return false
-		} else {
-			err = no
-		}
-		if err != nil {
-			f.kit.Log.Warn("cannot read a target of a balancer, so it stays", "connection", f.Place.Connection, "vmid", t.VMID, "error", err)
-		}
-		t.Address = own.Address
-		return is || err != nil
+// serves reports whether a stored target is one at this moment, and gives it the address it
+// has. The rules are the same as when somebody saved it. While a guest cannot be read, its
+// address stays.
+func (f *field) serves(ctx context.Context, t *target) bool {
+	if t.VMID == 0 {
+		return f.typed(t.Address) == nil
 	}
+	g, member := f.guests[t.VMID]
+	own, known := f.of(t.VMID, t.MAC)
+	if !known || t.MAC == "" || !member && f.listed[t.VMID] {
+		return false
+	}
+	var is bool
+	var err error
+	if member {
+		is, err = f.has(ctx, g, t.MAC)
+	} else if gone, no := f.gone(ctx, t.VMID); gone {
+		return false
+	} else {
+		err = no
+	}
+	if err != nil {
+		f.kit.Log.Warn("cannot read a target of a balancer, so it stays", "connection", f.Place.Connection, "vmid", t.VMID, "error", err)
+	}
+	t.Address = own.Address
+	return is || err != nil
+}
+
+// now returns the listeners with the targets they have at this moment. Who breaks a rule is
+// left out: a guest that is gone, left the vDC or was replaced, and an address that is no
+// target any more.
+func (f *field) now(ctx context.Context, stored []listener) ([]listener, error) {
 	out := slices.Clone(stored)
 	for i := range out {
 		var targets []target
 		for _, t := range out[i].Targets {
-			if here(&t) {
+			if f.serves(ctx, &t) {
 				targets = append(targets, t)
 			}
 		}

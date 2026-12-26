@@ -1,6 +1,7 @@
 package portal
 
 import (
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -268,7 +269,7 @@ templ targetState(t balancerTarget) {
 templ balancerNamePage(v *visit, b balancer) {
 	@ui.Head{Title: v.title, Back: b.link(v, b.Name)}
 	@ui.Part{Title: "Name and note", Under: "The machines know neither, so nothing stops."}.With() {
-		@ui.Form{Post: v.sends("", b.seen()), Wrong: v.wrong(), Do: ui.Button{Word: "Keep them"}, Beside: b.link(v, "Leave them as they are")}.With() {
+		@ui.Form{Post: v.sends("", b.seen(v)), Wrong: v.wrong(), Do: ui.Button{Word: "Keep them"}, Beside: b.link(v, "Leave them as they are")}.With() {
 			@v.field(ui.Field{Name: "name", Label: "Name", Value: b.Name, Required: true, Longest: longestBalancer, Complete: "off"})
 			@v.field(ui.Field{Name: "note", Label: "Note", Value: b.Note, Lines: 4, Longest: 1000})
 		}
@@ -280,7 +281,16 @@ templ balancerNamePage(v *visit, b balancer) {
 const longestBalancer = 64
 
 // seen is the hidden value of a form that says which version it was made from.
-func (b balancer) seen() ui.Value { return ui.Value{Name: "version", Value: strconv.Itoa(b.Version)} }
+func (b balancer) seen(v *visit) ui.Value { return v.saw("version", strconv.Itoa(b.Version)) }
+
+// outdated is why a form cannot be taken that was made from another version, or nil.
+func (b balancer) outdated(v *visit) *problem {
+	if v.typed("version") == strconv.Itoa(b.Version) {
+		return nil
+	}
+	w := v.area.words["CHANGED"]
+	return &problem{status: http.StatusConflict, kind: w.kind, say: w.say, do: w.do, sure: w.sure}
+}
 
 templ renewBalancerPage(v *visit, b balancer, all allBalancers) {
 	@ui.Head{Title: "Renew the machines of " + b.Name, Back: b.link(v, b.Name)}

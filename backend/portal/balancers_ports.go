@@ -97,6 +97,16 @@ func (w wish) whole(field string) int {
 	return n
 }
 
+// some is whole for a number that cannot be 0. The route takes a 0 for the usual value, and
+// whoever types one means something else.
+func (w wish) some(field, why string) int {
+	n := w.whole(field)
+	if n == 0 && w.text(field) != "" {
+		w.refuse(field, why)
+	}
+	return n
+}
+
 // networksIn reads who may come in. The route takes networks only, so an address becomes
 // one.
 func (w wish) networksIn(field string) (out []string) {
@@ -131,7 +141,7 @@ func (w wish) port(i int, f portForm, now balancerPort) balancerPort {
 	case toHTTPS:
 		p.Protocol = "http"
 	case "https":
-		if p.Certificates = w.chosen(at("certificates")); len(f.papers) == 0 {
+		if p.Certificates = inOrder(now.Certificates, w.chosen(at("certificates"))); len(f.papers) == 0 {
 			w.refuse(at("protocol"), "HTTPS needs a certificate, and there is none yet. Add it first, or choose something else.")
 		} else if len(p.Certificates) == 0 {
 			w.refuse(at("certificates"), "Choose the certificate that it shows.")
@@ -155,9 +165,9 @@ func (w wish) port(i int, f portForm, now balancerPort) balancerPort {
 		w.refuse(at("protocol"), "Who is sent to HTTPS reaches no target here. Empty the targets, or choose something else.")
 	}
 	if f.whole {
-		p.Method, p.Limit, p.IdleSeconds = w.typed(at("method")), w.whole(at("limit")), w.whole(at("idleSeconds"))
+		p.Method, p.Limit, p.IdleSeconds = w.typed(at("method")), w.whole(at("limit")), w.some(at("idleSeconds"), "From 10 to 86400.")
 		p.ProxyProtocol = w.typed(at("proxyProtocol")) != ""
-		p.Check = balancerCheck{Type: w.typed(at("check.type")), Every: w.whole(at("check.every")), Fall: w.whole(at("check.fall")), Rise: w.whole(at("check.rise"))}
+		p.Check = balancerCheck{Type: w.typed(at("check.type")), Every: w.some(at("check.every"), "From 2 to 60."), Fall: w.some(at("check.fall"), "From 1 to 10."), Rise: w.some(at("check.rise"), "From 1 to 10.")}
 		if p.Check.Type == "http" {
 			p.Check.Path, p.Check.Host = cmp.Or(w.text(at("check.path")), "/"), strings.ToLower(w.text(at("check.host")))
 		} else if w.text(at("check.host")) != "" || strings.Trim(w.text(at("check.path")), "/") != "" {
@@ -165,6 +175,19 @@ func (w wish) port(i int, f portForm, now balancerPort) balancerPort {
 		}
 	}
 	return p
+}
+
+// inOrder returns what was chosen, and first what was there before, as it was. The first
+// certificate is the one that answers when no name fits, so none may take its place by
+// itself.
+func inOrder(before, chosen []string) []string {
+	out := slices.DeleteFunc(slices.Clone(before), func(id string) bool { return !slices.Contains(chosen, id) })
+	for _, id := range chosen {
+		if !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 var targetNames = []string{"vmid", "address", "port", "weight"}
@@ -178,7 +201,7 @@ func (w wish) targets(i int, before []balancerTarget) []balancerTarget {
 		return line["vmid"]+line["address"]+line["port"]+line["weight"] != ""
 	}) {
 		at := func(name string) string { return numbered(list, j, name) }
-		t := balancerTarget{Address: line["address"], Port: w.whole(at("port")), Weight: w.whole(at("weight"))}
+		t := balancerTarget{Address: line["address"], Port: w.whole(at("port")), Weight: w.some(at("weight"), "From 1 to 100. To take a target out, empty its line.")}
 		t.VMID, _ = strconv.Atoi(line["vmid"]) // one of our options, or refused by the route
 		if t.Port == 0 {
 			w.refuse(at("port"), "Type the port of the target, such as 8080.")
@@ -233,6 +256,7 @@ var inList = regexp.MustCompile(`^listeners\[(\d+)\]\.?(.*)$`)
 // targetSentences are what the route says about a target, as a person reads it.
 var targetSentences = []reading{
 	{like: regexp.MustCompile(`^There is no such guest`), say: "This machine has no address in the network of the load balancer.", do: "Choose another one, or type an address of it there."},
+	{like: regexp.MustCompile(`^This guest is a target already`), say: "You do not see this machine, so you cannot open it further.", do: "Leave the port as it is, empty this line, or close the port."},
 	{like: regexp.MustCompile(`^(\S+) is not in the network of the balancer, (\S+)`), say: "$1 is not in the network of the load balancer, $2.", do: "A target has to be in it."},
 	{like: regexp.MustCompile(`^(\S+) belongs to a balancer, or`), say: "$1 belongs to a load balancer, or to a machine that is just being made."},
 }
@@ -522,6 +546,9 @@ func (v *visit) setPort(b balancer, at int, now balancerPort) templ.Component {
 		v.form.Del("change")
 		return v.page.show(v)
 	}
+	if no := b.outdated(v); no != nil { // before a mistake, which is about what the person saw
+		return v.backToForm(no)
+	}
 	f, no := v.portForm(true)
 	if no != nil {
 		return v.failed(no)
@@ -545,10 +572,6 @@ func (v *visit) setPort(b balancer, at int, now balancerPort) templ.Component {
 
 // setPorts asks what other ports would change, and brings them once somebody has read that.
 func (v *visit) setPorts(b balancer, all []balancerPort, forms map[int]int) templ.Component {
-	if v.typed("version") != strconv.Itoa(b.Version) {
-		w := v.area.words["CHANGED"]
-		return v.backToForm(&problem{status: http.StatusConflict, kind: w.kind, say: w.say, do: w.do, sure: w.sure})
-	}
 	if v.typed(settled) == "" {
 		before, after, no := v.portsAhead(all)
 		switch {
@@ -593,9 +616,8 @@ func askPortGone(v *visit) templ.Component {
 
 func closePort(v *visit) templ.Component {
 	return v.onPort("Close port %p of %s", func(b balancer, at int) templ.Component {
-		if v.typed("version") != strconv.Itoa(b.Version) {
-			w := v.area.words["CHANGED"]
-			return v.again(&problem{status: http.StatusConflict, kind: w.kind, say: w.say, do: w.do, sure: w.sure})
+		if no := b.outdated(v); no != nil {
+			return v.again(no)
 		}
 		all := slices.Delete(slices.Clone(b.Ports), at, at+1)
 		return v.sendPorts(b, all, nil, b.Ports[at].title()+" of "+b.Name+" is being closed.")
