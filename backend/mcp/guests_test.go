@@ -122,3 +122,25 @@ func TestADiskGrowsOnce(t *testing.T) {
 		}
 	}
 }
+
+// A person agrees to the question and does not see what the agent was told. So
+// it says of each kind of guest what stops.
+func TestQuestionsSayWhatStops(t *testing.T) {
+	w := newWorld(t)
+	id, secret := w.token("default", "root", nil, "vms:read", "vms:migrate", "vms:snapshot")
+	w.open(id, askDangerous)
+	a := w.agent(secret)
+	for _, tt := range []struct {
+		tool string
+		args map[string]any
+		want string
+	}{
+		{"migrate_guest", map[string]any{"guest": box, "node": "b"}, `Move "box" (c1:lxc:a:102) to the node "b", also if it runs: yes. During the move a virtual machine goes on running, and a container is stopped and started again. Storage there: the same.`},
+		{"migrate_guest", map[string]any{"guest": "c1:qemu:a:100", "node": "b", "live": false, "storage": "fast"}, `Move "web" (c1:qemu:a:100) to the node "b", also if it runs: no. During the move a virtual machine goes on running, and a container is stopped and started again. Storage there: fast.`},
+		{"roll_back_snapshot", map[string]any{"guest": "c1:qemu:a:100", "snapshot": "one"}, `Put "web" (c1:qemu:a:100) back into the state of the snapshot "one". What changed since then is lost. If it runs, it is switched off, and starts again by itself only when the snapshot has its memory.`},
+	} {
+		if q := question(t, w.use(a, tt.tool, tt.args)); q.Will != tt.want {
+			t.Errorf("%s asks %s\nwant %s", tt.tool, q.Will, tt.want)
+		}
+	}
+}
