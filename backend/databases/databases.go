@@ -15,6 +15,7 @@
 //     each with its steps
 //   - settle.go lets the provider say what became of one that is lost
 //   - password.go shows the password to the tenant, and provider.go has what the provider reads
+//   - costs.go tells the costs what databases take, and alerts.go looks for what people should know
 //
 // A tenant learns nothing of the cluster, its nodes, namespaces, storage and bucket.
 package databases
@@ -23,12 +24,14 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/fakebizprez/proxcenter-go/backend/alerts"
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/once"
+	"github.com/fakebizprez/proxcenter-go/backend/showback"
 )
 
 const (
@@ -36,9 +39,13 @@ const (
 	settles = "admin.settings.vdcs"
 )
 
-// Register adds the routes, and the work on databases.
+// Register adds the routes, the work on databases, their alerts and their meters.
 func Register(k *api.Kit) {
 	k8sruns.Of(k).Add(kind, k8sruns.Kind{Do: do, Resumes: true, Row: ended})
+	alerts.Also(k, "databases", watching(k).findings)
+	for _, m := range meters(k) {
+		showback.Measure(k, m)
+	}
 	registerTenant(k)
 	const platforms = "/api/v1/admin/database-platforms"
 	row := func(param, action string) *audit.Route {

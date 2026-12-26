@@ -213,17 +213,26 @@ func (d *database) backedUp(has *seen) backedUp {
 
 // offer is a platform as a tenant may use it. It has no name of anything behind it.
 type offer struct {
-	Platform  string    `json:"platform"`
-	Name      string    `json:"name"`
-	Ready     bool      `json:"ready"` // one can make databases on it
-	Versions  []string  `json:"versions"`
-	Sizes     []Size    `json:"sizes"`
-	Instances []int     `json:"instances"`
-	Days      int       `json:"days"`
-	KeepDays  int       `json:"keepDays"`
-	Limits    grant     `json:"limits"`
-	Used      grant     `json:"used"`
-	Allow     offerLets `json:"allow"`
+	Platform  string      `json:"platform"`
+	Name      string      `json:"name"`
+	Ready     bool        `json:"ready"` // one can make databases on it
+	Versions  []string    `json:"versions"`
+	Sizes     []offerSize `json:"sizes"`
+	Instances []int       `json:"instances"`
+	Days      int         `json:"days"`
+	KeepDays  int         `json:"keepDays"`
+	Limits    grant       `json:"limits"`
+	Used      grant       `json:"used"`
+	Allow     offerLets   `json:"allow"`
+	// For one GiB in an hour. It is left out when the tenant sees no costs or there is no
+	// price, as that of a size.
+	StoragePrice *float64 `json:"storagePrice,omitempty"`
+	Currency     string   `json:"currency,omitempty"`
+}
+
+type offerSize struct {
+	Size
+	Price *float64 `json:"price,omitempty"` // of one instance in an hour
 }
 
 type offerLets struct {
@@ -241,7 +250,11 @@ func offers(ctx context.Context, k *api.Kit, vdc string) ([]offer, error) {
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (o offer, err error) {
 		var p platform
 		err = row.Scan(append(p.fields(), &o.Limits.Databases, &o.Limits.VCPUs, &o.Limits.MemoryMB, &o.Limits.StorageGB, &o.Ready)...)
-		o.Platform, o.Name, o.Versions, o.Sizes, o.Instances, o.Days, o.KeepDays = p.ID, p.Name, p.Versions, p.Sizes, p.Instances, p.Days, p.KeepDays
+		o.Platform, o.Name, o.Versions, o.Instances, o.Days, o.KeepDays = p.ID, p.Name, p.Versions, p.Instances, p.Days, p.KeepDays
+		o.Sizes = make([]offerSize, len(p.Sizes))
+		for i, s := range p.Sizes {
+			o.Sizes[i].Size = s
+		}
 		o.Allow = offerLets{p.Lets.Addresses, p.Lets.Networks, len(p.Lets.Shared) > 0}
 		return o, err
 	})
@@ -250,6 +263,9 @@ func offers(ctx context.Context, k *api.Kit, vdc string) ([]offer, error) {
 	}
 	for i := range out {
 		if out[i].Used, err = usedBy(ctx, k.DB, out[i].Platform, vdc); err != nil {
+			return nil, err
+		}
+		if err := out[i].priced(ctx, k, vdc); err != nil {
 			return nil, err
 		}
 	}

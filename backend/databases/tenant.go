@@ -22,24 +22,24 @@ func registerTenant(k *api.Kit) {
 		return &audit.Route{Category: "database", ResourceType: "database", ResourceParam: "database", ResourceNameBodyField: "name", Action: action}
 	}
 	k.Path(all, map[string]api.Route{
-		"GET": {Do: sees(listDatabases)},
-		"POST": {Do: changes("create", createDatabase), Audit: row("create"), Once: &once.Route{Right: manages, Makes: func(_ *http.Request, body loose.Object) once.Thing {
+		"GET": {Do: sees(listDatabases), Token: "vdc-databases"},
+		"POST": {Do: changes("create", createDatabase), Token: "vdc-database-create", Audit: row("create"), Once: &once.Route{Right: manages, Makes: func(_ *http.Request, body loose.Object) once.Thing {
 			return once.Thing{Kind: "database", Name: body.String("name")}
 		}}},
 	})
 	k.Path(all+"/{database}", map[string]api.Route{
-		"GET":    {Do: sees(getDatabase)},
-		"PATCH":  {Do: changes("update", changeDatabase), Audit: row("update")},
-		"DELETE": {Do: changes("delete", inTheirs(deleteDatabase)), Audit: row("delete")},
+		"GET":    {Do: sees(getDatabase), Token: "vdc-database-get"},
+		"PATCH":  {Do: changes("update", changeDatabase), Token: "vdc-database-update", Audit: row("update")},
+		"DELETE": {Do: changes("delete", inTheirs(deleteDatabase)), Token: "vdc-database-delete", Audit: row("delete")},
 	})
-	k.Path(all+"/{database}/continue", map[string]api.Route{"POST": {Do: changes("continue", continueWork), Audit: row("continue")}})
+	k.Path(all+"/{database}/continue", map[string]api.Route{"POST": {Do: changes("continue", continueWork), Token: "vdc-database-continue", Audit: row("continue")}})
 	k.Path(all+"/{database}/backups", map[string]api.Route{
-		"GET":    {Do: sees(listBackups)},
-		"POST":   {Do: changes("backup", takeBackup), Audit: row("backup")},
-		"DELETE": {Do: changes("delete_backups", inTheirs(removeBackups)), Audit: row("delete_backups")},
+		"GET":    {Do: sees(listBackups), Token: "vdc-database-backups"},
+		"POST":   {Do: changes("backup", takeBackup), Token: "vdc-database-backup-create", Audit: row("backup")},
+		"DELETE": {Do: changes("delete_backups", inTheirs(removeBackups)), Token: "vdc-database-backups-delete", Audit: row("delete_backups")},
 	})
-	k.Path(all+"/{database}/password/show", map[string]api.Route{"POST": {Do: changes("password_show", showPassword), Audit: row("password_show")}})
-	k.Path(all+"/{database}/password/reset", map[string]api.Route{"POST": {Do: changes("password_reset", resetPassword), Audit: row("password_reset")}})
+	k.Path(all+"/{database}/password/show", map[string]api.Route{"POST": {Do: changes("password_show", showPassword), Token: "vdc-database-password-show", Audit: row("password_show")}})
+	k.Path(all+"/{database}/password/reset", map[string]api.Route{"POST": {Do: changes("password_reset", resetPassword), Token: "vdc-database-password-reset", Audit: row("password_reset")}})
 }
 
 // sees lets in who may look at the databases of the virtual datacenter in the path.
