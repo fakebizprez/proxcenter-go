@@ -316,3 +316,51 @@ func TestTokens(t *testing.T) {
 		}
 	}
 }
+
+// A page says only what is known. So the answer has no number of instances while nobody
+// could look, says whether there ever was a database to connect to, and which work it is.
+func TestWhatIsKnown(t *testing.T) {
+	s := serving(t)
+	see := func(id string) obj {
+		t.Helper()
+		apitest.Exec(t, s.k, `UPDATE kubernetes_clusters SET credential_version = credential_version + 1`) // so that nobody answers from memory
+		status, out := s.ask("ann", "GET", mine+"/"+id, nil)
+		if status != http.StatusOK {
+			t.Fatalf("%d %v", status, out)
+		}
+		return out["data"].(obj)
+	}
+	expect := func(when string, d obj, state string, serving any, ready bool, kind string) {
+		t.Helper()
+		got, there := d["serving"]
+		if work := d["work"].(obj); d["state"] != state || got != serving || !there || (d["readyAt"] != nil) != ready || work["kind"] != kind {
+			t.Errorf("%s: the state is %v with %v at work, the work %v, ready at %v", when, d["state"], got, work["kind"], d["readyAt"])
+		}
+	}
+
+	s.kube.Refuse("GET /api/v1/nodes", http.StatusForbidden)
+	_, out := s.ask("ann", "POST", mine, order())
+	id := out["data"].(obj)["id"].(string)
+	s.runs.Wait()
+	expect("before it was made", see(id), "failed", 0.0, false, "create")
+	s.kube.Refuse("GET /api/v1/nodes", 0)
+	if status, out := s.ask("ann", "POST", mine+"/"+id+"/continue", nil); status != http.StatusAccepted {
+		t.Fatalf("%d %v", status, out)
+	}
+	s.done(id)
+	expect("once it is ready", see(id), "ready", 1.0, true, "create")
+
+	const look = "GET /apis/postgresql.cnpg.io/v1/clusters"
+	s.kube.Refuse(look, http.StatusServiceUnavailable)
+	expect("while the cluster is away", see(id), "unknown", nil, true, "create")
+	s.kube.Refuse(look, 0)
+
+	s.pg.BreakBackups("pve1: no route to the bucket")
+	s.deleted(id, "name=shop")
+	expect("after a last backup that failed", see(id), "failed", 1.0, true, "delete")
+	s.kube.Refuse(look, http.StatusServiceUnavailable)
+	expect("the same while the cluster is away", see(id), "failed", nil, true, "delete")
+	s.kube.Refuse(look, 0)
+	s.deleted(id, "name=shop&without=lastBackup")
+	expect("once it is deleted", see(id), "kept", 0.0, true, "deleteNow")
+}

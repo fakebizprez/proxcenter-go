@@ -158,8 +158,8 @@ One work at a time, each a run of `backend/k8sruns` with steps. A second request
 | POST `A/{id}/databases/{database}/settle` | provider | `{"name", "as": "found", "newAddress": false}` or `"gone"`, see below |
 
 ```json
-{"id": "…", "name": "shop", "platform": "…", "state": "ready", "problem": "", "version": "18.7", "newer": "", "size": {"name": "small", "vcpus": 1, "memoryMb": 2048}, "storageGb": 20, "instances": 1, "serving": 1, "host": "10.20.0.15", "port": 5432, "user": "app", "database": "app", "ca": "-----BEGIN CERTIFICATE-----…", "allowed": {"addresses": [{"id": "…", "address": "203.0.113.10"}], "networks": [], "shared": false, "leaving": false}, "diskPercent": 41, "backups": {"from": "…", "last": "…", "problem": ""}, "restoredFrom": null, "keptUntil": null, "createdAt": "…",
- "work": {"title": "Make the database", "status": "done", "canContinue": false, "steps": [{"title": "Wait until it answers", "status": "done"}]}}
+{"id": "…", "name": "shop", "platform": "…", "state": "ready", "problem": "", "version": "18.7", "newer": "", "size": {"name": "small", "vcpus": 1, "memoryMb": 2048}, "storageGb": 20, "instances": 1, "serving": 1, "host": "10.20.0.15", "port": 5432, "user": "app", "database": "app", "ca": "-----BEGIN CERTIFICATE-----…", "allowed": {"addresses": [{"id": "…", "address": "203.0.113.10"}], "networks": [], "shared": false, "leaving": false}, "diskPercent": 41, "backups": {"from": "…", "last": "…", "problem": ""}, "restoredFrom": null, "keptUntil": null, "createdAt": "…", "readyAt": "…",
+ "work": {"kind": "create", "title": "Make the database", "status": "done", "canContinue": false, "steps": [{"title": "Wait until it answers", "status": "done"}]}}
 ```
 
 A platform, as POST `A`, POST `A/check` and PUT `A/{id}` take it:
@@ -172,6 +172,7 @@ A platform, as POST `A`, POST `A/check` and PUT `A/{id}` take it:
 
 For the MetalLB of others, `addresses` is `{"pool": "…"}`. The answer has the same with `id`, `clusterName`, `targetName`, `addOn` (the state of what is installed, with its run), `databases`, `kept` and `grants` with what is `used`. A refusal has `error`, a `code` such as `NOT_FIT`, and `check` with `problems` and `warnings`, each with a `code` and a `text`.
 
+- `serving` is how many instances serve, and null while nobody can look. `readyAt` is when it answered for the first time, and null before that: then it has no password yet, and mostly nothing that a deletion would keep. `kind` of `work` is one of `create`, `restore`, `allowed`, `size`, `storage`, `instances`, `image`, `delete`, `deleteNow` (without a last backup), `purge` (the backups go for good), and `settle` and `forget` of the provider.
 - `diskPercent` is left out when nobody could measure it. The nodes say it (`stats/summary` of the kubelet), and the fullest disk counts. An offer has `platform`, `name`, `ready`, the versions, sizes, instances, `days`, `keepDays`, `limits`, what is `used`, and in `allow` which choices for `allowed` the platform has. `name` is what the provider called the platform, so it is no secret. `ready` is false while the cluster lacks the operator.
 - The name of a database has up to 40 small letters, digits and hyphens, with a letter in front. It has 5 to 16384 GiB.
 - A size in an offer has a `price` only when the tenant sees costs (`showback.Prices`): that of one instance in an hour. `storagePrice` is that of one GiB in an hour, and `currency` belongs to both. What has no price is left out.

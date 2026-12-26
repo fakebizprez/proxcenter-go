@@ -25,7 +25,7 @@ type view struct {
 	Size         Size      `json:"size"`
 	StorageGB    int       `json:"storageGb"`
 	Instances    int       `json:"instances"`
-	Serving      int       `json:"serving"`
+	Serving      *int      `json:"serving"` // null while nobody can look
 	Host         string    `json:"host"`
 	Port         int       `json:"port"`
 	User         string    `json:"user"`
@@ -37,6 +37,7 @@ type view struct {
 	RestoredFrom *restored `json:"restoredFrom"`
 	KeptUntil    *web.Time `json:"keptUntil"`
 	CreatedAt    web.Time  `json:"createdAt"`
+	ReadyAt      *web.Time `json:"readyAt"` // for the first time. Before that there is no password, and mostly nothing to keep
 	Work         *workedOn `json:"work"`
 }
 
@@ -73,6 +74,7 @@ type restored struct {
 
 // workedOn is a work with our words only. What the cluster said is for the provider.
 type workedOn struct {
+	Kind   string     `json:"kind"` // its name in works
 	Title  string     `json:"title"`
 	Status string     `json:"status"`
 	GoesOn bool       `json:"canContinue"`
@@ -160,7 +162,7 @@ func (d *database) view(ctx context.Context, k *api.Kit, n names, lines bool) (v
 	}
 	state, problem, has := d.stateOf(s, w)
 	v := view{ID: d.ID, Name: d.Name, Platform: d.Platform, State: state, Problem: problem, Version: versionOf(d.Image), Newer: newer(d.Image), Size: d.Size, StorageGB: d.StorageGB, Instances: d.Instances,
-		Host: d.Address, Port: databasePort, User: user, Database: user, CA: d.CA, KeptUntil: at(d.Kept), CreatedAt: web.Time{Time: d.Created},
+		Host: d.Address, Port: databasePort, User: user, Database: user, CA: d.CA, KeptUntil: at(d.Kept), CreatedAt: web.Time{Time: d.Created}, ReadyAt: at(d.Ready),
 		Allowed: letIn{Addresses: []letAddress{}, Networks: []letNetwork{}, Shared: d.Allowed.Shared, Leaving: !d.Leaving.empty()}}
 	for _, id := range d.Allowed.Addresses {
 		if a, ok := n.addresses[id]; ok {
@@ -175,15 +177,18 @@ func (d *database) view(ctx context.Context, k *api.Kit, n names, lines bool) (v
 	if d.Source != "" {
 		v.RestoredFrom = &restored{d.Source, n.databases[d.Source], at(d.SourceAt)}
 	}
+	if d.Kept != nil || s.err == nil {
+		v.Serving = new(int)
+	}
 	if has != nil {
-		v.Serving = has.serving
+		v.Serving = &has.serving
 		if has.disk >= 0 {
 			v.DiskPercent = &has.disk
 		}
 	}
 	v.Backups = d.backedUp(has)
 	if w != nil {
-		v.Work = &workedOn{Title: w.Title, Status: w.Status, GoesOn: w.CanGoOn, Steps: []stepDone{}}
+		v.Work = &workedOn{Kind: d.Work, Title: w.Title, Status: w.Status, GoesOn: w.CanGoOn, Steps: []stepDone{}}
 		for _, s := range w.Steps {
 			v.Work.Steps = append(v.Work.Steps, stepDone{s.Title, s.Status})
 		}
