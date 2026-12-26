@@ -104,7 +104,7 @@ func (a publicIP) where(list []machine) templ.Component {
 	return said(a.guestName())
 }
 
-templ publicIPPage(v *visit, a publicIP, m *machine) {
+templ publicIPPage(v *visit, a publicIP, m *machine, name templ.Component) {
 	{{ may := v.may(changeIPs) }}
 	@ui.Live{ID: "address", Busy: a.isBusy()}.With() {
 		@ui.Head{Title: a.Address, Back: v.back(), Under: ipUnder(a, m), Acts: ipActs(v, a, m)}
@@ -138,6 +138,9 @@ templ publicIPPage(v *visit, a publicIP, m *machine) {
 	}
 	@ui.Part{Title: "The address", Acts: only(may && !a.isResting(), ui.Button{Word: "Change the note", To: a.at(v, "note")})}.With() {
 		@ui.Facts{{Name: "What it is for", Is: orQuiet(a.Note, "Nobody has written it down.")}, {Name: "From", Is: ui.Text(a.PoolName)}}
+	}
+	if name != nil {
+		@name
 	}
 	if may && a.isFree() {
 		@ui.Part{Title: "Give it back"}.With() {
@@ -534,6 +537,7 @@ templ giveBackPage(v *visit, a publicIP) {
 		Back:  a.link(v),
 		Changes: ui.Changes{
 			{Is: ui.Text("Somebody else can get it after a rest. Take it out of your DNS records before, because they would lead to whoever has it then."), Sign: ui.Goes},
+			{Is: ui.Text("Records here that follow it go by themselves, and so does its reverse name."), Sign: ui.Goes},
 			{Is: ui.Text("It costs nothing any more. During its rest it still counts for your limit, and you can take it back.")},
 		},
 		Post:     v.sends(""),

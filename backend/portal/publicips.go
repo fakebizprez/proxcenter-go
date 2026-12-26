@@ -43,7 +43,7 @@ func init() {
 			{show: publicIPs, asks: []string{all, machines}},
 			{at: "{vdc}/new", show: askPublicIP, send: takePublicIP, asks: []string{all, "POST " + ipsRoute}},
 			{at: "{vdc}/for/{kind}/{number}", show: askIPFor, send: chooseIPFor, asks: theMachine},
-			{at: at, show: onePublicIP, asks: []string{one, machines}},
+			{at: at, show: onePublicIP, asks: []string{one, machines, "GET " + reverseRoute}},
 			{at: at + "/again", send: takeAgain, asks: []string{one, "POST " + ipsRoute}},
 			{at: at + "/note", show: askIPNote, send: changeIPNote, asks: []string{one, "PUT " + ipRoute}},
 			{at: at + "/open", show: askOpenings, send: changeOpenings, asks: []string{one, machines, "PUT " + ipRoute}},
@@ -442,7 +442,7 @@ func onePublicIP(v *visit) templ.Component {
 		return v.failed(no)
 	}
 	v.title = a.Address
-	return publicIPPage(v, a, m)
+	return publicIPPage(v, a, m, v.reverseOf(a))
 }
 
 // ipOn returns the address that a machine has, for other pages about it. It is nil when
