@@ -92,6 +92,20 @@ func TestMakeZone(t *testing.T) {
 			t.Errorf("%s", r.Body)
 		}
 		s.want(429, "ann", "POST", under("v1")+"/"+id+"/look", nil)
+		s.later(11 * time.Second)
+		many := slices.Clone(s.domains)
+		for n := range 9 {
+			many = append(many, fmt.Sprintf("look.org NS n%d.hoster.net", n))
+		}
+		s.world.Serve("50.0.0.1", "org", many...)
+		if r := s.want(409, "vic", "POST", under("v1")+"/"+id+"/look", nil); code(r) != "DNS_NOT_FOUND" || r.text("error") != tooMany {
+			t.Errorf("a crowd: %s", r.Body)
+		}
+		s.later(11 * time.Second)
+		if r := s.want(409, "ann", "POST", under("v1")+"/"+id+"/prove", nil); code(r) != "DNS_NOT_PROVEN" || r.text("error") != tooMany {
+			t.Errorf("a crowd: %s", r.Body)
+		}
+		s.world.Serve("50.0.0.1", "org", s.domains...)
 	})
 	t.Run("what is refused", func(t *testing.T) {
 		for _, name := range []string{"", "org", "no name", "_dmarc.example.org", "a.cust.net", "ab.cust.net", "xn--mnchen-3ya.cust.net", strings.Repeat("a.", 118) + "org"} {

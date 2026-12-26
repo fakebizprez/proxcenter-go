@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"maps"
 	"net/http"
@@ -684,11 +683,8 @@ func lookZone(d desk, z zone) error {
 		return err
 	}
 	here, found, err := NamesOf(d.Kit).look(d.Context(), z.Name, s.NameServers)
-	if errors.Is(err, errNoAnswer) {
-		return coded(http.StatusConflict, "DNS_NOT_FOUND", notFound)
-	}
 	if err != nil {
-		return err
+		return coded(http.StatusConflict, "DNS_NOT_FOUND", err.Error())
 	}
 	return d.JSON(http.StatusOK, map[string]any{"pointsHere": here, "found": found})
 }

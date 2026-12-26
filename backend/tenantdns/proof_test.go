@@ -6,6 +6,7 @@ import (
 	"net/netip"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"golang.org/x/net/dns/dnsmessage"
@@ -105,6 +106,37 @@ func TestProof(t *testing.T) {
 				})
 			}
 		}, false},
+		{"a no counts, whatever happens to the list of servers", func(d *domain) {
+			d.without(1)
+			d.server[1].Lie(func(m *dnsmessage.Message) {
+				if m.Questions[0].Type == dnsmessage.TypeNS {
+					m.RCode, m.Answers = dnsmessage.RCodeServerFailure, nil
+				}
+			})
+		}, false},
+		{"a no counts, also from a zone without a list of servers", func(d *domain) {
+			d.server[1].Zone("example.org", "www.example.org A 50.0.0.9")
+		}, false},
+		{"a yes without a list of servers is no yes", func(d *domain) {
+			for _, n := range []int{1, 2} {
+				d.server[n].Zone("example.org", text)
+			}
+		}, false},
+		{"a list without a delegated server counts, whatever happens to the record", func(d *domain) {
+			d.server[1].Zone("example.org", records("example.org", []int{1, 2}, text)...)
+			d.server[1].Lie(func(m *dnsmessage.Message) {
+				if m.Questions[0].Type == dnsmessage.TypeTXT {
+					m.RCode, m.Answers = dnsmessage.RCodeServerFailure, nil
+				}
+			})
+		}, false},
+		{"one gives no answer about the record", func(d *domain) {
+			d.server[1].Lie(func(m *dnsmessage.Message) {
+				if m.Questions[0].Type == dnsmessage.TypeTXT {
+					m.RCode, m.Answers = dnsmessage.RCodeServerFailure, nil
+				}
+			})
+		}, true},
 		{"answers to another question", func(d *domain) {
 			for _, n := range all {
 				d.server[n].Lie(func(m *dnsmessage.Message) { m.ID++ })
@@ -296,6 +328,102 @@ func TestProofBelow(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A tenant chooses the name servers of each zone on the way down, so none of them
+// has the server call a crowd.
+func TestTooManyNameServers(t *testing.T) {
+	const zone, name = "b.example.org", "a.b.example.org"
+	crowd := func(of string, n int) (out []string) {
+		for i := range n {
+			host := fmt.Sprintf("n%d.%s", i, of)
+			out = append(out, of+" NS "+host, fmt.Sprintf("%s A 53.0.%d.%d", host, i/250, i%250+1))
+		}
+		return out
+	}
+	elsewhere := func(of string, n int) (out []string) {
+		for i := range n {
+			out = append(out, fmt.Sprintf("%s NS n%d.crowd.net", of, i))
+		}
+		return out
+	}
+	all := []int{1, 2, 3}
+	for _, tt := range []struct {
+		what   string
+		name   string
+		change func(*domain)
+		many   bool
+	}{
+		{"a zone in between", name, func(d *domain) {
+			for _, n := range all {
+				d.server[n].Zone("example.org", records("example.org", all, crowd(zone, 400)...)...)
+			}
+		}, true},
+		{"a zone in between, with servers elsewhere", name, func(d *domain) {
+			for _, n := range all {
+				d.server[n].Zone("example.org", records("example.org", all, elsewhere(zone, 400)...)...)
+			}
+		}, true},
+		{"the domain itself", "example.org", func(d *domain) { d.above.Zone("org", crowd("example.org", 400)...) }, true},
+		{"one more than eight", name, func(d *domain) {
+			for _, n := range all {
+				d.server[n].Zone("example.org", records("example.org", all, crowd(zone, 9)...)...)
+			}
+		}, true},
+		{"one server names many, and the others few", name, func(d *domain) {
+			for _, n := range all {
+				d.server[n].Zone("example.org", records("example.org", all, crowd(zone, n*n*n)...)...)
+			}
+		}, false},
+		{"only the domain names many", "example.org", func(d *domain) {
+			for _, n := range all {
+				d.server[n].Zone("example.org", records("example.org", all, append(crowd("example.org", 400), challenge+"example.org TXT "+value)...)...)
+			}
+		}, true},
+	} {
+		t.Run(tt.what, func(t *testing.T) {
+			d := newDomain(t)
+			tt.change(d)
+			var lookups atomic.Int32
+			lookup := d.names.LookupHost
+			d.names.LookupHost = func(ctx context.Context, host string) ([]netip.Addr, error) {
+				lookups.Add(1)
+				return lookup(ctx, host)
+			}
+			quiet := func(what string) {
+				t.Helper()
+				for _, at := range d.Dialed() {
+					if strings.HasPrefix(at, "53.") {
+						t.Errorf("%s: one of the crowd was dialed", what)
+						break
+					}
+				}
+				if n := lookups.Load(); n > 10 {
+					t.Errorf("%s: %d names were looked up", what, n)
+				}
+			}
+			got := d.names.prove(t.Context(), tt.name, value, nil)
+			if quiet("prove"); got.ok || (got.text == tooMany) != tt.many {
+				t.Errorf("%+v", got)
+			}
+			if tt.what == "only the domain names many" {
+				return // look does not ask the domain itself
+			}
+			if _, found, err := d.names.look(t.Context(), tt.name, nil); err == nil || (err.Error() == tooMany) != tt.many {
+				t.Errorf("look: %q, %v", found, err)
+			}
+			quiet("look")
+		})
+	}
+	t.Run("eight are fine", func(t *testing.T) {
+		d := newDomain(t)
+		for _, n := range all {
+			d.server[n].Zone("example.org", records("example.org", all, crowd(zone, 8)...)...)
+		}
+		if _, found, err := d.names.look(t.Context(), zone, nil); err != nil || len(found) != 8 {
+			t.Errorf("%q, %v", found, err)
+		}
+	})
 }
 
 // Not every public suffix is a zone.

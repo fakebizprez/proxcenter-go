@@ -33,6 +33,8 @@ import (
 //   - All questions go over TCP to the servers themselves. An answer over UDP can
 //     be forged by who knows when the question goes out.
 //   - Only public addresses are asked, and nobody learns which one was not.
+//   - No zone on the way down has more than a few servers, or the tenant could have
+//     this server call a crowd. That is checked before one of them is looked up.
 
 const (
 	// challenge is where the record stands, before the domain.
@@ -75,6 +77,17 @@ func NamesOf(k *api.Kit) *Names {
 }
 
 var errNoAnswer = errors.New("no answer")
+
+const (
+	notFound = "Nobody could be asked for sure which name servers the domain has. Look whether it is registered, and try again later."
+	tooMany  = "The domain, or a zone above it, has more than eight name servers. That is more than are asked here."
+)
+
+// Why the name servers of a domain are not known.
+var (
+	errNotFound = errors.New(notFound)
+	errTooMany  = errors.New(tooMany)
+)
 
 // ask sends one question to an address and returns the answer to it.
 func (n *Names) ask(ctx context.Context, at netip.Addr, name string, kind dnsmessage.Type) (*dnsmessage.Message, error) {
@@ -251,30 +264,33 @@ func (s *search) start() (delegation, bool) {
 }
 
 // find goes down from the public suffix to the last delegation above or at a
-// name. It is false when the domain is not delegated, or when that cannot be
-// known for sure.
-func (s *search) find(name string) (delegation, bool) {
+// name. It fails when the domain is not delegated, or when that cannot be known
+// for sure.
+func (s *search) find(name string) (delegation, error) {
 	d, ok := s.start()
 	if !ok {
-		return d, false
+		return d, errNotFound
 	}
 	below := strings.Split(strings.TrimSuffix(name, "."+d.zone), ".")
 	for i := len(below) - 1; i >= 0; i-- {
-		next, ok := s.cut(d, strings.Join(below[i:], ".")+"."+d.zone, within(d.zone, s.domain))
-		if !ok {
-			return d, false
+		next, err := s.cut(d, strings.Join(below[i:], ".")+"."+d.zone, within(d.zone, s.domain))
+		if err != nil {
+			return d, err
 		}
 		if next != nil {
 			d, below = *next, below[:i]
 		}
 	}
-	return d, within(d.zone, s.domain)
+	if !within(d.zone, s.domain) {
+		return d, errNotFound
+	}
+	return d, nil
 }
 
 // cut asks the servers of a zone whether a name right below it is a zone of its
 // own. next is nil when it is none. Of the servers of a suffix one answer is
 // enough, because a tenant has no say there. Otherwise all are asked.
-func (s *search) cut(d delegation, name string, all bool) (next *delegation, ok bool) {
+func (s *search) cut(d delegation, name string, all bool) (next *delegation, err error) {
 	type answer struct {
 		next  *delegation
 		valid bool
@@ -293,7 +309,7 @@ func (s *search) cut(d delegation, name string, all bool) (next *delegation, ok 
 		case !a.valid:
 			continue
 		case count > 0 && a.next.same() != next.same():
-			return nil, false
+			return nil, errNotFound
 		}
 		next = a.next
 		if count++; !all {
@@ -301,18 +317,22 @@ func (s *search) cut(d delegation, name string, all bool) (next *delegation, ok 
 		}
 	}
 	if count == 0 || all && count*2 <= len(d.servers) {
-		return nil, false
+		return nil, errNotFound
+	}
+	if next != nil && len(next.servers) > mostServers {
+		return nil, errTooMany
 	}
 	if next != nil {
 		// The domain itself is never asked for an address that did not come with the
 		// delegation: a server of it could name its own for the others.
 		s.locate(next.servers, s.domain)
 	}
-	return next, true
+	return next, nil
 }
 
 // referral reads what a server of a zone says about the servers of a name. valid
-// is false when it does not answer for the zone.
+// is false when it does not answer for the zone. Of too many servers it returns
+// one more than there may be.
 func referral(m *dnsmessage.Message, zone, name string) (next *delegation, valid bool) {
 	if m == nil || m.RCode != dnsmessage.RCodeSuccess && m.RCode != dnsmessage.RCodeNameError {
 		return nil, false
@@ -322,7 +342,8 @@ func referral(m *dnsmessage.Message, zone, name string) (next *delegation, valid
 		from = m.Answers // it has the zone below too, or there is none
 	}
 	next = &delegation{zone: name}
-	for _, host := range nameServersIn(from, name) {
+	hosts := nameServersIn(from, name)
+	for _, host := range hosts[:min(len(hosts), mostServers+1)] {
 		var glue []netip.Addr
 		// Only about names of its own zone does it speak for sure.
 		if within(host, zone) {
@@ -340,13 +361,11 @@ func referral(m *dnsmessage.Message, zone, name string) (next *delegation, valid
 func nameServersIn(records []dnsmessage.Resource, name string) (out []string) {
 	for _, r := range records {
 		if ns, ok := r.Body.(*dnsmessage.NSResource); ok && hostOf(r.Header.Name) == name {
-			if host := hostOf(ns.NS); !slices.Contains(out, host) {
-				out = append(out, host)
-			}
+			out = append(out, hostOf(ns.NS))
 		}
 	}
 	slices.Sort(out)
-	return out
+	return slices.Compact(out)
 }
 
 func addressesIn(records []dnsmessage.Resource, host string) (out []netip.Addr) {
@@ -411,22 +430,17 @@ func (n *Names) search(ctx context.Context, name string) (*search, context.Cance
 	return &search{Names: n, ctx: ctx, domain: registered(name), silent: map[string]bool{}}, cancel
 }
 
-const notFound = "Nobody could be asked for sure which name servers the domain has. Look whether it is registered, and try again later."
-
 // prove looks whether all name servers of a domain show a value. ours are the name
 // servers of the provider.
 func (n *Names) prove(ctx context.Context, name, value string, ours []string) verdict {
 	s, end := n.search(ctx, name)
 	defer end()
-	d, ok := s.find(name)
-	if !ok {
-		return verdict{text: notFound}
+	d, err := s.find(name)
+	if err != nil {
+		return verdict{text: err.Error()}
 	}
 	if slices.ContainsFunc(d.servers, func(ns nameServer) bool { return slices.Contains(ours, ns.host) }) {
 		return verdict{here: true, text: "The domain points to the name servers here already, so nobody can publish the record."}
-	}
-	if len(d.servers) > mostServers {
-		return verdict{text: "The domain has too many name servers."}
 	}
 
 	record := challenge + name
@@ -446,26 +460,28 @@ func (n *Names) prove(ctx context.Context, name, value string, ours []string) ve
 	count, more := 0, delegation{}
 	for i, ns := range d.servers {
 		answers, shown := shows(texts[i], record, value)
+		listed := lists[i] != nil
 		line := asked{ns.host, hasIt}
+		// Each of the two answers can say no alone. For a yes it takes both.
 		switch {
-		case lists[i] == nil || !answers:
-			line.Text = saysNothing
-		case slices.ContainsFunc(d.hosts(), func(host string) bool { return !slices.Contains(lists[i], host) }):
+		case listed && slices.ContainsFunc(d.hosts(), func(host string) bool { return !slices.Contains(lists[i], host) }):
 			line.Text, out.ok = leavesOut, false
-		case !shown:
+		case answers && !shown:
 			line.Text, out.ok = hasItNot, false
-		default:
+		case answers && listed:
 			count++
+		default:
+			line.Text = saysNothing
 		}
 		out.asked = append(out.asked, line)
 		for _, host := range lists[i] {
-			if !slices.Contains(d.hosts(), host) && !slices.Contains(more.hosts(), host) {
-				more.servers = append(more.servers, nameServer{host: host})
+			if slices.Contains(d.hosts(), host) || slices.Contains(more.hosts(), host) {
+				continue
+			}
+			if more.servers = append(more.servers, nameServer{host: host}); len(d.servers)+len(more.servers) > mostServers {
+				return verdict{text: tooMany}
 			}
 		}
-	}
-	if len(d.servers)+len(more.servers) > mostServers {
-		return verdict{text: "The domain has too many name servers."}
 	}
 	// One that only the domain names must not contradict.
 	s.locate(more.servers, "")
@@ -498,9 +514,9 @@ func (n *Names) prove(ctx context.Context, name, value string, ours []string) ve
 func (n *Names) look(ctx context.Context, name string, ours []string) (here bool, found []string, err error) {
 	s, end := n.search(ctx, name)
 	defer end()
-	d, ok := s.find(name)
-	if !ok {
-		return false, nil, errNoAnswer
+	d, err := s.find(name)
+	if err != nil {
+		return false, nil, err
 	}
 	found = d.hosts()
 	return !slices.ContainsFunc(found, func(host string) bool { return !slices.Contains(ours, host) }), found, nil
