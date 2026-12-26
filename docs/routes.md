@@ -23,6 +23,12 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
 
+For the portal, three routes do more than those of Node:
+
+- PUT `connections/{id}/guests/{type}/{node}/{vmid}/config` takes `seen`, the digest of the configuration that somebody saw. If it is another one now, it answers 409 and changes nothing.
+- GET `connections/{id}/guests/{type}/{node}/{vmid}/status` answers `paused: true` for a machine that was paused. Its `status` stays `running`, as Proxmox has it.
+- GET `vdcs` and GET `admin/vdcs/{id}/usage` keep the figures of before while a cluster does not answer, with their `lastSyncedAt`. Node writes zeros then. A vDC that was never counted has no `usage`.
+
 ## Requests that can be sent again
 
 These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second guest, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.

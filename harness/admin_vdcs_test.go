@@ -362,7 +362,7 @@ func admVDCUsage() []Step {
 		tnGet("history as a table", "admin", history+window+"&format=csv", 200),
 		tnGet("history of one that is gone", "admin", admVDCs+"/v-gone/usage/history"+window, 200),
 		tnGet("history of a bad time", "admin", history+"?from=x", 400),
-		tnGet("use while Proxmox is down", "admin", usage+"?refresh=true", 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
+		tnGet("use while Proxmox is down", "admin", usage+"?refresh=true", 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated, "database.vdc_usage_cache", tnAway),
 	)
 }
 

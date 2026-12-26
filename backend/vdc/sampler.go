@@ -95,7 +95,7 @@ func (s *sampler) due(ctx context.Context, interval time.Duration) ([]Details, e
 // sample counts the use of a vDC and keeps it. A cluster that is away leaves a
 // gap, never a sample that says nothing was used.
 func (s *sampler) sample(ctx context.Context, v Details, minutes int) error {
-	if err := refreshUsage(ctx, s.kit, v, true); err != nil {
+	if err := refreshUsage(ctx, s.kit, v); err != nil {
 		return err
 	}
 	tag, err := s.kit.DB.Exec(ctx, `INSERT INTO vdc_usage_history (id, vdc_id, vdc_name, tenant_id, tenant_name, connection_id, pve_pool_name, sampled_at, used_vcpus, used_ram_mb, used_storage_mb, used_vms,

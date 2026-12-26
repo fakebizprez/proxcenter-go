@@ -154,9 +154,24 @@ func List(ctx context.Context, db authz.Querier, where string, args ...any) ([]D
 // that makes a VM compares them with the quota.
 const fresh = 15 * time.Second
 
+// lister makes the list of vDCs. It knows which clusters did not answer lately,
+// so that not every request waits for them again.
+type lister struct {
+	missed sync.Map // when a vDC could not be counted, by its id
+}
+
+func (l *lister) due(v Details) bool {
+	if v.counted != nil && time.Since(*v.counted) <= fresh {
+		return false
+	}
+	missed, ok := l.missed.Load(v.ID)
+	return !ok || time.Since(missed.(time.Time)) > fresh
+}
+
 // list answers with the vDCs of the caller's tenant, or with the one a provider
-// administrator names in targetVdcId.
-func list(c *api.Call) error {
+// administrator names in targetVdcId. While a cluster is away, the figures of
+// before stay, with their time.
+func (l *lister) list(c *api.Call) error {
 	if _, err := c.Scope("vm.view"); err != nil {
 		return err
 	}
@@ -171,15 +186,19 @@ func list(c *api.Call) error {
 	var work sync.WaitGroup
 	refreshed := false
 	for _, v := range found {
-		if v.counted != nil && time.Since(*v.counted) <= fresh {
+		if !l.due(v) {
 			continue
 		}
 		refreshed = true
 		work.Go(func() {
-			// While the cluster is away, the figures of before stay, with their time.
-			if err := refreshUsage(c.Context(), c.Kit, v, true); err != nil {
+			if err := refreshUsage(c.Context(), c.Kit, v); err != nil {
+				if c.Context().Err() == nil { // nobody gave up waiting
+					l.missed.Store(v.ID, time.Now())
+				}
 				c.Log.Warn("cannot count what a vDC uses", "vdc", v.ID, "error", err)
+				return
 			}
+			l.missed.Delete(v.ID)
 		})
 	}
 	if work.Wait(); refreshed {
