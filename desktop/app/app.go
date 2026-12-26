@@ -69,6 +69,7 @@ type App struct {
 	host   Host
 	post   func(func()) // to the main thread
 	notify func(string)
+	warn   func(string) // stays until somebody has read it
 	client *client.Client
 	kept   kept
 
@@ -123,7 +124,7 @@ func New(h Host) *App {
 		h.Go = func(f func()) { go f() }
 	}
 	return &App{
-		host: h, post: func(f func()) { f() }, notify: func(string) {},
+		host: h, post: func(f func()) { f() }, notify: func(string) {}, warn: func(string) {},
 		stage: ui.NewSignal(Connecting), busy: ui.NewSignal(false), problem: ui.NewSignal(""), address: ui.NewSignal(""), untrusted: ui.NewSignal(""), changed: ui.NewSignal(false),
 		options: ui.NewSignal(client.Options{Local: true}), name: ui.NewSignal(""), email: ui.NewSignal(""), password: ui.NewSignal(""), token: ui.NewSignal(""),
 		code: ui.NewSignal(""), needCode: ui.NewSignal(false), user: ui.NewSignal(client.User{}),

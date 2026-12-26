@@ -54,7 +54,7 @@ Start with a cluster that holds only test guests.
 10. **Migrations:** one machine from each platform you have, offline and warm. Cancel one in the middle.
 11. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
 12. **Graphics cards:** compare the load with `nvidia-smi`.
-13. **Two servers:** stop the first one and see that the second takes over and the app follows.
+13. **Two servers:** stop the first one and see that the second takes over and the app follows. Do it once more in the moment in which the app makes a guest. There must be one guest, and the app must find that out by itself or name the guest to look for.
 14. **Copied roles:** on an installation from before, look for roles that were copied from a built-in one, and add the new rights as "New rights" in `docs/install.md` says. Then let an administrator with such a role add a user as Tenant Viewer.
 15. **Invitations and passwords:** invite a mailbox outside of your own mail server, and ask it for a new password. Look whether the letters arrive or are taken for spam, and whether the date and the link in them are right. Then the same for an address that a tenant's identity provider knows. Its link leads to the portal.
 14. **AI agents:** connect a real agent to `/mcp` with a token that only reads, also through the reverse proxy you use, and let it list guests. Then turn changes on, and let it start, change and delete a test guest. Look whether it shows you the question before it deletes, or confirms it by itself. Write an instruction into the notes of a guest, and see whether the agent follows it.

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -80,18 +81,35 @@ func (l *loaded[T]) shows(empty string) {
 func (a *App) change(done string, f func(context.Context, *client.Client) error, after func()) {
 	c := a.client
 	a.work(func(ctx context.Context) error { return f(ctx, c) }, func(err error) {
+		unsure := errors.As(err, new(*client.Unsure))
+		if unsure {
+			a.warn(err.Error())
+		}
 		switch {
 		case client.SignedOut(err):
 			a.leave(sessionOver)
 			return
+		case unsure: // what may be there must show
 		case err != nil:
 			a.notify(err.Error())
 			return
+		default:
+			a.notify(done)
 		}
-		a.notify(done)
 		if after != nil {
 			after()
 		}
+	})
+}
+
+// once is for one thing to make. A dialog takes one as it opens, so that it makes
+// the thing once, whatever happens to the answers and however often somebody
+// clicks.
+func (a *App) once() *client.Once {
+	return client.NewOnce(func(what string) {
+		a.post(func() {
+			a.notify("No answer yet about " + what + ". The server is asked again, which can take some minutes.")
+		})
 	})
 }
 

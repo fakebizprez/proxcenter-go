@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"net/url"
 	"slices"
 	"strings"
@@ -210,24 +209,28 @@ func (p Plan) settings() map[string]any {
 }
 
 // Create starts to make a guest and returns its number.
-func (c *Client) Create(ctx context.Context, p Plan) (int, error) {
-	id, err := c.NextID(ctx, p.Cluster)
+func (c *Client) Create(ctx context.Context, o *Once, p Plan) (int, error) {
+	ids, err := o.guests(ctx, c, p.Cluster, 1)
 	if err != nil {
 		return 0, err
 	}
-	body := p.settings()
+	id, body := ids[0], p.settings()
 	body["vmid"] = id
-	_, err = Send[struct{}](ctx, c, http.MethodPost, fmt.Sprintf("/api/v1/connections/%s/guests/%s/%s", url.PathEscape(p.Cluster), p.Kind, url.PathEscape(p.Node)), body)
+	_, err = SendOnce[struct{}](ctx, c, o, guest(id, p.Name), fmt.Sprintf("/api/v1/connections/%s/guests/%s/%s", url.PathEscape(p.Cluster), p.Kind, url.PathEscape(p.Node)), body)
 	return id, err
 }
 
 // Clone starts to copy a guest and returns the number of the copy. full copies
 // its disks too. Otherwise the copy of a template keeps using those.
-func (c *Client) Clone(ctx context.Context, r Ref, name string, full bool) (int, error) {
-	id, err := c.NextID(ctx, r.Cluster)
+func (c *Client) Clone(ctx context.Context, o *Once, r Ref, name string, full bool) (int, error) {
+	ids, err := o.guests(ctx, c, r.Cluster, 1)
 	if err != nil {
 		return 0, err
 	}
-	_, err = Send[struct{}](ctx, c, http.MethodPost, r.path()+"/clone", map[string]any{"newid": id, "name": name, "full": full})
+	id := ids[0]
+	_, err = SendOnce[struct{}](ctx, c, o, guest(id, name), r.path()+"/clone", map[string]any{"newid": id, "name": name, "full": full})
 	return id, err
 }
+
+// guest names a guest that may be there, for a person who has to look for it.
+func guest(id int, name string) string { return fmt.Sprintf("guest %d “%s”", id, name) }

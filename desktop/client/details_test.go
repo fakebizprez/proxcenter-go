@@ -94,11 +94,11 @@ func TestCreate(t *testing.T) {
 	box.Kind, box.Source, box.Password = "lxc", o.Sources[0], "hunter22"
 	windows.Kind, windows.Windows = "qemu", true
 	for _, p := range []Plan{machine, box, windows} {
-		if made, err := c.Create(ctx, p); err != nil || made != 101 {
+		if made, err := c.Create(ctx, NewOnce(nil), p); err != nil || made != 101 {
 			t.Errorf("%+v: %d %v", p, made, err)
 		}
 	}
-	if made, err := c.Clone(ctx, Ref{id, "qemu", "pve1", 100}, "copy", true); err != nil || made != 101 {
+	if made, err := c.Clone(ctx, NewOnce(nil), Ref{id, "qemu", "pve1", 100}, "copy", true); err != nil || made != 101 {
 		t.Errorf("clone %d %v", made, err)
 	}
 	calls := strings.ReplaceAll(strings.Join(pve.Calls(), "\n"), `\"`, `"`)
