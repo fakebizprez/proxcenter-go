@@ -21,7 +21,7 @@ templ ownInvitePage(v *visit, of ownInvite, who string, right bool) {
 	}
 	if right {
 		<p>You are signed in as { who }. When you join, you are signed out everywhere else, and your own access to Kubernetes clusters ends. Here you go on working in the tenant where you are.</p>
-		@ui.Form{Post: ui.Post{To: address("invite", "join")}, Wrong: v.wrong(), Do: ui.Button{Word: "Join " + of.Tenant}}.With()
+		@ui.Form{Post: ui.Post{To: address("invite", "join"), Hidden: []ui.Value{v.mark(inviteCookie)}}, Wrong: v.wrong(), Do: ui.Button{Word: "Join " + of.Tenant}}.With()
 	} else {
 		if who != "" {
 			@ui.Note{Kind: ui.Care, Title: "You are signed in as " + who + ".", Text: "This invitation is for " + of.Email + "."}
@@ -34,7 +34,7 @@ templ ownInvitePage(v *visit, of ownInvite, who string, right bool) {
 			</p>
 		}
 		if of.Password {
-			@ui.Form{Post: ui.Post{To: address("invite", "new")}, Wrong: v.wrong(), Do: ui.Button{Word: "Join " + of.Tenant}}.With() {
+			@ui.Form{Post: ui.Post{To: address("invite", "new"), Hidden: []ui.Value{v.mark(inviteCookie)}}, Wrong: v.wrong(), Do: ui.Button{Word: "Join " + of.Tenant}}.With() {
 				@v.field(ui.Field{Name: "name", Label: "Your name", Complete: "name", Longest: 200, Hint: "Others in the tenant see it."})
 				@v.field(ui.Field{Name: "password", Label: "Password", Secret: true, Complete: "new-password", Hint: "You sign in with it and with " + of.Email + "."})
 				@v.field(ui.Field{Name: "repeat", Label: "Password once more", Secret: true, Complete: "new-password"})
@@ -52,6 +52,13 @@ templ ownInvitePage(v *visit, of ownInvite, who string, right bool) {
 			@ui.Button{Word: "Sign out first", Post: ui.Post{To: address("sign-out"), Hidden: []ui.Value{{Name: "to", Value: address("invite")}}}}
 		}
 	}
+	@otherLink(address("invite", "other"))
+}
+
+// otherLink is for somebody whose page is about another link than the one they meant,
+// and has no script that takes it from the address.
+templ otherLink(to string) {
+	<p class="quiet">Is this not the one you meant? <a href={ to }>Use another link</a></p>
 }
 
 func orAdministrator(inviter string) string {

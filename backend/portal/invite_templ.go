@@ -105,7 +105,7 @@ func ownInvitePage(v *visit, of ownInvite, who string, right bool) templ.Compone
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = ui.Form{Post: ui.Post{To: address("invite", "join")}, Wrong: v.wrong(), Do: ui.Button{Word: "Join " + of.Tenant}}.With().Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Form{Post: ui.Post{To: address("invite", "join"), Hidden: []ui.Value{v.mark(inviteCookie)}}, Wrong: v.wrong(), Do: ui.Button{Word: "Join " + of.Tenant}}.With().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -191,7 +191,7 @@ func ownInvitePage(v *visit, of ownInvite, who string, right bool) templ.Compone
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = ui.Form{Post: ui.Post{To: address("invite", "new")}, Wrong: v.wrong(), Do: ui.Button{Word: "Join " + of.Tenant}}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var7), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ui.Form{Post: ui.Post{To: address("invite", "new"), Hidden: []ui.Value{v.mark(inviteCookie)}}, Wrong: v.wrong(), Do: ui.Button{Word: "Join " + of.Tenant}}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var7), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -249,6 +249,50 @@ func ownInvitePage(v *visit, of ownInvite, who string, right bool) templ.Compone
 					return templ_7745c5c3_Err
 				}
 			}
+		}
+		templ_7745c5c3_Err = otherLink(address("invite", "other")).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+// otherLink is for somebody whose page is about another link than the one they meant,
+// and has no script that takes it from the address.
+func otherLink(to string) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<p class=\"quiet\">Is this not the one you meant? <a href=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var11 string
+		templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(to).ResolveURL(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `invite.templ`, Line: 61, Col: 61}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "\">Use another link</a></p>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
 		}
 		return nil
 	})

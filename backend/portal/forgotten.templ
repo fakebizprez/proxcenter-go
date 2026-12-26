@@ -13,10 +13,12 @@ templ letterPage(v *visit, email string) {
 	}
 }
 
-templ newPasswordPage(v *visit) {
+templ newPasswordPage(v *visit, email string) {
+	@ui.Facts{{Name: "For", Is: ui.Text(email)}}
 	<p>You are signed out everywhere then, and sign in with the new one. Your second factor stays as it is.</p>
-	@ui.Form{Post: ui.Post{To: address("password", "new")}, Wrong: v.wrong(), Do: ui.Button{Word: "Set it"}}.With() {
+	@ui.Form{Post: ui.Post{To: address("password", "new"), Hidden: []ui.Value{v.mark(resetCookie)}}, Wrong: v.wrong(), Do: ui.Button{Word: "Set it"}}.With() {
 		@v.field(ui.Field{Name: "password", Label: "New password", Secret: true, Complete: "new-password"})
 		@v.field(ui.Field{Name: "repeat", Label: "New password once more", Secret: true, Complete: "new-password"})
 	}
+	@otherLink(address("password", "letter"))
 }

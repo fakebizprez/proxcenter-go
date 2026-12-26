@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 )
@@ -85,7 +87,13 @@ func TestLinkAnswers(t *testing.T) {
 	}
 	s.Path("/api/v1/invites/accept", map[string]api.Route{"GET": {Public: "a test", Do: look}, "POST": {Public: "a test", NoAudit: "a test", Do: answer}})
 	s.route("POST", "/api/v1/auth/password/forgot", answer)
-	s.route("POST", "/api/v1/auth/password/reset", answer)
+	whose := func(c *api.Call) error {
+		if c.R.Header.Get("X-Reset-Token") != token || c.R.URL.RawQuery != "" {
+			t.Errorf("the token came as %v, %s", c.R.Header, c.R.URL)
+		}
+		return c.JSON(200, json.RawMessage(`{"data":{"email":"ann@example.com"}}`))
+	}
+	s.Path("/api/v1/auth/password/reset", map[string]api.Route{"GET": {Public: "a test", Do: whose}, "POST": {Public: "a test", NoAudit: "a test", Do: answer}})
 	kept := func(r *http.Request) {
 		for _, name := range []string{inviteCookie, resetCookie} {
 			sealed, err := s.Sessions.Seal(name, map[string]any{"token": token}, linkLife)
@@ -97,7 +105,7 @@ func TestLinkAnswers(t *testing.T) {
 	}
 	for i, tt := range linkAnswers {
 		at = i
-		w := s.visits(tt.page, url.Values{"name": {"Ann"}, "email": {"ann@example.com"}, "password": {own}, "repeat": {own}}, kept)
+		w := s.visits(tt.page, url.Values{"name": {"Ann"}, "email": {"ann@example.com"}, "password": {own}, "repeat": {own}, "was": {markOf(token)}}, kept)
 		page := w.Body.String()
 		if w.Code != tt.status {
 			t.Errorf("%s %s: the page has the status %d", tt.page, tt.code, w.Code)
@@ -125,6 +133,55 @@ func TestLinkAnswers(t *testing.T) {
 	} {
 		if page := s.visits("/portal/invite", nil, change).Body.String(); !strings.Contains(page, `name="link"`) {
 			t.Errorf("the page took another cookie: %s", page)
+		}
+	}
+}
+
+// TestLinkIsKept has a route that fails for a moment, which says nothing about the
+// link, and one that turns the link down. It also says for how long a link is kept.
+func TestLinkIsKept(t *testing.T) {
+	token := strings.Repeat("A", 43)
+	for _, tt := range []struct{ page, cookie, route, answer, shows string }{
+		{"/portal/invite", inviteCookie, "/api/v1/invites/accept", `{"data":{"tenant":"Acme","role":"Viewer","email":"ann@example.com","expires":"2027-01-01T00:00:00Z","password":true}}`, "Join Acme"},
+		{"/portal/password", resetCookie, "/api/v1/auth/password/reset", `{"data":{"email":"ann@example.com"}}`, "Set it"},
+	} {
+		s := newStage(t, real()...)
+		s.says("GET", "/api/auth/session", 200, `{}`)
+		status := 200
+		s.route("GET", tt.route, func(c *api.Call) error { return c.JSON(status, json.RawMessage(tt.answer)) })
+		cookie := func(w *httptest.ResponseRecorder) *http.Cookie {
+			for _, c := range w.Result().Cookies() {
+				if c.Name == tt.cookie {
+					return c
+				}
+			}
+			return nil
+		}
+
+		kept := cookie(s.visits(tt.page, url.Values{"link": {"https://px.example" + tt.page + "#" + token}}))
+		if kept == nil || kept.MaxAge != 30*60 || !kept.HttpOnly || kept.Path != "/portal" || kept.SameSite != http.SameSiteLaxMode {
+			t.Fatalf("%s: the cookie is %v", tt.page, kept)
+		}
+		claims, err := s.Sessions.Unseal(tt.cookie, kept.Value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		end, err := claims["exp"].(json.Number).Int64()
+		if left := time.Until(time.Unix(end, 0)); err != nil || left < 29*time.Minute || left > 30*time.Minute {
+			t.Errorf("%s: what is in the cookie counts for %s, %v", tt.page, left, err)
+		}
+
+		with := func(r *http.Request) { r.AddCookie(kept) }
+		for _, now := range []struct {
+			status int
+			shows  string
+			gone   bool
+		}{{503, "This could not be read", false}, {200, tt.shows, false}, {404, "This is gone", true}} {
+			status = now.status
+			w := s.visits(tt.page, nil, with)
+			if gone := cookie(w); w.Code != now.status || !strings.Contains(w.Body.String(), now.shows) || (gone != nil && gone.MaxAge < 0) != now.gone {
+				t.Errorf("%s when the route says %d: %d, the cookie is %v: %s", tt.page, now.status, w.Code, gone, w.Body)
+			}
 		}
 	}
 }

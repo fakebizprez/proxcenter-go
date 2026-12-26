@@ -1,7 +1,6 @@
 package portal
 
 import (
-	"net/http"
 	"net/url"
 	"strings"
 	"time"
@@ -24,6 +23,7 @@ func init() {
 	look := []string{sessionRoute, "GET /api/v1/invites/accept"}
 	add(area{path: "invite", title: "Your invitation", open: true, words: joinWords, lost: "Sign in. If you are a member then, it was done.", pages: []page{
 		{show: showOwnInvite, send: func(v *visit) templ.Component { return v.keepLink(inviteCookie, address("invite")) }, asks: look},
+		{at: "other", show: func(v *visit) templ.Component { return pasteInvitePage(v) }},
 		{at: "new", show: showOwnInvite, send: joinAnew, asks: append([]string{acceptRoute}, look...)},
 		{at: "join", show: showOwnInvite, send: joinSigned, asks: append([]string{acceptRoute}, look...)},
 	}})
@@ -80,9 +80,7 @@ func showOwnInvite(v *visit) templ.Component {
 		},
 	)
 	if no != nil {
-		if no.status < http.StatusInternalServerError {
-			v.forget(inviteCookie) // so that a page that is loaded again does not count as a guess
-		}
+		v.forgetDead(inviteCookie, no)
 		return v.failed(no)
 	}
 	v.title = "Join " + of.Data.Tenant
@@ -107,11 +105,15 @@ func (v *visit) accept(body map[string]string) (joinedNow, *problem) {
 	return done.Data, no
 }
 
+func (v *visit) meantInvite() string {
+	return v.meant(inviteCookie, address("invite"), "invitation", "You did not join this time.", "Open the link of your invitation once more.")
+}
+
 // joinAnew makes an account for somebody new. It signs nobody in.
 func joinAnew(v *visit) templ.Component {
-	token := v.linked(inviteCookie)
+	token := v.meantInvite()
 	if token == "" {
-		return v.goTo(address("invite"))
+		return nil
 	}
 	if v.typed("password") != v.typed("repeat") {
 		return v.again(wrongField("repeat", "These two are not the same."))
@@ -120,14 +122,14 @@ func joinAnew(v *visit) templ.Component {
 	if no != nil {
 		return v.again(no)
 	}
-	return v.done(address("sign-in"), "You are in "+in.Tenant.Name+" now.", "Sign in as "+in.Email+" with the password you just set.")
+	return v.toSignIn(in.Email, "You are in "+in.Tenant.Name+" now.", "")
 }
 
 // joinSigned adds the account that is signed in.
 func joinSigned(v *visit) templ.Component {
-	token := v.linked(inviteCookie)
+	token := v.meantInvite()
 	if token == "" {
-		return v.goTo(address("invite"))
+		return nil
 	}
 	in, no := v.accept(map[string]string{"token": token})
 	if no != nil {

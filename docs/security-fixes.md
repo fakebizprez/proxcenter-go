@@ -191,6 +191,7 @@ These routes are our own, so no recording shows a difference. `docs/invites.md` 
 | Anybody with one working link fills the audit log of the provider, or guesses at the present password with it. | A form with mistakes leaves no row, and refusals about one link have a limit. Only 5 passwords in 10 minutes are compared with the present one. |
 | An administrator finds out who has an account elsewhere. | The answer to an invitation is the same for every address. A reason about an account is only in the log of the provider. |
 | Whoever runs a mail server gets an account that reaches many tenants. | Super admins, provider admins, the service desk, and whoever may change something at the provider get no link for a new password. The second factor stays for everybody else. |
+| Any site opens a link of its own in the browser of somebody whose invitation is on the screen. The button there would join the other tenant, or change the password of another account. | The form names the link that its page showed (`backend/portal/link.go`), and nothing is sent for another one. The page for a new password says for which address it is. |
 | Changing the own password with `PATCH users/{id}` does not ask for the old one. | That route is recorded and stays. `POST auth/password` asks for it, and only that one makes the password the person's own. |
 
 ## Guest walls

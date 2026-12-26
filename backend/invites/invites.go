@@ -79,9 +79,10 @@ func (o *office) register(k *api.Kit) {
 	k.Path("/api/v1/auth/password/forgot", map[string]api.Route{"POST": {
 		Do: unkept(o.forgot), Public: "whoever forgot their password is not signed in", NoAudit: "the work after the answer writes its own rows",
 	}})
-	k.Path("/api/v1/auth/password/reset", map[string]api.Route{"POST": {
-		Do: unkept(ownRows(o.reset)), Public: "the link from a letter is enough", Audit: &audit.Route{Category: accounts, Action: doneAction, ResourceType: "user", OmitRequestBody: true},
-	}})
+	k.Path("/api/v1/auth/password/reset", map[string]api.Route{
+		"GET":  {Do: unkept(o.whose), Public: "whoever has a link asks whose password it sets"},
+		"POST": {Do: unkept(ownRows(o.reset)), Public: "the link from a letter is enough", Audit: &audit.Route{Category: accounts, Action: doneAction, ResourceType: "user", OmitRequestBody: true}},
+	})
 	k.Path("/api/v1/invites/{id}", map[string]api.Route{"DELETE": {Do: unkept(o.revoke), Audit: row("invite.revoke")}})
 }
 

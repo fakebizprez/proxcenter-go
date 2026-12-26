@@ -2,6 +2,7 @@ package portal_test
 
 import (
 	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
 	"testing"
@@ -19,7 +20,13 @@ const (
 // invited has the admin of Acme invite an address, and returns the link.
 func invited(s *portaltest.Stage, email, role string, more ...string) (link, token string) {
 	s.Helper()
-	page := s.As(portaltest.Admin).Open(people+"/invites/new").Press("Invite", append([]string{"email", email, "role", role}, more...)...).Is(200)
+	return invitedBy(s, portaltest.Admin, email, role, more...)
+}
+
+// invitedBy is invited for the tenant of somebody else.
+func invitedBy(s *portaltest.Stage, who, email, role string, more ...string) (link, token string) {
+	s.Helper()
+	page := s.As(who).Open(people+"/invites/new").Press("Invite", append([]string{"email", email, "role", role}, more...)...).Is(200)
 	return linkIn(s, page.HTML, invitePage)
 }
 
@@ -28,7 +35,11 @@ func invited(s *portaltest.Stage, email, role string, more ...string) (link, tok
 func goesOn(s *portaltest.Stage, b *portaltest.Browser, link string) *portaltest.Page {
 	s.Helper()
 	path, secret, _ := strings.Cut(strings.TrimPrefix(link, s.URL), "#")
-	return hides(s, b.Open(strings.TrimPrefix(path, secure)).Press("Go on", "link", link), secret)
+	page := b.Open(strings.TrimPrefix(path, secure))
+	if page.Form("Go on") == nil { // it is about the link of before
+		page = page.Follow("Use another link")
+	}
+	return hides(s, page.Press("Go on", "link", link), secret)
 }
 
 func hides(s *portaltest.Stage, p *portaltest.Page, secret string) *portaltest.Page {
@@ -40,6 +51,12 @@ func hides(s *portaltest.Stage, p *portaltest.Page, secret string) *portaltest.P
 		}
 	}
 	return p
+}
+
+// runsOut is a link that a browser does not know any more, because its cookie lives
+// only for a while.
+func runsOut(b *portaltest.Browser, cookie string) {
+	b.SetCookie(&http.Cookie{Name: cookie, Path: "/portal", MaxAge: -1})
 }
 
 // signsIn types an address and a password into the form where a page led.
@@ -81,6 +98,73 @@ func TestInvitePage(t *testing.T) {
 		// Whoever sends one of the forms without a link gets to the page that asks for it.
 		b.Post(invitePage+"/new", "name", "Ann", "password", own, "repeat", own).Is(200).Has("paste").Lacks(own)
 		b.Post(invitePage + "/join").Is(200).Has("paste")
+	})
+
+	// The cookie has the link that was opened last, and any site can open one without a
+	// click. A button must not join anything but what its own page showed.
+	s.Run("two invitations in one browser", func(s *portaltest.Stage) {
+		members := func(tenant, email string) int {
+			s.Helper()
+			return s.Count(fmt.Sprintf(`SELECT count(*) FROM users u JOIN user_tenants m ON m.user_id = u.id WHERE u.email = '%s' AND m.tenant_id = '%s'`, email, tenant))
+		}
+		acme, _ := invited(s, "yan@example.com", "role_tenant_viewer")
+		beta, _ := invitedBy(s, portaltest.Neighbor, "other@example.com", "role_tenant_viewer")
+		b := s.Nobody()
+		first := goesOn(s, b, acme).Has("yan@example.com")
+		goesOn(s, b, beta).Has("Join Beta AG", "other@example.com")
+		page := first.Press("Join Acme GmbH", "name", "Yan", "password", own, "repeat", own).Is(200).At(invitePage).Lacks(own, "yan@example.com").
+			Has("You have opened another invitation meanwhile. You did not join this time.", "Join Beta AG", "other@example.com")
+		if n := s.Count(`SELECT count(*) FROM users WHERE email IN ('yan@example.com', 'other@example.com')`); n != 0 {
+			s.Fatalf("%d accounts were made for an invitation that was not on the page", n)
+		}
+		page.Press("Join Beta AG", "name", "Other", "password", own, "repeat", own).At("/portal/sign-in").Has("You are in Beta AG now.")
+		goesOn(s, b, acme).Press("Join Acme GmbH", "name", "Yan", "password", own, "repeat", own).Has("You are in Acme GmbH now.")
+		if members("acme", "yan@example.com") != 1 || members("beta", "other@example.com") != 1 || members("beta", "yan@example.com")+members("acme", "other@example.com") != 0 {
+			s.Error("somebody is in the wrong tenant")
+		}
+
+		s.Person("zoe", "racks", "role_tenant_viewer")
+		s.Exec(`INSERT INTO own_passwords (user_id, password_print, set_at, mailed) SELECT id, encode(sha256(convert_to(password, 'UTF8')), 'hex'), now(), true FROM users WHERE id = 'zoe'`)
+		mail := portaltest.Mail("zoe")
+		acme, _ = invited(s, mail, "role_tenant_viewer")
+		beta, _ = invitedBy(s, portaltest.Neighbor, mail, "role_tenant_viewer")
+		b = s.As("zoe")
+		first = goesOn(s, b, acme).Has("You are signed in as " + mail)
+		goesOn(s, b, beta)
+		page = first.Press("Join Acme GmbH").Is(200).At(invitePage).Has("You have opened another invitation meanwhile.", "Join Beta AG")
+		if members("acme", mail)+members("beta", mail) != 0 {
+			s.Error("zoe is in a tenant that she did not choose")
+		}
+		b.Post(invitePage + "/join").At(invitePage).Has("You have opened another invitation meanwhile.") // a form that says nothing
+		// The last one runs out. That is not the end of the first one.
+		s.Exec(`UPDATE invites SET expires_at = now() - interval '1 minute' WHERE tenant_id = 'beta' AND email = '` + mail + `'`)
+		page.Press("Join Beta AG").Is(404)
+		b.Open(invitePage).Is(404)
+		goesOn(s, b, acme).Press("Join Acme GmbH").At("/portal/tenants").Has("You are a member of Acme GmbH now.")
+		if members("acme", mail) != 1 || members("beta", mail) != 0 {
+			s.Error("zoe is not where she wanted to be")
+		}
+	})
+
+	s.Run("a page that was open for too long", func(s *portaltest.Stage) {
+		link, _ := invited(s, "una@example.com", "role_tenant_viewer")
+		b := s.Nobody()
+		page := goesOn(s, b, link)
+		runsOut(b, "pc_portal_invite")
+		page.Press("Join Acme GmbH", "name", "Una", "password", own, "repeat", own).Is(200).At(invitePage).Lacks(own).
+			Has("You did not join this time.", "This page was open for too long", "Open the link of your invitation once more", "paste")
+		b = s.As(portaltest.Viewer)
+		b.Post(invitePage+"/join").At(invitePage).Has("You did not join this time.", "paste")
+		b.Open(invitePage).Lacks("You did not join this time.")
+		goesOn(s, b, link).Is(200).Has("una@example.com")
+	})
+
+	s.Run("somebody new while another account is signed in", func(s *portaltest.Stage) {
+		link, _ := invited(s, "newbie@example.com", "role_tenant_viewer")
+		b := s.As(portaltest.Owner)
+		page := goesOn(s, b, link).Press("Join Acme GmbH", "name", "Newbie", "password", own, "repeat", own).Is(200).At("/portal/account").
+			Has("You are in Acme GmbH now.", "You are still signed in as owner@example.test. Sign out first. Then sign in as newbie@example.com with the password you just set.")
+		signsIn(page.Press("Sign out").At("/portal/sign-in"), "newbie@example.com", own).At("/portal").Has("Acme GmbH")
 	})
 
 	s.Run("somebody new", func(s *portaltest.Stage) {
@@ -141,7 +225,7 @@ func TestInvitePage(t *testing.T) {
 		b := s.As(portaltest.Operator)
 		page := goesOn(s, b, link).Is(200).Has("You are signed in as operator@example.test", "This invitation is for owner@example.test")
 		// The page offers no way to join as the wrong person, and the route refuses.
-		b.Post(invitePage+"/join").Is(403).Has("This invitation is for another address", "Nothing was changed.")
+		b.Post(invitePage+"/join", "was", page.Form("Join Acme GmbH").Get("was")).Is(403).Has("This invitation is for another address", "Nothing was changed.")
 		page = hides(s, page.Press("Sign out first"), token).Is(200).At(invitePage).Has("You are signed out.", "I have an account").Lacks("You are signed in as")
 		signsIn(page.Follow("Sign in"), portaltest.Mail(portaltest.Owner), portaltest.Password).At(invitePage).Has("You are signed in as owner@example.test")
 	})

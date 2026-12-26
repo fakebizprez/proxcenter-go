@@ -2,21 +2,25 @@ package portal
 
 import (
 	"net/http"
-	"net/url"
 
 	"github.com/a-h/templ"
 
 	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
 )
 
+const (
+	whoseRoute  = "GET /api/v1/auth/password/reset"
+	resetHeader = "X-Reset-Token"
+)
+
 // init adds the pages for somebody who forgot their password: one asks for a letter,
 // and the link in it leads to the other.
 func init() {
-	ask := []string{sessionRoute, "POST /api/v1/auth/password/forgot"}
+	ask := []string{sessionRoute, whoseRoute, "POST /api/v1/auth/password/forgot"}
 	add(area{path: "password", title: "Forgot your password?", open: true, words: forgottenWords, lost: "Try to sign in with the new password first.", pages: []page{
 		{show: showForgotten, send: func(v *visit) templ.Component { return v.keepLink(resetCookie, address("password")) }, asks: ask},
 		{at: "letter", show: askLetter, send: sendLetter, asks: ask},
-		{at: "new", show: askNewPassword, send: setNewPassword, asks: []string{"POST /api/v1/auth/password/reset"}},
+		{at: "new", show: askNewPassword, send: setNewPassword, asks: []string{sessionRoute, whoseRoute, "POST /api/v1/auth/password/reset"}},
 	}})
 }
 
@@ -54,32 +58,39 @@ func sendLetter(v *visit) templ.Component {
 	return v.done(address("password", "letter"), "If this address has an account with a password here, a letter is on its way.", "Open the link in it within an hour. If none comes, look among the unwanted mail, or ask an administrator.")
 }
 
-func askNewPassword(v *visit) templ.Component {
-	if v.linked(resetCookie) == "" {
-		return v.goTo(address("password"))
-	}
-	v.title = "Set a new password"
-	return newPasswordPage(v)
-}
+// ofAccount is what the routes say about the account behind a link.
+type ofAccount struct{ Email string }
 
-func setNewPassword(v *visit) templ.Component {
+// askNewPassword says whose password it is, because somebody can have several letters.
+func askNewPassword(v *visit) templ.Component {
 	token := v.linked(resetCookie)
 	if token == "" {
 		return v.goTo(address("password"))
 	}
+	of, no := ask[data[ofAccount]](v, get("/api/v1/auth/password/reset").header(resetHeader, token))
+	if no != nil {
+		v.forgetDead(resetCookie, no)
+		return v.failed(no)
+	}
+	v.title = "Set a new password"
+	return newPasswordPage(v, of.Data.Email)
+}
+
+func setNewPassword(v *visit) templ.Component {
+	token := v.meant(resetCookie, address("password"), "link", "No password was changed this time.", "Open the link once more, or ask for a new one.")
+	if token == "" {
+		return nil
+	}
 	if v.typed("password") != v.typed("repeat") {
 		return v.again(wrongField("repeat", "These two are not the same."))
 	}
-	if _, no := ask[none](v, post("/api/v1/auth/password/reset").with(map[string]string{"token": token, "password": v.typed("password")})); no != nil {
+	of, no := ask[data[ofAccount]](v, post("/api/v1/auth/password/reset").with(map[string]string{"token": token, "password": v.typed("password")}))
+	if no != nil {
 		if no.status == http.StatusNotFound {
 			v.forget(resetCookie)
 		}
 		return v.again(no)
 	}
 	v.forget(resetCookie)
-	to := address("sign-in")
-	if next := v.afterPassword(""); next != "" {
-		to += "?to=" + url.QueryEscape(next)
-	}
-	return v.done(to, "Your password is changed.", "Sign in with the new one.")
+	return v.toSignIn(of.Data.Email, "Your password is changed.", v.afterPassword(""))
 }
