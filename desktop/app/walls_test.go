@@ -129,14 +129,14 @@ func TestWallsPage(t *testing.T) {
 	w.click("Block it: the guest answers who calls it, and opens no connection itself")
 	w.click("Look at the changes")
 	w.until("What the guest sends is not blocked any more.", true)
-	w.until("It is forgotten that the guest may open connections to 198.51.100.0/24 with tcp port 443.", true)
+	w.until("What the guest may reach all the same is forgotten: 198.51.100.0/24 with tcp port 443.", true)
 	w.picture("walls-forgets")
 	w.click("Do it")
 	w.until("It may open connections to everybody.", true)
 
 	w.click("Let it use any address")
 	w.until("Let “web” send from any address?", true)
-	w.until("The extra address 10.0.0.9 of net0 (shared) is forgotten. Somebody else can get it.", true)
+	w.until("These extra addresses are given up: 10.0.0.9 at net0 (shared).", true)
 	w.click("Do it")
 	w.until("It can send from any address, also from that of another guest or of the gateway.", true)
 

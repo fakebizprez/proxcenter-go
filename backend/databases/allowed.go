@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/vdcnet"
 )
@@ -79,6 +80,48 @@ const (
 	widest   = 20      // the shortest prefix of a network
 	mostHeld = 1 << 14 // addresses, for all databases of a virtual datacenter
 )
+
+// inWords says who a choice lets in, for a person who is asked before a change. An id says
+// nothing to them. Whether the platform takes the choice is for the order itself.
+func (a allowed) inWords(ctx context.Context, k *api.Kit, vdc string) ([]string, error) {
+	n, err := namesFor(ctx, k, vdc, []*database{{Allowed: a}})
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range a.Addresses {
+		if !n.addresses[id].IsValid() {
+			return nil, errNoAddress
+		}
+	}
+	for _, id := range a.Networks {
+		if n.networks[id].CIDR == "" {
+			return nil, errNoNetwork
+		}
+	}
+	if a.empty() {
+		return []string{"nobody"}, nil
+	}
+	return a.called(n), nil
+}
+
+// called names who is on a list. What is gone, such as after an import, lets nobody in and
+// is left out.
+func (a allowed) called(n names) (out []string) {
+	for _, id := range a.Addresses {
+		if n.addresses[id].IsValid() {
+			out = append(out, "the public address "+n.addresses[id].String())
+		}
+	}
+	for _, id := range a.Networks {
+		if one := n.networks[id]; one.CIDR != "" {
+			out = append(out, "the network "+one.Name+" ("+one.CIDR+")")
+		}
+	}
+	if a.Shared {
+		out = append(out, "every machine behind a shared address of the provider, also those of other tenants")
+	}
+	return out
+}
 
 func notOffered(what string) error {
 	return refuse(http.StatusConflict, "NOT_OFFERED", "Databases here cannot let in "+what, nil)

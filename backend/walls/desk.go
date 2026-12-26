@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -93,35 +94,56 @@ type question struct {
 // is what stops at a guest that runs, see stops.
 func (w *work) ask(want settings, stops []string) question {
 	q := question{plan: w.plan(w.Config, w.Runs, want)}
-	q.Changes = append(w.changes(q.plan, true), w.forgets(want)...)
+	q.Changes = append(w.changes(q.plan, true), w.beside(want)...)
 	q.Wakes = append(append([]string{}, w.wakes(q.plan)...), stops...)
 	q.Seen = w.seen(q.plan, q.Changes, q.Wakes)
 	return q
 }
 
-// forgets says what people typed in for a protection that is switched off. That goes
-// with it, and does not come back when it is switched on again.
-func (w *work) forgets(want settings) (out []string) {
-	noted := func(text, note string) string {
-		if note == "" {
-			return text
-		}
-		return text + " (" + note + ")"
-	}
+// beside says what an order does that no list of Proxmox shows: what people typed in is
+// stored here only, and is lost with a switch or another list. What their own rules let out
+// goes on.
+func (w *work) beside(want settings) (out []string) {
+	had, lost := w.has(), w.dropped
 	if !want.Spoofing {
-		for _, e := range shown(w.g, w.claims) {
-			out = append(out, "The extra address "+noted(e.Address+" of "+e.Card, e.Note)+" is forgotten. Somebody else can get it.")
+		lost = append(slices.Clone(lost), w.extras()...)
+	}
+	add := func(what string, all []string) {
+		if len(all) > 0 {
+			out = append(out, what+": "+strings.Join(all, ", ")+".")
 		}
 	}
-	if !want.Blocked {
-		had := w.has()
+	noted := func(what, note string) string {
+		if note != "" {
+			what += " (" + note + ")"
+		}
+		return what
+	}
+	if want.Blocked && !had.Blocked {
+		var rules []string
+		for _, r := range w.letOut() {
+			rules = append(rules, "“"+ruleText(r)+"”")
+		}
+		if len(rules) > 0 {
+			out = append(out, "What rules of people let out still goes out: "+shortened(rules)+".")
+		}
+	}
+	if had.Blocked && !want.Blocked {
+		add("The name servers that were typed in are forgotten", had.DNS)
+		if had.DNS != nil && len(had.DNS) == 0 {
+			out = append(out, "It is forgotten that the guest has no name servers.")
+		}
+		var ways []string
 		for _, a := range had.Allowed {
-			out = append(out, "It is forgotten that the guest may "+noted(rule{Dest: a.To, Proto: a.Proto, Ports: a.Ports}.words(), a.Note)+".")
+			ways = append(ways, noted(a.rule().target(), a.Note))
 		}
-		for _, ip := range had.DNS {
-			out = append(out, "It is forgotten that the guest may ask the name server "+ip+".")
-		}
+		add("What the guest may reach all the same is forgotten", ways)
 	}
+	var given []string
+	for _, c := range lost {
+		given = append(given, noted(text(c.Net)+" at "+c.Card, c.Note))
+	}
+	add("These extra addresses are given up", given)
 	return out
 }
 

@@ -221,21 +221,25 @@ func rulesFor(s settings, servers []server) (out []rule) {
 		}
 	}
 	for _, a := range s.Allowed {
-		r := rule{a.To, a.Proto, a.Ports, forWay}
-		if all, is := halves[a.To]; is {
-			r.Dest = all
-		}
-		if a.Proto == "icmp" && strings.Contains(a.To, ":") {
-			r.Proto = "ipv6-icmp"
-		}
-		if a.Note != "" {
-			r.Comment += ": " + a.Note
-		}
-		if !slices.Contains(out, r) {
+		if r := a.rule(); !slices.Contains(out, r) {
 			out = append(out, r)
 		}
 	}
 	return out
+}
+
+func (a way) rule() rule {
+	r := rule{a.To, a.Proto, a.Ports, forWay}
+	if all, is := halves[a.To]; is {
+		r.Dest = all
+	}
+	if a.Proto == "icmp" && strings.Contains(a.To, ":") {
+		r.Proto = "ipv6-icmp"
+	}
+	if a.Note != "" {
+		r.Comment += ": " + a.Note
+	}
+	return r
 }
 
 func (r rule) form() proxmox.Form {
@@ -266,6 +270,11 @@ func (r rule) words() string {
 	if strings.HasPrefix(r.Comment, forServer) {
 		return "ask the name server " + r.Dest
 	}
+	return "open connections to " + r.target()
+}
+
+// target says where a rule lets a guest go.
+func (r rule) target() string {
 	to := r.Dest
 	for whole, parts := range halves {
 		if parts == to {
@@ -278,20 +287,22 @@ func (r rule) words() string {
 	if r.Ports != "" {
 		to += " port " + r.Ports
 	}
-	return "open connections to " + to
+	return to
 }
 
-// others counts the rules of people that let something out, also inside a security
+// letOut returns the rules of people that let something out, also inside a security
 // group. Those of zones are only about what comes in.
-func (s *sight) others() (n int) {
+func (s *sight) letOut() (out []object) {
 	for _, r := range s.Rules {
 		group := r["type"] == "group" && !strings.HasPrefix(word(r["action"]), firewall.Prefix)
 		if isOn(r["enable"]) && !marks(r["comment"]) && (group || r["type"] == "out" && r["action"] == "ACCEPT") {
-			n++
+			out = append(out, r)
 		}
 	}
-	return n
+	return out
 }
+
+func (s *sight) others() int { return len(s.letOut()) }
 
 // isBlocked reads from the firewall of a copy or a restored guest whether its source
 // was blocked, and what it was allowed. found are its name servers that nobody had

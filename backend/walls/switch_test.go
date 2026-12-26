@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
@@ -335,35 +336,21 @@ func TestLook(t *testing.T) {
 		}
 		return n
 	}
-	const ways = `{"outbound":{"blocked":true,"dns":["192.0.2.54"],"allowed":[{"to":"198.51.100.0/24","proto":"tcp","ports":"443","note":"updates"},{"to":"198.51.100.7"}]}}`
 	for i, tt := range []struct {
 		order, says string
-		forgets     []string // what people typed in
-		state       string   // after it was done
+		state       string // after it was done
 	}{
-		{switchOn, "net0 may send only from 10.0.0.3.", nil, held},
-		{extras("10.0.0.9"), "10.0.0.9", nil, held},
-		{block, "192.0.2.53", nil, held},
-		{unlock, "not blocked any more", nil, held},
-		{ways, "192.0.2.54", nil, held},
-		{unlock, "not blocked any more", []string{
-			"It is forgotten that the guest may open connections to 198.51.100.0/24 with tcp port 443 (updates).", "It is forgotten that the guest may open connections to 198.51.100.7.", "It is forgotten that the guest may ask the name server 192.0.2.54."}, held},
-		{`{"spoofing":{"on":false}}`, "every address again", []string{"The extra address 10.0.0.9 of net0 (shared) is forgotten. Somebody else can get it."}, Open},
+		{switchOn, "net0 may send only from 10.0.0.3.", held},
+		{extras("10.0.0.9"), "10.0.0.9", held},
+		{block, "192.0.2.53", held},
+		{unlock, "not blocked any more", held},
+		{`{"spoofing":{"on":false}}`, "every address again", Open},
 	} {
 		before, was := s.get(100), s.asWas(100)
 		s.lab.Changes()
 		look := s.put("root", 100, add(tt.order, `"look":true`))
 		if look.status != http.StatusOK || !strings.Contains(strings.Join(look.Data.Changes, " "), tt.says) || look.Data.Seen == "" {
 			t.Errorf("a look at %s: %d %s", tt.order, look.status, look.text)
-		}
-		var forgets []string
-		for _, text := range look.Data.Changes {
-			if strings.Contains(text, "forgotten") {
-				forgets = append(forgets, text)
-			}
-		}
-		if !slices.Equal(forgets, tt.forgets) {
-			t.Errorf("a look at %s says that this is forgotten: %q, want %q", tt.order, forgets, tt.forgets)
 		}
 		if look.Data.State != before.State || look.Data.Spoofing.On != before.Spoofing.On || look.Data.Outbound.Blocked != before.Outbound.Blocked || len(look.Data.Spoofing.Extra) != len(before.Spoofing.Extra) {
 			t.Errorf("a look at %s says that the guest is %+v, and it is %+v", tt.order, look.Data, before)
@@ -378,21 +365,6 @@ func TestLook(t *testing.T) {
 			t.Errorf("after %s the audit log has %d changes and %d refusals", tt.order, ok, no)
 		}
 	}
-	// Both at once, and not what somebody typed in only after the look.
-	s.must(100, switchOn)
-	s.must(100, extras("10.0.0.9"))
-	s.must(100, ways)
-	const off = `{"spoofing":{"on":false},"outbound":{"blocked":false}}`
-	look := s.put("root", 100, add(off, `"look":true`))
-	if n := strings.Count(strings.Join(look.Data.Changes, " "), "forgotten"); n != 4 {
-		t.Errorf("a look at both: %q", look.Data.Changes)
-	}
-	s.must(100, extras("10.0.0.9", "10.0.0.10"))
-	if r := s.put("root", 100, add(off, `"seen":"`+look.Data.Seen+`"`)); r.status != http.StatusConflict || !strings.Contains(strings.Join(r.Data.Changes, " "), "10.0.0.10 of net0 (shared) is forgotten") {
-		t.Errorf("an old look: %d %s", r.status, r.text)
-	}
-	s.must(100, off)
-	refused := rows("failure")
 	// It refuses what the order would be refused for, and leaves no row for that.
 	if r := s.put("root", 100, add(extras("10.0.0.1"), `"look":true`)); r.status != http.StatusBadRequest {
 		t.Errorf("a look at the gateway: %d %s", r.status, r.text)
@@ -404,8 +376,8 @@ func TestLook(t *testing.T) {
 	if r := s.put("root", 100, `{"look":true}`); r.status != http.StatusBadRequest {
 		t.Errorf("a look at nothing: %d %s", r.status, r.text)
 	}
-	if no := rows("failure"); no != refused {
-		t.Errorf("looks left %d rows", no-refused)
+	if no := rows("failure"); no != 0 {
+		t.Errorf("looks left %d rows", no)
 	}
 	// It needs the same right as the order.
 	if r := s.put("viewer", 101, add(switchOn, `"look":true`)); r.status != http.StatusForbidden {
@@ -413,6 +385,124 @@ func TestLook(t *testing.T) {
 	}
 	if r := s.put("admin", 101, add(`{"spoofing":{"on":false}}`, `"look":true`)); r.status != http.StatusForbidden {
 		t.Errorf("a tenant looks at switching it off: %d %s", r.status, r.text)
+	}
+}
+
+// What people typed in is stored here only, so no list of Proxmox says that it is lost. A look
+// names all of it, and what their own rules still let out.
+func TestLookNamesWhatIsLost(t *testing.T) {
+	s := standing(t)
+	s.lab.NameServers("192.0.2.53")
+	s.lab.Wall(100, setting{"enable": 1, "policy_in": "ACCEPT"}, setting{"type": "out", "action": "ACCEPT", "enable": 1, "dest": "198.51.100.0/24", "proto": "tcp", "dport": "443", "comment": "partner"},
+		setting{"type": "group", "action": "web", "enable": 1}, setting{"type": "out", "action": "ACCEPT", "enable": 0, "dest": "9.9.9.9"}, setting{"type": "in", "action": "ACCEPT", "enable": 1, "comment": "in"})
+	const (
+		stillOut = "What rules of people let out still goes out: “out ACCEPT to 198.51.100.0/24 tcp port 443 partner”, “group web”."
+		noServer = "It is forgotten that the guest has no name servers."
+		servers  = "The name servers that were typed in are forgotten: 192.0.2.7."
+		reach    = "What the guest may reach all the same is forgotten: 192.0.2.1 with tcp port 443 (shop), 2001:db8::/32 with icmp, 0.0.0.0/0."
+		shared   = "These extra addresses are given up: 10.0.0.9 at net0 (shared)."
+	)
+	all := []string{stillOut, noServer, servers, reach, shared, "These extra addresses are given up: 10.0.0.8 at net0."}
+	for _, tt := range []struct {
+		order string
+		says  []string // of all
+		after string   // the extra addresses, whether it is blocked, the name servers and the destinations
+	}{
+		{`{"spoofing":{"on":true,"extra":[{"card":"net0","address":"10.0.0.9","note":"shared"}]}}`, nil, "[{net0 10.0.0.9 shared}] false [] true []"},
+		{`{"outbound":{"blocked":true,"dns":["192.0.2.7"],"allowed":[{"to":"192.0.2.1","proto":"tcp","ports":"443","note":"shop"},{"to":"2001:db8::/32","proto":"icmp"},{"to":"0.0.0.0/0"}]}}`, []string{stillOut},
+			"[{net0 10.0.0.9 shared}] true [192.0.2.7] false [{192.0.2.1 tcp 443 shop} {2001:db8::/32 icmp  } {0.0.0.0/0   }]"},
+		{unlock, []string{servers, reach}, "[{net0 10.0.0.9 shared}] false [] true []"},
+		{unlock, nil, "[{net0 10.0.0.9 shared}] false [] true []"},
+		{`{"outbound":{"blocked":true,"dns":[]}}`, []string{stillOut}, "[{net0 10.0.0.9 shared}] true [] false []"},
+		{unlock, []string{noServer}, "[{net0 10.0.0.9 shared}] false [] true []"},
+		{`{"spoofing":{"extra":[{"card":"net0","address":"10.0.0.8"}]}}`, []string{shared}, "[{net0 10.0.0.8 }] false [] true []"},
+		{`{"spoofing":{"on":false}}`, []string{all[len(all)-1]}, "[] false [] true []"},
+	} {
+		look := s.put("root", 100, strings.TrimSuffix(tt.order, "}")+`,"look":true}`)
+		for _, line := range all {
+			if says := slices.Contains(look.Data.Changes, line); says != slices.Contains(tt.says, line) {
+				t.Errorf("a look at %s says %v: %s\n%q", tt.order, says, line, look.Data.Changes)
+			}
+		}
+		if r := s.put("root", 100, strings.TrimSuffix(tt.order, "}")+`,"seen":"`+look.Data.Seen+`"}`); r.status != http.StatusOK {
+			t.Fatalf("%s: %d %s", tt.order, r.status, r.text)
+		}
+		a := s.get(100)
+		if got := fmt.Sprint(a.Spoofing.Extra, a.Outbound.Blocked, a.Outbound.DNS, a.Outbound.DNS == nil, a.Outbound.Allowed); got != tt.after {
+			t.Errorf("after %s it is %s, want %s", tt.order, got, tt.after)
+		}
+	}
+}
+
+// A program looks with a GET, because each PUT of a token counts as a change and leaves a
+// row. It hears the same as from a PUT that only looks, and needs the same right.
+func TestLookInTheAddress(t *testing.T) {
+	s := standing(t)
+	s.lab.NameServers("192.0.2.53")
+	s.person("viewer", "acme", "role_tenant_viewer", "global", "")
+	s.person("admin", "acme", "role_tenant_admin", "global", "")
+	all := principal.Connections{All: true}
+	walls, reads := s.token("acme", all, "walls:write"), s.token("acme", all, "vms:read")
+	rows := func() (n int) {
+		if err := s.k.DB.QueryRow(t.Context(), `SELECT count(*) FROM audit_logs WHERE action <> 'apitoken.denied'`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	look := func(user, token string, fields ...string) reply {
+		t.Helper()
+		q := url.Values{}
+		for i := 0; i < len(fields); i += 2 {
+			q.Set(fields[i], fields[i+1])
+		}
+		var headers []string
+		if token != "" {
+			headers = []string{"Authorization", token}
+		}
+		return s.ask(user, "GET", s.path(100)+"?"+q.Encode(), "", headers...)
+	}
+	s.on(100)
+	s.lab.Changes()
+	was, before := s.asWas(100), rows()
+	const extra = `[{"card":"net0","address":"10.0.0.9","note":"shared"}]`
+	for order, fields := range map[string][]string{
+		block: {"outbound.blocked", "true"},
+		`{"outbound":{"blocked":true,"dns":["192.0.2.7"],"allowed":[{"to":"192.0.2.1","proto":"tcp","ports":"443","note":"shop"}]}}`: {"outbound.blocked", "true", "outbound.dns", `["192.0.2.7"]`, "outbound.allowed", `[{"to":"192.0.2.1","proto":"tcp","ports":"443","note":"shop"}]`},
+		`{"spoofing":{"extra":` + extra + `}}`: {"spoofing.extra", extra},
+		`{"spoofing":{"on":false}}`:            {"spoofing.on", "false"},
+	} {
+		want := s.put("root", 100, strings.TrimSuffix(order, "}")+`,"look":true}`)
+		if r := look("root", "", fields...); r.status != http.StatusOK || r.text != want.text || len(r.Data.Changes) == 0 || r.Data.Seen == s.get(100).Seen {
+			t.Errorf("%s: %d %s\nwant %s", order, r.status, r.text, want.text)
+		}
+	}
+	// The short form for pages says the same.
+	if long, short := look("root", "", "outbound.blocked", "true"), look("root", "", "outbound", "blocked"); short.status != http.StatusOK || short.text != long.text {
+		t.Errorf("the short form: %d %s\nwant %s", short.status, short.text, long.text)
+	}
+	if r := look("", walls, "outbound.blocked", "true"); r.status != http.StatusOK || !strings.Contains(fmt.Sprint(r.Data.Changes), "192.0.2.53") || r.Data.Name != "web" {
+		t.Errorf("a token for walls: %d %s", r.status, r.text)
+	}
+	if changes := s.lab.Changes(); len(changes) != 0 || s.asWas(100) != was || rows() != before {
+		t.Errorf("looks changed %q and left %d rows", changes, rows()-before)
+	}
+	// Who only looks at guests sees how one is, and not what an order would do.
+	for name, r := range map[string]reply{
+		"a viewer": look("viewer", "", "outbound.blocked", "true"), "a token that reads": look("", reads, "outbound.blocked", "true"),
+		"a tenant who switches it off": look("admin", "", "spoofing.on", "false"),
+	} {
+		if r.status != http.StatusForbidden {
+			t.Errorf("%s: %d %s", name, r.status, r.text)
+		}
+	}
+	if r := look("viewer", "", "other", "x"); r.status != http.StatusOK || r.Data.Name != "web" {
+		t.Errorf("a viewer without an order: %d %s", r.status, r.text)
+	}
+	// What the order would be refused for, and what nobody knows.
+	for _, fields := range [][]string{{"outbound.block", "true"}, {"outbound.blocked", "yes"}, {"outbound.blocked", ""}, {"spoofing", "true"}, {"spoofing.extra", `[{"card":"net0","address":"10.0.0.1"}]`}} {
+		if r := look("root", "", fields...); r.status != http.StatusBadRequest {
+			t.Errorf("%q: %d %s", fields, r.status, r.text)
+		}
 	}
 }
 
