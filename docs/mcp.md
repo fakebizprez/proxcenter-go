@@ -60,7 +60,7 @@ Every tool reaches its route through one function in `backend/api`. The assistan
 func (k *Kit) Ask(ctx context.Context, from *http.Request, q Question) *Answered
 ```
 
-- `Question` has the method, the path, headers, the body, and `As`: `TheCookie` or `Bearer(token)`. Without `As` it asks as nobody. `Answered` has the status, the headers with `Set-Cookie`, and the body.
+- `Question` has the method, the path, headers, the body, and `As`: `TheCookie` or `Bearer(token)`. Without `As` it asks as nobody. `Returned` is a function that is called once the route has returned. `Answered` has the status, the headers with `Set-Cookie`, and the body.
 - It passes on the host, the peer, whether the connection was encrypted, `User-Agent`, `Accept-Language`, `X-Forwarded-For` and `X-Forwarded-Proto` of `from`, and exactly one credential. A question cannot replace any of these through its own headers. The assistant and the portal send the cookie, MCP sends the token.
 - It does not pass on `Origin` and `Sec-Fetch-Site`. Whoever asks must have refused other sites before.
 - It starts from an empty context. That of the request knows of a row for its own route, so a second change could lose its audit row. Only the mark for the audit log goes along: an approved action of the assistant, or `via: mcp`.
@@ -203,11 +203,11 @@ The audit row of a change is the one of the route for tokens, with `via: mcp` an
 |---|---|
 | Requests to `/mcp` | as many as the token may read per minute, counted apart |
 | Calls of tools | counted by their route, like the same request to the API |
-| At once | 4 tools for a token, 32 for the server. More are told to try again |
+| At once | 4 tools for a token, 8 for a tenant, 32 for the server. More are told to try again |
 | Size of a request | 1 MB. One argument: 4,000 characters |
 | Time | 60 seconds to read. 10 minutes for a change |
 
-The counts live in memory, as those of the API do. A change keeps its place until it ends, also when the client has left.
+The counts live in memory, as those of the API do. A tool keeps its place until its route has returned. For a change that can be long after the answer: when the client has left, or when it took more than 10 minutes. The limit for a tenant keeps room for the others.
 
 ## What is stored
 
@@ -235,7 +235,6 @@ The counts live in memory, as those of the API do. A change keeps its place unti
 - Whether models obey the line about text of others cannot be proven by our tests.
 - Whether a proxy in front passes the header `Authorization` and the headers of the protocol on.
 - That one confirmation works once with two servers. It is one insert into the shared database, and the tests use one server.
-- The two time limits. The tests do not wait for them.
 
 ## Left out on purpose
 

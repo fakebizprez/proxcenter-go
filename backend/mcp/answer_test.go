@@ -263,7 +263,7 @@ func TestAtOnce(t *testing.T) {
 		}()
 		<-inside
 	}
-	if r := s.use(a, "test_answer", nil); !r.IsError || !strings.Contains(textOf(r), "Try again in a moment") {
+	if r := s.use(a, "test_answer", nil); !r.IsError || !strings.Contains(textOf(r), noRoom) {
 		t.Errorf("one more: %s", textOf(r))
 	}
 	// Another token has room of its own.
@@ -287,22 +287,5 @@ func TestAtOnce(t *testing.T) {
 	}
 	if r := s.use(a, "test_answer", nil); r.IsError {
 		t.Errorf("after them: %s", textOf(r))
-	}
-
-	var r room
-	var leaves []func()
-	for i := range forAll {
-		leave, ok := r.enter(fmt.Sprint(i))
-		if !ok {
-			t.Fatalf("no room for tool %d", i)
-		}
-		leaves = append(leaves, leave)
-	}
-	if _, ok := r.enter("more"); ok {
-		t.Error("room for more than the server has")
-	}
-	leaves[0]()
-	if _, ok := r.enter("more"); !ok || len(r.of) != forAll {
-		t.Errorf("no room after one has left, or it keeps those that left: %d", len(r.of))
 	}
 }

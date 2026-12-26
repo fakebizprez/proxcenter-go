@@ -26,6 +26,7 @@ type visit struct {
 	secret  string
 	caller  principal.Principal
 	setting setting // once offered has read it
+	place   *place  // once the tool has one
 }
 
 type visitKey struct{}

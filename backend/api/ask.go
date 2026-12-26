@@ -32,6 +32,10 @@ type Question struct {
 	Header http.Header
 	Body   []byte // JSON, unless Header names another type
 	As     Credential
+	// Returned, if set, is called once the route has returned, or will not be
+	// asked. That is before Ask answers, and later than that for a change that
+	// goes on.
+	Returned func()
 }
 
 // Answered is what the route said.
@@ -61,17 +65,23 @@ var passedOn = []string{"User-Agent", "Accept-Language", "X-Forwarded-For", "X-F
 // Whether the request came from a page of another site must be judged before:
 // the route no longer sees where it came from.
 func (k *Kit) Ask(ctx context.Context, from *http.Request, q Question) *Answered {
+	returned := q.Returned
+	if returned == nil {
+		returned = func() {}
+	}
 	late := refused(http.StatusGatewayTimeout, "No answer in time")
 	if ctx.Err() != nil {
+		returned()
 		return late
 	}
-	own, returned := audit.WithMark(context.Background(), ctx)
+	own, over := audit.WithMark(context.Background(), ctx)
 	if q.Method == http.MethodGet || q.Method == http.MethodHead {
 		own = until{ctx, own}
 	}
 	r, err := http.NewRequestWithContext(own, q.Method, q.Path, bytes.NewReader(q.Body))
 	if err != nil {
 		k.Log.Error("cannot ask a route", "method", q.Method, "error", err)
+		returned()
 		return refused(http.StatusInternalServerError, "Server error")
 	}
 	r.Host, r.RemoteAddr, r.TLS, r.RequestURI = from.Host, from.RemoteAddr, from.TLS, q.Path
@@ -98,17 +108,10 @@ func (k *Kit) Ask(ctx context.Context, from *http.Request, q Question) *Answered
 
 	answer := make(chan *Answered, 1)
 	go func() {
-		defer returned()
-		defer func() {
-			// Over HTTP a crash ends one request, and here it would end the server.
-			if p := recover(); p != nil {
-				k.Log.Error("a route broke off", "method", r.Method, "path", r.URL.Path, "panic", p, "stack", string(debug.Stack()))
-				answer <- refused(http.StatusInternalServerError, "Server error")
-			}
-		}()
-		p := &paper{head: http.Header{}}
-		k.Answer(p, r)
-		answer <- &Answered{Status: cmp.Or(p.status, http.StatusOK), Header: p.head, Body: p.body.Bytes()}
+		a := k.answered(r)
+		over()
+		returned()
+		answer <- a
 	}()
 	select {
 	case a := <-answer:
@@ -116,6 +119,20 @@ func (k *Kit) Ask(ctx context.Context, from *http.Request, q Question) *Answered
 	case <-ctx.Done():
 		return late
 	}
+}
+
+// answered sends a request to its route. Over HTTP a crash ends one request, and
+// here it would end the server.
+func (k *Kit) answered(r *http.Request) (a *Answered) {
+	defer func() {
+		if p := recover(); p != nil {
+			k.Log.Error("a route broke off", "method", r.Method, "path", r.URL.Path, "panic", p, "stack", string(debug.Stack()))
+			a = refused(http.StatusInternalServerError, "Server error")
+		}
+	}()
+	p := &paper{head: http.Header{}}
+	k.Answer(p, r)
+	return &Answered{Status: cmp.Or(p.status, http.StatusOK), Header: p.head, Body: p.body.Bytes()}
 }
 
 func refused(status int, message string) *Answered {
