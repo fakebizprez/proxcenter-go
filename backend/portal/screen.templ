@@ -18,6 +18,7 @@ templ screenPage(v *visit, m machine, p pass) {
 			@ui.Field{Name: "text", ID: "screen-text", Label: "Text to type", Lines: 3, Hint: "It is typed key by key, as on a keyboard of the United States. The end of a line is Enter."}
 			<button type="button" id="screen-type">Type it</button>
 		</div>
+		<p class="quiet">The screen is drawn by noVNC, which is free software. Read <a href={ screenLicense }>its license</a> and who <a href={ screenAuthors }>its authors</a> are.</p>
 	</div>
 	<script type="module" src={ screenScript }></script>
 }
