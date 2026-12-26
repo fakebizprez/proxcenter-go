@@ -65,7 +65,7 @@ Behind a reverse proxy, the proxy must send `X-Forwarded-Proto` and `X-Forwarded
 ## Copies
 
 - **The database** has everything. Copy it with `docker compose exec postgres pg_dump -U proxcenter -Fc proxcenter > proxcenter.dump`, and keep `.env` with it.
-- **The configuration alone** can be exported and restored in the app.
+- **The configuration alone** can be exported and restored in the app. A file of an older version, or of the original ProxCenter, works too. The built-in roles then have the rights of the version that runs. A role that people made has those of the file, so read "New rights" below.
 
 ## A new version
 
@@ -74,6 +74,20 @@ Copy the database first. Then build and start the new version. The server brings
 With several servers, stop those that stand by, update the one in charge, then start the others with the new version.
 
 A database of the original ProxCenter is taken over if it has all migrations of its version 1.6.0. Copy it first. Nothing goes the other way.
+
+### New rights
+
+A new version can bring new rights. The built-in roles get them at the first start. A role that people made does not, also when it was copied from a built-in one: nobody gets a right that nobody gave them.
+
+This matters most for administrators with a copied role, such as a copy of Tenant Admin. Nobody can give a right that they do not hold. So they can no longer give Tenant Viewer, Tenant Operator or Tenant Admin, nor set the password of someone who has one of these. The app says "You can only grant permissions you hold yourself", with the names of what is missing. In the provider's own tenant the same happens to a copied role that gives VM Admin.
+
+After the update, a super admin compares each such role with the built-in one it came from, and adds what is missing, under "Roles and their rights". Only a super admin can change roles. A role that was made in the tenant of a customer shows only there: choose that tenant under "You work in" first. New are:
+
+| Right | Built-in roles that have it, beside Super Admin and Provider Admin |
+|---|---|
+| `costs.view` `publicip.view` `balancer.view` `dns.view` `database.view` | Tenant Admin, Tenant Operator, Tenant Viewer |
+| `costs.manage` `publicip.manage` `balancer.manage` `dns.manage` `database.manage` `vm.firewall` | Tenant Admin |
+| `vm.walls` | Tenant Admin, VM Admin |
 
 ## The app
 
