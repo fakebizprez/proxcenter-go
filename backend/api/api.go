@@ -55,6 +55,7 @@ type Kit struct {
 	ownURLs []string
 	jobs    []func(context.Context)
 	reads   map[string]func(*Call) error // the GET routes by path, see Read
+	routes  []string                     // all of them, see Routes
 
 	requests *once.Store // those with a key
 	once     []string    // see OnceRoutes
@@ -201,6 +202,7 @@ func (k *Kit) Path(path string, methods map[string]Route) {
 		otherSites[method] = route.OtherSites != ""
 		public = public || route.Public != ""
 		allowed = append(allowed, method)
+		k.routes = append(k.routes, method+" "+path)
 		handlers[method] = k.handler(route)
 		if route.Token == "" && route.Public == "" {
 			// A token may have other methods of the path, and learns which.
