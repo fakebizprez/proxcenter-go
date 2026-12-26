@@ -140,7 +140,7 @@ Nothing. There is no migration and no new row in `backend/configbackup/tables.go
 
 ## The comparison harness
 
-What is changed in Proxmox stays the same in all scenarios. The guard only adds reads. The recordings are not touched. This list was made from the recordings, and a run of every scenario confirmed it.
+What is changed in Proxmox stays the same in all scenarios. The guard only adds reads. The recordings are not touched. This list was made from the recordings, and a run of each of these scenarios confirmed it.
 
 - `onlyReads` would explain the reads, but it stops comparing all of them, also the wait for the task, and it does not know a second cluster. So a helper `looked(step)` adds a `Rewrite` that leaves out exactly the calls of the table above, on both sides. Each step has its own, so a step that has none of these reads is an error.
 - A path without an answer in the stand-in gives 501, as Proxmox does. So the scenarios need no new answers.
@@ -193,7 +193,7 @@ Six scenarios have foreign changes in their stage. In `sdn-zones` and `sdn-token
 
 ## Build order
 
-Steps 1 to 12 are built, and 14 but for the list of packages in `CLAUDE.md`, which a person changes. Step 13 is open. Until then the app shows the text of the 409 and cannot confirm a list: the provider applies in Proxmox, or sends the digest itself. The test `TestNetworks` of `desktop/client` fails until then, because its stand-in has changes of others.
+Steps 1 to 12 are built, and 14 but for the list of packages in `CLAUDE.md`, which a person changes. Step 13 is open. Until then the app shows the text of the 409 and cannot confirm a list: the provider applies in Proxmox, or sends the digest itself. The test `TestNetworks` of `desktop/client` applies over changes of others in its stand-in. It was not run, and must get that 409 until then.
 
 Each step starts with the test that fails first. The guard is part of the groundwork in `docs/self-service.md`, because later features change networks too. `vdc.Uses` is also groundwork, and is there before step 7.
 
