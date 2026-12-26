@@ -73,14 +73,14 @@ A guest is named by one text, `connection:type:node:number`, as `list_guests` gi
 
 | Area | Reads | Changes, and with * asks first |
 |---|---|---|
-| Guests | `list_guests` `get_guest` `get_guest_status` `get_guest_notes` `list_snapshots` `list_guest_tasks` `get_guest_firewall` | `start_guest` `shut_down_guest`* `reboot_guest`* `stop_guest`* `create_snapshot` `delete_snapshot`* `roll_back_snapshot`* `change_guest` `grow_disk` `migrate_guest`* `delete_guest`* `back_up_guest` |
+| Guests | `list_guests` `get_guest` `get_guest_status` `get_guest_notes` `list_snapshots` `list_guest_tasks` `get_guest_firewall` | `start_guest` `shut_down_guest`* `reboot_guest`* `stop_guest`* `create_snapshot` `delete_snapshot`* `roll_back_snapshot`* `change_guest` `set_guest_tags`* `grow_disk` `migrate_guest`* `delete_guest`* `back_up_guest` |
 | New guests | `list_images` `list_blueprints` `get_deployment` `get_free_guest_number` | `clone_guest` `deploy_blueprint` |
 | Virtual datacenters | `list_vdcs` `list_vdc_networks` `list_network_addresses` | `create_vdc_network` `delete_vdc_network`* |
 | Clusters | `get_inventory` `list_storage` `list_backups` `list_backup_jobs` `get_task` | |
 | Kubernetes | `list_kubernetes_clusters` `get_kubernetes_cluster` `list_kubernetes_objects` `list_kubernetes_events` | |
 | Provider | `list_tenants` `get_showback_report` | |
 
-`change_guest` takes name, tags, cores, memory and start with the node, and nothing else of the route. A container has `hostname` for its name, as in Proxmox. `back_up_guest` always makes the backup while the guest runs, because the other ways stop it. `deploy_blueprint` takes the hardware and the first settings as `list_blueprints` shows them, because the route does not read them from the blueprint. The two tools that change networks need `network:write`. It includes rights on nodes and connections that Tenant Admin does not have, so today only a token that the provider made has them.
+`change_guest` takes name, cores, memory and start with the node, and nothing else of the route. A container has `hostname` for its name, as in Proxmox. Tags are a tool of their own, because a role can be given for a tag: whoever sets one can let somebody see, change and delete the guest. So `set_guest_tags` always asks, and names the old and the new tags. `back_up_guest` always makes the backup while the guest runs, because the other ways stop it. `deploy_blueprint` takes the hardware and the first settings as `list_blueprints` shows them, because the route does not read them from the blueprint. The two tools that change networks need `network:write`. It includes rights on nodes and connections that Tenant Admin does not have, so today only a token that the provider made has them.
 
 These never get a tool, and a list in the code says why, also for those that are only not there yet:
 
@@ -154,24 +154,24 @@ The row says the rest in fields:
 |---|---|
 | `args` | `name` is what the model sees, and `at` where the route takes it when it has another name there. A name in the path of the entry goes there. Everything else goes into the query of a GET or DELETE, and into the body otherwise, where `"subnet.cidr"` is a field of an object |
 | `is` of an argument | a text when missing, or `number`, `yesNo`, `flag` (sent as 1 or 0), `texts`, `object` and `objects` with their fields in `of`, and `guest`. `aGuest` is the usual argument for a guest |
-| `optional`, `only`, `secret` of an argument | `missing` is what a question says when an optional one is not given. A secret one can only go into a body |
+| `optional`, `only`, `secret` of an argument | `missing` is what a question says when an optional one is not given or empty. A secret one can only go into a body |
 | `fixed` | parts of the path and fields that are always the same |
 | `list` | where the list is in the answer, such as `data.vms`. The tool then has `start` and `limit` |
 | `drop` | fields to leave out, such as `data.clusters.nodes.guests` |
 | `foreign` | the answer has text of others. Almost every tool that reads has it |
-| `asks` | the question: `look` is the entry that reads the target, `with` the arguments for its query, `same` what must stay the same, and `says` the text. `{data.a}` comes from the target, `{data.a\|data.b}` takes the first that is there, and `{args.a}` is an argument. `send` are fields of the request that come from the target: the name to type again, or `seen` |
+| `asks` | the question: `look` is the entry that reads the target, `with` the arguments for its query, `same` what must stay the same, and `says` the text. `{data.a}` comes from the target, `{data.a\|data.b}` takes the first that is there, `{data.a\|none}` says none when nothing is, and `{args.a}` is an argument. `send` are fields of the request that come from the target: the name to type again, or `seen` |
 | `harmless` | why a change need not ask. A change has either this or `asks` |
 | `new`, `noKey` | it makes something, and why its route takes no key |
 
 Whatever the routes of a feature have that agents must not use gets its reason in the same file, with `without`.
 
-`TestRows` checks every row, and makes each mistake once itself. The entry is there, and each part of the path has one argument or a fixed value. Every DELETE asks, and so does every tool with a field that opens ports, puts a public address on something or lets networks in. A question names every argument that is no part of the path, and never a secret one. Whoever may use the tool may also use the entry it looks with. The route of a row with `new` takes the key of `docs/safe-retries.md`, or the row says in `noKey` why not. `TestMakersTakeTheKey` calls each tool with a key twice, and `TestEveryToolHasItsRoute` in `backend/server` looks for the route of each and uses those that read. A new tool that reads needs its arguments there.
+`TestRows` checks every row, and makes each mistake once itself. The entry is there, and each part of the path has one argument or a fixed value. Every DELETE asks, and so does every tool with a field that opens ports, puts a public address on something, lets networks in or sets tags. A question names every argument that is no part of the path, and never a secret one. Whoever may use the tool may also use the entry it looks with. The route of a row with `new` takes the key of `docs/safe-retries.md`, or the row says in `noKey` why not. `TestMakersTakeTheKey` calls each tool with a key twice, and `TestEveryToolHasItsRoute` in `backend/server` looks for the route of each and uses those that read. A new tool that reads needs its arguments there.
 
 The entry that a question looks with must be open to the scope that changes, and not only to the one that reads. Node's entries for guests are like that too.
 
 ## Changes
 
-A change needs three things: a scope of the token that opens the route, the switch of the token, and for a dangerous one a confirmation. Dangerous is what deletes, stops, restarts, moves, rolls back or takes something out of the network. Dangerous is also what makes something reachable from outside, or lets more networks in: a text inside a guest could ask an agent for exactly that. This is more than in the assistant of the app. With "Every change", all others ask too.
+A change needs three things: a scope of the token that opens the route, the switch of the token, and for a dangerous one a confirmation. Dangerous is what deletes, stops, restarts, moves, rolls back or takes something out of the network. Dangerous is also what makes something reachable from outside, lets more networks in, or can give somebody a right, such as a tag: a text inside a guest could ask an agent for exactly that. This is more than in the assistant of the app. With "Every change", all others ask too.
 
 1. The tool is called without a confirmation. The server reads the target through its own route, with the same token, and answers `{"status":"confirmation-required","will":"…","confirm":"…","until":"…"}`. Nothing has changed.
 2. The tool is called again with the same arguments and `confirm`. The server checks the signature, reads the target again, and runs the route.

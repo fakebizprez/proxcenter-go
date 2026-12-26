@@ -15,8 +15,9 @@ import (
 var (
 	braces   = regexp.MustCompile(`\{([^{}]*)\}`)
 	toolName = regexp.MustCompile(`^[a-z]+(_[a-z]+)+$`)
-	// opening are fields that let somebody in, or put something in the open.
-	opening = []string{"open", "ports", "listeners", "allowed", "sources", "outbound", "publicPool", "publicAddressId"}
+	// opening are fields that let somebody in, or put something in the open. Roles
+	// can be given for a tag.
+	opening = []string{"open", "ports", "listeners", "allowed", "sources", "outbound", "publicPool", "publicAddressId", "tags"}
 )
 
 func find(name string) *tool {

@@ -38,7 +38,8 @@ type asks struct {
 	with []string // the arguments that go into the query of look
 	same []string // what of the target must be the same when the answer comes
 	// says is the question. {data.name} is from the target and {args.name} an
-	// argument. {data.name|data.hostname} takes the first one there is.
+	// argument. {data.name|data.hostname} takes the first one there is, and
+	// {data.tags|none} says none when there is nothing.
 	says string
 	// send are fields of the request that come from the target, such as the name
 	// to type again, or what it was when it was read.
@@ -54,7 +55,7 @@ type arg struct {
 	of       []arg    // the fields of an object
 	only     []string // the values a text can have
 	optional bool
-	missing  string // what a question says when it is not given
+	missing  string // what a question says when it is not given or empty
 	secret   bool   // never shown again
 }
 

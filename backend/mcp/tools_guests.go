@@ -15,6 +15,8 @@ func power(action string) map[string]any { return map[string]any{"action": actio
 
 func init() {
 	aSnapshot := arg{name: "snapshot", about: "The name of the snapshot, from list_snapshots."}
+	tagging := ofGuest(`Change the tags of ` + theGuest + ` from "{data.tags|none}" to "{args.tags}". A role can belong to a tag, so this can decide who sees, changes and deletes the guest.`)
+	tagging.send = map[string]string{"baseTags": "data.tags"} // the route keeps what others add meanwhile
 	add(
 		tool{name: "list_guests", entry: "vms-list", foreign: true, list: "data.vms",
 			about: "List the virtual machines and containers this token can see, with their state, node, use and addresses. The \"id\" of each names it for the other tools.",
@@ -52,14 +54,17 @@ func init() {
 			about: "Put a guest back into the state of a snapshot. Everything that changed in it since then is lost.",
 			asks:  ofGuest(`Put ` + theGuest + ` back into the state of the snapshot "{args.snapshot}". What changed since then is lost.`)},
 		tool{name: "change_guest", entry: "vm-config-update", harmless: "it changes names and sizes, which can be changed back",
-			about: "Change the name, tags, processors or memory of a guest, or whether it starts with its node. Give only what should change. A guest that runs takes some of it only at its next start.",
+			about: "Change the name, processors or memory of a guest, or whether it starts with its node. Give only what should change. A guest that runs takes some of it only at its next start.",
 			args: []arg{aGuest,
 				{name: "name", optional: true, about: "The new name of a virtual machine."},
 				{name: "hostname", optional: true, about: "The new name of a container."},
-				{name: "tags", optional: true, about: "All its tags, separated by semicolons. They replace those it has."},
 				{name: "cores", is: number, optional: true, about: "Processor cores, for each socket of a virtual machine."},
 				{name: "memory", is: number, optional: true, about: "Memory in MiB."},
 				{name: "start_with_node", at: "onboot", is: flag, optional: true, about: "Whether it starts when its node starts."}}},
+		tool{name: "set_guest_tags", entry: "vm-config-update", asks: tagging,
+			about: "Change the tags of a guest. A role can belong to a tag, so this can decide who sees, changes and deletes the guest.",
+			args: []arg{aGuest,
+				{name: "tags", missing: "none", about: "All the tags it should have, separated by semicolons. They replace those it has, and an empty text takes all away."}}},
 		tool{name: "grow_disk", entry: "vm-disk-resize", harmless: "nothing on the disk changes",
 			about: "Make a disk of a guest larger. It cannot be made smaller again, and the system in the guest must take the new room into use.",
 			args: []arg{aGuest,

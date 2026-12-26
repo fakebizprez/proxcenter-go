@@ -229,8 +229,8 @@ func TestEveryChangeAsks(t *testing.T) {
 	if want := `Use start_guest on "box" (` + box + `).`; q.Will != want {
 		t.Errorf("asks %q, want %q", q.Will, want)
 	}
-	q2 := question(t, w.use(a, "change_guest", map[string]any{"guest": box, "cores": 4, "tags": "a\"b\u200b\n"}))
-	if want := `Use change_guest on "box" (` + box + `), with tags = a'b\u200b\u000a, cores = 4.`; q2.Will != want {
+	q2 := question(t, w.use(a, "change_guest", map[string]any{"guest": box, "cores": 4, "hostname": "a\"b\u200b\n"}))
+	if want := `Use change_guest on "box" (` + box + `), with hostname = a'b\u200b\u000a, cores = 4.`; q2.Will != want {
 		t.Errorf("asks %q, want %q", q2.Will, want)
 	}
 	// The scope for backups does not open the configuration, so there is no name.
