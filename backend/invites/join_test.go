@@ -162,3 +162,52 @@ func TestPasswordNotOwn(t *testing.T) {
 		t.Errorf("with their own: %d %s", got.status, got.raw)
 	}
 }
+
+// Whoever is signed in from before may have done that with a password that is
+// gone by now. They must not come along into the next tenant.
+func TestJoinEndsSessions(t *testing.T) {
+	o, k := stage(t)
+	users.Register(k)
+	signin.Register(k)
+	o.register(k)
+	bea := apitest.SignIn(t, k, "bea")
+	if got := send(t, k, "POST", "/api/v1/users", `{"email":"victim@corp.test","password":"known to bea","name":"V","role":"viewer"}`, bea); got.status != 200 {
+		t.Fatalf("%d %s", got.status, got.raw)
+	}
+	victim := one[string](t, k, `SELECT id FROM users WHERE email = 'victim@corp.test'`)
+	apitest.Exec(t, k,
+		`INSERT INTO kubernetes_clusters (id, tenant_id, name, api_server_url, credential_enc, credential_type, updated_at) VALUES ('k1', 'beta', 'k1', 'https://k', '', 'token', now())`,
+		`INSERT INTO k8s_relay_tokens (id, tenant_id, cluster_id, user_id, user_email, token_hash, prefix, expires_at) VALUES ('r', 'beta', 'k1', '`+victim+`', '', 'x', 'x', now() + interval '1 day')`)
+	for name, prepare := range map[string]func(){
+		// As an older version left it, which ended no session then.
+		"the provider's single sign-on took it over": func() {
+			apitest.Exec(t, k, `UPDATE users SET auth_provider = 'oidc', oidc_connection_id = 'default', password = NULL WHERE id = '`+victim+`'`)
+		},
+		"with a password of their own": func() { chose(t, k, victim) },
+	} {
+		apitest.Exec(t, k, `DELETE FROM user_tenants WHERE tenant_id = 'acme' AND user_id = '`+victim+`'`, `UPDATE users SET auth_provider = 'credentials' WHERE id = '`+victim+`'`,
+			`UPDATE k8s_relay_tokens SET revoked_at = NULL`)
+		before := apitest.SignIn(t, k, victim)
+		prepare()
+		here := apitest.SignIn(t, k, victim)
+		token, _ := invited(t, o, k, "boss", "acme", `{"email":"victim@corp.test","role":"role_tenant_admin"}`)
+		if got := send(t, k, "POST", "/api/v1/invites/accept", `{"token":"`+token+`"}`, here); got.status != 200 {
+			t.Fatalf("%s: %d %s", name, got.status, got.raw)
+		}
+		if got := send(t, k, "POST", "/api/v1/auth/switch-tenant", `{"tenantId":"acme"}`, before); got.status != 401 {
+			t.Errorf("%s: the old session goes to acme: %d %s", name, got.status, got.raw)
+		}
+		if got := send(t, k, "GET", "/api/v1/users", "", before); got.status != 401 {
+			t.Errorf("%s: the old session reads users: %d %s", name, got.status, got.raw)
+		}
+		if n := one[int](t, k, `SELECT count(*) FROM k8s_relay_tokens WHERE revoked_at IS NULL`); n != 0 {
+			t.Errorf("%s: %d tokens for clusters are left", name, n)
+		}
+		if got := send(t, k, "POST", "/api/v1/auth/switch-tenant", `{"tenantId":"acme"}`, here); got.status != 200 {
+			t.Errorf("%s: whoever joined cannot go there: %d %s", name, got.status, got.raw)
+		}
+		if got := send(t, k, "GET", "/api/v1/invites", "", bea); got.status != 200 {
+			t.Errorf("%s: bea is signed out: %d %s", name, got.status, got.raw)
+		}
+	}
+}

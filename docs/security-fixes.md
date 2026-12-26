@@ -95,6 +95,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | An ordinary administrator can prolong a grant with network identity permissions, which only a super admin may give. | Closed in `backend/rbac`. |
 | The target of a scope is stored in any form, so a grant on a connection can hide a node, and lists show more than the giver may give. | Closed in `backend/rbac` and `backend/authz`: each kind of scope has one form, and a stored one of another form gives nothing. |
 | A sign-in with the old password that is still running undoes a reset of the password. | Closed in `backend/signin`: the sign-in fails. |
+| When the provider's single sign-on or directory takes over a local account, its password goes, but whoever signed in with it stays signed in. | Closed in `backend/signin`: their sessions end, with their access to clusters. |
 | Requiring a group for sign-in through the directory lets everybody in when the list of groups is empty. | Closed in `backend/signin`: the setting needs a group, and without one nobody gets in. |
 | Disabling or deleting a tenant ends the sessions of its users and leaves their kubectl access in place. | Closed in `backend/tenant`. |
 | A new proxy address for single sign-on, or a new address for the AI assistant, keeps the stored password or key, which is then sent there. | Closed in `backend/signin` and `backend/settings`. |
@@ -179,7 +180,7 @@ These routes are our own, so no recording shows a difference. `docs/invites.md` 
 
 | Danger | What stands in its way |
 |---|---|
-| Whoever has `admin.users` in a tenant can make an account for any address with a password they know, and would get into the next tenant of that person too. | `backend/signin/own.go` knows which passwords people set themselves. An account with another one joins no tenant with a link until its owner sets a new password. Adding a member as the provider does not ask, as before. |
+| Whoever has `admin.users` in a tenant can make an account for any address with a password they know, and would get into the next tenant of that person too. | `backend/signin/own.go` knows which passwords people set themselves. An account with another one joins no tenant with a link until its owner sets a new password. Joining also ends every other session of the account, and an identity provider or a directory that takes an account over with its password ends all of them, so nobody comes along who signed in with a password that is gone. Adding a member as the provider does not ask, as before. |
 | A link gives more than its sender may give, or goes on doing so after they lost the right. | The sender is checked when the link is made, and again with the rights of that moment when somebody uses it. A role that changed since makes the link useless. No link gives a protected role. |
 | An administrator finds out who has an account elsewhere. | The answer to an invitation is the same for every address. A reason about an account is only in the log of the provider. |
 | Whoever runs a mail server gets an account that reaches many tenants. | Super admins, provider admins, the service desk, and whoever may change something at the provider get no link for a new password. The second factor stays for everybody else. |

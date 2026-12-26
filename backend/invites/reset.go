@@ -12,7 +12,6 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
-	"github.com/fakebizprez/proxcenter-go/backend/kubectl"
 	"github.com/fakebizprez/proxcenter-go/backend/signin"
 )
 
@@ -108,10 +107,7 @@ func (o *office) reset(c *api.Call) error {
 			return err
 		}
 		// Whoever stole a session loses it too, with the access to clusters.
-		if _, err := tx.Exec(ctx, `UPDATE sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL`, user, now()); err != nil {
-			return fmt.Errorf("end the sessions of a user: %w", err)
-		}
-		if err := kubectl.Lock(ctx, tx, user, "password reset"); err != nil {
+		if _, err := signin.EndSessions(ctx, tx, user, "", "password reset"); err != nil {
 			return err
 		}
 		// Nobody guessed at the new password. The lock of the second factor stays.

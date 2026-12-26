@@ -296,7 +296,9 @@ var (
 	errNotOwn      = refuse(http.StatusConflict, "PASSWORD_NOT_OWN", "Somebody else set the password of your account and may know it. Set one of your own, then accept again.")
 )
 
-// join adds the account that is signed in.
+// join adds the account that is signed in. Everybody else who is signed in with
+// it is signed out: they may have used a password that somebody else chose and
+// that is gone by now, and would come along into this tenant.
 func (o *office) join(c *api.Call, p *promise) error {
 	ctx := c.Context()
 	u, err := c.Sessions.Find(c.R, session.Rules{Own: true})
@@ -312,6 +314,9 @@ func (o *office) join(c *api.Call, p *promise) error {
 			return err
 		}
 		if err := mayJoin(ctx, tx, p, u.ID); err != nil {
+			return err
+		}
+		if _, err := signin.EndSessions(ctx, tx, u.ID, u.Session, "joined another tenant"); err != nil {
 			return err
 		}
 		return o.admit(c, tx, p, u.ID, false)

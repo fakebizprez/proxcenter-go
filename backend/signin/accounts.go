@@ -424,7 +424,7 @@ func mayLink(ctx context.Context, c *api.Call, o *connection, user, email, known
 
 // link makes an account belong to an identity. The account loses its password,
 // which would be a way around the identity provider, unless it is needed for
-// emergencies.
+// emergencies. Whoever signed in with that password is signed out.
 func link(ctx context.Context, c *api.Call, p *person, sub, password string, allowed bool) error {
 	last := false
 	if password != "" && !allowed {
@@ -440,6 +440,11 @@ func link(ctx context.Context, c *api.Call, p *person, sub, password string, all
 			local_login_allowed = local_login_allowed OR $5, password = CASE WHEN $6 THEN NULL ELSE password END WHERE id = $1`, p.id, p.name, sub, now(), last, drop)
 		if err != nil {
 			return err
+		}
+		if drop {
+			if _, err := EndSessions(ctx, tx, p.id, "", "account linked to single sign-on"); err != nil {
+				return err
+			}
 		}
 		member, err = adopt(ctx, tx, p.id)
 		return err

@@ -79,11 +79,7 @@ func changePassword(c *api.Call) error {
 		if err := KeepOwnPassword(ctx, tx, user, fresh); err != nil {
 			return err
 		}
-		if tag, err = tx.Exec(ctx, `UPDATE sessions SET revoked_at = $3 WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL`, user, c.Caller.SessionID, now()); err != nil {
-			return fmt.Errorf("end the other sessions of a user: %w", err)
-		}
-		ended = tag.RowsAffected()
-		if err := closeClusters(ctx, tx, user, "password changed"); err != nil {
+		if ended, err = EndSessions(ctx, tx, user, c.Caller.SessionID, "password changed"); err != nil {
 			return err
 		}
 		_, err = c.Audit.RecordTx(ctx, tx, audit.Entry{Action: "password_changed", Category: "auth", ResourceType: "user", ResourceID: user, ResourceName: email, Details: map[string]any{"by": "self", "sessionsEnded": ended}})

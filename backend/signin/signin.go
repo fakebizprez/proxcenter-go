@@ -247,6 +247,17 @@ func closeClusters(ctx context.Context, tx pgx.Tx, user, reason string) error {
 	return err
 }
 
+// EndSessions signs a user out everywhere but in the session keep, if there is
+// one, and takes back their access to clusters. It returns how many sessions
+// that ended.
+func EndSessions(ctx context.Context, tx pgx.Tx, user, keep, reason string) (int64, error) {
+	tag, err := tx.Exec(ctx, `UPDATE sessions SET revoked_at = $3 WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL`, user, keep, now())
+	if err != nil {
+		return 0, fmt.Errorf("end the sessions of a user: %w", err)
+	}
+	return tag.RowsAffected(), closeClusters(ctx, tx, user, reason)
+}
+
 func healthy(c *api.Call) error {
 	if c.R.URL.Query().Get("live") == "1" {
 		return alive(c)
