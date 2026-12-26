@@ -99,7 +99,7 @@ templ onceMorePage(v *visit, no *problem) {
 				case asQuestion:
 					@ui.Form{Post: v.same(ui.Value{Name: "seen", Value: no.seen}), Do: ui.Button{Word: "Go on with it"}, Beside: ui.Link{Word: "Leave it as it is", To: v.here()}}.With()
 				case asUnknown:
-					@ui.Form{Post: v.same(newKey()), Do: ui.Button{Word: no.instead, Look: ui.Danger}, Beside: ui.Link{Word: "Look under “" + v.area.title + "”", To: v.area.address()}}.With()
+					@ui.Form{Post: v.same(newKey()), Do: ui.Button{Word: no.instead, Look: ui.Danger}, Beside: ui.Link{Word: "Look under “" + v.back().Word + "”", To: v.back().To}}.With()
 				case asPaused:
 					@ui.Form{Post: v.same(), Do: ui.Button{Word: "Try again"}, Beside: ui.Link{Word: "Leave it as it is", To: v.here()}}.With()
 				default:

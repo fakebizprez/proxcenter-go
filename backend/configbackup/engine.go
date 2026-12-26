@@ -215,7 +215,7 @@ func (r *replacement) run(ctx context.Context) error {
 			return err
 		}
 	}
-	if err := r.pauseReplication(ctx); err != nil {
+	if err := r.pause(ctx); err != nil {
 		return err
 	}
 	if err := r.pauseWalls(ctx); err != nil {
@@ -312,9 +312,10 @@ func (r *replacement) fill(ctx context.Context, t table, key string) error {
 	return nil
 }
 
-// pauseReplication keeps restored jobs from starting full copies on their own,
-// or from deleting anything, and restored pools from giving out addresses.
-func (r *replacement) pauseReplication(ctx context.Context) error {
+// pause keeps restored jobs from starting full copies on their own, or from deleting
+// anything, restored pools from giving out addresses, and restored DNS servers from being
+// written to.
+func (r *replacement) pause(ctx context.Context) error {
 	for name, sql := range map[string]string{
 		"replication_plans": `UPDATE replication_plans SET enabled = false, leaving = false, next_at = NULL`,
 		// A copy that this database does not know counts as none.
@@ -322,6 +323,7 @@ func (r *replacement) pauseReplication(ctx context.Context) error {
 		"drill_plans":        `UPDATE drill_plans SET enabled = false, next_at = NULL`,
 		// Addresses may have been given out since. The next look at the clusters finds them.
 		"public_ip_pools": `UPDATE public_ip_pools SET looked_at = NULL`,
+		"dns_servers":     `UPDATE dns_servers SET paused = true`,
 	} {
 		if slices.Contains(r.order, name) {
 			if err := r.exec(ctx, sql); err != nil {

@@ -26,11 +26,14 @@ func TestOnceRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{
+		"POST /api/v1/admin/dns-servers",                                  // TestServers in backend/tenantdns
+		"POST /api/v1/admin/dns-servers/{id}/zones",                       // TestVouch
 		"POST /api/v1/admin/public-ip-pools",                              // TestPools in backend/publicips
 		"POST /api/v1/connections/{id}/guests/{type}/{node}",              // TestCreateOnce in backend/provision
 		"POST /api/v1/connections/{id}/guests/{type}/{node}/{vmid}/clone", // TestCloneOnce
 		"POST /api/v1/connections/{id}/nodes/{node}/restore",              // TestRestoreOnce
 		"POST /api/v1/templates/deploy",                                   // TestDeployOnce in backend/templates
+		"POST /api/v1/vdcs/{id}/dns/zones",                                // TestMakeOnce in backend/tenantdns
 		"POST /api/v1/vdcs/{id}/public-ips",                               // TestTakeOne in backend/publicips
 	}
 	if got := s.Kit().OnceRoutes(); !slices.Equal(slices.Sorted(slices.Values(got)), want) {
