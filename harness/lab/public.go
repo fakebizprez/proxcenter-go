@@ -99,3 +99,14 @@ func (c *Cluster) snapshots(method string, path []string, vmid int, g *Guest, fo
 	}
 	return refuse(501, "Method '%s snapshot/%s' not implemented", method, strings.Join(path, "/"))
 }
+
+// Wire gives a node interfaces of its own, beside those that every node has.
+func (c *Cluster) Wire(node string, interfaces ...map[string]any) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	n := c.sdn().node(node)
+	for _, row := range interfaces {
+		name := row["iface"].(string)
+		n.running[name], n.staged[name] = row, row
+	}
+}

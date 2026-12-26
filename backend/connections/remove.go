@@ -45,6 +45,8 @@ var uses = []struct{ kind, types, sql string }{
 	{"drills", "pve", `SELECT coalesce(nullif(name, ''), vmid::text) FROM drills WHERE connection_id = $1 AND (status IN ('queued', 'running') OR machine_state IN ('asked', 'there')) ORDER BY created_at`},
 	// Something of them may be in the firewall of the cluster.
 	{"zones", "pve", `SELECT name FROM zones WHERE connection_id = $1 AND made ORDER BY name`},
+	// Tenants have them. A pool that nobody has an address of goes with its cluster.
+	{"publicIps", "pve", `SELECT i.address FROM public_ips i JOIN public_ip_pools p ON p.id = i.pool_id WHERE p.connection_id = $1 AND i.given_back_at IS NULL ORDER BY i.address::inet`},
 	// Windows that are over are history.
 	{"slaWindows", "", `SELECT reason || ' (' || to_char(starts_at, 'YYYY-MM-DD') || ')' FROM sla_maintenance_windows WHERE connection_id = $1 AND ends_at > $2 ORDER BY starts_at`},
 }
