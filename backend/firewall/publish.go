@@ -270,6 +270,13 @@ func (e *executor) run(ctx context.Context, op operation) error {
 	if err := checkPlace(*l.Rules, op); err != nil {
 		return err
 	}
+	if op.scope.kind == "guest" {
+		if address, err := keptFor(ctx, e.db, e.conn.ID, op.scope.vmid, (*l.Rules)[op.pos]); err != nil {
+			return err
+		} else if address != "" {
+			return &stop{"MANAGED_RULE", ofAnAddress + address}
+		}
+	}
 	path := op.scope.path() + "/rules/" + strconv.Itoa(op.pos)
 	switch op.kind {
 	case "rule.edit":

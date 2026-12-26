@@ -172,7 +172,9 @@ func (m *move) run() (whole bool, err error) {
 			return false, err
 		}
 	}
-	m.held()
+	if err := m.held(); err != nil {
+		return false, err
+	}
 	if !m.stays {
 		m.snapshots()
 		if err := m.container(disks); err != nil {
@@ -195,8 +197,13 @@ func (m *move) run() (whole bool, err error) {
 	return true, nil
 }
 
-// held looks for high availability and replication.
-func (m *move) held() {
+// held looks for a public address, high availability and replication.
+func (m *move) held() error {
+	if no, err := m.leaves(m.ctx, m.c.DB); err != nil {
+		return err
+	} else if no != nil {
+		m.add("error", no.Code, no.Message, "", no.Context, nil)
+	}
 	id := "vm:" + m.vmid
 	if m.kind == "lxc" {
 		id = "ct:" + m.vmid
@@ -234,6 +241,7 @@ func (m *move) held() {
 			"Jobs: "+strings.Join(names, ", ")+". Proxmox refuses to remote-migrate a replicated guest.", nil,
 			object{"kind": "replication", "jobs": remedy, "reversible": true})
 	}
+	return nil
 }
 
 // haRules returns the names of the rules that name a resource. Proxmox VE 8 has

@@ -11,7 +11,7 @@ A tenant takes a public address, puts it on one of its guests, takes it off agai
 - **Take.** It gets the address it asked for. Without a wish it gets one of its own that rests, or else the lowest free one. The address is its own from then on and costs from then on, also while no guest uses it.
 - **Put on a guest.** The page first says what will happen, see “The way out”. Then the address is `attaching`, and `attached` within a minute.
 - **Open ports.** Nothing comes in until the tenant opens it: a protocol, ports, and from where.
-- **Take off** and **give back** are two steps. An address on a guest cannot be given back. Deleting the guest keeps the address, and the answer of the deletion says that it still costs.
+- **Take off** and **give back** are two steps. An address on a guest cannot be given back. Deleting the guest keeps the address, and the answer of the deletion says that it still costs (`publicAddress` and `notice`).
 
 ## Pools
 
@@ -95,6 +95,10 @@ The network of a pool is never among those a tenant may name (`guests.AllowedNet
 
 They ask the package `backend/publicips/held`, which imports none of them. `held.On(ctx, db, connection, vmid)` returns the public card of a guest with its address and owner, or nil. `held.Stray(ctx, db, connection, vmid, config)` names the cards of a configuration that are on the network of a pool and are not the guest's own: that of a guest, or one from a clone, a backup or a snapshot. A card is the guest's own when our row has its number, its name and its MAC. The MAC belongs to the address while somebody has it, so an old copy does not pass. A card without a VLAN on the bridge of a pool counts too, because it gets every VLAN.
 
+The provider can have guests of its own on this network, such as a router with a reserved address. `held.Foreign` is `held.Stray` for a guest in a resource pool or in none. In a vDC every card counts. Outside of every vDC, whose guests only the provider reaches, one counts only when its hardware address was given out here once, or when somebody has its address now. So a router starts, goes back to a snapshot and comes back from its backup with its card, and a guest that a tenant had before does not.
+
+A refusal has the code `PUBLIC_ADDRESS` and names the card and its address.
+
 | Route | With a pool |
 |---|---|
 | POST `vdcs/{id}/vnets` with type `vlan` | `pickVLAN` counts the VLANs of public pools as taken, also for the provider. |
@@ -102,11 +106,11 @@ They ask the package `backend/publicips/held`, which imports none of them. `held
 | `clone` | Proxmox copies the card with its address, its filter and its rules. When the task has ended, all of them are taken out of the copy, and its private card gets its gateway back: the one in our row of the source, or else that of its managed network. If neither is known, an alert says so. The order in `provisioning` is: public card, `ipam`, `walls`, `qos`, `ha`. `ha` is left out with an error when the public card or the wall failed, because it starts the copy. |
 | `restore` | The configuration in the backup is read before. If it has a public card that this very guest does not have now, Proxmox gets the request without `start`, and `live` is refused. After the task, also for a container and after warnings: the card, its filter and its rules go and the private card gets its gateway back as above, then the firewall of the cards, limits, addresses, `walls.Protect`, and last the start. The start is left out, with a line in the log and an alert, when the card could not be taken out or the wall failed. |
 | Rollback | Today a snapshot with a foreign network is refused. Now it passes when its public card is the one the guest has at this moment. Otherwise the refusal names the address. The provider is held to it too. |
-| `start`, `reboot` | A guest of a vDC with a public card that has no row here is not started. |
+| `start`, `reboot`, `resume` | A guest of a vDC with a public card that has no row here is not started. `resume` counts, because it starts a machine that sleeps on its disk. |
 | `template` | Refused while the guest has an address. |
-| `move-vdc`, `remote-migrate`, `handover` | Blocked with `PUBLIC_ADDRESS`: take it off first, because a pool belongs to one cluster. The address stays with the vDC it was taken for. |
-| `migrate` within the cluster | The card goes along. The check before it names a target without the network. |
-| Walls and firewall of the guest | The filter of the public card stays on, also for the provider, and our rules cannot be changed there. `backend/walls` lets a card on a network it does not know send everything. On the network of a pool, a card without an address from here gets a list for nobody instead (`255.255.255.255`, because an empty one does not stop ARP on every node). |
+| `move-vdc`, `remote-migrate`, `handover` | Blocked with `PUBLIC_ADDRESS`: take it off first, because a pool belongs to one cluster. The address stays with the vDC it was taken for. The checks before them say so too. |
+| `migrate` within the cluster | The card goes along. `storage-check` before it says `blocked` with the reason `public-network` for a target that lacked the network at the last look, and `migrate` refuses it. |
+| Walls and firewall of the guest | The filter of the public card stays on, also for the provider. Our rules cannot be changed or deleted there, by one request or by a draft (409 `MANAGED_RULE`), and nobody writes our mark (400). A change of another rule is bound to the list that was looked at, or it could hit ours. Rules with our mark at a guest without an address, such as a copy on another cluster, can be deleted. `backend/walls` lets a card on a network it does not know send everything. On the network of a pool, a card without an address from here gets a list for nobody instead (`255.255.255.255`, because an empty one does not stop ARP on every node). |
 | Deletion of a vDC, a pool or a connection | Refused while addresses are taken, with their names. A pool that nobody has an address of goes with its connection. An address that rests goes on resting without its pool, also for a new one with the same range. |
 
 ## What still holds something

@@ -12,6 +12,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
 
@@ -29,8 +30,19 @@ func rollBack(c *api.Call) error {
 	if err != nil {
 		return err
 	}
+	var then object // the configuration in the snapshot, once somebody needs it
+	if public, err := held.Networks(c.Context(), c.DB, g.conn); err != nil {
+		return err
+	} else if len(public) > 0 {
+		if then, err = g.snapshotConfig(c, conn, name); err != nil {
+			return err
+		}
+		if err := g.keepsAddress(c, conn, then); err != nil {
+			return err
+		}
+	}
 	if c.Caller.Tenant != authz.DefaultTenant {
-		if err := g.checkSnapshotNetworks(c, conn, name); err != nil {
+		if err := g.checkSnapshotNetworks(c, conn, name, then); err != nil {
 			return err
 		}
 	}
@@ -61,20 +73,37 @@ func rollBack(c *api.Call) error {
 	return c.JSON(http.StatusOK, body(started{true, upid, fmt.Sprintf("Rollback to snapshot '%s' started", name)}))
 }
 
-func (g guest) checkSnapshotNetworks(c *api.Call, conn proxmox.Connection, name string) error {
+// unread is the answer when nobody can tell what a snapshot would bring back.
+func (g guest) unread(c *api.Call, err error) error {
+	c.Log.Error("cannot check the networks of a snapshot", "connection", g.conn, "vmid", g.vmid, "error", err)
+	return api.Refuse(http.StatusServiceUnavailable, "Unable to verify the snapshot network scope")
+}
+
+func (g guest) snapshotConfig(c *api.Call, conn proxmox.Connection, name string) (object, error) {
+	then, err := proxmox.Get[object](c.Context(), c.Proxmox, conn, g.path("/snapshot/"+name+"/config"))
+	if err != nil {
+		return nil, g.unread(c, err)
+	}
+	return then, nil
+}
+
+// checkSnapshotNetworks holds the cards of a snapshot to the networks of the tenant. then
+// is its configuration, or nil when nobody has read it yet. The public card passed before.
+func (g guest) checkSnapshotNetworks(c *api.Call, conn proxmox.Connection, name string, then object) error {
 	allowed, err := allowedNetworks(c, c.Caller.Tenant, g.conn)
 	if err != nil || allowed == nil {
 		return err
 	}
-	unread := func(err error) error {
-		c.Log.Error("cannot check the networks of a snapshot", "connection", g.conn, "vmid", g.vmid, "error", err)
-		return api.Refuse(http.StatusServiceUnavailable, "Unable to verify the snapshot network scope")
+	if then == nil {
+		if then, err = g.snapshotConfig(c, conn, name); err != nil {
+			return err
+		}
 	}
-	then, err := proxmox.Get[object](c.Context(), c.Proxmox, conn, g.path("/snapshot/"+name+"/config"))
+	public, err := g.publicCard(c.Context(), c.DB)
 	if err != nil {
-		return unread(err)
+		return err
 	}
-	cards := networkCards(then)
+	cards := slices.DeleteFunc(networkCards(then), func(card string) bool { return public != nil && card == public.Card })
 	for _, card := range cards {
 		if problem := allowed.check(loose.Text(then[card])); problem != "" {
 			return api.Refuse(http.StatusForbidden, "Rollback refused: snapshot interface "+card+" is no longer authorised for this vDC ("+problem+")")
@@ -82,7 +111,7 @@ func (g guest) checkSnapshotNetworks(c *api.Call, conn proxmox.Connection, name 
 	}
 	now, err := proxmox.Get[object](c.Context(), c.Proxmox, conn, g.path("/config"))
 	if err != nil {
-		return unread(err)
+		return g.unread(c, err)
 	}
 	var changed []string
 	for _, card := range cards {

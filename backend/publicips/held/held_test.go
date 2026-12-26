@@ -127,7 +127,7 @@ func TestStray(t *testing.T) {
 	}
 
 	card, err := On(t.Context(), k.DB, "c1", 100)
-	if want := (Card{Address: "203.0.113.10", VDC: "v", Card: "net1", MAC: mac, State: "detaching"}); err != nil || card == nil || *card != want {
+	if want := (Card{Address: "203.0.113.10", VDC: "v", Card: "net1", MAC: mac, State: "detaching", Way: "public"}); err != nil || card == nil || *card != want {
 		t.Errorf("the card is %+v, %v", card, err)
 	}
 	if card, err := On(t.Context(), k.DB, "c1", 900); err != nil || card == nil || card.Owner != "balancer" {
@@ -147,5 +147,42 @@ func TestStray(t *testing.T) {
 	}
 	if card, err := On(t.Context(), k.DB, "c1", 100); err == nil {
 		t.Errorf("without a database it says %+v", card)
+	}
+}
+
+// The provider can have guests of its own on the public network. Of theirs only those cards
+// count that came from here, or have an address of somebody else. In a virtual datacenter
+// every card counts.
+func TestForeign(t *testing.T) {
+	const given, unknown = "BC:24:11:00:01:02", "BC:24:11:00:01:99"
+	k := apitest.New(t)
+	apitest.Connect(t, k, "c1", "https://192.0.2.1", "x")
+	apitest.Exec(t, k, `INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('t', 't', 'T', 'iaas', now(), now())`,
+		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, enabled) VALUES ('v', 't', 'c1', 'V', 'v', 'shop', false)`,
+		`INSERT INTO public_ip_pools (id, name, connection_id, network, vlan, bridge, tag, vnets, cidr, gateway, first, last, rest_hours, created_at, updated_at) VALUES ('p1', 'Main', 'c1', 'vmbr1', 200, 'vmbr1', 200, '{}', '203.0.113.0/24', '203.0.113.1', '203.0.113.10', '203.0.113.20', 24, now(), now())`,
+		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, taken_at, given_back_at, busy) VALUES ('a', '203.0.113.10', 'p1', 'Main', 'v', 'V', 't', 'T', '`+given+`', now(), now(), false), ('b', '203.0.113.11', 'p1', 'Main', 'v', 'V', 't', 'T', 'BC:24:11:00:01:03', now(), NULL, true)`)
+	for name, tt := range map[string]struct {
+		pool, mac, address string
+		foreign            bool
+	}{
+		"a router":                         {"", unknown, "203.0.113.3", false},
+		"a router in a pool of its own":    {"own", unknown, "203.0.113.3", false},
+		"in a virtual datacenter":          {"shop", unknown, "203.0.113.3", true},
+		"a card from here":                 {"", given, "203.0.113.3", true},
+		"an address that was given back":   {"", unknown, "203.0.113.10", false},
+		"an address that somebody has now": {"", unknown, "203.0.113.11", true},
+	} {
+		for kind, c := range map[string]map[string]any{
+			"machine":   {"net3": "virtio=" + strings.ToLower(tt.mac) + ",bridge=vmbr1,tag=200", "ipconfig3": "ip=" + tt.address + "/24,gw=203.0.113.1"},
+			"container": {"net3": "name=eth3,bridge=vmbr1,hwaddr=" + tt.mac + ",ip=" + tt.address + "/24,tag=200"},
+		} {
+			got, err := Foreign(t.Context(), k.DB, "c1", tt.pool, 105, c)
+			if err != nil || (len(got) == 1) != tt.foreign {
+				t.Errorf("%s of a %s: %q, %v", name, kind, got, err)
+			}
+			if words := Words(c, []string{"net3"}); words != "net3 with the public address "+tt.address {
+				t.Errorf("it is called %q", words)
+			}
+		}
 	}
 }

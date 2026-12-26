@@ -206,6 +206,13 @@ func (m *machine) held(c *api.Call, r rules) ([]blocker, error) {
 	if b != nil {
 		out = append(out, *b)
 	}
+	if err != nil {
+		return out, err
+	}
+	address, err := addressOf(c, m.conn, m.vmid)
+	if address != "" {
+		out = append(out, blocker{Code: "PUBLIC_ADDRESS", Context: object{"address": address}})
+	}
 	return out, err
 }
 
