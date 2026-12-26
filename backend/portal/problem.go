@@ -36,12 +36,14 @@ type problem struct {
 	link   ui.Link
 	fields map[string]string // what is wrong with a field, by its name in the route
 	used   bool              // the key of the form is of no use any more
+	taken  bool              // somebody else has the number of the new machine
 
 	keyed   bool // the question had a key, so it can be sent again
 	wait    time.Duration
 	seen    string
 	changes ui.Changes
 	look    string // what to look for, such as “guest 105”
+	about   thing  // what the request was about that the key belongs to
 	instead string // what the button says that takes a new key
 	retry   string // the address that reads again
 }
@@ -70,7 +72,12 @@ type words struct {
 	sure bool    // nothing was changed, whatever the status
 	link ui.Link // where to do it
 	kind kind
+
+	taken bool // see problem
 }
+
+// numberTaken is for a new machine whose number a guest has by now.
+var numberTaken = words{say: "Somebody took the number of the new machine meanwhile.", do: "Send the form once more. It has another number now.", taken: true}
 
 // common are the words for codes that any area can meet. A few routes have no
 // code but always the same sentence, which then stands for it.
@@ -108,17 +115,20 @@ const unlikeSeen = "VM configuration changed; reload before saving"
 // capitals.
 var effects = map[string]string{"RESTART": "The machine restarts."}
 
-// proxmox are sentences of Proxmox that people meet often. All others can name
-// hosts, so they only go to the log.
-var proxmox = []struct {
+// sentenceLike are the words for a sentence that has no code.
+type sentenceLike = struct {
 	like *regexp.Regexp
 	words
-}{
+}
+
+// proxmox are sentences of Proxmox that people meet often. All others can name
+// hosts, so they only go to the log.
+var proxmox = []sentenceLike{
 	{regexp.MustCompile(`is locked \((backup|snapshot|migrate|clone|rollback)\)`), words{say: "This machine is busy with something else: $1.", do: "Wait until that has ended, then try again."}},
 	{regexp.MustCompile(`can't lock file`), words{say: "Something else is being done with this machine.", do: "Wait until that has ended, then try again."}},
 	{regexp.MustCompile(`already running`), words{say: "This machine runs already."}},
 	{regexp.MustCompile(`not running`), words{say: "This machine does not run.", do: "Start it first."}},
-	{regexp.MustCompile(`(VM|CT) \d+ already exists`), words{say: "Somebody took the number of the new machine meanwhile.", do: "Send the form once more. It has another number now."}},
+	{regexp.MustCompile(`(VM|CT) \d+ already exists`), numberTaken},
 	{regexp.MustCompile(`protection mode enabled`), words{say: "This machine is protected against deletion.", do: "Take the protection off first."}},
 	{regexp.MustCompile(`clone of a running container`), words{say: "A container can be copied only while it is off."}},
 	{regexp.MustCompile(`shrinking disks is not supported`), words{say: "A disk can only grow."}},
@@ -162,7 +172,7 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 
 	switch {
 	case found:
-		no.kind, no.say, no.do, no.sure, no.link = known.kind, known.say, known.do, known.sure, known.link
+		no.kind, no.say, no.do, no.sure, no.link, no.taken = known.kind, known.say, known.do, known.sure, known.link, known.taken
 		if no.say == "" {
 			no.say = sentence(said.Error)
 		}
@@ -176,9 +186,9 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 		no.say, no.do = "You may not do this.", sentence(said.Error)
 	case a.Status == http.StatusNotFound:
 		no.kind = asPage
-		no.say, no.link = "This is gone, or it is not yours.", ui.Link{Word: v.area.title, To: v.area.address()}
+		no.say, no.link = "This is gone, or it is not yours.", v.back()
 	case len(said.Violations) > 0:
-		no.say, no.do = "This is more than you may have.", strings.Join(sentences(said.Violations), " ")+" Take less, or ask the provider for more."
+		no.say, no.do = "This is more than you may have.", strings.Join(limitWords(said.Violations), " ")+" Take less, or ask the provider for more."
 	case said.Seen != "" && a.Status == http.StatusConflict:
 		no.kind, no.sure, no.seen = asQuestion, true, said.Seen
 		for _, line := range said.Changes {
@@ -221,7 +231,7 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 	}
 	no.used = said.Code == "ONCE_BAD_KEY"
 	if no.kind == asUnknown || no.kind == asLost {
-		no.used, no.instead = true, "It is not there, make it"
+		no.used, no.instead, no.about = true, "It is not there, make it", said.Look
 		if about := said.Look.String(); about != "" {
 			no.look = "Look whether " + about + " is there. Only if it is not, make it again."
 		}
@@ -238,20 +248,37 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 	return no
 }
 
+// inWords looks for a sentence of a cluster, or of a route, in a list of those that
+// people can do something about.
+func inWords(list []sentenceLike, text string) (words, bool) {
+	for _, p := range list {
+		if m := p.like.FindStringSubmatch(text); m != nil {
+			w := p.words
+			for i, part := range m {
+				w.say = strings.ReplaceAll(w.say, "$"+strconv.Itoa(i), part)
+			}
+			return w, true
+		}
+	}
+	return words{}, false
+}
+
+// hides writes into the log what a page does not show, because it can name hosts.
+// The page has the number that it returns.
+func (v *visit) hides(what string, about ...any) (number string) {
+	number = rand.Text()[:8]
+	v.p.log.Warn(what, append([]any{"number", number}, about...)...)
+	return number
+}
+
 // failure is for an answer that says nothing about what was asked: the route or
 // Proxmox failed.
 func (v *visit) failure(no *problem, q question, status int, text string) {
-	for _, p := range proxmox {
-		if m := p.like.FindStringSubmatch(text); m != nil {
-			no.say, no.do = p.say, p.do
-			for i, part := range m {
-				no.say = strings.ReplaceAll(no.say, "$"+strconv.Itoa(i), part)
-			}
-			return
-		}
+	if w, known := inWords(proxmox, text); known {
+		no.say, no.do, no.taken = w.say, w.do, w.taken
+		return
 	}
-	number := rand.Text()[:8]
-	v.p.log.Warn("a route failed for a page of the portal", "number", number, "route", q.method+" "+q.path, "status", status, "text", text)
+	number := v.hides("a route failed for a page of the portal", "route", q.method+" "+q.path, "status", status, "text", text)
 	if q.reads() {
 		no.kind = asPage
 		no.say, no.do = "This could not be read.", "If it stays so, name the number "+number+" to the provider."
@@ -325,6 +352,37 @@ func sentence(text string) string {
 		runes = append(runes, '.')
 	}
 	return string(runes)
+}
+
+// overLimit is what the routes say about each limit that is too small.
+var overLimit = regexp.MustCompile(`^(vCPUs|RAM|Storage|VMs|Storage policy "(.+)" \([^()]*\)): ([0-9.]+)( GB| MB)?/([0-9.]+)( GB| MB)? used, (?:\+([0-9.]+)( GB| MB)? requested|cannot create)`)
+
+// limitWords puts them as the rest of the portal does: 60 of 64 GiB. What it does
+// not know stays as it is.
+func limitWords(all []string) (out []string) {
+	number := func(text string) string { return strings.TrimSuffix(text, ".0") }
+	unit := func(text string) string { return strings.Replace(text, "B", "iB", 1) }
+	for _, text := range all {
+		m := overLimit.FindStringSubmatch(text)
+		if m == nil {
+			out = append(out, sentence(text))
+			continue
+		}
+		what := map[string]string{"vCPUs": "Processors", "RAM": "Memory", "VMs": "Machines"}[m[1]]
+		if m[2] != "" {
+			what = "Storage “" + m[2] + "”"
+		}
+		used := number(m[3])
+		if m[4] != m[6] {
+			used += unit(m[4])
+		}
+		line := cmp.Or(what, m[1]) + ": " + used + " of " + number(m[5]) + unit(m[6]) + " are used"
+		if m[7] != "" {
+			line += ", and this takes " + number(m[7]) + unit(m[8]) + " more"
+		}
+		out = append(out, line+".")
+	}
+	return out
 }
 
 func sentences(all []string) (out []string) {

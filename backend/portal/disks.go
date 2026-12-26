@@ -67,14 +67,7 @@ func (d disk) words() string {
 }
 
 // gigabytes is the size as a number, or 0 when it is not a whole one.
-func (d disk) gigabytes() int {
-	n, _ := strconv.Atoi(strings.TrimSuffix(d.Size, "G"))
-	if number, isT := strings.CutSuffix(d.Size, "T"); isT {
-		n, _ = strconv.Atoi(number)
-		n *= 1024
-	}
-	return n
-}
+func (d disk) gigabytes() int { return gigabytes(d.Size) }
 
 // starts reports whether the machine starts from this disk.
 func (m machine) starts(d disk) bool {
@@ -125,7 +118,7 @@ func addDisk(v *visit) templ.Component {
 		return v.again(no)
 	}
 	storage := v.typed("storage")
-	if !slices.Contains(v.vdc.storages(), storage) {
+	if !slices.ContainsFunc(v.vdc.places(), func(p diskPlace) bool { return p.id == storage }) {
 		return v.again(wrongField("storage", "Choose one of the list."))
 	}
 	bus := "scsi"

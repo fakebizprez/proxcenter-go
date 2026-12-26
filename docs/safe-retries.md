@@ -123,6 +123,9 @@ The client chooses the number of a guest, usually the next free one. A retry tha
 - With the same key and 106 instead of 105, the body differs: 422, and `look` names 105. The server does not overlook the number, because the client would then follow guest 106 while 105 is made.
 - With the same key and 105, it gets the first answer.
 - After a sure refusal, such as “105 is taken”, the key is free. The client may take a fresh number with the same key.
+- A deployment answers before its guest is made, so a taken number would only show when it has failed. With a key, `templates/deploy` therefore asks Proxmox about the number first, and refuses a taken one with 409 and `NUMBER_TAKEN`. Without a key it asks nothing, as before.
+- The number of a deployment under way is taken too, although Proxmox still calls it free: fetching the image can take minutes, and then one of the two would fail. The record of the deployment says so, on the same connection and for an hour at most, because that is how long one may take. A lock on the number makes the second of two at the same moment wait for the record of the first. `cluster/nextid` does not offer such a number, with a key or without one.
+- When a deployment with a key has failed, its record says with `guestMade` whether its guest is there, `true` or `false`. Without the field nobody knows, because the answer about the creation was lost. A client then has to look before it makes another one. A record made without a key never has it, as before.
 - With a new key and 105, Proxmox itself refuses, because the number is in use. This is a second net, but not for a restore with `force`, which would replace the guest again.
 - With a new key and 106 there is no help. That is a new request.
 
@@ -138,7 +141,7 @@ Today `Create` and `Clone` in `desktop/client/create.go` ask for the next number
 
 Both send their requests through `Kit.Ask` (`docs/mcp.md`), and set the header in the `Question`. Each question starts from an empty context, so what one request changed never counts for another.
 
-- **The portal** puts a fresh key into each form that makes something, as a hidden field. So a double click, or loading the page again after sending, creates one thing. A form that comes back with an error to correct keeps its key only when the key is free.
+- **The portal** puts a fresh key into each form that makes something, as a hidden field. Where two pages make one thing, the first one has the key and the second one passes it on. So a double click, or loading the page again after sending, creates one thing. A form that comes back with an error to correct keeps its key only when the key is free.
 - **MCP** offers a tool that makes a guest, or another thing that could be there twice, only when its route has `Once`. The tool takes the key as `request_id`, and its text tells the model to send the same one again after a lost answer. A tool that asks first, such as `create_balancer`, passes the key on only with the confirmed call. A confirmation works once, so after a lost answer the agent is asked again and keeps its `request_id`.
 - **The assistant** uses `Kit.Ask` too, and sends no key: each of its cards runs only once.
 
@@ -163,6 +166,7 @@ A job in `backend/upkeep` (lease `once`) deletes rows after `expires_at` every h
 
 - Which failures may have changed something is what `proxmox.MaybeDone` assumes, and it is tested against stand-ins only. A real cluster must show it, and above all which status a proxy in front of Proxmox sends.
 - The row and what the route stores are two transactions. A server that stops between them leaves `unknown`, although the thing is there.
+- Only a deployment looks at the numbers of other deployments. A creation, a clone or a restore that was offered a number before a deployment began still gets it, and then the deployment fails: nothing is made twice, and its record says that nothing was made.
 - A deployment that was at work when the server stopped keeps its last step today, and a repeated answer leads to that record. Fixing this belongs to `backend/templates`.
 
 Left out on purpose: a list of keys, a route to free one, and a server that waits until the first request has ended. These have no key:

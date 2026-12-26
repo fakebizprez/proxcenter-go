@@ -15,8 +15,8 @@ import (
 
 func init() { walls.First, walls.Every = 20*time.Millisecond, 50*time.Millisecond } // for Background
 
-// walled is a server whose cluster filters, with a name server.
-func walled(t *testing.T) *portaltest.Stage {
+// filtering is a server whose cluster filters, with a name server.
+func filtering(t *testing.T) *portaltest.Stage {
 	s := portaltest.New(t)
 	s.Lab.Firewall(true)
 	s.Lab.NameServers("10.20.0.2")
@@ -32,7 +32,7 @@ func quiet(s *portaltest.Stage) {
 }
 
 func TestWallsPage(t *testing.T) {
-	s := walled(t)
+	s := filtering(t)
 	b := s.As(portaltest.Admin)
 	page := b.Open(web).Has("Walls", "May send from every address", "Outbound traffic Not blocked").Offers("Hold it to its addresses", "Block outbound traffic").Withholds("Extra addresses", "Open outbound traffic", "Put it right")
 
@@ -82,7 +82,7 @@ func TestWallsPage(t *testing.T) {
 }
 
 func TestBlockOutboundPage(t *testing.T) {
-	s := walled(t)
+	s := filtering(t)
 	b := s.As(portaltest.Admin)
 	const to, proto, ports, note = "outbound.allowed.0.to", "outbound.allowed.0.proto", "outbound.allowed.0.ports", "outbound.allowed.0.note"
 	page := b.Open(web).Follow("Block outbound traffic").At(web+"/walls/outbound").Has("Block outbound traffic of web-01?", "web-01 may ask the name server 10.20.0.2.",
@@ -146,7 +146,7 @@ func TestBlockOutboundPage(t *testing.T) {
 
 // What is not right with a wall is said, with a way to put it right.
 func TestWallTrouble(t *testing.T) {
-	s := walled(t)
+	s := filtering(t)
 	b := s.As(portaltest.Admin)
 	b.Open(web).Follow("Hold it to its addresses").Press("Hold it to its addresses")
 	s.Lab.Wall(100, entry{"enable": 1, "policy_in": "ACCEPT"})
@@ -196,7 +196,7 @@ func optioned(s *portaltest.Stage, vmid int, change func(entry)) {
 // Somebody can break one of the two protections, or both. Then the page says of none
 // that it holds when it does not, and neither does the list.
 func TestBrokenWall(t *testing.T) {
-	s := walled(t)
+	s := filtering(t)
 	b := s.As(portaltest.Admin)
 	b.Open(box).Follow("Hold it to its addresses").Press("Hold it to its addresses").Has("10.20.0.12 from its configuration", "made by the card itself Held")
 	b.Open(box).Follow("Block outbound traffic").Press("Block outbound traffic").Has("Its addresses Held to its own addresses", "Outbound traffic Blocked")
@@ -260,7 +260,7 @@ func TestBrokenWall(t *testing.T) {
 
 // A change that has no effect yet is not called done, before the click and after it.
 func TestWallNotInEffect(t *testing.T) {
-	s := walled(t)
+	s := filtering(t)
 	b := s.As(portaltest.Admin)
 	b.Open(web).Follow("Block outbound traffic").Press("Block outbound traffic")
 	s.Lab.Firewall(false)
@@ -286,7 +286,7 @@ func TestWallNotInEffect(t *testing.T) {
 }
 
 func TestWallsOfVDC(t *testing.T) {
-	s := walled(t)
+	s := filtering(t)
 	b := s.As(portaltest.Admin)
 	const list = "/portal/machines/walls"
 	b.Open(box).Follow("Hold it to its addresses").Press("Hold it to its addresses")

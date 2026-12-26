@@ -7,21 +7,25 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
 // notConfig are the parameters of a creation that say how, and not what.
 var notConfig = []string{"vmid", "archive", "ostemplate", "restore", "storage", "unique", "start", "pool", "force", "bwlimit", "live-restore", "allow-identity-mismatch"}
 
-var newDisk = regexp.MustCompile(`^([a-z][\w.-]*):(cloudinit|[0-9.]+)((?:,.*)?)$`)
+var (
+	newDisk   = regexp.MustCompile(`^([a-z][\w.-]*):(cloudinit|[0-9.]+)((?:,.*)?)$`)
+	fromImage = regexp.MustCompile(`,import-from=([^,]+)`)
+)
 
 // create makes a machine or a container as create_vm in PVE::API2::Qemu and
-// PVE::API2::LXC do: its cards get an address, and a machine gets an identity of
-// its own. Its disks are empty, or come from an image.
+// PVE::API2::LXC do: its disks are empty or start as a copy of an image, its cards
+// get an address, and a machine gets an identity of its own.
 func (c *Cluster) create(node, kind string, vmid int, form url.Values, trouble Trouble) any {
 	switch {
 	case c.guests[vmid] != nil:
-		return refuse(500, "unable to create VM %d - VM %d already exists on node '%s'", vmid, vmid, c.guests[vmid].Node)
+		return taken("create", vmid, c.guests[vmid])
 	case c.noPool(form.Get("pool")) != nil:
 		return c.noPool(form.Get("pool"))
 	}
@@ -42,17 +46,13 @@ func (c *Cluster) create(node, kind string, vmid int, form url.Values, trouble T
 				config[key] = fmt.Sprintf("%s:vm-%d-cloudinit,media=cdrom", m[1], vmid)
 				continue
 			}
-			options, size := []string{}, m[2]+"G"
-			for part := range strings.SplitSeq(m[3], ",") {
-				if image, isImage := strings.CutPrefix(part, "import-from="); !isImage && part != "" {
-					options = append(options, part)
-				} else if isImage && !slices.Contains(c.images, image) {
-					return refuse(500, "volume '%s' does not exist", image)
-				} else if isImage {
-					size = "4G"
+			if image := fromImage.FindStringSubmatch(m[3]); image != nil {
+				if !c.hasFile(image[1]) {
+					return refuse(500, "volume '%s' does not exist", image[1])
 				}
+				m[2], m[3] = strconv.Itoa(imageSize), fromImage.ReplaceAllString(m[3], "")
 			}
-			options = append(options, "size="+size)
+			options := strings.FieldsFunc(m[3]+",size="+m[2]+"G", func(r rune) bool { return r == ',' })
 			slices.Sort(options)
 			config[key] = fmt.Sprintf("%s:vm-%d-disk-%d,%s", m[1], vmid, disks, strings.Join(options, ","))
 			disks++
@@ -64,13 +64,19 @@ func (c *Cluster) create(node, kind string, vmid int, form url.Values, trouble T
 	if kind == "qemu" && config["vmgenid"] == nil {
 		config["vmgenid"] = uuid()
 	}
-	g := &Guest{Kind: kind, Node: node, Status: "stopped", Pool: form.Get("pool"), Config: obj{"lock": "create"}}
+	g := &Guest{Kind: kind, Node: node, Status: "stopped", Config: obj{"lock": "create"}}
 	c.guests[vmid] = g
 	return c.task(node, map[string]string{"qemu": "qmcreate", "lxc": "vzcreate"}[kind], vmid, trouble, func() {
+		g.Pool = form.Get("pool")
 		if g.Config = config; on(form.Get("start")) {
 			g.boot()
 		}
 	}, func() { delete(c.guests, vmid) })
+}
+
+// taken refuses a number that a guest has already, as check_vmid_unused does.
+func taken(what string, vmid int, g *Guest) refusal {
+	return refuse(500, "unable to %s VM %d - %s %d already exists on node '%s'", what, vmid, map[string]string{"qemu": "VM", "lxc": "CT"}[g.Kind], vmid, g.Node)
 }
 
 func isCard(key string) bool {

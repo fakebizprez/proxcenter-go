@@ -374,7 +374,7 @@ func TestListsWithSpaces(t *testing.T) {
 // A filter for addresses that sleeps takes effect with the firewall, and a card without
 // a list can send nothing then.
 func TestFilterWakesUp(t *testing.T) {
-	s := walled(t)
+	s := filtering(t)
 	b := s.As(portaltest.Admin)
 	const web1 = "The filter for addresses takes effect. That was set before, and net0 has no list of addresses. From then on, web-01 sends nothing there. Hold it to its addresses first."
 	leaves := func(want lab.Firewalls) {

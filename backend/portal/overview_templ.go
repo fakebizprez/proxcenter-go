@@ -46,7 +46,7 @@ func overviewPage(v *visit, n news, more templ.Component) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = ui.Head{Title: v.vdc.Name, Under: n.summary(), Acts: []ui.Button{{Word: "All machines", To: address("machines")}}}.Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Head{Title: v.vdc.Name, Under: n.summary(), Acts: append(v.toNewMachine(), ui.Button{Word: "All machines", To: address("machines")})}.Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

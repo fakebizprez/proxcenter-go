@@ -82,15 +82,22 @@ type vdc struct {
 	Quota   struct{ MaxVCPUs, MaxRAMMB, MaxStorageMB, MaxVMs *float64 }
 	Usage   *struct {
 		UsedVCPUs, UsedRAMMB, UsedStorageMB, UsedVMs float64
+		UsedStorageByStorage                         map[string]float64
 		LastSyncedAt                                 time.Time
 	}
+	room // for new machines
 }
 
 // vdcNetwork is a network of a virtual datacenter. Machines know it by Key.
 type vdcNetwork struct {
+	ID     string
 	Key    string `json:"pveName"`
 	Name   string `json:"displayName"`
-	Subnet *struct{ CIDR string }
+	Subnet *struct {
+		CIDR, Gateway string
+		DNSServers    []string
+		IPAMEnabled   bool
+	}
 }
 
 // cookie is the value of the cookie from which the routes know the open one.
@@ -289,7 +296,7 @@ func (v *visit) lookUp() {
 }
 
 func (v *visit) frame() ui.Frame {
-	f := ui.Frame{Title: v.title, Brand: v.brand, Look: v.look(), Home: home, Here: v.area.address(), Tenant: v.tenant.Name, Account: address("account"), Person: v.person.Email}
+	f := ui.Frame{Title: v.title, Brand: v.brand, Look: v.look(), Home: home, Here: v.entry().address(), Tenant: v.tenant.Name, Account: address("account"), Person: v.person.Email}
 	for _, a := range v.p.sorted() {
 		if a.menu == "" || !a.shows(v) {
 			continue
@@ -314,8 +321,19 @@ func (v *visit) frame() ui.Frame {
 	return f
 }
 
+// entry is the area whose place in the menu this page belongs to: that of the
+// machines for "machines/new", and mostly its own.
+func (v *visit) entry() *area {
+	for _, a := range v.p.areas {
+		if a.path != "" && strings.HasPrefix(v.area.path, a.path+"/") {
+			return a
+		}
+	}
+	return v.area
+}
+
 // back leads to the page above this one.
-func (v *visit) back() ui.Link { return ui.Link{Word: v.area.title, To: v.area.address()} }
+func (v *visit) back() ui.Link { return ui.Link{Word: v.entry().title, To: v.entry().address()} }
 
 // leaveFor leads to the sign-in or to the second factor, and from there back.
 func (v *visit) leaveFor(no *problem) {

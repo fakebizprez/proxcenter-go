@@ -11,6 +11,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/once"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
@@ -19,7 +20,7 @@ import (
 func newLab(t *testing.T) (*api.Kit, *lab.Cluster) {
 	k, l := apitest.New(t), lab.New(t, "a", nil)
 	l.Pools("p")
-	l.Images("disks:import/x.qcow2")
+	l.Library("files", "import/x.qcow2")
 	l.Firewall(true)
 	apitest.Connect(t, k, "c", l.URL, lab.Token)
 	apitest.Exec(t, k, `INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('t', 't', 'T', 'iaas', now(), now())`,
@@ -27,7 +28,7 @@ func newLab(t *testing.T) (*api.Kit, *lab.Cluster) {
 		`INSERT INTO vdc_nodes (id, vdc_id, node_name) VALUES ('n', 'v', 'a')`, `INSERT INTO vdc_storages (id, vdc_id, storage_id) VALUES ('s', 'v', 'disks')`,
 		`INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, vxlan_tag) VALUES ('vn', 'v', 'net', 'Net', 1)`,
 		`INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway) VALUES ('s', 'vn', '10.0.0.0/28', '10.0.0.1')`,
-		`INSERT INTO custom_images (id, tenant_id, slug, name, source_type, volume_id, source_connection_id, source_node, is_shared, updated_at) VALUES ('i', 'default', 'x', 'X', 'volume', 'disks:import/x.qcow2', 'c', 'a', true, now())`,
+		`INSERT INTO custom_images (id, tenant_id, slug, name, source_type, volume_id, source_connection_id, source_node, is_shared, updated_at) VALUES ('i', 'default', 'x', 'X', 'volume', 'files:import/x.qcow2', 'c', 'a', true, now())`,
 		`INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('ann', 'ann@example.test', 'user', now(), now())`,
 		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('ann', 't', true, now())`,
 		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at) VALUES ('ann', 'ann', 'role_super_admin', 'global', 't', now())`)
@@ -106,5 +107,31 @@ func TestNewGuestsAreHeld(t *testing.T) {
 				t.Errorf("its disk is %v", g.Config["scsi0"])
 			}
 		})
+	}
+}
+
+// Before Proxmox is asked, the server writes down that the guest needs a wall. When
+// it cannot, there is certainly no guest, and the record says so.
+func TestNoGuestWithoutItsNote(t *testing.T) {
+	k, l := newLab(t)
+	apitest.Exec(t, k, `CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'no ink left'; END $$`,
+		`CREATE TRIGGER refuse BEFORE INSERT ON guest_walls FOR EACH ROW EXECUTE FUNCTION refuse()`)
+	w := apitest.Ask(t, k, "ann", "POST", "/api/v1/templates/deploy", `{"connectionId":"c","node":"a","storage":"disks","vmid":105,"vmName":"web","imageSlug":"x","hardware":{"networkBridge":"net"}}`, once.Header, "one")
+	if w.Code != http.StatusOK {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	var status, problem, made string
+	var addresses int
+	for range 500 {
+		if err := k.DB.QueryRow(t.Context(), `SELECT status, coalesce(error, ''), coalesce(config->>'guestMade', 'nobody knows'), (SELECT count(*) FROM vdc_ipam_allocations) FROM deployments`).Scan(&status, &problem, &made, &addresses); err != nil {
+			t.Fatal(err)
+		}
+		if status == "completed" || status == "failed" {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if status != "failed" || !strings.Contains(problem, "no ink left") || made != "false" || addresses != 0 || l.Guest(105) != nil {
+		t.Errorf("it is %s: %q, made: %s, with %d addresses and the guest %v", status, problem, made, addresses, l.Guest(105))
 	}
 }

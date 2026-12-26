@@ -108,9 +108,9 @@ templ loadPart(m machine, l load, no *problem) {
 					<div>
 						<p>
 							<b>Memory</b>
-							{ memory(highest(l.Memory)/(1<<20)) + " at most" }
+							{ sizeWord(highest(l.Memory)/(1<<20)) + " at most" }
 							if l.Most > 0 {
-								<span class="quiet">of { memory(l.Most/(1<<20)) }</span>
+								<span class="quiet">of { sizeWord(l.Most/(1<<20)) }</span>
 							}
 						</p>
 						@ui.Graph{Label: "How much memory was in use in each of the last 24 hours", Days: l.Memory, Top: l.Most}
@@ -149,7 +149,7 @@ func diskRows(v *visit, m machine) (rows []ui.Row) {
 		if d.At != "" {
 			name += " at " + d.At
 		}
-		row := ui.Row{Of: d.Key, Cells: []templ.Component{ui.Name("", name, ""), d.size(), ui.Text(d.Storage), state}}
+		row := ui.Row{Of: d.Key, Cells: []templ.Component{ui.Name("", name, ""), d.size(), ui.Text(v.vdc.storage(d.Storage)), state}}
 		switch {
 		case !may:
 		case d.Off:

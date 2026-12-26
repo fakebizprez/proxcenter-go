@@ -40,6 +40,11 @@ func TestVisitor(t *testing.T) {
 		if !strings.Contains(page.HTML, `<a href="/portal/test-stars" aria-current="page">Stars</a>`) {
 			s.Errorf("the menu does not say where this is: %s", page.HTML)
 		}
+		// An area below another one belongs to its entry, and leads there.
+		if below := admin.Open("/portal/test-stars/new").Has("New star in Production"); !strings.Contains(below.HTML, `<a href="/portal/test-stars" aria-current="page">Stars</a>`) {
+			s.Errorf("the menu does not say where this belongs: %s", below.HTML)
+		}
+		admin.Post("/portal/test-stars/new", "tenant", "acme").Is(409).Follow("Look under “Stars”").At("/portal/test-stars")
 
 		// The other virtual datacenter stays open, on every page and for the routes.
 		page = page.Press("Go", "vdc", portaltest.Staging).Is(200).At("/portal/test-stars").Has("Stars in Staging")

@@ -138,7 +138,7 @@ const served = new WeakMap(); // a part as the server sent it
 let used = Date.now(), next = 0, reading = false, over = ""; // why it is not read any more
 for (const kind of ["keydown", "pointerdown"]) addEventListener(kind, () => { used = Date.now(); }, { capture: true, passive: true });
 
-const seconds = (parts) => Math.min(...parts.map((p) => Number(p.dataset.live)));
+const seconds = (parts) => Math.min(...parts.map((p) => Number(p.dataset.live ?? Infinity))); // without it, nothing changes there any more
 const inUse = (part) => part.contains(document.activeElement);
 const states = (part) => every(".state", part).map((s) => s.textContent.trim()).join(", ");
 
@@ -170,7 +170,8 @@ async function refresh() {
     for (const part of parts) {
       const fresh = page.getElementById(part.id);
       if (!fresh || inUse(part)) continue;
-      part.dataset.live = fresh.dataset.live;
+      if (fresh.dataset.live) part.dataset.live = fresh.dataset.live;
+      else delete part.dataset.live;
       if (fresh.innerHTML === served.get(part)) continue;
       const before = states(part);
       served.set(part, fresh.innerHTML);

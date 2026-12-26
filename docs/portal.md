@@ -10,7 +10,7 @@ The portal has no rights, no rules and no data of its own. Each page asks routes
 
 - **Overview.** Usage against the limits of each vDC, costs so far with the forecast, work that runs now, and machines that no backup job covers.
 - **A machine** is one page: state and power, screen, size, disks, networks, snapshots, backups, firewall rules, walls, notes, tasks and deletion. Its address is `/portal/machines/{connection}/{type}/{number}`. The host is not in it, because it changes with each move and tenants should not see it. The page finds it with `GET /api/v1/vms?vmids=` each time, and once more with `refresh=list` when it is not in that list or a route says that it is not there. The list can be 15 seconds old, and `G/config` and `G/status` follow a machine that has moved. So these two come next, and everything else goes to the host that they name. The server reads the list anew at most every 30 seconds, so a machine that was just made can take that long to have a page.
-- **A new machine** takes two steps. First the image or blueprint, name, size, storage, network, user and SSH keys. Then a page that shows all of it once more. Without an image only where the vDC allows it.
+- **A new machine** takes two pages, see “A new machine” below.
 
 **A tenant with clusters of its own.** Account, People, Access keys and Activity, and a line that the app is for the rest.
 
@@ -66,7 +66,7 @@ The requests go through `Kit.Ask` (`docs/mcp.md`) with the cookie, and never wit
 ## Forms
 
 - Each form carries the tenant it was made for. If the person works in another one now, for instance in a second tab, nothing is sent, and the page offers to go back.
-- A form that makes something has a key for `Idempotency-Key`, see `docs/safe-retries.md`. The second page of “New machine” has settled everything: the host from `vdc-placement`, the number from `nextid`, and the key. So the same form sent twice makes one machine. A number that was taken meanwhile gives that page again with a new number.
+- A form that makes something has a key for `Idempotency-Key`, see `docs/safe-retries.md`. The second page of “New machine” has settled everything: the host from `vdc-placement`, the number from `nextid`, and the whole body. So the same form sent twice makes one machine. Its key is that of the first page. A browser keeps no page that answers a form, so whoever goes back to the second one sends the first form again, and gets another number. With the same key, the route then says that the machine was made, and offers to make another one. A number that was taken meanwhile gives the second page again with a new number.
 - **The same form once more**, after a question or a pause, has no field. What was typed can hold a password, so all of it is in one value that is sealed like a cookie, for 30 minutes. It belongs to the address of the form and to the person.
 - Configuration, firewall rules and records go back with the digest that was shown. `PUT G/config` takes it as `seen`, and answers 409 once the configuration is another one. Its field `digest` counts only for a disc, because Node ignores it otherwise and a recording has that. A form for notes has a hash of them, which the page compares first. A secret field never comes back filled. Forms have at most 1 MiB, and there are no uploads.
 - **A firewall rule is known by what it says.** Its address names its place, but the place changes when somebody adds another rule. So a form carries a hash of the rule it showed, with how many rules say the same. The page looks for that rule, also at another place, and sends its place of now with the digest of the list it has just read. When it is gone, was changed, or stands elsewhere and is there twice, nothing is sent. Only the fields that somebody changed are sent, because a rule can have a macro or source ports, which the form does not show.
@@ -76,11 +76,27 @@ The requests go through `Kit.Ask` (`docs/mcp.md`) with the cookie, and never wit
 - **A form that is sent twice does no more than one.** A disk is made larger to a size and not by one. A copy and a new machine from a backup have a key. The host for a new machine is sealed in the form, because nobody has to see it. A new firewall rule needs no key: the form has a hash of the rules that were there, and the route refuses a rule that says exactly what another one says. When such a rule came since, it is this one, and the page says that it is there. The button “Up” says above which rule it goes, and does nothing when the rule has passed that one. When a rule is deleted and another one does the same, the page names it.
 - A deleted database keeps its backups. Removing them is a page and a route of its own, which also sends the day until which they are kept, as it was shown. So a deletion that is sent twice never takes them (`docs/databases.md`).
 
+## A new machine
+
+It is an area of its own below the machines, `/portal/machines/new`, and shows as part of their entry in the menu. `/portal/machines/new/{vdc}/{from}` is the same for one vDC, where `from` is `image`, `blueprint` or `blank`. Each has a page of its own, because each needs other things typed.
+
+**The first page asks for little.** Only the name and a way to sign in have no answer yet. The first image, the size that the image recommends, the usual storage and the first network are chosen. The images of the tenant and those that the provider gave it come first, then the popular ones, and the others open below. Each image and size says how much it takes, and beside them stands what is left of the limits. A size that does not fit says so. The page has no prices yet: the lines of `D/costs` have them for what a vDC uses already.
+
+**It refuses only what no machine can have**, at the field: a name with a space, a size that is no number, an image that is not in the list, or a key that is none. A private key is refused. Before anything else, all that is no public key is taken out of what was typed as keys, so none of it ever comes back in a page, whatever else is refused. Without a key, a password or the settings of a blueprint nobody could sign in, so one of them is needed. Whether something fits, and whether the person may do it, the routes decide.
+
+**The second page** shows all of it once more, and what the limits look like with the machine. It names no host. It carries the finished request, sealed with everything that was typed, because that can hold a password. “Change something” leads back to the first page as it was typed, but the password has to be typed again.
+
+- **From an image or a blueprint** the machine goes through `templates/deploy`. With a key, that route refuses a number that is taken at once (`docs/safe-retries.md`). Then `/portal/machines/new/made/{deployment}` follows it, and says the address and the command to sign in when it is ready. When it was not finished, the page says what is left: nothing, a machine that is not set up, one that only has to be started, one that waits for its wall (`docs/guest-walls.md`), or that nobody knows. The record has that from the server, because only the server knows how Proxmox answered (`guestMade` in `docs/safe-retries.md`). Why it failed is in words where a person can do something about it. The rest is behind a number, as for every other answer. A blueprint keeps its settings, but not its network, VLAN and address.
+- **Without an image** the values come from `backend/blank`, which the app uses too. Where the vDC allows only some processors, the server chooses one. The machine starts at once when there is a disc to install from. The answer is the list of machines, because the page of a machine is there only when the list has it. In a network without DHCP it also has the address that somebody has to type in, with its prefix, the gateway and the DNS servers. That line shows once. The same stands for good on the page of the machine, as a part for whoever may see networks.
+- **An image that is a disc** is offered when it is on a storage. The second page takes the address from `ipam/next-free`, because the route wants to know it before the installation. The last page has it once more, with all that has to be typed in.
+- **An answer that got lost** ends at “Nobody knows whether this was done”. If a person makes it again and the number is taken, it is most likely the machine from before. So the page then leads to the machines. Until then it keeps to that number, also when something else was refused in between, because another number would make a second machine.
+- **Networks, storages and limits come from `GET vdcs`**, which every page has already. `C/storage` would lack most storages: it leaves out all that vDCs can share, and the usual storage of a vDC is always such a one.
+
 ## With and without script
 
 Everything works as links and plain forms. `portal.js` is one file of our own and adds only this:
 
-- **Parts that stay fresh.** An element with `data-live` (`ui.Live`) is read again from the address of the page: every 3 seconds while a task runs, otherwise every 15. Not while the tab is hidden, the focus is inside, or a dialog is open. If it fails, the old content stays with its time. It stops 10 minutes after the last key or click, because each request counts as a use of the session and would keep it alive. When the work ends, the page is loaded once more, unless somebody is at a field.
+- **Parts that stay fresh.** An element with `data-live` (`ui.Live`) is read again from the address of the page: every 3 seconds while a task runs, otherwise every 15. Not while the tab is hidden, the focus is inside, or a dialog is open. If it fails, the old content stays with its time. It stops 10 minutes after the last key or click, because each request counts as a use of the session and would keep it alive. When the work ends, the page is loaded once more, unless somebody is at a field. A part that says that it is over (`Over`), such as a new machine that is ready, is not read again.
 - These requests have the header `X-Portal-Live`. The server then leaves out the parts that take long and are not marked, such as the backups of a machine (`v.live`), and keeps the line for the next page, because nobody reads this one.
 - A form is sent once, and its button says that it works. A question opens as a dialog instead of a page: the script takes it from its page, so a button only says that it leads to one (`Asks`). Copy buttons. Times in the zone of the visitor, otherwise in UTC. The button for the menu of a phone also closes it. The button inside `data-again` is pressed after that many seconds.
 
@@ -114,6 +130,7 @@ A, O and V are Tenant Admin, Tenant Operator and Tenant Viewer. `C` is `/api/v1/
 | Tenants | `auth/switch-tenant` | own |
 | Overview | `vdcs` `vms` `backups/coverage`; `tasks/running`; `D/costs` | `vm.view`, `connection.view`, `costs.view`: AOV |
 | Machines, a machine | `vms` `G/status` GET `G/config` `G/guest` `K/tasks` `tasks/running` `C/rrd` | `vm.view` AOV |
+| its reserved addresses | `D/vnets/{vnet}/ipam` for each managed network | `sdn.vnet.view` AOV, on the connection |
 | Power | POST `G/{action}` | `vm.start` `vm.stop` `vm.restart` `vm.suspend` AO |
 | Screen | `G/screenshot` POST `G/console` `/ws/console/{session}` | `vm.console` AOV |
 | Snapshots | GET `K/snapshots`; POST, PUT, DELETE | `vm.view` AOV; `vm.snapshot` AO |
@@ -122,7 +139,7 @@ A, O and V are Tenant Admin, Tenant Operator and Tenant Viewer. `C` is `/api/v1/
 | Firewall rules | GET `firewall/vms/…`; its changes | `node.view` AOV or `vm.firewall`; `vm.firewall` A, see below |
 | Walls of a machine, each protection with its own state, and under Machines the list of a vDC (`/portal/machines/walls`) | `G/walls`, with `?outbound=` for the question before blocking and opening; `D/walls` | `vm.view` AOV, `vm.walls` A |
 | Delete, copy | DELETE `G`; `C/cluster/nextid` POST `G/clone` | `vm.delete`, `vm.clone` A. A copy needs `vm.view` on the cluster too, for its number |
-| New machine | `templates/catalog` `templates/blueprints` `templates/network-options` `C/storage` `C/vdc-placement` `C/cluster/nextid` `C/nodes/{node}/cpu-models` `templates/deploy` `templates/deployments/{id}`; blank: `C/nodes/{node}/storage/{storage}/content` POST `C/guests/{type}/{node}` | the lists AOV; `vm.create` and `vm.start` A |
+| New machine | `templates/catalog` `templates/blueprints` `C/vdc-placement` `C/cluster/nextid` `templates/hardware-hints` `D/vnets/{vnet}/ipam/next-free` `templates/deploy` `templates/deployments/{id}` `D/vnets/{vnet}/ipam`; blank: `C/nodes/{node}/storage/{storage}/content` POST `C/guests/{type}/{node}` | the lists AOV; `vm.create` for the whole tenant or its connection, and `vm.start`, A |
 | Networks | `D/vnets` `D/vnets/{vnet}` `…/ipam` `D/evpn-networks` | `sdn.vnet.view` AOV; create, edit, delete A |
 | Public addresses, Load balancers, DNS, Databases | `D/public-ips…` `D/balancers…` `D/balancer-certificates…` `D/dns/…` `D/databases…` | `….view` AOV, `….manage` A, as their designs say |
 | Backups | `backups/coverage`; `C/backup-jobs…`; DELETE `pbs/{id}/backups/{backup}` | AOV; `backup.job.*` A; `backup.delete` A |
@@ -148,7 +165,7 @@ Two things were missing in the routes. They are done in their own packages, befo
 
 ## How several people add pages
 
-An area owns the first part of its path, and is three files: `publicips.go`, `publicips.templ` and `publicips_test.go`. Nobody edits a list.
+An area owns the first part of its path, and is three files: `publicips.go`, `publicips.templ` and `publicips_test.go`. Nobody edits a list. An area can also lie below another one, as `machines/new` does. It belongs to the entry of that one in the menu then, and its pages lead back there. An area can also have no page at all, only a part on the pages of others, as `machines/addresses` has on that of a machine.
 
 ```go
 func init() {
@@ -201,7 +218,7 @@ Node's pages were dropped, so no recording has a page. The portal changes no rou
 
 ## Not proven
 
-noVNC against a real Proxmox and on a bad line. The way back from a real identity provider. Safari with `connect-src`. How many open pages one server carries, because each asks four to ten routes. Work with a screen reader. `docs/final-test.md` gets a line for each.
+Which user the images of the vendors let in when nobody names one, and whether a system comes up with the address and the keys it was given. noVNC against a real Proxmox and on a bad line. The way back from a real identity provider. Safari with `connect-src`. How many open pages one server carries, because each asks four to ten routes. Work with a screen reader. `docs/final-test.md` gets a line for each.
 
 **Figures of a cluster that is away.** `GET vdcs` counted nothing for a vDC whose pool could not be read, as Node did, so the first page would have said 0. Now the figures of before stay, and the page says from when they are. The scenario `vdcs` explains the difference.
 
@@ -209,6 +226,7 @@ noVNC against a real Proxmox and on a bad line. The way back from a real identit
 
 - Pages for the provider, Kubernetes, graphics cards, moves between vDCs, restoring single files, the settings of single sign-on, and the switch for AI agents. The app has them, and an area can follow. Also SPICE, uploads of images, other languages, and encrypted notes, because their key would be in a page that the server makes.
 - In the firewall rules of a machine: adding the rules of a security group, and macros, source ports and levels of the log. The pages show them, and the API takes them. The firewall of a card, which only the provider switches.
+- For new machines: containers, networks where somebody chooses the VLAN, an address of one's own choice, high availability, a disc that a node fetches from an address, and saving a blueprint. The app has them.
 - A key for new API tokens. A form for one that is sent twice makes two, and the second is in the list to delete.
 
 ## Build order
@@ -224,7 +242,7 @@ First comes the groundwork of `docs/self-service.md`: `Kit.Ask`, all permissions
 7. **Machines.** `TestEveryPageEveryRole` starts here and lists each page with its status for A, O, V, somebody whose role holds for one vDC only, and another tenant. Every later step adds lines. Then `TestMachineMoved`. *Done.*
 8. **One machine.** `TestPower`, `TestSnapshots`, `TestBackupAndRestore`, `TestResizeChangedMeanwhile`, `TestDeleteNeedsTheName`. *Done, also `TestDisks`, `TestCards`, `TestNotes`, `TestCopy` and `TestOverview`.*
 9. **Firewall rules.** `TestTenantRules…` in `backend/firewall`: each role, one for one vDC only, a guest of another tenant, somebody of the provider with only this right, a guest in a zone, an option that is not allowed. A marked rule, an old digest, and a list that changes between the look and the write: our rule stays. A forged mark, also after a space and after a line break, and a rule that would go below our last one. Then the harness, and the page. *Done, with `TestFirewallPage`, `TestFirewallChangedMeanwhile`, `TestSwitchFirewallOn` and `TestFirewallWords`.* The page says when no rule counts: the firewall of the machine, of a card or of the whole cluster is off. The last comes from `clusterFirewall` of the walls, because a tenant cannot read the options of a cluster. Switching the firewall on first shows which rules wake up, and asks what happens to what fits none. It also names the cards that a sleeping filter for addresses would leave without any address, and says that only the provider can switch it off again. *Then, after a review: `TestOpenToEverybody`, `TestAboveOurRules`, `TestFirewallSentTwice` and `TestFilterWakesUp`, and `TestTenantRuleOnce` and `TestTenantRulesEnd` in `backend/firewall`.*
-10. **New machine.** `TestNewMachine`: image, blueprint, blank where it is allowed and where it is not, over the limit, no host free, a number that is gone. `TestNewMachineOnce` loses the answer and sends again: one guest. The values of a blank machine come from `Plan.settings` in `desktop/client/create.go`, which moves to a small package `backend/blank` for both.
+10. **New machine.** `TestNewMachine`: image, blueprint, blank where it is allowed and where it is not, over the limit, no host free, a number that is gone. `TestNewMachineOnce` loses the answer and sends again, and goes back as a browser does: one guest. `TestNumberOfNewMachine` makes several while an image is fetched. `TestNewMachineFails` lets each step fail. `TestPrivateKey` pastes the wrong half of a key in every way. The values of a blank machine come from `Plan.settings` in `desktop/client/create.go`, which moves to a small package `backend/blank` for both. *Done, and made in Chromium in every way at 360 and 1280 px, light and dark, with and without script, without a report of the policy.*
 11. **What is there already**, one area and one test each: `TestNetworksPage`, `TestBackupsPage`, `TestActivityPage`, `TestPeoplePage`, and `TestAccessKeysPage` with `TestSecretShowsOnce`.
 12. **What is new**, each when its routes are there: `TestInvitePage`, `TestPasswordPage`, `TestCostsPage`, `TestWallsPage`, `TestPublicAddressesPage`, `TestBalancersPage`, `TestDNSPage`, `TestDatabasesPage`. The first also with a password that somebody else set. Walls for a machine and for the list of a vDC (*done, with `TestBlockOutboundPage`, `TestWallTrouble`, `TestBrokenWall`, `TestWallNotInEffect` and `TestWallsOfVDC`*). Databases with a deletion that is sent twice and leaves the backups.
 13. **Script.** `TestLive` checks what the server marks and answers. `TestVendored` for noVNC and `TestScreen` for the pass. Then `TestNotices` in `packaging/notices`. *Done.*
