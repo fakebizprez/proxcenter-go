@@ -70,13 +70,21 @@ func (g guest) mayRun(c *api.Call, conn proxmox.Connection) error {
 }
 
 // keepsAddress refuses to bring back a snapshot with a public card that the guest does not
-// have now: its address may belong to somebody else by now.
+// have now: its address may belong to somebody else by now. Its own card comes back only
+// with the firewall that holds it to its address.
 func (g guest) keepsAddress(c *api.Call, conn proxmox.Connection, then object) error {
 	foreign, err := g.foreignCards(c, conn, then)
-	if err != nil || len(foreign) == 0 {
+	if err != nil {
 		return err
 	}
-	return held.Refuse("Rollback refused: the snapshot has %s, and the guest does not have that now.", held.Words(then, foreign))
+	if len(foreign) > 0 {
+		return held.Refuse("Rollback refused: the snapshot has %s, and the guest does not have that now.", held.Words(then, foreign))
+	}
+	own, err := held.Own(c.Context(), c.DB, g.conn, g.number(), then)
+	if err != nil || own == "" || firewallOn(loose.Text(then[own])) {
+		return err
+	}
+	return held.Refuse("Rollback refused: in the snapshot nothing holds %s to it, because the firewall of the card is off.", held.Words(then, []string{own}))
 }
 
 // lacksPublic returns the public address of the guest when a node does not have its

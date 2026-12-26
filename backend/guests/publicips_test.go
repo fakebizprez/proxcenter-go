@@ -111,6 +111,7 @@ func TestRollbackWithAddress(t *testing.T) {
 		then    object // the cards in the snapshot
 		before  func(*street)
 		refused string // a part of the refusal, "" when it passes
+		tenant  bool   // only the tenant is refused, because of the networks it may use
 	}{
 		"the card it has":                    {then: object{"net0": webCard, "net1": heldtest.Card, "ipconfig1": heldtest.Cloud}},
 		"from before it had one":             {then: object{"net0": webCard}},
@@ -119,6 +120,9 @@ func TestRollbackWithAddress(t *testing.T) {
 		"a card without an address":          {then: object{"net0": webCard, "net1": oldCard}, refused: "net1"},
 		"one that was taken off since":       {then: object{"net0": webCard, "net1": heldtest.Card, "ipconfig1": heldtest.Cloud}, before: func(s *street) { s.off() }, refused: "203.0.113.10"},
 		"the address of a container":         {vmid: 101, then: object{"net0": "name=eth0,bridge=front,firewall=1,ip=10.0.0.4/24", "net1": heldtest.Box}, refused: "203.0.113.10"},
+		"another network under its name":     {then: object{"net0": webCard, "net1": "virtio=BC:24:11:0A:00:55,bridge=secret,tag=7,firewall=1"}, refused: "net1", tenant: true},
+		"another network for its card":       {then: object{"net0": webCard, "net1": "virtio=" + heldtest.MAC + ",bridge=secret,tag=7,firewall=1"}, refused: "net1", tenant: true},
+		"its card without a firewall":        {then: object{"net0": webCard, "net1": strings.Replace(heldtest.Card, "firewall=1", "firewall=0", 1), "ipconfig1": heldtest.Cloud}, refused: "nothing holds net1"},
 		"the router of the provider":         {vmid: 300, then: object{"net0": ownCard, "ipconfig0": "ip=203.0.113.4/24"}},
 		"the router, with one that is taken": {vmid: 300, then: object{"net0": ownCard, "ipconfig0": "ip=203.0.113.10/24"}, refused: "203.0.113.10"},
 		"the router, with a card from here":  {vmid: 300, then: object{"net0": heldtest.Card}, before: func(s *street) { s.off() }, refused: "net0"},
@@ -147,9 +151,15 @@ func TestRollbackWithAddress(t *testing.T) {
 				s.lab.Changes()
 				key := fmt.Sprintf("c:%s:pve1:%d", s.lab.Guest(tt.vmid).Kind, tt.vmid)
 				r := s.ask(user, "POST", "/guests/"+url.PathEscape(key)+"/snapshots/old", nil)
-				if tt.refused == "" {
+				if tt.refused == "" || tt.tenant && user == "root" {
 					if r.status != 200 || len(s.lab.Changes()) != 1 {
 						t.Errorf("%d %s", r.status, r.text)
+					}
+					return
+				}
+				if tt.tenant {
+					if r.status != 403 || !strings.Contains(r.text, tt.refused) || len(s.lab.Changes()) != 0 {
+						t.Errorf("%d %s, want a refusal that names %s", r.status, r.text, tt.refused)
 					}
 					return
 				}

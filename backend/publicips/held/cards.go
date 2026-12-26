@@ -51,25 +51,37 @@ var netKey = regexp.MustCompile(`^net[0-9]+$`)
 // guest's own when our row has its name and its hardware address. That one belongs to the
 // address while somebody has it, so an old copy of the card does not pass.
 func Stray(ctx context.Context, db authz.Querier, connection string, vmid int, config map[string]any) ([]string, error) {
+	_, strays, err := split(ctx, db, connection, vmid, config)
+	return strays, err
+}
+
+// Own names the card in a configuration that Stray takes for the guest's own, or "".
+// Everything else in it is not ours, whatever it is called.
+func Own(ctx context.Context, db authz.Querier, connection string, vmid int, config map[string]any) (string, error) {
+	own, _, err := split(ctx, db, connection, vmid, config)
+	return own, err
+}
+
+func split(ctx context.Context, db authz.Querier, connection string, vmid int, config map[string]any) (own string, strays []string, err error) {
 	all, err := Networks(ctx, db, connection)
 	if err != nil || len(all) == 0 {
-		return nil, err
+		return "", nil, err
 	}
-	own, err := On(ctx, db, connection, vmid)
+	has, err := On(ctx, db, connection, vmid)
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
-	var out []string
 	for _, name := range slices.Sorted(maps.Keys(config)) {
 		card := line(config, name)
-		if !netKey.MatchString(name) || !slices.ContainsFunc(all, func(n Network) bool { return n.Has(card) }) {
-			continue
-		}
-		if own == nil || own.Card != name || macOf(card) != strings.ToUpper(own.MAC) {
-			out = append(out, name)
+		switch {
+		case !netKey.MatchString(name) || !slices.ContainsFunc(all, func(n Network) bool { return n.Has(card) }):
+		case has != nil && has.Card == name && macOf(card) == strings.ToUpper(has.MAC):
+			own = name
+		default:
+			strays = append(strays, name)
 		}
 	}
-	return out, nil
+	return own, strays, nil
 }
 
 // Foreign is Stray for a guest that is in a resource pool, or in none when that is empty.

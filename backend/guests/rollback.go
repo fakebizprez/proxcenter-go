@@ -88,7 +88,8 @@ func (g guest) snapshotConfig(c *api.Call, conn proxmox.Connection, name string)
 }
 
 // checkSnapshotNetworks holds the cards of a snapshot to the networks of the tenant. then
-// is its configuration, or nil when nobody has read it yet. The public card passed before.
+// is its configuration, or nil when nobody has read it yet. The card with the public
+// address of the guest is on none of them, and passed before.
 func (g guest) checkSnapshotNetworks(c *api.Call, conn proxmox.Connection, name string, then object) error {
 	allowed, err := allowedNetworks(c, c.Caller.Tenant, g.conn)
 	if err != nil || allowed == nil {
@@ -99,12 +100,15 @@ func (g guest) checkSnapshotNetworks(c *api.Call, conn proxmox.Connection, name 
 			return err
 		}
 	}
-	public, err := g.publicCard(c.Context(), c.DB)
+	public, err := held.Own(c.Context(), c.DB, g.conn, g.number(), then)
 	if err != nil {
 		return err
 	}
-	cards := slices.DeleteFunc(networkCards(then), func(card string) bool { return public != nil && card == public.Card })
+	cards := networkCards(then)
 	for _, card := range cards {
+		if card == public {
+			continue
+		}
 		if problem := allowed.check(loose.Text(then[card])); problem != "" {
 			return api.Refuse(http.StatusForbidden, "Rollback refused: snapshot interface "+card+" is no longer authorised for this vDC ("+problem+")")
 		}
