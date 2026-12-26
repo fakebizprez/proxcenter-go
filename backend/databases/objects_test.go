@@ -140,7 +140,7 @@ func TestKindsKnowTheObjects(t *testing.T) {
 	f.made()
 	pg := f.kube.Postgres(f.bucket, "10.0.0.64", "10.0.0.65")
 	schemas := map[string]any{}
-	for _, plural := range []string{"clusters.postgresql.cnpg.io", "scheduledbackups.postgresql.cnpg.io", "objectstores.barmancloud.cnpg.io"} {
+	for _, plural := range []string{"clusters.postgresql.cnpg.io", "scheduledbackups.postgresql.cnpg.io", "backups.postgresql.cnpg.io", "objectstores.barmancloud.cnpg.io"} {
 		o, err := k8s.Decode([]byte(f.kube.Object(definitions + plural)))
 		if err != nil {
 			t.Fatal(err)
@@ -155,16 +155,23 @@ func TestKindsKnowTheObjects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	fits := func(one thing) {
+		t.Helper()
+		raw, _ := json.Marshal(one.Object)
+		o, _ := k8s.Decode(raw)
+		if schema := schemas[k8s.Text(o, "kind")]; schema != nil {
+			for _, wrong := range unknown(schema, o, "") {
+				t.Errorf("%s: %s", k8s.Text(o, "kind"), wrong)
+			}
+		}
+	}
+	for _, one := range append(again().things(target), (&database{ID: "x", Namespace: "n", Object: "db-x", UID: "u"}).backupThing("db-x-1")) {
+		fits(one)
+	}
 	put := func(all ...thing) {
 		t.Helper()
 		for _, one := range all {
-			raw, _ := json.Marshal(one.Object)
-			o, _ := k8s.Decode(raw)
-			if schema := schemas[k8s.Text(o, "kind")]; schema != nil {
-				for _, wrong := range unknown(schema, o, "") {
-					t.Errorf("%s: %s", k8s.Text(o, "kind"), wrong)
-				}
-			}
+			fits(one)
 			if _, err := client.Send(t.Context(), http.MethodPatch, one.Path, one.Object, k8s.ApplyPatch); err != nil {
 				t.Fatalf("%s: %v", one.Path, err)
 			}
