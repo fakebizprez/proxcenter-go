@@ -8,12 +8,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
 // Mark starts the comment of each rule that belongs to a public address, in the firewall
@@ -50,6 +53,20 @@ func MissingOn(ctx context.Context, db authz.Querier, address string) (nodes []s
 		return nil, fmt.Errorf("look up the nodes without a public network: %w", err)
 	}
 	return nodes, nil
+}
+
+// Lacks returns the public card of a guest when a node does not have its network, and nil
+// when nothing keeps the guest from going there. It would not start there.
+func Lacks(ctx context.Context, k *api.Kit, conn proxmox.Connection, kind, from string, vmid int, to string) (*Card, error) {
+	card, err := At(ctx, k, conn, kind, from, vmid)
+	if card == nil || err != nil {
+		return nil, err
+	}
+	missing, err := MissingOn(ctx, k.DB, card.Address)
+	if err != nil || !slices.Contains(missing, to) {
+		return nil, err
+	}
+	return card, nil
 }
 
 // Under reports whether the network can be reached by whoever may use a bridge or a

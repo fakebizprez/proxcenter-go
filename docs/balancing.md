@@ -16,6 +16,7 @@ ProxCenter's closed service moved guests between nodes by itself. Ours only reco
 - Then the planner supposes that the move was done, and looks again. It recommends five moves at most for each cluster.
 - Only running virtual machines move. A container restarts when it moves, so it is never recommended.
 - Proxmox has the last word on each move. Its own check of a migration names the nodes that are allowed, the disks that are local and the devices that are tied to a node. A guest with local disks or devices is left out. High-availability rules, such as guests that must stay apart, are in that check too.
+- Proxmox does not check networks. A guest with a public address, also a machine of a balancer, never goes to a node that lacked the network of that address at the last look (`docs/public-addresses.md`).
 
 ## Emptying a node
 

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"slices"
 	"strconv"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
@@ -100,12 +99,8 @@ func (g guest) keepsAddress(c *api.Call, conn proxmox.Connection, then object) e
 // lacksPublic names the public address of the guest when a node does not have its network.
 // Otherwise it is "".
 func (m migration) lacksPublic(c *api.Call) (string, error) {
-	card, err := m.publicCard(c.Context(), c.Kit, m.cluster)
+	card, err := held.Lacks(c.Context(), c.Kit, m.cluster, m.kind, m.node, m.number(), m.target)
 	if card == nil || err != nil {
-		return "", err
-	}
-	missing, err := held.MissingOn(c.Context(), c.DB, card.Address)
-	if err != nil || !slices.Contains(missing, m.target) {
 		return "", err
 	}
 	return card.Called(c.Caller.Tenant), nil

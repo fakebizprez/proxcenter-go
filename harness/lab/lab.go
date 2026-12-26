@@ -910,6 +910,8 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		return nil
 	case "GET status/current":
 		return g.status(vmid)
+	case "GET migrate": // nothing ties it to its node
+		return obj{"running": g.status(vmid)["status"] == "running", "local_resources": []any{}, "local_disks": []any{}}
 	case "POST status/start":
 		if g.Config["lock"] != nil {
 			return refuse(500, "VM is locked (%v)", g.Config["lock"])

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -17,6 +18,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/loadlog"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
 
@@ -210,8 +212,9 @@ func read(ctx context.Context, k *api.Kit, conn proxmox.Connection) (state, erro
 	return s, nil
 }
 
-// ask returns a function that asks Proxmox about a move. It asks once for each
-// guest and node.
+// ask returns a function that asks Proxmox about a move, once for each guest and
+// node. Proxmox does not look at networks, so those of public addresses are asked for
+// here.
 func (s state) ask(ctx context.Context, k *api.Kit) asker {
 	type said struct {
 		row tenant.Row
@@ -240,7 +243,21 @@ func (s state) ask(ctx context.Context, k *api.Kit) asker {
 			k.Log.Warn("cannot ask about a move", "vmid", g.vmid, "error", v.err)
 			return answer{refused: "Proxmox could not check the move."}, nil
 		}
-		return judge(v.row, g, to), nil
+		said := judge(v.row, g, to)
+		if said.refused != "" {
+			return said, nil
+		}
+		vmid, _ := strconv.Atoi(g.vmid)
+		switch card, err := held.Lacks(ctx, k, s.conn, g.kind, g.node, vmid, to); {
+		case ctx.Err() != nil:
+			return answer{}, ctx.Err()
+		case err != nil:
+			k.Log.Warn("cannot see whether a node has the network of a public address", "vmid", g.vmid, "node", to, "error", err)
+			return answer{refused: "Nobody could check whether " + to + " has its network."}, nil
+		case card != nil:
+			return answer{refused: "The node " + to + " does not have the network of its public address."}, nil
+		}
+		return said, nil
 	}
 }
 
