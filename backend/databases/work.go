@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strings"
@@ -304,9 +305,18 @@ func (j *job) keys() error {
 	})
 }
 
+// lets returns who gets in, as the row has it now: the addresses and networks on the list,
+// and all with the shared addresses.
+func (j *job) lets() (own, all []netip.Prefix, err error) {
+	if own, err = j.d.Allowed.still(j.Context(), j.DB, j.d.VDC); err == nil {
+		all, err = j.d.Allowed.withShared(j.p, own)
+	}
+	return own, all, err
+}
+
 // shaped is the database as its row has it now.
 func (j *job) shaped() (shape, *k8stargets.Target, error) {
-	from, err := j.d.Allowed.still(j.Context(), j.DB, j.p, j.d.VDC)
+	_, from, err := j.lets()
 	if err != nil {
 		return shape{}, nil, err
 	}
@@ -349,14 +359,16 @@ func (j *job) make() error {
 			return err
 		}
 	}
-	// A size that found no room is still in the row. No other work may bring it along.
-	if !j.d.HasRoom {
-		if err := j.room(); err != nil {
-			return err
-		}
-	}
 	s, t, err := j.shaped()
 	if err != nil {
+		return err
+	}
+	// From now on the filters may have what is on the list.
+	own, _, err := j.lets()
+	if err != nil {
+		return err
+	}
+	if _, err := j.DB.Exec(j.Through(), `UPDATE databases SET ranges = ARRAY(SELECT DISTINCT unnest(ranges || $2)) WHERE id = $1`, j.d.ID, texts(own)); err != nil {
 		return err
 	}
 	for _, one := range s.things(t) {
@@ -381,26 +393,36 @@ func (j *job) make() error {
 	return nil
 }
 
-// address waits for the address, and writes it into the Service, so that it stays also
-// when the Service is made again.
+// errTaken says that MetalLB gave the address of a database to something else, while the
+// database was not there.
+var errTaken = &told{"Its address belongs to something else by now. The provider has to give it another one", nil}
+
+// address waits until the Service has the address of the database, or gets its first one.
+// That goes into the Service, so that it stays also when the Service is made again.
 func (j *job) address() error {
-	if j.d.Address == "" {
-		if err := j.until(untilAddress, "MetalLB gave it no address", func() (bool, error) {
-			if err := j.recovers(); err != nil {
-				return false, err
-			}
-			o, err := j.client.Get(j.Context(), k8s.Path(core, j.d.Namespace, "services", j.d.Object+"-lb"))
-			if err != nil && !k8s.IsNotFound(err) {
-				return false, err
-			}
-			if in := k8s.Items(o, "status", "loadBalancer", "ingress"); len(in) > 0 {
-				j.d.Address = k8s.Text(in[0], "ip")
-			}
-			return j.d.Address != "", nil
-		}); err != nil {
-			return j.because("It got no address. The provider may have none left", err)
+	had, service := j.d.Address, k8s.Path(core, j.d.Namespace, "services", j.d.Object+"-lb")
+	if err := j.until(untilAddress, "MetalLB gave it no address", func() (bool, error) {
+		if err := j.recovers(); err != nil {
+			return false, err
 		}
-		if _, err := j.DB.Exec(j.Through(), `UPDATE databases SET address = $2 WHERE id = $1`, j.d.ID, j.d.Address); err != nil {
+		o, err := j.client.Get(j.Context(), service)
+		if err != nil && !k8s.IsNotFound(err) {
+			return false, err
+		}
+		given := addressOf(o)
+		if had != "" && given != had {
+			return false, j.elsewhere(had)
+		}
+		j.d.Address = given
+		return given != "", nil
+	}); err != nil {
+		if had != "" {
+			return j.because("It has not got its address back yet", err)
+		}
+		return j.because("It got no address. The provider may have none left", err)
+	}
+	if had == "" {
+		if err := j.takes(); err != nil {
 			return err
 		}
 		j.Say("It has the address %s.", j.d.Address)
@@ -411,6 +433,45 @@ func (j *job) address() error {
 	}
 	_, err = j.put(s.cluster(), j.d.UID)
 	return err
+}
+
+// addressOf returns the address that MetalLB gave a Service, or "".
+func addressOf(service any) string {
+	if in := k8s.Items(service, "status", "loadBalancer", "ingress"); len(in) > 0 {
+		return k8s.Text(in[0], "ip")
+	}
+	return ""
+}
+
+// elsewhere returns errTaken when another Service has an address.
+func (j *job) elsewhere(address string) error {
+	all, err := j.client.All(j.Context(), "/api/v1/services", nil)
+	if err != nil {
+		return err
+	}
+	for _, o := range all.Items {
+		if addressOf(o) == address && nameOf(o) != j.d.Namespace+"/"+j.d.Object+"-lb" {
+			j.Warn("The Service %s has the address %s.", nameOf(o), address)
+			return errTaken
+		}
+	}
+	return nil
+}
+
+// takes stores the address that MetalLB gave. It gives each once, so another database with
+// it is lost. That one must not send its people, and their passwords, to this one.
+func (j *job) takes() error {
+	return pgx.BeginFunc(j.Through(), j.DB, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(j.Through(), `UPDATE databases SET address = NULL WHERE cluster_id = $1 AND address = $2 AND id <> $3 AND kept_until IS NULL`, j.d.Cluster, j.d.Address, j.d.ID)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() > 0 {
+			j.Warn("Another database had the address %s, and is not there any more.", j.d.Address)
+		}
+		_, err = tx.Exec(j.Through(), `UPDATE databases SET address = $2 WHERE id = $1`, j.d.ID, j.d.Address)
+		return err
+	})
 }
 
 // because gives a failure words for the tenant, unless somebody stopped the work.

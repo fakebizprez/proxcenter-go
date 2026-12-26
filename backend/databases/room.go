@@ -57,7 +57,7 @@ func (j *job) room() error {
 
 // found notes that there is room for the size and the number of instances.
 func (j *job) found() error {
-	_, err := j.DB.Exec(j.Through(), `UPDATE databases SET has_room = true WHERE id = $1 AND (vcpus, memory_mb, instances) = ($2, $3, $4)`, j.d.ID, j.d.Size.VCPUs, j.d.Size.MemoryMB, j.d.Instances)
+	_, err := j.DB.Exec(j.Through(), `UPDATE databases SET has_room = true, fits_size = size, fits_vcpus = vcpus, fits_memory_mb = memory_mb, fits_instances = instances WHERE id = $1 AND (vcpus, memory_mb, instances) = ($2, $3, $4)`, j.d.ID, j.d.Size.VCPUs, j.d.Size.MemoryMB, j.d.Instances)
 	return err
 }
 

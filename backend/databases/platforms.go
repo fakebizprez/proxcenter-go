@@ -300,7 +300,7 @@ func changePlatform(c *api.Call) error {
 func (p *platform) follows(ctx context.Context, tx pgx.Tx, was *platform) error {
 	var there, addresses, networks, shared []string
 	if err := tx.QueryRow(ctx, `SELECT array_agg(name ORDER BY name), array_agg(name ORDER BY name) FILTER (WHERE kept_until IS NULL AND allowed_addresses <> '{}'),
-			array_agg(name ORDER BY name) FILTER (WHERE kept_until IS NULL AND allowed_networks <> '{}'), array_agg(name ORDER BY name) FILTER (WHERE kept_until IS NULL AND allowed_shared)
+			array_agg(name ORDER BY name) FILTER (WHERE kept_until IS NULL AND allowed_networks <> '{}'), array_agg(name ORDER BY name) FILTER (WHERE kept_until IS NULL AND (allowed_shared OR leaving_shared))
 		FROM databases WHERE platform_id = $1`, p.ID).Scan(&there, &addresses, &networks, &shared); err != nil {
 		return err
 	}
@@ -333,7 +333,7 @@ func (p *platform) apart(ctx context.Context, tx pgx.Tx) error {
 	if err != nil {
 		return err
 	}
-	all, err := subnets(ctx, tx)
+	all, err := subnets(ctx, tx, "")
 	if err != nil {
 		return err
 	}

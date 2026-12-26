@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 )
 
 // While a database lets in a network, no other tenant gets one that overlaps it, in
@@ -20,8 +21,8 @@ func TestSameSubnetOfAnotherTenant(t *testing.T) {
 		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, sdn_zone_name, evpn_zone_id) VALUES ('r1', 'rival', 'c1', 'R', 'r', 'r', 'zr', 'ez')`,
 		`INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, vxlan_tag, type) VALUES ('web', 'v1', 'vweb', 'web', 5, 'vxlan')`,
 		`INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway) VALUES ('sweb', 'web', '10.1.0.0/24', '10.1.0.1')`,
-		`INSERT INTO databases (id, vdc_id, tenant_id, platform_id, cluster_id, namespace, name, object, image, size, vcpus, memory_mb, storage_gb, storage_class, instances, allowed_networks, created_at)
-			VALUES ('d', 'v1', 'acme', 'p', 'k', 'pxc-db-x', 'shop', 'db-x', 'x', 'small', 1, 1024, 10, 'x', 1, '{web}', now())`,
+		`INSERT INTO databases (id, vdc_id, tenant_id, platform_id, cluster_id, namespace, name, object, image, size, vcpus, memory_mb, storage_gb, storage_class, instances, allowed_networks, ranges, created_at)
+			VALUES ('d', 'v1', 'acme', 'p', 'k', 'pxc-db-x', 'shop', 'db-x', 'x', 'small', 1, 1024, 10, 'x', 1, '{web}', '{10.1.0.0/24}', now())`,
 	} {
 		w.exec(t, sql)
 	}
@@ -72,14 +73,32 @@ func TestSameSubnetOfAnotherTenant(t *testing.T) {
 			t.Errorf("%s, after the database: %v", name, err)
 		}
 	}
+	// Its range stays held when its row is gone, such as after an import: the filters in the
+	// cluster do not know of that.
+	w.exec(t, `UPDATE databases SET kept_until = NULL`)
+	w.exec(t, `DELETE FROM vdc_vnets WHERE id = 'web'`)
+	for name, add := range ways {
+		if err := add("rival", "10.1.0.0/24", "x"); !refused(err) {
+			t.Errorf("%s, without the row of the network: %v", name, err)
+		}
+	}
+	w.exec(t, `INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, vxlan_tag, type) VALUES ('web', 'v1', 'vweb', 'web', 5, 'vxlan')`)
+	w.exec(t, `INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway) VALUES ('sweb', 'web', '10.1.0.0/24', '10.1.0.1')`)
+	// A public address counts as a range does.
+	w.exec(t, `UPDATE databases SET ranges = '{203.0.113.11/32}'`)
+	for name, add := range ways {
+		if err := add("rival", "203.0.113.0/24", "x"); !refused(err) {
+			t.Errorf("%s, with a public address of another tenant: %v", name, err)
+		}
+	}
 	// One that is off the list may still get through, until the filters are new.
-	w.exec(t, `UPDATE databases SET kept_until = NULL, allowed_networks = '{}', leaving_networks = '{web}'`)
+	w.exec(t, `UPDATE databases SET kept_until = NULL, allowed_networks = '{}', leaving_networks = '{web}', ranges = '{10.1.0.0/24}'`)
 	for name, add := range ways {
 		if err := add("rival", "10.1.0.0/24", "x"); !refused(err) {
 			t.Errorf("%s, while the network leaves the list: %v", name, err)
 		}
 	}
-	w.exec(t, `UPDATE databases SET leaving_networks = '{}'`)
+	w.exec(t, `UPDATE databases SET leaving_networks = '{}', ranges = '{}'`)
 	w.exec(t, `DELETE FROM tenant_networks`)
 	w.exec(t, `DELETE FROM vdc_vnets WHERE id <> 'web'`)
 
@@ -91,7 +110,7 @@ func TestSameSubnetOfAnotherTenant(t *testing.T) {
 			if err := Alone(w.ctx, w.Kit, func() error {
 				close(held)
 				<-let
-				_, err := w.DB.Exec(w.ctx, `UPDATE databases SET allowed_networks = '{web}'`)
+				_, err := w.DB.Exec(w.ctx, `UPDATE databases SET allowed_networks = '{web}', ranges = '{10.1.0.0/24}'`)
 				return err
 			}); err != nil {
 				t.Error(err)
@@ -105,7 +124,20 @@ func TestSameSubnetOfAnotherTenant(t *testing.T) {
 			t.Errorf("%s, while the choice is stored: %v", name, err)
 		}
 		work.Wait()
-		w.exec(t, `UPDATE databases SET allowed_networks = '{}'`)
+		w.exec(t, `UPDATE databases SET allowed_networks = '{}', ranges = '{}'`)
+	}
+
+	// What Node took for a range is one, and is stored so that others can read it.
+	for name, add := range ways {
+		n++
+		as := "n" + string(rune('a'+n))
+		if err := add("rival", "10.9.0.0/024", as); err != nil {
+			t.Errorf("%s, with a zero in front: %v", name, err)
+		}
+		var odd int
+		if err := w.DB.QueryRow(w.ctx, `SELECT count(*) FROM vdc_subnets WHERE cidr LIKE '10.9.%' AND cidr <> '10.9.0.0/24'`).Scan(&odd); err != nil || odd != 0 {
+			t.Errorf("%s: %d ranges that others cannot read, %v", name, odd, err)
+		}
 	}
 }
 
@@ -140,7 +172,22 @@ func TestAddressInUse(t *testing.T) {
 	if len(*calls) != 0 {
 		t.Errorf("Proxmox was asked: %q", *calls)
 	}
-	w.exec(t, `UPDATE databases SET leaving_networks = '{}'`)
+	// One is stored as an order stores it, while the deletion reads the guests of the
+	// cluster. It asked before, and nothing needed the network then.
+	w.exec(t, `UPDATE databases SET allowed_networks = '{}', leaving_networks = '{}'`)
+	*calls = nil
+	err = apitest.Behind(t, w.Kit, []string{`SELECT FROM vdc_vnets WHERE id = '` + n.ID + `' FOR KEY SHARE`, `UPDATE databases SET allowed_networks = '{` + n.ID + `}', ranges = '{10.1.0.0/24}'`}, func() error { return w.remove(at, "web") })
+	var r *api.Refusal
+	if !errors.As(err, &r) || r.Status != http.StatusConflict || len(*calls) != 0 {
+		t.Errorf("let in meanwhile: %v, and sent %q", err, *calls)
+	}
+	w.exec(t, `INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('rival', 'rival', 'Rival', 'iaas', now(), now())`)
+	w.exec(t, `INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, sdn_zone_name, evpn_zone_id) VALUES ('r1', 'rival', 'c1', 'R', 'r', 'r', 'zr', 'ez')`)
+	if _, err := w.add(place{vdc: "r1", tenant: "rival"}, wishes{name: "web", kind: "vxlan", subnet: &subnetWish{cidr: "10.1.0.0/24", gateway: "10.1.0.1"}}); !errors.As(err, &r) || r.Status != http.StatusConflict {
+		t.Errorf("another tenant gets the range: %v", err)
+	}
+
+	w.exec(t, `UPDATE databases SET allowed_networks = '{}', ranges = '{}'`)
 	if err := w.remove(at, "web"); err != nil {
 		t.Errorf("off the list: %v", err)
 	}

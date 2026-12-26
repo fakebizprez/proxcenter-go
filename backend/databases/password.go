@@ -1,12 +1,14 @@
 package databases
 
 import (
+	"cmp"
 	"encoding/base64"
 	"errors"
 	"net/http"
 	"net/netip"
 	"net/url"
 	"strconv"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
@@ -19,7 +21,8 @@ var (
 	errNotReady = refuse(http.StatusConflict, "NOT_READY", "This database is not ready for that", nil)
 	errAway     = refuse(http.StatusServiceUnavailable, "UNREACHABLE", "The databases cannot be reached at the moment. Try again later", nil)
 	errGone     = refuse(http.StatusConflict, "LOST", errLost.text, nil)
-	// errOurs is a rule and no wall: whoever manages the cluster can read every Secret.
+	// errOurs is a rule and no wall: whoever manages the cluster can read every Secret, and
+	// whoever gives rights can make somebody who may see this.
 	errOurs = refuse(http.StatusForbidden, "TENANT_ONLY", "Only the tenant of the database may do this", nil)
 )
 
@@ -64,14 +67,34 @@ func (d *database) idle(c *api.Call) error {
 	return err
 }
 
+// ofTenant refuses the provider. A super admin can switch to every tenant, and stays one of
+// the provider there. So does a token that such a user made.
+func ofTenant(c *api.Call, v vdc.Place) error {
+	if c.Caller.Tenant != v.Tenant {
+		return errOurs
+	}
+	who := cmp.Or(c.Caller.UserID, c.Caller.CreatorID)
+	if who == "" {
+		return errOurs
+	}
+	held, err := authz.Load(c.Context(), c.DB, who, v.Tenant, time.Now())
+	if err == nil && held.IsSuperAdmin() {
+		err = errOurs
+	}
+	return err
+}
+
 // secret reads the Secret with the login of the database in the path, for its tenant.
 func secret(c *api.Call, v vdc.Place) (*database, *k8s.Client, k8s.Object, error) {
-	if c.Caller.Tenant != v.Tenant {
-		return nil, nil, nil, errOurs
+	if err := ofTenant(c, v); err != nil {
+		return nil, nil, nil, err
 	}
 	d, err := inVDC(v.ID).one(c.Context(), c.DB, c.Param("database"), "")
 	if err == nil {
 		err = d.usable()
+	}
+	if err == nil && d.Address == "" { // something else has it, and must not get this password
+		err = errGone
 	}
 	if err != nil {
 		return nil, nil, nil, err

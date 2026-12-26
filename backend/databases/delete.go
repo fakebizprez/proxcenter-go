@@ -43,15 +43,39 @@ func (d *database) removes(w *k8sruns.View) bool {
 // errKept ends a request for something that is done already.
 var errKept = errors.New("the database is deleted already")
 
+// inTheirs is a deletion by the tenant, or by the provider for it.
+func inTheirs(do func(*api.Call, in) (*database, error)) func(*api.Call, vdc.Place) (*database, error) {
+	return func(c *api.Call, v vdc.Place) (*database, error) { return do(c, inVDC(v.ID)) }
+}
+
+// onPlatform is a deletion by the provider that needs no virtual datacenter: an import of
+// the configuration may have taken it away. Otherwise the database, its platform and the
+// cluster could never go.
+func onPlatform(action string, do func(*api.Call, in) (*database, error)) func(*api.Call) error {
+	return may(settles, func(c *api.Call) error {
+		d, err := do(c, inPlatform(c.Param("id")))
+		if d != nil {
+			d.toTheirLog(c, action)
+		}
+		return err
+	})
+}
+
+// waits reports whether a work that deletes a database still takes its last backup, so
+// that the database is as it was.
+func (d *database) waits(w *k8sruns.View) bool {
+	return d.removes(w) && d.Work == deletes[0] && len(w.Steps) > 0 && w.Steps[0].Status != k8sruns.Done
+}
+
 // deleteDatabase begins to delete a database. The same request once more changes
 // nothing: a client that lost the answer cannot wipe the only copy.
-func deleteDatabase(c *api.Call, v vdc.Place) (*database, error) {
+func deleteDatabase(c *api.Call, where in) (*database, error) {
 	ctx, q := c.Context(), c.R.URL.Query()
 	without := q.Get("without")
 	if without != "" && without != "lastBackup" {
 		return nil, wrong("without", "Only the last backup can be left out")
 	}
-	d, err := inVDC(v.ID).one(ctx, c.DB, c.Param("database"), "")
+	d, err := where.one(ctx, c.DB, c.Param("database"), "")
 	if err != nil {
 		return nil, err
 	}
@@ -63,16 +87,17 @@ func deleteDatabase(c *api.Call, v vdc.Place) (*database, error) {
 		return nil, err
 	}
 	show := func(status int) (*database, error) {
-		_, err := showDatabase(c, status, inVDC(v.ID), d.ID)
+		_, err := where.show(c, status, d.ID)
 		return nil, err
 	}
 	if d.Kept != nil {
 		return show(http.StatusOK)
 	}
-	if d.removes(last) {
+	hurry := without != "" && d.waits(last)
+	if d.removes(last) && !hurry {
 		return show(http.StatusAccepted)
 	}
-	if d.Ready == nil && last != nil && last.Status == k8sruns.Running {
+	if hurry || d.Ready == nil && last != nil && last.Status == k8sruns.Running {
 		if err := d.halt(c); err != nil {
 			return nil, err
 		}
@@ -84,7 +109,7 @@ func deleteDatabase(c *api.Call, v vdc.Place) (*database, error) {
 		work = deletes[1]
 	}
 	err = begin(c, d, work, func(tx pgx.Tx) error {
-		again, err := inVDC(v.ID).one(ctx, tx, d.ID, " FOR UPDATE")
+		again, err := where.one(ctx, tx, d.ID, " FOR UPDATE")
 		switch {
 		case err != nil:
 			return err
@@ -101,14 +126,14 @@ func deleteDatabase(c *api.Call, v vdc.Place) (*database, error) {
 	if err != nil {
 		return nil, err
 	}
-	return showDatabase(c, http.StatusAccepted, inVDC(v.ID), d.ID)
+	return where.show(c, http.StatusAccepted, d.ID)
 }
 
 // halts is how long a request waits for a work that it stopped.
 const halts = 15 * time.Second
 
-// halt stops the work that makes a database, which may wait for hours. It ends with the
-// step it is in, and what it made goes with the deletion.
+// halt stops a work that may wait for hours: the one that makes a database, or that takes
+// its last backup. It ends with the step it is in, and what it made goes with the deletion.
 func (d *database) halt(c *api.Call) error {
 	if err := k8sruns.Of(c.Kit).Stop(c.Context(), d.Run); err != nil {
 		return err
@@ -206,7 +231,9 @@ func (j *job) remove() error {
 		if k8s.Code(err) == k8s.Conflict {
 			return &told{errLost.text, err}
 		}
-		return err
+		if began, look := j.began(path, err); look != nil || !began {
+			return err
+		}
 	}
 	return j.until(untilAddress, "the database is still there", func() (bool, error) {
 		o, err := j.client.Get(j.Context(), path)
@@ -217,8 +244,34 @@ func (j *job) remove() error {
 	})
 }
 
+// began looks what became of a deletion that failed with err. When the cluster surely did
+// not begin it, nothing about the database has changed, and that is what the row says
+// again: its tenant works with it as before. While nobody can tell, the row stays.
+func (j *job) began(path string, err error) (bool, error) {
+	o, look := j.client.Get(j.Through(), path)
+	if k8s.IsNotFound(look) {
+		return true, nil
+	}
+	if look != nil || uidOf(o) != j.d.UID {
+		return false, look
+	}
+	if deleting(o) {
+		return true, nil
+	}
+	// Without an answer from the API server itself it may still come to it.
+	var said *k8s.Error
+	if !errors.As(err, &said) || said.Status == http.StatusBadGateway || said.Status == http.StatusGatewayTimeout {
+		return false, nil
+	}
+	_, look = j.DB.Exec(j.Through(), `UPDATE databases SET deleted_at = NULL, recover_from = NULL, recover_to = NULL WHERE id = $1`, j.d.ID)
+	return false, look
+}
+
+func deleting(o any) bool { return k8s.Text(o, "metadata", "deletionTimestamp") != "" }
+
 // leaves notes that the deletion begins, and how far one will be able to go back. o is
-// the Cluster, or nil when there is none.
+// the Cluster, or nil when there is none. When an earlier try came to nothing, the
+// database went on until now, and what was written since then counts.
 func (j *job) leaves(o k8s.Object) error {
 	store, err := j.client.Get(j.Context(), k8s.Path(barman, j.d.Namespace, "objectstores", j.d.Object))
 	if err != nil && !k8s.IsNotFound(err) {
@@ -226,6 +279,10 @@ func (j *job) leaves(o k8s.Object) error {
 	}
 	now := time.Now().UTC()
 	first, last := seenIn(o, store).window(now)
+	if o != nil && !deleting(o) {
+		_, err = j.DB.Exec(j.Through(), `UPDATE databases SET uid = $2, deleted_at = $3, recover_from = $4, recover_to = $5 WHERE id = $1`, j.d.ID, j.d.UID, now, first, last)
+		return err
+	}
 	_, err = j.DB.Exec(j.Through(), `UPDATE databases SET uid = nullif($2, ''), deleted_at = coalesce(deleted_at, $3), recover_from = coalesce(recover_from, $4), recover_to = coalesce(recover_to, $5) WHERE id = $1`, j.d.ID, j.d.UID, now, first, last)
 	return err
 }
@@ -320,7 +377,7 @@ func (j *job) clear() error {
 	if d.Ready == nil && d.From == nil {
 		return j.files()
 	}
-	_, err = j.DB.Exec(j.Through(), `UPDATE databases SET kept_until = $2, address = NULL, allowed_addresses = '{}', allowed_networks = '{}', allowed_shared = false, leaving_addresses = '{}', leaving_networks = '{}' WHERE id = $1`,
+	_, err = j.DB.Exec(j.Through(), `UPDATE databases SET kept_until = $2, address = NULL, allowed_addresses = '{}', allowed_networks = '{}', allowed_shared = false, leaving_addresses = '{}', leaving_networks = '{}', leaving_shared = false, ranges = '{}' WHERE id = $1`,
 		j.d.ID, time.Now().UTC().AddDate(0, 0, j.p.KeepDays))
 	return err
 }
@@ -375,7 +432,7 @@ func (j *job) files() error {
 // removeBackups begins to delete the backups of a deleted database. It wants the day
 // until which they are kept, which nobody knows before the database is deleted. So no
 // deletion that is sent twice ends here.
-func removeBackups(c *api.Call, v vdc.Place) (*database, error) {
+func removeBackups(c *api.Call, where in) (*database, error) {
 	ctx, q := c.Context(), c.R.URL.Query()
 	may := func(d *database) error {
 		if q.Get("name") != d.Name {
@@ -389,7 +446,7 @@ func removeBackups(c *api.Call, v vdc.Place) (*database, error) {
 		}
 		return nil
 	}
-	d, err := inVDC(v.ID).one(ctx, c.DB, c.Param("database"), "")
+	d, err := where.one(ctx, c.DB, c.Param("database"), "")
 	if err != nil {
 		return nil, err
 	}
@@ -397,7 +454,7 @@ func removeBackups(c *api.Call, v vdc.Place) (*database, error) {
 		return nil, err
 	}
 	if err := begin(c, d, "purge", func(tx pgx.Tx) error {
-		d, err := inVDC(v.ID).one(ctx, tx, d.ID, " FOR UPDATE")
+		d, err := where.one(ctx, tx, d.ID, " FOR UPDATE")
 		if err != nil {
 			return err
 		}
@@ -412,7 +469,7 @@ func removeBackups(c *api.Call, v vdc.Place) (*database, error) {
 	}); err != nil {
 		return nil, err
 	}
-	return showDatabase(c, http.StatusAccepted, inVDC(v.ID), d.ID)
+	return where.show(c, http.StatusAccepted, d.ID)
 }
 
 // unread refuses while a restore still reads the backups of a database.

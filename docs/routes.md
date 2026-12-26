@@ -40,7 +40,9 @@ Node has nothing like these:
 - `admin/database-platforms/check`: POST
 - `admin/database-platforms/{id}`: GET, PUT, DELETE
 - `admin/database-platforms/{id}/grants/{vdcId}`: PUT, DELETE
-- `admin/database-platforms/{id}/databases` and `admin/database-platforms/{id}/databases/{database}`: GET
+- `admin/database-platforms/{id}/databases`: GET
+- `admin/database-platforms/{id}/databases/{database}`: GET, DELETE
+- `admin/database-platforms/{id}/databases/{database}/backups`: DELETE
 - `admin/database-platforms/{id}/databases/{database}/settle`: POST
 - `vdcs/{id}/databases`: GET, POST
 - `vdcs/{id}/databases/{database}`: GET, PATCH, DELETE

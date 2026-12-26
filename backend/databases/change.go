@@ -36,11 +36,16 @@ func (w *change) work() (name string) {
 	return name
 }
 
-// apply writes a change into the row of a database.
+// apply writes a change into the row of a database. A size or a number of instances that
+// found no room is given up with it, so that nobody waits for a node to take away access.
+// What the database has needs no offer, so one can always go back to it.
 func (w *change) apply(p *platform, d *database) (err error) {
+	d.Size, d.Instances = d.has()
+	defer func() { d.HasRoom = d.Size == d.Fitted && d.Instances == d.FittedInstances }()
 	switch {
 	case w.Allowed != nil:
-		d.Leaving = allowed{Addresses: without(append(d.Leaving.Addresses, d.Allowed.Addresses...), w.Allowed.Addresses), Networks: without(append(d.Leaving.Networks, d.Allowed.Networks...), w.Allowed.Networks)}
+		d.Leaving = allowed{Addresses: without(append(d.Leaving.Addresses, d.Allowed.Addresses...), w.Allowed.Addresses), Networks: without(append(d.Leaving.Networks, d.Allowed.Networks...), w.Allowed.Networks),
+			Shared: (d.Leaving.Shared || d.Allowed.Shared) && !w.Allowed.Shared}
 		d.Allowed = *w.Allowed
 	case w.Size != nil:
 		if d.Size.Name != *w.Size { // one keeps the figures it was made with
@@ -140,16 +145,18 @@ func changeDatabase(c *api.Call, v vdc.Place) (*database, error) {
 				return err
 			}
 			if w.Allowed != nil {
-				if _, err := d.Allowed.ranges(ctx, tx, p, v.ID, v.Tenant); err != nil {
+				from, err := d.Allowed.ranges(ctx, tx, p, d)
+				if err != nil {
 					return err
 				}
+				d.Ranges = texts(inOrder(append(readRanges(d.Ranges), from...)))
 			}
 			if err := reserve(ctx, tx, p.ID, v.ID, was, d.needs()); err != nil {
 				return err
 			}
-			_, err = tx.Exec(ctx, `UPDATE databases SET size = $2, vcpus = $3, memory_mb = $4, storage_gb = $5, instances = $6, image = $7, allowed_addresses = $8, allowed_networks = $9, allowed_shared = $10, leaving_addresses = $11, leaving_networks = $12,
-				has_room = has_room AND (vcpus, memory_mb, instances) = ($3, $4, $6) WHERE id = $1`,
-				d.ID, d.Size.Name, d.Size.VCPUs, d.Size.MemoryMB, d.StorageGB, d.Instances, d.Image, d.Allowed.Addresses, d.Allowed.Networks, d.Allowed.Shared, d.Leaving.Addresses, d.Leaving.Networks)
+			_, err = tx.Exec(ctx, `UPDATE databases SET size = $2, vcpus = $3, memory_mb = $4, storage_gb = $5, instances = $6, image = $7, allowed_addresses = $8, allowed_networks = $9, allowed_shared = $10, leaving_addresses = $11, leaving_networks = $12, leaving_shared = $13, ranges = $14, has_room = $15
+				WHERE id = $1`,
+				d.ID, d.Size.Name, d.Size.VCPUs, d.Size.MemoryMB, d.StorageGB, d.Instances, d.Image, d.Allowed.Addresses, d.Allowed.Networks, d.Allowed.Shared, d.Leaving.Addresses, d.Leaving.Networks, d.Leaving.Shared, d.Ranges, d.HasRoom)
 			return err
 		})
 	}); err != nil {
@@ -162,7 +169,7 @@ func changeDatabase(c *api.Call, v vdc.Place) (*database, error) {
 // before, and the network of the cluster takes it over within moments. Only then may
 // somebody else get a network or an address that left the list.
 func (j *job) filters() error {
-	from, err := j.d.Allowed.still(j.Context(), j.DB, j.p, j.d.VDC)
+	own, from, err := j.lets()
 	if err != nil {
 		return err
 	}
@@ -172,7 +179,7 @@ func (j *job) filters() error {
 	}); err != nil {
 		return j.because("The new list does not hold yet", err)
 	}
-	_, err = j.DB.Exec(j.Through(), `UPDATE databases SET leaving_addresses = '{}', leaving_networks = '{}' WHERE id = $1`, j.d.ID)
+	_, err = j.DB.Exec(j.Through(), `UPDATE databases SET leaving_addresses = '{}', leaving_networks = '{}', leaving_shared = false, ranges = $2 WHERE id = $1`, j.d.ID, texts(own))
 	return err
 }
 

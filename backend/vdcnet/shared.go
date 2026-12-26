@@ -282,7 +282,7 @@ func (w networks) createShared(v target, in wishes, zone sharedZone, name string
 		if in.subnet == nil {
 			return nil
 		}
-		_, err := tx.Exec(w.ctx, insertPool, ids.UUID(), id, in.subnet.cidr, in.subnet.gateway, in.subnet.nameServers)
+		_, err := tx.Exec(w.ctx, insertPool, ids.UUID(), id, clean(in.subnet.cidr), in.subnet.gateway, in.subnet.nameServers)
 		return err
 	})
 	if duplicate(err) {

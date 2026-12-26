@@ -177,6 +177,8 @@ func (d *database) stateOf(s *sight, w *k8sruns.View) (state, problem string, ha
 		return "unknown", "It cannot be seen at the moment how the database is", nil
 	case has == nil:
 		return "lost", errLost.text, nil
+	case d.Address == "": // it came back after another one got its address
+		return "lost", errTaken.text, has
 	case has.phase == diskFull:
 		return "full", "The disk is full. Give the database more storage", has
 	case has.serving == 0:

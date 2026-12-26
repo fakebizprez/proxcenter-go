@@ -454,6 +454,217 @@ func TestDeleteGoesOn(t *testing.T) {
 	}
 }
 
+// When the cluster refuses to delete a database, it goes on as before, and one can work
+// with it. What is written afterwards is in the backups of the next deletion.
+func TestDeletionRefused(t *testing.T) {
+	s := serving(t)
+	id := s.created()
+	d := s.row(id)
+	path := cnpg + "/" + d.Namespace + "/clusters/" + d.Object
+	var once sync.Once
+	refuse := func(also func()) {
+		once = sync.Once{}
+		s.kube.Break(func(call string) (how k8stest.Trouble) {
+			if call == "DELETE "+path {
+				once.Do(func() { how = k8stest.Refused; also() })
+			}
+			return how
+		})
+	}
+	refuse(func() {})
+	got := s.deleted(id, "name=shop")
+	if row := s.row(id); got["state"] != "failed" || got["serving"] != 1.0 || row.Deleted != nil || row.From != nil || row.To != nil {
+		t.Errorf("a deletion that was refused: %v\n%+v", got, row)
+	}
+	for _, path := range []string{"/password/show", "/password/reset", "/backups"} {
+		if status, out := s.ask("ann", "POST", mine+"/"+id+path, nil); status >= 300 {
+			t.Errorf("%s after it: %d %v", path, status, out)
+		}
+	}
+	s.changed(id, obj{"allowed": obj{"shared": true}})
+
+	// Nobody knows whether it was done: then nobody works with it, until it went on.
+	refuse(func() { s.kube.Refuse("GET "+path, http.StatusInternalServerError) })
+	got = s.deleted(id, "name=shop&without=lastBackup")
+	first := s.row(id).To
+	if got["state"] != "failed" || first == nil || s.row(id).Deleted == nil {
+		t.Fatalf("while nobody knows: %v", got)
+	}
+	s.kube.Refuse("GET "+path, 0)
+	s.pg.BreakBackups("") // lets the operator look once more
+	time.Sleep(2 * time.Millisecond)
+	if status, out := s.ask("ann", "POST", mine+"/"+id+"/continue", nil); status != http.StatusAccepted {
+		t.Fatalf("%d %v", status, out)
+	}
+	if got := s.done(id); got["state"] != "kept" || !s.row(id).To.After(*first) {
+		t.Errorf("one can go back to %v, and not only to %v: %v", s.row(id).To, first, got)
+	}
+}
+
+// Whoever does not want to wait for the last backup need not.
+func TestDeleteWithoutWaiting(t *testing.T) {
+	s := serving(t)
+	id := s.created()
+	d := s.row(id)
+	s.pg.Rest(true) // no backup is ever done
+	ask := func(query string, runs int) {
+		t.Helper()
+		status, out := s.ask("ann", "DELETE", mine+"/"+id+"?"+query, nil)
+		if n := s.count(`SELECT count(*) FROM k8s_runs`); status != http.StatusAccepted || out["data"].(obj)["state"] != "deleting" || n != runs {
+			t.Errorf("%s: %d %v, and %d runs", query, status, out, n)
+		}
+	}
+	ask("name=shop", 2)
+	for s.count(`SELECT count(*) FROM k8s_run_steps WHERE key = 'backup' AND status = 'running'`) == 0 {
+		time.Sleep(time.Millisecond)
+	}
+	ask("name=shop", 2)
+	ask("name=shop&without=lastBackup", 3)
+	if got := s.done(id); got["state"] != "kept" || s.base(d) != 1 || s.kube.Object(cnpg+"/"+d.Namespace+"/clusters/"+d.Object) != "" {
+		t.Errorf("%v\n%s", got, s.story())
+	}
+}
+
+// The provider can end what nobody else can: an import of the configuration may take the
+// virtual datacenter of a database, and even its tenant.
+func TestDeleteWithoutVDC(t *testing.T) {
+	for name, gone := range map[string][]string{
+		"with its virtual datacenter": nil,
+		"without it":                  {`DELETE FROM vdcs WHERE id = 'shop'`},
+		"without its tenant":          {`DELETE FROM vdcs WHERE id = 'shop'`, `DELETE FROM user_tenants WHERE tenant_id = 'acme'`, `DELETE FROM rbac_user_roles WHERE tenant_id = 'acme'`, `DELETE FROM tenants WHERE id = 'acme'`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := serving(t)
+			id := s.created()
+			d := s.row(id)
+			apitest.Exec(t, s.k, gone...)
+			path := base + "/p/databases/" + id
+			if status, out := s.ask("root", "DELETE", path+"?name=other", nil); status != http.StatusBadRequest || out["code"] != "CONFIRM" {
+				t.Errorf("another name: %d %v", status, out)
+			}
+			if status, out := s.ask("root", "DELETE", path+"/backups?name=shop", nil); status != http.StatusConflict || out["code"] != "NOT_KEPT" {
+				t.Errorf("the backups of one that runs: %d %v", status, out)
+			}
+			if status, out := s.ask("root", "DELETE", path+"?name=shop", nil); status != http.StatusAccepted || out["data"].(obj)["namespace"] != d.Namespace {
+				t.Fatalf("%d %v", status, out)
+			}
+			s.runs.Wait()
+			status, out := s.ask("root", "GET", path, nil)
+			if status != http.StatusOK || out["data"].(obj)["state"] != "kept" || s.base(d) != 2 || len(s.kube.Paths(d.Object)) != 0 {
+				t.Fatalf("%d %v\n%s", status, out, s.story())
+			}
+			if status, _ := s.ask("root", "DELETE", base+"/p", nil); status != http.StatusConflict {
+				t.Errorf("the platform goes with the backups: %d", status)
+			}
+			until := out["data"].(obj)["keptUntil"].(string)
+			if status, out := s.ask("root", "DELETE", path+"/backups?"+url.Values{"name": {"shop"}, "keptUntil": {stamp(time.Now())}}.Encode(), nil); status != http.StatusConflict || out["code"] != "KEPT_UNTIL" {
+				t.Errorf("another day: %d %v", status, out)
+			}
+			if status, out := s.ask("root", "DELETE", path+"/backups?"+url.Values{"name": {"shop"}, "keptUntil": {until}}.Encode(), nil); status != http.StatusAccepted {
+				t.Fatalf("%d %v", status, out)
+			}
+			s.runs.Wait()
+			if status, _ := s.ask("root", "GET", path, nil); status != http.StatusNotFound || s.base(d) != 0 {
+				t.Errorf("its backups are still there: %d", status)
+			}
+			if status, out := s.ask("root", "DELETE", base+"/p", nil); status != http.StatusOK {
+				t.Errorf("the platform stays: %d %v", status, out)
+			}
+			if gone == nil {
+				if log := strings.Join(s.logged("acme"), "\n"); !strings.Contains(log, "delete success database "+id+" shop root@example.test") || !strings.Contains(log, "delete_backups success database "+id+" shop root@example.test") {
+					t.Errorf("the log of the tenant is %s", log)
+				}
+			}
+		})
+	}
+}
+
+// The address of a database that is lost may have gone to another one.
+func TestAddressOfAnother(t *testing.T) {
+	settle := func(s *stage, id string, more obj) obj {
+		s.Helper()
+		body := obj{"name": "shop", "as": "found"}
+		for k, v := range more {
+			body[k] = v
+		}
+		if status, out := s.ask("root", "POST", base+"/p/databases/"+id+"/settle", body); status != http.StatusAccepted {
+			s.Fatalf("%d %v", status, out)
+		}
+		return s.done(id)
+	}
+	// lose takes a database away with its Service, and returns what brings it back, with
+	// another uid or its own.
+	lose := func(s *stage, d *database, uid string) (back func()) {
+		path, service := cnpg+"/"+d.Namespace+"/clusters/"+d.Object, core+"/"+d.Namespace+"/services/"+d.Object+"-lb"
+		o := s.object(path)
+		k8s.Map(o, "metadata")["uid"] = uid
+		raw, _ := json.Marshal(o)
+		s.kube.Put(s.T, path, "", service, "")
+		return func() { s.kube.Put(s.T, path, string(raw)) }
+	}
+	given := func(s *stage, d *database) string {
+		in := k8s.Items(s.object(core+"/"+d.Namespace+"/services/"+d.Object+"-lb"), "status", "loadBalancer", "ingress")
+		if len(in) == 0 {
+			return ""
+		}
+		return k8s.Text(in[0], "ip")
+	}
+	t.Run("another database, and it has its uid", func(t *testing.T) {
+		s := serving(t)
+		id := s.created()
+		d := s.row(id)
+		back := lose(s, d, d.UID)
+		s.created(set("name", "second"))
+		back()
+		apitest.Exec(t, s.k, `UPDATE k8s_runs SET finished_at = now() AT TIME ZONE 'UTC' + interval '1 hour'`) // so that it looks again
+		if got := s.done(id); got["state"] != "lost" || !strings.HasPrefix(got["problem"].(string), "Its address belongs to something else") || got["host"] != "" {
+			t.Errorf("without its address: %v", got)
+		}
+		if got := settle(s, id, nil); got["state"] != "ready" || got["host"] == "" || got["host"] == d.Address {
+			t.Errorf("%v\n%s", got, s.story())
+		}
+	})
+	t.Run("another database", func(t *testing.T) {
+		s := serving(t)
+		id := s.created()
+		d := s.row(id)
+		back := lose(s, d, "restored")
+		second := s.row(s.created(set("name", "second")))
+		if second.Address != d.Address {
+			t.Fatalf("the second one has %s", second.Address)
+		}
+		if row := s.row(id); row.Address != "" {
+			t.Errorf("both have %s", row.Address)
+		}
+		if status, _ := s.ask("ann", "POST", mine+"/"+id+"/password/show", nil); status != http.StatusConflict {
+			t.Errorf("a password with the address of another one: %d", status)
+		}
+		back()
+		got := settle(s, id, nil)
+		if row := s.row(id); got["state"] != "ready" || row.Address == "" || row.Address == second.Address || got["host"] != row.Address || given(s, row) != row.Address {
+			t.Errorf("%v at %s, and its Service has %q\n%s", got, row.Address, given(s, row), s.story())
+		}
+		if _, err := s.k.DB.Exec(t.Context(), `UPDATE databases SET address = '`+second.Address+`' WHERE id = '`+id+`'`); err == nil {
+			t.Error("two databases have the same address")
+		}
+	})
+	t.Run("something else", func(t *testing.T) {
+		s := serving(t)
+		id := s.created()
+		d := s.row(id)
+		back := lose(s, d, "restored")
+		s.kube.Put(t, core+"/else/services/theirs", `{"kind":"Service","apiVersion":"v1","spec":{"type":"LoadBalancer"},"status":{"loadBalancer":{"ingress":[{"ip":"`+d.Address+`"}]}}}`)
+		back()
+		if got := settle(s, id, nil); got["state"] != "failed" || got["problem"] != "Its address belongs to something else by now. The provider has to give it another one" {
+			t.Errorf("%v\n%s", got, s.story())
+		}
+		got := settle(s, id, obj{"newAddress": true})
+		if row := s.row(id); got["state"] != "ready" || row.Address == d.Address || got["host"] != row.Address || given(s, row) != row.Address {
+			t.Errorf("%v at %s, and its Service has %q\n%s", got, row.Address, given(s, row), s.story())
+		}
+	})
+}
+
 func TestSettle(t *testing.T) {
 	settle := func(s *stage, id, name, as string) (int, obj) {
 		return s.ask("root", "POST", base+"/p/databases/"+id+"/settle", obj{"name": name, "as": as})

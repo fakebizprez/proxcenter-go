@@ -73,10 +73,13 @@ CREATE UNIQUE INDEX "database_spaces_cluster_id_namespace_key" ON "database_spac
 -- object is the name in the cluster, and uid what Kubernetes gave it. spread says that
 -- the instances stand on different Proxmox nodes, which is settled once, because a
 -- change would restart them. has_room says that nodes were found for this size and
--- number of instances. Until then neither goes to the cluster. allowed_… is who may
+-- number of instances. Until then neither goes to the cluster. fits_… are the last ones
+-- that nodes were found for, which the cluster has meanwhile. allowed_… is who may
 -- connect: rows of public_ips and vdc_vnets, and everybody behind the addresses of the
 -- platform. leaving_… is off that list, and may still get through until the filters in
--- the cluster are known to be new. source_… is the database whose backup it began with,
+-- the cluster are known to be new. ranges are the addresses of both, but for those of the
+-- platform. No other tenant gets a network with one of them, also not when the row of the
+-- network is gone. source_… is the database whose backup it began with,
 -- its name in the cluster, and up to when. run_id is the last work on it, in k8s_runs,
 -- and work the kind of that. ca is the authority that signs the certificate of the
 -- database. problem is why the last work stopped, in words for the tenant. ready_at is
@@ -103,12 +106,18 @@ CREATE TABLE "databases" (
     "instances" INTEGER NOT NULL,
     "spread" BOOLEAN NOT NULL DEFAULT false,
     "has_room" BOOLEAN NOT NULL DEFAULT false,
+    "fits_size" TEXT,
+    "fits_vcpus" INTEGER,
+    "fits_memory_mb" INTEGER,
+    "fits_instances" INTEGER,
     "address" TEXT,
     "allowed_addresses" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
     "allowed_networks" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
     "allowed_shared" BOOLEAN NOT NULL DEFAULT false,
     "leaving_addresses" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
     "leaving_networks" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    "leaving_shared" BOOLEAN NOT NULL DEFAULT false,
+    "ranges" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
     "source_id" TEXT,
     "source_object" TEXT,
     "source_at" TIMESTAMP(3),
@@ -131,6 +140,8 @@ CREATE TABLE "databases" (
 CREATE UNIQUE INDEX "databases_vdc_id_name_key" ON "databases"("vdc_id", "name") WHERE "kept_until" IS NULL;
 
 CREATE UNIQUE INDEX "databases_cluster_id_object_key" ON "databases"("cluster_id", "object");
+
+CREATE UNIQUE INDEX "databases_cluster_id_address_key" ON "databases"("cluster_id", "address") WHERE "kept_until" IS NULL;
 
 CREATE INDEX "databases_platform_id_idx" ON "databases"("platform_id");
 

@@ -340,6 +340,10 @@ func TestPlatform(t *testing.T) {
 			t.Errorf("%s: %d %v", name, status, out)
 		}
 	}
+	apitest.Exec(t, f.k, `UPDATE databases SET allowed_shared = false, leaving_shared = true`)
+	if status, out := f.ask("root", "PUT", base+"/"+id, wish(set("allow", obj{"addresses": true, "networks": true, "shared": []string{"192.0.2.11"}}))); status != http.StatusConflict || out["code"] != "IN_USE" {
+		t.Errorf("other shared addresses, while the old ones may get through: %d %v", status, out)
+	}
 	if status, out := f.ask("root", "DELETE", base+"/"+id, nil); status != http.StatusConflict || out["code"] != "IN_USE" {
 		t.Errorf("deleting it with a database: %d %v", status, out)
 	}

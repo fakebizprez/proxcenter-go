@@ -13,6 +13,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/vdcnet"
 )
 
@@ -35,20 +36,26 @@ func (f *fixture) publicAddress(id, vdc, address, givenBack string) {
 
 // choose is what a request does with a choice.
 func (f *fixture) choose(a allowed) (out []string, err error) {
-	err = vdcnet.Alone(f.Context(), f.k, func() error {
+	err = a.alone(apitest.Call(f.T, f.k, ""), func() error {
 		return pgx.BeginFunc(f.Context(), f.k.DB, func(tx pgx.Tx) error {
 			p, err := find(f.Context(), tx, "p", "")
 			if err != nil {
 				return err
 			}
-			ranges, err := a.ranges(f.Context(), tx, p, "shop", "acme")
+			d, err := inVDC("shop").one(f.Context(), tx, "d1", " FOR UPDATE")
 			if err != nil {
 				return err
 			}
-			for _, r := range ranges {
-				out = append(out, r.String())
+			own, err := a.ranges(f.Context(), tx, p, d)
+			if err != nil {
+				return err
 			}
-			_, err = tx.Exec(f.Context(), `UPDATE databases SET allowed_networks = $1, allowed_shared = $2 WHERE id = 'd1'`, append([]string{}, a.Networks...), a.Shared)
+			all, err := a.withShared(p, own)
+			if err != nil {
+				return err
+			}
+			out = texts(all)
+			_, err = tx.Exec(f.Context(), `UPDATE databases SET allowed_networks = $1, allowed_shared = $2, ranges = $3 WHERE id = 'd1'`, append([]string{}, a.Networks...), a.Shared, texts(own))
 			return err
 		})
 	})
@@ -110,8 +117,13 @@ func TestAllowed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err := (allowed{Addresses: []string{"ip1", "ip2", "ip3", "x"}, Networks: []string{"web", "theirs", "none"}, Shared: true}).still(t.Context(), f.k.DB, p, "shop"); err != nil || fmt.Sprint(got) != "[10.1.0.0/24 192.0.2.10/32 203.0.113.10/32]" {
-		t.Errorf("a stored choice lets in %v, %v", got, err)
+	stored := allowed{Addresses: []string{"ip1", "ip2", "ip3", "x"}, Networks: []string{"web", "theirs", "none"}, Shared: true}
+	own, err := stored.still(t.Context(), f.k.DB, "shop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := stored.withShared(p, own); err != nil || fmt.Sprint(own) != "[10.1.0.0/24 203.0.113.10/32]" || fmt.Sprint(got) != "[10.1.0.0/24 192.0.2.10/32 203.0.113.10/32]" {
+		t.Errorf("a stored choice lets in %v, and is %v, %v", got, own, err)
 	}
 	apitest.Exec(t, f.k, `UPDATE database_platforms SET lets_addresses = false, lets_networks = false, nat_addresses = '{}'`)
 	for name, a := range map[string]allowed{"a network that is not routed": {Networks: []string{"web"}}, "a shared address that is switched off": {Shared: true}, "public addresses without a route": {Addresses: []string{"x"}}} {
@@ -216,8 +228,158 @@ func TestSameSubnetOfAnotherTenant(t *testing.T) {
 			default:
 				t.Fatalf("both or none: %v and %d", err, status)
 			}
-			apitest.Exec(t, f.k, `DELETE FROM tenant_networks`, `UPDATE databases SET allowed_networks = '{}'`)
+			apitest.Exec(t, f.k, `DELETE FROM tenant_networks`, `UPDATE databases SET allowed_networks = '{}', ranges = '{}'`)
 		}
 		t.Log(first)
 	})
+}
+
+// lets returns who comes through the Service of a database now.
+func (s *stage) lets(d *database) string {
+	s.Helper()
+	return strings.Join(k8s.Strings(s.object(core+"/"+d.Namespace+"/services/"+d.Object+"-lb"), "spec", "loadBalancerSourceRanges"), " ")
+}
+
+const (
+	notOwn  = "A database lets in networks with private addresses only, such as 10.1.0.0/24"
+	wide    = "A database lets in networks of up to 4096 addresses, which is a /20"
+	tooMuch = "All networks that the databases here let in may have 16384 addresses together. One that was taken off a list counts until that has reached the database"
+)
+
+// A tenant chooses its ranges itself, and no other one gets a range that a database lets
+// in. So nobody opens a database to the internet, or takes the ranges of all others.
+func TestRangesOfNetworks(t *testing.T) {
+	s := serving(t)
+	apitest.Exec(t, s.k, `UPDATE database_platforms SET nat_addresses = '{}'`)
+	id := s.created()
+	d := s.row(id)
+	for name, c := range map[string]struct{ cidr, lets, says string }{
+		"the widest one":                  {"10.16.0.0/20", "10.16.0.0/20", ""},
+		"one that is wider":               {"10.32.0.0/19", "", wide},
+		"a very wide one":                 {"10.0.0.0/8", "", wide},
+		"all addresses":                   {"0.0.0.0/0", "", notOwn},
+		"addresses of the internet":       {"198.51.100.0/24", "", notOwn},
+		"half in the internet":            {"192.168.0.0/15", "", wide},
+		"as Node took it, with a zero":    {"10.9.0.0/024", "10.9.0.0/24", ""},
+		"as Node took it, with something": {"10.9.1.0/24 x", "10.9.1.0/24", ""},
+	} {
+		s.network("net", "shop", c.cidr)
+		status, out := s.ask("ann", "PATCH", mine+"/"+id, obj{"allowed": obj{"networks": []string{"net"}}})
+		if c.says != "" && (status != http.StatusConflict || out["code"] != "RANGE" || out["error"] != c.says) || c.says == "" && status != http.StatusAccepted {
+			t.Errorf("%s: %d %v", name, status, out)
+		}
+		if got := s.done(id); c.says == "" && (got["state"] != "ready" || s.lets(d) != c.lets) {
+			t.Errorf("%s: it lets in %s, and is %v", name, s.lets(d), got)
+		}
+		s.runs.Wait()
+		if status == http.StatusAccepted {
+			s.changed(id, obj{"allowed": obj{}})
+		}
+		apitest.Exec(t, s.k, `DELETE FROM vdc_vnets`)
+	}
+}
+
+// All databases of a virtual datacenter hold a limited number of addresses together.
+func TestMostHeld(t *testing.T) {
+	s := serving(t)
+	for i := range 5 {
+		s.network(fmt.Sprintf("n%d", i), "shop", fmt.Sprintf("10.1.%d.0/20", i*16))
+	}
+	id, other := s.created(), s.created(set("name", "other"))
+	choose := func(id string, nets ...string) string {
+		t.Helper()
+		status, out := s.ask("ann", "PATCH", mine+"/"+id, obj{"allowed": obj{"networks": nets}})
+		s.runs.Wait()
+		if status == http.StatusConflict && out["code"] == "RANGE" && out["error"] == tooMuch {
+			return "too much"
+		}
+		return fmt.Sprint(status)
+	}
+	for _, c := range []struct {
+		id, want string
+		nets     []string
+	}{
+		{id, "too much", []string{"n0", "n1", "n2", "n3", "n4"}},
+		{id, "202", []string{"n0", "n1", "n2", "n3"}},
+		{other, "202", []string{"n0", "n1"}}, // the same ones count once
+		{other, "too much", []string{"n4"}},
+		{id, "too much", []string{"n0", "n1", "n2", "n4"}}, // n3 may still get through meanwhile
+		{id, "202", []string{"n0", "n1", "n2"}},
+		{id, "202", []string{"n0", "n1", "n2", "n4"}},
+		{other, "too much", []string{"n3"}},
+	} {
+		if got := choose(c.id, c.nets...); got != c.want {
+			t.Errorf("%v: %s", c.nets, got)
+		}
+	}
+	if status, out := s.ask("ann", "POST", mine, order(set("name", "third"), set("allowed", obj{"networks": []string{"n3"}}))); status != http.StatusConflict || out["error"] != tooMuch {
+		t.Errorf("an order: %d %v", status, out)
+	}
+}
+
+// What somebody else has stored stops no work on a database, whatever it looks like.
+func TestRangesOfOthersStopNothing(t *testing.T) {
+	s := serving(t)
+	s.network("web", "shop", "10.1.0.0/24")
+	s.network("odd", "other", "10.9.0.0/024")
+	s.network("text", "other", "no range at all")
+	id := s.created(set("allowed", obj{"networks": []string{"web"}}))
+	d := s.row(id)
+	s.changed(id, obj{"allowed": obj{}})
+	s.changed(id, obj{"allowed": obj{"networks": []string{"web"}}})
+	s.changed(id, obj{"storageGb": 30})
+	if s.lets(d) != "10.1.0.0/24" {
+		t.Errorf("it lets in %s", s.lets(d))
+	}
+	// One of its own that is no range any more lets nobody in.
+	apitest.Exec(t, s.k, `UPDATE vdc_subnets SET cidr = 'x' WHERE vnet_id = 'web'`)
+	s.changed(id, obj{"storageGb": 31})
+	if s.lets(d) != nobody.String() {
+		t.Errorf("without a range it lets in %s", s.lets(d))
+	}
+	if got := s.deleted(id, "name=shop"); got["state"] != "kept" {
+		t.Errorf("%v\n%s", got, s.story())
+	}
+	// The odd one is a range all the same, and counts.
+	s.network("same", "shop", "10.9.0.0/24")
+	if status, out := s.ask("ann", "POST", mine, order(set("allowed", obj{"networks": []string{"same"}}))); status != http.StatusConflict || out["code"] != "RANGE" {
+		t.Errorf("the range of another tenant: %d %v", status, out)
+	}
+}
+
+// A filter cannot tell a machine in a network from one with the same public address.
+func TestPublicAddressInNetworkOfAnother(t *testing.T) {
+	s := serving(t)
+	s.member("bob", "rival", mayView, manages)
+	const theirs = "/api/v1/vdcs/other/databases"
+	s.network("web", "shop", "10.50.0.0/24")
+	s.publicAddress("ip2", "other", "10.50.0.11", "NULL") // of a pool that is not in the internet
+	s.publicAddress("ip3", "other", "203.0.113.11", "NULL")
+	web, ip := obj{"networks": []string{"web"}}, obj{"addresses": []string{"ip2"}}
+	id := s.created(set("allowed", web))
+	if status, out := s.ask("bob", "POST", theirs, order(set("allowed", ip))); status != http.StatusConflict || out["code"] != "RANGE" {
+		t.Errorf("an address in the network of another tenant: %d %v", status, out)
+	}
+	s.changed(id, obj{"allowed": obj{}})
+	// The network goes, and with it what stands against the address.
+	apitest.Exec(t, s.k, `DELETE FROM vdc_vnets`)
+	if status, out := s.ask("bob", "POST", theirs, order(set("allowed", ip))); status != http.StatusAccepted {
+		t.Fatalf("%d %v", status, out)
+	}
+	s.runs.Wait()
+	s.network("web", "shop", "10.50.0.0/24")
+	if status, out := s.ask("ann", "PATCH", mine+"/"+id, obj{"allowed": web}); status != http.StatusConflict || out["code"] != "RANGE" {
+		t.Errorf("a network with the address of another tenant: %d %v", status, out)
+	}
+	// Nobody makes such a network either, also not when the address is one of the internet.
+	vdcnet.Register(s.k)
+	if status, out := s.ask("bob", "POST", theirs, order(set("name", "second"), set("allowed", obj{"addresses": []string{"ip3"}}))); status != http.StatusAccepted {
+		t.Fatalf("%d %v", status, out)
+	}
+	s.runs.Wait()
+	for i, cidr := range []string{"10.50.0.0/16", "203.0.113.0/24"} {
+		if status, out := s.ask("root", "POST", "/api/v1/admin/tenant-networks", obj{"tenantId": "acme", "name": fmt.Sprintf("wide%d", i), "subnet": obj{"cidr": cidr, "gateway": cidr[:len(cidr)-4] + "1"}}); status != http.StatusConflict {
+			t.Errorf("making %s: %d %v", cidr, status, out)
+		}
+	}
 }

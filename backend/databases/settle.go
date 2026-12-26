@@ -17,11 +17,13 @@ var errNotLost = refuse(http.StatusConflict, "NOT_LOST", "The database is where 
 //
 // An object that a restore of the cluster brought back is older than our table, and may
 // let in who may not any more. So taking it over also writes its settings again. That
-// also helps when the object kept its uid, which nobody can see from here.
+// also helps when the object kept its uid, which nobody can see from here. While it was
+// lost, MetalLB may have given its address to something else. Then it needs a new one.
 func settle(c *api.Call) error {
 	var said struct {
-		Name string `json:"name"`
-		As   string `json:"as"`
+		Name       string `json:"name"`
+		As         string `json:"as"`
+		NewAddress bool   `json:"newAddress"` // because something else has the old one
 	}
 	if err := read(c, &said); err != nil {
 		return err
@@ -73,7 +75,9 @@ func settle(c *api.Call) error {
 			if _, err := tx.Exec(ctx, `UPDATE database_spaces SET uid = $3 WHERE platform_id = $1 AND vdc_id = $2`, d.Platform, d.VDC, uidOf(space)); err != nil {
 				return err
 			}
-			_, err := tx.Exec(ctx, `UPDATE databases SET uid = $2, deleted_at = NULL, recover_from = NULL, recover_to = NULL WHERE id = $1`, d.ID, uidOf(o))
+			// A size that found no room is given up here too, as with every change.
+			_, err := tx.Exec(ctx, `UPDATE databases SET uid = $2, deleted_at = NULL, recover_from = NULL, recover_to = NULL, address = CASE WHEN $3 THEN NULL ELSE address END, has_room = true,
+				size = coalesce(fits_size, size), vcpus = coalesce(fits_vcpus, vcpus), memory_mb = coalesce(fits_memory_mb, memory_mb), instances = coalesce(fits_instances, instances) WHERE id = $1`, d.ID, uidOf(o), said.NewAddress)
 			return err
 		}
 	}

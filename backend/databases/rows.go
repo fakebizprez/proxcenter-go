@@ -24,10 +24,13 @@ type database struct {
 	Class                              string
 	Instances                          int
 	Spread, HasRoom                    bool
+	Fitted                             Size // the last size that found room, and the number of instances with it
+	FittedInstances                    int
 	Address                            string
 	Allowed                            allowed
-	Leaving                            allowed // off the list, and maybe not out of the filters yet
-	Source, SourceObject               string  // the database whose backup it began with, and its name in the cluster
+	Leaving                            allowed  // off the list, and maybe not out of the filters yet
+	Ranges                             []string // of both, but for the shared addresses: no other tenant gets them
+	Source, SourceObject               string   // the database whose backup it began with, and its name in the cluster
 	SourceAt                           *time.Time
 	Run, Work                          string // the last work on it, and its name in works
 	CA, Problem                        string
@@ -36,14 +39,14 @@ type database struct {
 	From, To                           *time.Time // one can go back to, once it is kept
 }
 
-const databaseColumns = `d.id, d.vdc_id, d.tenant_id, d.platform_id, d.cluster_id, d.namespace, d.object, coalesce(d.uid, ''), d.name, d.image, d.size, d.vcpus, d.memory_mb, d.storage_gb, d.storage_class, d.instances, d.spread, d.has_room,
-	coalesce(d.address, ''), d.allowed_addresses, d.allowed_networks, d.allowed_shared, d.leaving_addresses, d.leaving_networks, coalesce(d.source_id, ''), coalesce(d.source_object, ''), d.source_at, coalesce(d.run_id, ''), d.work, coalesce(d.ca, ''), d.problem,
+const databaseColumns = `d.id, d.vdc_id, d.tenant_id, d.platform_id, d.cluster_id, d.namespace, d.object, coalesce(d.uid, ''), d.name, d.image, d.size, d.vcpus, d.memory_mb, d.storage_gb, d.storage_class, d.instances, d.spread, d.has_room, coalesce(d.fits_size, ''), coalesce(d.fits_vcpus, 0), coalesce(d.fits_memory_mb, 0), coalesce(d.fits_instances, 0),
+	coalesce(d.address, ''), d.allowed_addresses, d.allowed_networks, d.allowed_shared, d.leaving_addresses, d.leaving_networks, d.leaving_shared, d.ranges, coalesce(d.source_id, ''), coalesce(d.source_object, ''), d.source_at, coalesce(d.run_id, ''), d.work, coalesce(d.ca, ''), d.problem,
 	d.created_at, d.ready_at, d.deleted_at, d.kept_until, d.purged_at, d.recover_from, d.recover_to`
 
 func scanDatabase(row pgx.CollectableRow) (*database, error) {
 	d := &database{}
-	return d, row.Scan(&d.ID, &d.VDC, &d.Tenant, &d.Platform, &d.Cluster, &d.Namespace, &d.Object, &d.UID, &d.Name, &d.Image, &d.Size.Name, &d.Size.VCPUs, &d.Size.MemoryMB, &d.StorageGB, &d.Class, &d.Instances, &d.Spread, &d.HasRoom,
-		&d.Address, &d.Allowed.Addresses, &d.Allowed.Networks, &d.Allowed.Shared, &d.Leaving.Addresses, &d.Leaving.Networks, &d.Source, &d.SourceObject, &d.SourceAt, &d.Run, &d.Work, &d.CA, &d.Problem,
+	return d, row.Scan(&d.ID, &d.VDC, &d.Tenant, &d.Platform, &d.Cluster, &d.Namespace, &d.Object, &d.UID, &d.Name, &d.Image, &d.Size.Name, &d.Size.VCPUs, &d.Size.MemoryMB, &d.StorageGB, &d.Class, &d.Instances, &d.Spread, &d.HasRoom, &d.Fitted.Name, &d.Fitted.VCPUs, &d.Fitted.MemoryMB, &d.FittedInstances,
+		&d.Address, &d.Allowed.Addresses, &d.Allowed.Networks, &d.Allowed.Shared, &d.Leaving.Addresses, &d.Leaving.Networks, &d.Leaving.Shared, &d.Ranges, &d.Source, &d.SourceObject, &d.SourceAt, &d.Run, &d.Work, &d.CA, &d.Problem,
 		&d.Created, &d.Ready, &d.Deleted, &d.Kept, &d.Purged, &d.From, &d.To)
 }
 
@@ -81,6 +84,15 @@ func (w in) one(ctx context.Context, db k8s.Querier, id, lock string) (*database
 // byID returns a database for the work on it.
 func byID(ctx context.Context, db k8s.Querier, id string) (*database, error) {
 	return in{"id", id}.one(ctx, db, id, "")
+}
+
+// has returns the size and the number of instances that the cluster has: those that found
+// room last.
+func (d *database) has() (Size, int) {
+	if d.HasRoom || d.FittedInstances == 0 {
+		return d.Size, d.Instances
+	}
+	return d.Fitted, d.FittedInstances
 }
 
 func (d *database) needs() need { return need{d.Size.VCPUs, d.Size.MemoryMB, d.StorageGB, d.Instances} }

@@ -65,10 +65,10 @@ func (a *allowed) check() error {
 	return nil
 }
 
-// alone runs f, and keeps other networks from being made meanwhile when the choice has
-// some. The transaction that stores the choice must begin inside.
+// alone runs f, and keeps others from getting a network or choosing a range meanwhile
+// when the choice has ranges. The transaction that stores the choice must begin inside.
 func (a allowed) alone(c *api.Call, f func() error) error {
-	if len(a.Networks) == 0 {
+	if len(a.Networks)+len(a.Addresses) == 0 {
 		return f()
 	}
 	return vdcnet.Alone(c.Context(), c.Kit, f)
@@ -183,9 +183,11 @@ func createDatabase(c *api.Call, v vdc.Place) (*database, error) {
 			if err := p.make(&w, d); err != nil {
 				return err
 			}
-			if _, err := d.Allowed.ranges(ctx, tx, p, v.ID, v.Tenant); err != nil {
+			from, err := d.Allowed.ranges(ctx, tx, p, d)
+			if err != nil {
 				return err
 			}
+			d.Ranges = texts(from)
 			if err := reserve(ctx, tx, p.ID, v.ID, need{}, d.needs()); err != nil {
 				return err
 			}
@@ -207,10 +209,10 @@ func (d *database) insert(ctx context.Context, tx pgx.Tx, by string) error {
 		return err
 	}
 	_, err := tx.Exec(ctx, `INSERT INTO databases (id, vdc_id, tenant_id, platform_id, cluster_id, namespace, object, name, image, size, vcpus, memory_mb, storage_gb, storage_class, instances,
-			allowed_addresses, allowed_networks, allowed_shared, source_id, source_object, source_at, created_by, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, nullif($19, ''), nullif($20, ''), $21, nullif($22, ''), $23)`,
+			allowed_addresses, allowed_networks, allowed_shared, ranges, source_id, source_object, source_at, created_by, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, nullif($20, ''), nullif($21, ''), $22, nullif($23, ''), $24)`,
 		d.ID, d.VDC, d.Tenant, d.Platform, d.Cluster, d.Namespace, d.Object, d.Name, d.Image, d.Size.Name, d.Size.VCPUs, d.Size.MemoryMB, d.StorageGB, d.Class, d.Instances,
-		d.Allowed.Addresses, d.Allowed.Networks, d.Allowed.Shared, d.Source, d.SourceObject, d.SourceAt, by, d.Created)
+		d.Allowed.Addresses, d.Allowed.Networks, d.Allowed.Shared, d.Ranges, d.Source, d.SourceObject, d.SourceAt, by, d.Created)
 	var e *pgconn.PgError
 	if errors.As(err, &e) && e.ConstraintName == "databases_vdc_id_name_key" {
 		return refuse(http.StatusConflict, "NAME_TAKEN", "Another database here has this name", nil)

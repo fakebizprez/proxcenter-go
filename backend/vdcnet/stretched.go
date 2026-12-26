@@ -214,7 +214,7 @@ func createNetwork(c *api.Call) error {
 				id, tenant, name, text, pveName, vni, mtu, c.Caller.UserID); err != nil {
 				return err
 			}
-			if _, err := tx.Exec(w.ctx, insertPool, ids.UUID(), id, s.cidr, s.gateway, s.nameServers); err != nil {
+			if _, err := tx.Exec(w.ctx, insertPool, ids.UUID(), id, clean(s.cidr), s.gateway, s.nameServers); err != nil {
 				return err
 			}
 			if n, err = stretchedNetwork(w, tx, id); err != nil {

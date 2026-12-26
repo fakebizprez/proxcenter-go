@@ -45,6 +45,7 @@ type letIn struct {
 	Addresses []letAddress `json:"addresses"`
 	Networks  []letNetwork `json:"networks"`
 	Shared    bool         `json:"shared"`
+	Leaving   bool         `json:"leaving"` // what was taken off the list may still get through
 }
 
 type letAddress struct {
@@ -160,7 +161,7 @@ func (d *database) view(ctx context.Context, k *api.Kit, n names, lines bool) (v
 	state, problem, has := d.stateOf(s, w)
 	v := view{ID: d.ID, Name: d.Name, Platform: d.Platform, State: state, Problem: problem, Version: versionOf(d.Image), Newer: newer(d.Image), Size: d.Size, StorageGB: d.StorageGB, Instances: d.Instances,
 		Host: d.Address, Port: databasePort, User: user, Database: user, CA: d.CA, KeptUntil: at(d.Kept), CreatedAt: web.Time{Time: d.Created},
-		Allowed: letIn{Addresses: []letAddress{}, Networks: []letNetwork{}, Shared: d.Allowed.Shared}}
+		Allowed: letIn{Addresses: []letAddress{}, Networks: []letNetwork{}, Shared: d.Allowed.Shared, Leaving: !d.Leaving.empty()}}
 	for _, id := range d.Allowed.Addresses {
 		if a, ok := n.addresses[id]; ok {
 			v.Allowed.Addresses = append(v.Allowed.Addresses, letAddress{id, a.String()})

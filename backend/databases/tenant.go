@@ -30,13 +30,13 @@ func registerTenant(k *api.Kit) {
 	k.Path(all+"/{database}", map[string]api.Route{
 		"GET":    {Do: sees(getDatabase)},
 		"PATCH":  {Do: changes("update", changeDatabase), Audit: row("update")},
-		"DELETE": {Do: changes("delete", deleteDatabase), Audit: row("delete")},
+		"DELETE": {Do: changes("delete", inTheirs(deleteDatabase)), Audit: row("delete")},
 	})
 	k.Path(all+"/{database}/continue", map[string]api.Route{"POST": {Do: changes("continue", continueWork), Audit: row("continue")}})
 	k.Path(all+"/{database}/backups", map[string]api.Route{
 		"GET":    {Do: sees(listBackups)},
 		"POST":   {Do: changes("backup", takeBackup), Audit: row("backup")},
-		"DELETE": {Do: changes("delete_backups", removeBackups), Audit: row("delete_backups")},
+		"DELETE": {Do: changes("delete_backups", inTheirs(removeBackups)), Audit: row("delete_backups")},
 	})
 	k.Path(all+"/{database}/password/show", map[string]api.Route{"POST": {Do: changes("password_show", showPassword), Audit: row("password_show")}})
 	k.Path(all+"/{database}/password/reset", map[string]api.Route{"POST": {Do: changes("password_reset", resetPassword), Audit: row("password_reset")}})
@@ -97,6 +97,18 @@ func showDatabase(c *api.Call, status int, where in, id string) (*database, erro
 		return nil, err
 	}
 	return d, c.JSON(status, data{shown[0]})
+}
+
+// show answers with a database as whoever looks there reads it, and returns it.
+func (w in) show(c *api.Call, status int, id string) (*database, error) {
+	if w == inPlatform(w.id) {
+		d, err := w.one(c.Context(), c.DB, id, "")
+		if err != nil {
+			return nil, err
+		}
+		return d, answerInside(c, status)
+	}
+	return showDatabase(c, status, w, id)
 }
 
 func getDatabase(c *api.Call, v vdc.Place) error {

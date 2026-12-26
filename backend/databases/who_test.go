@@ -42,6 +42,8 @@ var platformRoutes = []route{
 	{"GET", "/databases", nil, false, false},
 	{"GET", "/databases/DB", nil, false, false},
 	{"POST", "/databases/DB/settle", obj{"name": "shop", "as": "gone"}, true, false},
+	{"DELETE", "/databases/DB", nil, true, false},
+	{"DELETE", "/databases/DB/backups", nil, true, false},
 }
 
 // role gives a user of a tenant a role, such as on a pool.
@@ -96,8 +98,9 @@ func TestWho(t *testing.T) {
 	for _, r := range platformRoutes {
 		for user := range who {
 			status, out := s.ask(user, r.method, base+"/p"+strings.ReplaceAll(r.path, "DB", id), r.body)
-			// Settling a database that is not lost is a conflict for who may.
-			if want := user == "root"; (status == http.StatusOK || status == http.StatusConflict) != want {
+			// Settling a database that is not lost is a conflict for who may, and a deletion
+			// without its name a bad request.
+			if want := user == "root"; (status == http.StatusOK || status == http.StatusConflict || status == http.StatusBadRequest) != want {
 				t.Errorf("%s %s as %q: %d %v", r.method, r.path, user, status, out)
 			}
 		}
@@ -304,6 +307,17 @@ func TestPassword(t *testing.T) {
 	for _, what := range []string{"show", "reset"} {
 		if status, out := s.ask("root", "POST", mine+"/"+id+"/password/"+what, nil); status != http.StatusForbidden || strings.Contains(fmt.Sprint(out), now) {
 			t.Errorf("%s by the provider: %d %v", what, status, out)
+		}
+	}
+	// Also not after switching to the tenant, as a super admin can to any.
+	apitest.Exec(t, s.k, `UPDATE user_tenants SET is_default = false WHERE user_id = 'root'`, `INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('root', 'acme', true, now())`)
+	own, _ := s.ask("root", "GET", mine+"/"+id, nil)
+	if other, _ := s.ask("root", "GET", "/api/v1/vdcs/other/databases", nil); own != http.StatusOK || other != http.StatusNotFound {
+		t.Fatalf("the provider did not switch: %d and %d", own, other)
+	}
+	for _, what := range []string{"show", "reset"} {
+		if status, out := s.ask("root", "POST", mine+"/"+id+"/password/"+what, nil); status != http.StatusForbidden || out["code"] != "TENANT_ONLY" {
+			t.Errorf("%s by the provider in the tenant: %d %v", what, status, out)
 		}
 	}
 	// A Secret that is not that of the database is neither read nor changed.

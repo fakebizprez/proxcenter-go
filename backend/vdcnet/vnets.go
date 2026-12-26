@@ -460,7 +460,7 @@ func (w networks) create(v target, in wishes, vni *int) (id, name string, pve cl
 			return err
 		}
 		_, err = tx.Exec(w.ctx, `INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway, dns_servers, ipam_enabled, created_at) VALUES ($1, $2, $3, $4, $5, $6, now())`,
-			ids.UUID(), id, in.subnet.cidr, in.subnet.gateway, in.subnet.nameServers, !in.external)
+			ids.UUID(), id, clean(in.subnet.cidr), in.subnet.gateway, in.subnet.nameServers, !in.external)
 		return err
 	})
 	if err != nil {

@@ -185,16 +185,15 @@ func TestChangeWithoutRoom(t *testing.T) {
 	if got := s.done(id); got["state"] != "failed" || got["problem"] != errNoRoom.text || got["serving"] != 1.0 || s.pg.Restarts(d.Object) != 0 {
 		t.Errorf("without room: %v", got)
 	}
-	// Another change does not bring the size along that has no room.
-	if status, out := s.ask("ann", "PATCH", mine+"/"+id, obj{"storageGb": 21}); status != http.StatusAccepted {
-		t.Fatalf("%d %v", status, out)
-	}
-	if got := s.done(id); got["state"] != "failed" || got["problem"] != errNoRoom.text || s.pg.Restarts(d.Object) != 0 {
+	// Another change does not bring the size along that has no room. It gives it up.
+	if got := s.changed(id, obj{"storageGb": 21}); got["size"].(obj)["name"] != "small" || got["storageGb"] != 21.0 || s.pg.Restarts(d.Object) != 0 {
 		t.Errorf("another change after it: %v", got)
 	}
 	// The same again is not taken for done.
-	if status, _ := s.ask("ann", "PATCH", mine+"/"+id, obj{"size": "large"}); status != http.StatusAccepted || s.done(id)["state"] != "failed" {
-		t.Errorf("again: %d", status)
+	for range 2 {
+		if status, _ := s.ask("ann", "PATCH", mine+"/"+id, obj{"size": "large"}); status != http.StatusAccepted || s.done(id)["state"] != "failed" {
+			t.Errorf("again: %d", status)
+		}
 	}
 	if got := s.changed(id, obj{"size": "small"}); got["size"].(obj)["vcpus"] != 1.0 || s.pg.Restarts(d.Object) != 0 {
 		t.Errorf("taken back: %v", got)
@@ -215,6 +214,90 @@ func TestChangeWithoutRoom(t *testing.T) {
 	s.changed(three, obj{"allowed": obj{"shared": true}})
 	if n := s.pg.Restarts(s.row(three).Object); n != 0 {
 		t.Errorf("%d restarts", n)
+	}
+}
+
+// Access can be taken away at any time, also after a change of the size that found no room
+// and while the size that the database has is not offered any more.
+func TestAccessWithoutRoom(t *testing.T) {
+	for name, big := range map[string]obj{"a larger size": {"size": "large"}, "more instances": {"instances": 3}} {
+		t.Run(name, func(t *testing.T) {
+			s := serving(t)
+			id := s.created(set("allowed", obj{"shared": true}))
+			d := s.row(id)
+			for i := range 3 {
+				cpu := "3"
+				if i == 2 {
+					cpu = "1"
+				}
+				s.kube.Put(t, fmt.Sprintf("/api/v1/nodes/n%d", i+1), strings.Replace(aNode(fmt.Sprintf("n%d", i+1), fmt.Sprintf("pve%d", i+1), ""), `"status":{`, `"status":{"allocatable":{"cpu":"`+cpu+`","memory":"64Gi"},`, 1))
+			}
+			fails := func() {
+				t.Helper()
+				if status, out := s.ask("ann", "PATCH", mine+"/"+id, big); status != http.StatusAccepted || s.done(id)["problem"] != errNoRoom.text {
+					t.Fatalf("%d %v", status, out)
+				}
+			}
+			fails()
+			// Neither what it has nor its number of instances is offered any more.
+			apitest.Exec(t, s.k, `DELETE FROM database_sizes WHERE name = 'small'`, `UPDATE database_platforms SET instances = '{3}'`)
+			got := s.changed(id, obj{"allowed": obj{}})
+			if s.lets(d) != nobody.String() || got["size"].(obj)["name"] != "small" || got["instances"] != 1.0 || s.pg.Restarts(d.Object) != 0 {
+				t.Errorf("it lets in %s, and is %v", s.lets(d), got)
+			}
+			fails()
+			back := obj{"size": "small"}
+			if big["instances"] != nil {
+				back = obj{"instances": 1}
+			}
+			if got := s.changed(id, back); got["size"].(obj)["vcpus"] != 1.0 || got["instances"] != 1.0 || s.pg.Restarts(d.Object) != 0 {
+				t.Errorf("taken back: %v", got)
+			}
+			// Nor does the provider wait for a node to take it over with the right list.
+			fails()
+			if status, out := s.ask("root", "POST", base+"/p/databases/"+id+"/settle", obj{"name": "shop", "as": "found"}); status != http.StatusAccepted {
+				t.Fatalf("%d %v", status, out)
+			}
+			if got := s.done(id); got["state"] != "ready" || got["size"].(obj)["name"] != "small" || got["instances"] != 1.0 {
+				t.Errorf("settled: %v", got)
+			}
+			// Once there is room, the work goes on where it stopped.
+			fails()
+			for i := range 3 {
+				s.kube.Put(t, fmt.Sprintf("/api/v1/nodes/n%d", i+1), aNode(fmt.Sprintf("n%d", i+1), fmt.Sprintf("pve%d", i+1), ""))
+			}
+			if status, out := s.ask("ann", "POST", mine+"/"+id+"/continue", nil); status != http.StatusAccepted {
+				t.Fatalf("%d %v", status, out)
+			}
+			if got := s.done(id); got["state"] != "ready" || got["size"].(obj)["name"] == "small" && got["serving"] != 3.0 {
+				t.Errorf("with room: %v", got)
+			}
+		})
+	}
+}
+
+// While what left the list may still get through, the answer says so.
+func TestLeavingShows(t *testing.T) {
+	s := serving(t)
+	s.network("web", "shop", "10.1.0.0/24")
+	id := s.created()
+	leaving := func(d obj) any { return d["allowed"].(obj)["leaving"] }
+	if got := s.done(id); leaving(got) != false {
+		t.Errorf("a new one: %v", got["allowed"])
+	}
+	for name, choice := range map[string]obj{"a network": {"networks": []string{"web"}}, "the shared address": {"shared": true}} {
+		if got := s.changed(id, obj{"allowed": choice}); leaving(got) != false {
+			t.Errorf("%s, let in: %v", name, got["allowed"])
+		}
+		s.kube.Break(func(string) k8stest.Trouble { return k8stest.Refused })
+		s.ask("ann", "PATCH", mine+"/"+id, obj{"allowed": obj{}})
+		if got := s.done(id); leaving(got) != true || got["allowed"].(obj)["shared"] != false || len(got["allowed"].(obj)["networks"].([]any)) != 0 {
+			t.Errorf("%s, after a change that stopped: %v", name, got["allowed"])
+		}
+		s.kube.Break(nil)
+		if got := s.changed(id, obj{"allowed": obj{}}); leaving(got) != false {
+			t.Errorf("%s, once it is out: %v", name, got["allowed"])
+		}
 	}
 }
 

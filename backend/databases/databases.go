@@ -61,8 +61,15 @@ func Register(k *api.Kit) {
 		"DELETE": {Do: may(settles, removeGrant), Audit: row("id", "revoke")},
 	})
 	k.Path(platforms+"/{id}/databases", map[string]api.Route{"GET": {Do: may(looks, listOfPlatform)}})
-	k.Path(platforms+"/{id}/databases/{database}", map[string]api.Route{"GET": {Do: may(looks, showInside)}})
-	k.Path(platforms+"/{id}/databases/{database}/settle", map[string]api.Route{"POST": {Do: may(settles, settle), Audit: &audit.Route{Category: "database", ResourceType: "database", ResourceParam: "database", ResourceNameBodyField: "name", Action: "settle"}}})
+	one := func(action string) *audit.Route {
+		return &audit.Route{Category: "database", ResourceType: "database", ResourceParam: "database", ResourceNameBodyField: "name", Action: action}
+	}
+	k.Path(platforms+"/{id}/databases/{database}", map[string]api.Route{
+		"GET":    {Do: may(looks, showInside)},
+		"DELETE": {Do: onPlatform("delete", deleteDatabase), Audit: one("delete")},
+	})
+	k.Path(platforms+"/{id}/databases/{database}/backups", map[string]api.Route{"DELETE": {Do: onPlatform("delete_backups", removeBackups), Audit: one("delete_backups")}})
+	k.Path(platforms+"/{id}/databases/{database}/settle", map[string]api.Route{"POST": {Do: may(settles, settle), Audit: one("settle")}})
 }
 
 // may lets only an administrator of the provider in. A change also puts the keys of a
