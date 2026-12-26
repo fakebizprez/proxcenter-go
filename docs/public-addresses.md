@@ -304,17 +304,12 @@ Read in the source of Proxmox, and still to be seen on a real cluster: that the 
 ## Left out on purpose
 
 - IPv6, moving an address between vDCs, and a second public address on one guest. Address translation on a gateway, which would leave guests as they are, needs a router we do not have.
-- Copies that `docs/replication.md` and `docs/site-recovery.md` make on another cluster. They get the networks of the plan there, and no address.
-
-- IPv6, reverse DNS, moving an address between vDCs, and a second public address on one guest. Address translation on a gateway, which would leave guests as they are, needs a router we do not have.
 - An address for the copies that `docs/replication.md` and `docs/site-recovery.md` make on another cluster. They get the networks of the plan there, and the public card stays behind, see “No other way in”.
 - Changing routes inside a running machine, because nothing signs in to it. Changes made in Proxmox itself cannot be stopped, only found.
 
 ## Build order
 
-**State:** steps 1 to 9 are built, and of step 10 the meter and what tokens and AI agents can do, against the stand-in only. The pages of the portal are there too. That of the app is not: `docs/self-service.md` has it in its stage 5.
-
-**State:** steps 1 to 9 are built, and of step 10 the meter, what tokens and AI agents can do, and the page of the app, against the stand-in only. That of the portal is not there yet: `docs/self-service.md` has it in its stage 4.
+**State:** all steps are built, against the stand-in only. The pages of the portal and that of the app are there. Records that follow an address and reverse names are in `docs/tenant-dns.md`.
 
 First comes the groundwork of `docs/self-service.md`: the permissions with their roles, the scopes, the second lists of `backend/apitoken`, `ourPermissions`, `backend/once`, `vdc.May` and `vdc.Uses`. This feature finds them there and only adds its entries. Two tests in `backend/vdc` belong to the groundwork. `TestMay`: a right on the tenant, the connection, the pool of the vDC, the pool of another one, and one guest, another tenant, the provider, a vDC that does not exist, and a token for another connection. `TestUses`: nothing, a name for each `of`, and a lookup that fails. Then come the walls of `docs/guest-walls.md` with their stand-in, and the meters of `docs/tenant-costs.md`. The tests are in `backend/publicips` on `apitest` and `harness/lab`, unless a package is named.
 

@@ -1,7 +1,9 @@
 package publicips
 
 import (
+	"context"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/tenantdns"
 	"github.com/fakebizprez/proxcenter-go/backend/tenantdns/dnstest"
@@ -69,4 +71,25 @@ func TestRecordsFollow(t *testing.T) {
 	if got := state("lb"); got != "due " {
 		t.Errorf("after its owner gave it back: %q", got)
 	}
+}
+
+// The job hears at once that an address went back, and does not wait for its next minute.
+func TestRecordGoesAtOnce(t *testing.T) {
+	s := newStage(t)
+	pool := s.pool(nil)
+	dns, records := s.dnsZone()
+	id := s.take(pool, "203.0.113.10")
+	s.want(200, "ann", "PUT", records+"www", object{"follow": object{"kind": "public-ip", "id": id}, "seen": s.want(200, "ann", "GET", records+"www", nil).text("seen")})
+	ctx, stop := context.WithCancel(t.Context())
+	over := make(chan struct{})
+	go func() { defer close(over); s.Kit.Run(ctx) }()
+	defer func() { stop(); <-over }()
+	s.want(200, "ann", "DELETE", mine+"/"+id, nil)
+	for range 100 {
+		if dns.Contents("shop.cust.net", "www.shop.cust.net", "A") == nil {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Error("the record is still there after five seconds")
 }
