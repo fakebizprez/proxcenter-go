@@ -40,6 +40,13 @@ type pastTask struct {
 	Start   time.Time `json:"ts"`
 }
 
+// running is everything that runs. Unavailable has an entry for each cluster that did
+// not answer.
+type running struct {
+	Tasks []runningTask `json:"data"`
+	Meta  struct{ Unavailable []struct{} }
+}
+
 // starter is who started a task.
 type starter struct{ Email string }
 
@@ -123,7 +130,7 @@ func activity(v *visit) templ.Component {
 	}
 	var (
 		found     taskHistory
-		live      data[[]runningTask]
+		live      running
 		noRunning *problem
 	)
 	atOnce(
@@ -135,14 +142,18 @@ func activity(v *visit) templ.Component {
 		// However few it is asked for, this route returns everything that runs. The one
 		// that lists only that does not know the names of the machines.
 		func() {
-			live, noRunning = ask[data[[]runningTask]](v, get("/api/v1/events").where("source", "tasks", "limit", "1"))
+			live, noRunning = ask[running](v, get("/api/v1/events").where("source", "tasks", "limit", "1"))
 		},
 	)
 	if no := firstOf(h.no, noRunning); no != nil && no.status == http.StatusForbidden {
 		return v.failed(no)
 	}
 	h.Tasks, h.Meta = found.Tasks, found.Meta
-	return activityPage(v, slices.DeleteFunc(live.Data, func(t runningTask) bool { return t.Ended != nil }), noRunning, h)
+	live.Tasks = slices.DeleteFunc(live.Tasks, func(t runningTask) bool { return t.Ended != nil })
+	if noRunning == nil && len(live.Meta.Unavailable) > 0 && len(live.Tasks) == 0 {
+		noRunning = v.silent("What runs could not be read.")
+	}
+	return activityPage(v, live, noRunning, h)
 }
 
 // logged is a row of the audit log.

@@ -268,7 +268,7 @@ func backups(v *visit) templ.Component {
 		return v.failed(p.noWithout)
 	}
 	if p.without = found.Data; p.noWithout == nil && len(p.without.Errors) > 0 {
-		p.noWithout = &problem{say: "This could not be read.", do: "The cluster does not answer.", link: ui.Link{Word: "Try again", To: v.here()}}
+		p.noWithout = v.silent("This could not be read.")
 	}
 	for _, j := range list.Jobs {
 		j.runs = past[j.ID]

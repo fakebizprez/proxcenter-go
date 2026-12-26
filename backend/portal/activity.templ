@@ -6,16 +6,19 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
 )
 
-templ activityPage(v *visit, runs []runningTask, noRunning *problem, h taskHistory) {
+templ activityPage(v *visit, live running, noRunning *problem, h taskHistory) {
 	@ui.Head{Title: "Activity", Under: v.activityOf(), Acts: v.toAudit()}
-	@ui.Live{ID: "now", Busy: len(runs) > 0}.With() {
+	@ui.Live{ID: "now", Busy: len(live.Tasks) > 0}.With() {
 		@ui.Part{Title: "Runs now"}.With() {
 			if noRunning != nil {
 				@noRunning
-			} else if len(runs) == 0 {
+			} else if len(live.Tasks) == 0 {
 				<p>Nothing runs at the moment.</p>
 			} else {
-				@runningTable(v, runs)
+				@runningTable(v, live.Tasks)
+				if len(live.Meta.Unavailable) > 0 {
+					<p class="quiet">More may run than this. A part could not be read.</p>
+				}
 			}
 		}
 	}
@@ -41,9 +44,9 @@ templ historyPart(v *visit, h taskHistory) {
 			if h.Meta.Truncated {
 				@ui.Note{Kind: ui.Busy, Title: "This is not all of it.", Text: "More happened in this time than can be shown. Choose a shorter one, or one machine."}
 			}
-			if len(h.Tasks) == 0 {
+			if len(h.Tasks) == 0 && len(h.Meta.Unavailable) == 0 {
 				@ui.Empty{Title: "Nothing happened in this time", Text: "Here is what was done with the machines: starts, backups, snapshots and moves."}
-			} else {
+			} else if len(h.Tasks) > 0 {
 				@taskTable(v, h.Tasks)
 				@v.pager("page", h.Meta.Page+1, h.Meta.PageSize, len(h.Tasks), h.Meta.Total)
 			}

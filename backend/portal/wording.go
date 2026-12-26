@@ -80,6 +80,12 @@ func wrongAt(field, say string) *problem {
 	return &problem{status: http.StatusUnprocessableEntity, sure: true, fields: map[string]string{field: say}}
 }
 
+// silent stands in the place of what a cluster did not tell, when the route answered all
+// the same.
+func (v *visit) silent(say string) *problem {
+	return &problem{say: say, do: "The cluster does not answer.", link: ui.Link{Word: "Try again", To: v.here()}}
+}
+
 // gone is for a thing that is not in the list it would be in.
 func (v *visit) gone() *problem {
 	return v.refused(question{method: http.MethodGet}, &api.Answered{Status: http.StatusNotFound})

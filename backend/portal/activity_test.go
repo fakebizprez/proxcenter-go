@@ -127,6 +127,21 @@ func TestActivityPage(t *testing.T) {
 		near.refuse("GET /nodes/pve1/tasks", "pve1: no quorum")
 		s.As(portaltest.Viewer).Open(page).Is(200).Has("A part of the history could not be read.").Lacks("pve1")
 		near.refuse("GET /nodes/pve1/tasks", "")
+
+		// An empty list would say that nothing goes on. A backup does.
+		quiet := []string{"Nothing runs at the moment.", "Nothing happened in this time", "pve1", "Runs for"}
+		for _, calls := range [][]string{{"GET /cluster/tasks", "GET /nodes"}, {"GET /cluster/tasks", "GET /nodes/pve1/tasks"}, {"GET /cluster/resources"}} {
+			for _, call := range calls {
+				near.refuse(call, "pve1: no quorum")
+			}
+			for _, who := range []string{portaltest.Admin, portaltest.Viewer, portaltest.OneVDC} {
+				s.As(who).Open(page).Is(200).Has("What runs could not be read.", "A part of the history could not be read.").Lacks(quiet...)
+			}
+			for _, call := range calls {
+				near.refuse(call, "")
+			}
+		}
+		s.As(portaltest.Viewer).Open(page).Has("Runs for").Lacks("could not be read")
 	})
 
 	s.Run("the audit log says what people did", func(s *portaltest.Stage) {
