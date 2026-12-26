@@ -341,7 +341,7 @@ func holderRows(v *visit, holders []holder) (rows []ui.Row) {
 			under = h.Email
 		}
 		if strings.HasSuffix(h.Email, "@service-account.invalid") {
-			to, under = "", "A service account" // no person, and so without a page
+			to, under = "", "A service account" // no person. Its page is under “Access keys”.
 		}
 		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(to, m.called(), under), ui.Text(v.where(h.Scope, h.Target))}})
 	}
