@@ -37,8 +37,8 @@ A tenant takes a public address, puts it on one of its guests, takes it off agai
 
 - **Taking** asks no cluster. One transaction locks the pool and the grant, counts, and inserts. A unique index on the address is the last guard. The ledger of `backend/quota` is not needed: it lives in memory because Proxmox shows a new guest late, and here the row is the truth.
 - **What counts for the limit** is every address of the vDC, also those that rest and those of its balancers. So a full limit stays full until the rest is over, or the vDC takes the same address back. The refusal says when that is. Otherwise one vDC could take and give back until the whole pool rests, for free.
-- **Giving back** is refused while the address has a card, or while something else relies on it (“What still holds something”). Then it rests, because DNS records and neighbors still point to the old holder. The same vDC can take it back at once. The provider sets the hours for each pool, also to 0.
-- **The address keeps its MAC** while it is taken, on whichever guest it is, so routers need not learn a new one. The next holder gets another.
+- **Giving back** is refused while the address has a card, or while something else relies on it (“What still holds something”). Then it rests, because DNS records and neighbors still point to the old holder. The same vDC can take it back at once. The provider sets the hours for each pool, also to 0. A DELETE sent again answers the same and starts no new rest.
+- **The address keeps its MAC** while it is taken, on whichever guest it is, so routers need not learn a new one. Whoever takes it back from its rest gets the same MAC with it. The next holder gets another.
 
 ## Putting it on a guest
 
@@ -159,7 +159,7 @@ func Release(ctx context.Context, tx pgx.Tx, id string, by Owner) error
 | GET, POST `/api/v1/admin/public-ip-pools` | name, connectionId, network, vlan, cidr, gateway, first, last, reserved, dns, restHours | the pools with `used`, `free`, `missingOn`, `problem` |
 | GET, PUT, DELETE `…/{id}` | the same | the pool with its grants |
 | PUT, DELETE `…/{id}/grants/{vdcId}` | `{"most": 4}` | the grant |
-| GET `…/{id}/addresses?ip=&at=` | | who has an address, or had it at a time |
+| GET `…/{id}/addresses?ip=&at=` | | who has the addresses of the pool now. With `at` (RFC 3339) who had them at that time. With `ip` alone every holder there was, the last one first, also from before this pool. At most 1000 |
 | POST `…/{id}/look`, POST `…/{id}/addresses/{ipId}/settle` | the second one: `{"address": "…"}` | what was found, and the address |
 | GET, POST `/api/v1/vdcs/{id}/public-ips` | `{"pool": "…", "address": "", "note": ""}` | `{"pools": [{"id", "name", "free", "most", "used"}], "addresses": […]}`, or the new one |
 | GET, PUT, DELETE `…/{ipId}` | `{"note": "", "open": [{"proto", "ports", "from", "note"}]}` | the address |
@@ -167,7 +167,18 @@ func Release(ctx context.Context, tx pgx.Tx, id string, by Owner) error
 | POST `…/{ipId}/attach` | `{"type": "qemu", "vmid": 101, "way": "public", "open": […], "seen": "…"}` | 202 and the address |
 | POST `…/{ipId}/detach` | | 202 and the address |
 
-An address is `{"id", "address", "pool", "note", "state", "guest": "web-01", "on": {"type", "node", "vmid", "card"}, "holder", "way", "open", "alsoOpen", "effects", "byHand", "problems", "takenAt"}` under `data`. `used` is what counts for the limit. `seen` covers the digest of `walls.Look` and the effects. Without it, or when something has changed since, an attachment answers 409 `LOOK_FIRST` with the plan, as walls do. The POSTs that make a pool or take an address know the key of `docs/safe-retries.md`.
+An address is `{"id", "address", "pool", "poolName", "note", "state", "guest": "web-01", "on": {"type", "node", "vmid", "card"}, "holder", "way", "open", "alsoOpen", "effects", "byHand", "problems", "takenAt", "restsUntil"}` under `data`. One that rests is in the list too, with the end of its rest, so that the tenant can take it back. `used` is what counts for the limit. `seen` covers the digest of `walls.Look` and the effects. Without it, or when something has changed since, an attachment answers 409 `LOOK_FIRST` with the plan, as walls do. The POSTs that make a pool or take an address know the key of `docs/safe-retries.md`.
+
+A refusal has a `code` beside its text. Those of the tenant's routes say nothing about others, and not why an address is not to be had:
+
+| Code | When |
+|---|---|
+| `PUBLIC_IP_LIMIT` | the vDC has all it may have. `until` says when a rest makes room, if one does |
+| `PUBLIC_IP_NONE_LEFT` | the pool has none for this vDC |
+| `PUBLIC_IP_NOT_FREE` | the address that was named is taken, rests, is reserved, found elsewhere or not in the pool |
+| `PUBLIC_IP_PAUSED` (503) | the last good look is older than a day |
+| `PUBLIC_IP_ON_GUEST`, `PUBLIC_IP_OWNED`, `IN_USE` | it cannot be given back: a guest has it, something of ours such as a balancer has it, or something relies on it |
+| `PUBLIC_IP_NETWORK`, `PUBLIC_IP_OVERLAP`, `PUBLIC_IP_UNREAD` (503) | a pool cannot be there: its network, its range, or a cluster that does not say enough |
 
 ## Who
 
@@ -175,7 +186,7 @@ An address is `{"id", "address", "pool", "note", "state", "guest": "web-01", "on
 - They are checked with `func May(c *api.Call, permission, id string) (Place, error)` in `backend/vdc`, as those of balancers, DNS zones and databases are. It does what `may` in `backend/vdcnet` does, but asks with `authz.Resource{Kind: authz.KindConnection, ID: connection, Pool: pool}`. So a role for this vDC alone counts, which invitations and single sign-on store as a right on its pool. A vDC that does not exist is a 404, also for the provider. The recorded routes of `vdcnet` keep `may`.
 - **A vDC that the provider switched off** is a 404 for everybody of its tenant, for looking too, with a session and with a token. This holds for every feature that asks `May`. Nothing stops by itself: what the vDC has goes on, counts and costs. Only the provider can change it or take it away until the vDC is on again, and `Place.Off` tells it.
 - An address and a pool are looked up together with the vDC of the path. One of another vDC gets the answer of one that does not exist. `plan` needs the same as attaching: `publicip.manage`, `vm.config.nic` on the guest, and the guest in the pool of this vDC. Any other number gets the answer of a guest that does not exist, before anything about it is read. Its `wakes` would show firewall rules of somebody else.
-- The provider can do the same for any vDC. Pools need `admin.settings.view` to look and `admin.settings.vdcs` to change, as vDCs do.
+- The provider can do the same for any vDC. Pools need `admin.settings.view` to look and `admin.settings.vdcs` to change, as vDCs do. A new look at the cluster counts as a change.
 - A tenant needs no right on the firewall for this. The openings are its rules. Who has `vm.firewall` (`docs/portal.md`) can write other rules of the guest, but never touch ours or write our mark.
 - API tokens: own entries as in `docs/mcp.md`, with the scopes `publicips:read` and `publicips:write`. Attaching and detaching by token also need `vms:write`. Their entries have `otherPermissions: ["vm.config.nic"]`, so the maker of the token is checked for that on each call too.
 

@@ -71,10 +71,22 @@ func Register(k *api.Kit) {
 		"PUT":    {Do: provider(changesPools, changePool), Audit: row("public_ip_pool", "id")},
 		"DELETE": {Do: provider(changesPools, removePool), Audit: row("public_ip_pool", "id")},
 	})
+	k.Path(one+"/look", map[string]api.Route{"POST": {Do: provider(changesPools, lookNow), NoAudit: "It only looks at a cluster"}})
 	k.Path(one+"/grants/{vdcId}", map[string]api.Route{
 		"PUT":    {Do: provider(changesPools, putGrant), Audit: row("public_ip_pool", "id")},
 		"DELETE": {Do: provider(changesPools, removeGrant), Audit: row("public_ip_pool", "id")},
 	})
+	k.Path(one+"/addresses", map[string]api.Route{"GET": {Do: provider(seesPools, whoHadIt)}})
+	k.Path(mine, map[string]api.Route{
+		"GET": {Do: at(view, listAddresses)},
+		"POST": {Do: at(manage, takeAddress), Audit: row("public_ip", ""),
+			Once: &once.Route{Right: manage, Makes: makes("public address", "address")}},
+	})
+	k.Path(mine+"/{ipId}", map[string]api.Route{
+		"GET":    {Do: at(view, showAddress)},
+		"DELETE": {Do: at(manage, giveBack), Audit: row("public_ip", "ipId")},
+	})
+	k.Background(newJob(k).run)
 }
 
 // provider lets in who works for the provider and holds a permission everywhere.

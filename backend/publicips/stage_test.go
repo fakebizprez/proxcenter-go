@@ -157,3 +157,10 @@ func one[T any](s *stage, sql string, args ...any) T {
 func (r reply) says(words string) bool {
 	return words != "" && strings.Contains(strings.ToLower(r.text("error")), strings.ToLower(words))
 }
+
+func decode(t *testing.T, r reply, to any) {
+	t.Helper()
+	if err := json.Unmarshal(r.Body.Bytes(), to); err != nil {
+		t.Fatal(err)
+	}
+}

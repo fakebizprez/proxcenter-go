@@ -1,6 +1,8 @@
 package vdcadmin
 
 import (
+	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -85,4 +87,39 @@ func TestVLANPoolOverPublicVLAN(t *testing.T) {
 	aPool(t, k, "0")
 	try("vmbr1", "201", "250", http.StatusConflict)
 	try("vmbr2", "150", "250", 0)
+}
+
+// A vDC stays while it has a public address, also one of a balancer, and nothing of it
+// changes in Proxmox. One that rests goes on resting without it.
+func TestVDCWithAddresses(t *testing.T) {
+	k, s := stage(t)
+	aPool(t, k, "200")
+	apitest.Exec(t, k, theVDC, `INSERT INTO public_ip_grants (pool_id, vdc_id, most, created_at, updated_at) VALUES ('p', 'v1', 3, now(), now())`,
+		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, owner_kind, mac, taken_at, given_back_at, rest_until, busy) VALUES
+			('1', '203.0.113.10', 'p', 'Main', 'v1', 'A', 'acme', 'Acme', '', 'x', now(), NULL, NULL, true), ('2', '203.0.113.9', 'p', 'Main', 'v1', 'A', 'acme', 'Acme', 'balancer', 'x', now(), NULL, NULL, true),
+			('3', '203.0.113.11', 'p', 'Main', 'v1', 'A', 'acme', 'Acme', '', 'x', now(), now(), now() + interval '1 day', true), ('4', '203.0.113.12', 'p', 'Main', 'v2', 'B', 'acme', 'Acme', '', 'x', now(), NULL, NULL, true)`)
+	// A guest that is gone would be taken out of the pool.
+	s.answer("GET /pools/p1", map[string]any{"members": []any{map[string]any{"type": "qemu", "vmid": 100}}})
+	try := func() error { return remove(apitest.Call(t, k, "", "id", "v1")) }
+	refused := func(want string) {
+		t.Helper()
+		var r *api.Refusal
+		if err := try(); !errors.As(err, &r) || r.Status != http.StatusConflict {
+			t.Fatalf("a vDC with addresses: %v", err)
+		}
+		if raw, _ := json.Marshal(r.Body); !strings.Contains(string(raw), want) {
+			t.Errorf("the refusal is %s", raw)
+		}
+		expect(t, "a vDC with addresses", s)
+	}
+	refused(`"uses":{"publicIps":["203.0.113.9","203.0.113.10"]}`)
+	apitest.Exec(t, k, `UPDATE public_ips SET given_back_at = now(), rest_until = now() + interval '1 day' WHERE id = '1'`)
+	refused(`"uses":{"publicIps":["203.0.113.9"]}`)
+	apitest.Exec(t, k, `UPDATE public_ips SET given_back_at = now(), rest_until = now() + interval '1 day' WHERE id = '2'`)
+	if err := try(); err != nil {
+		t.Fatal(err)
+	}
+	if vdcs, grants, rest := count(t, k, "vdcs"), count(t, k, "public_ip_grants"), count(t, k, "public_ips WHERE busy AND vdc_name = 'A'"); vdcs != 0 || grants != 0 || rest != 3 {
+		t.Errorf("after the deletion there are %d vDCs, %d grants and %d addresses that rest", vdcs, grants, rest)
+	}
 }
