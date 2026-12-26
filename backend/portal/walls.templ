@@ -47,11 +47,15 @@ func wallActs(m machine, w wall) (out []ui.Button) {
 	if !w.Outbound.Blocked {
 		return append(out, ui.Button{Word: "Block outbound traffic", To: m.page("walls", "outbound")})
 	}
-	return append(out, ui.Button{Word: "Change what it may reach", To: m.page("walls", "outbound")}, ui.Button{Word: "Open outbound traffic", To: m.page("walls", "open"), Asks: true})
+	change := "Change what it may reach"
+	if w.Outbound.State == "changed" && !w.Spoofing.On {
+		change = "Put the block right"
+	}
+	return append(out, ui.Button{Word: change, To: m.page("walls", "outbound")}, ui.Button{Word: "Open outbound traffic", To: m.page("walls", "open"), Asks: true})
 }
 
 func wallFacts(w wall) ui.Facts {
-	out := ui.Facts{{Name: "Its addresses", Is: addressState(w.Spoofing.On, w.State)}, {Name: "Outbound traffic", Is: outboundState(w.Spoofing.On, w.Outbound.Blocked, w.State)}}
+	out := ui.Facts{{Name: "Its addresses", Is: addressState(w.Spoofing.State)}, {Name: "Outbound traffic", Is: outboundState(w.Outbound.State)}}
 	if !w.Outbound.Blocked {
 		return out
 	}
@@ -82,16 +86,7 @@ func letsOut(n int) string {
 
 func wallCardRows(w wall) (rows []ui.Row) {
 	for _, c := range w.Cards {
-		state := ui.State(ui.Off, "Open")
-		switch c.How {
-		case "held":
-			state = ui.State(ui.On, "Held")
-		case "wide":
-			state = ui.State(ui.Care, "Wide")
-		case "stopped":
-			state = ui.State(ui.Wrong, "Stopped")
-		}
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", c.Card, ""), wallUses(w, c), state}})
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", c.Card, ""), wallUses(w, c), w.cardState(c)}})
 	}
 	return rows
 }
@@ -110,6 +105,7 @@ templ wallUses(w wall, c wallCard) {
 						<br/>
 					}
 					@ui.Mono(u.Address)
+					{ " " }
 					<span class="quiet">{ strings.TrimSpace(whence[u.Why] + w.note(c.Card, u.Address)) }</span>
 				}
 			</span>
@@ -147,12 +143,26 @@ templ askedPage(v *visit, q ui.Question, no *problem) {
 	}
 }
 
+// noEffect stands in a question while nothing at all is filtered.
+templ noEffect(w wall) {
+	if w.ClusterFirewall == "off" {
+		@ui.Note{Kind: ui.Care, Title: "The firewall of the whole cluster is off, so this has no effect until the provider switches it on."}
+	}
+}
+
+templ holdPage(q ui.Question, w wall) {
+	@q.With() {
+		@noEffect(w)
+	}
+}
+
 templ outboundPage(v *visit, m machine, w wall, no *problem) {
 	{{ q := outboundQuestion(v, m, w, no) }}
 	@q.With() {
 		if no != nil && v.no == nil {
 			@ui.Note{Kind: ui.Care, Title: no.say, Text: no.do}
 		}
+		@noEffect(w)
 		for i := range v.room(allowedList, "to", len(w.Outbound.Allowed), 2, mostWays) {
 			@wayFields(v, w, i)
 		}
@@ -167,6 +177,9 @@ func outboundQuestion(v *visit, m machine, w wall, no *problem) ui.Question {
 	q.Wrong, q.Changes = v.wrong(), w.changes(m)
 	if w.Outbound.Blocked {
 		q.Title, q.Do.Word, q.Leave.Word = "What "+m.Name+" may reach", "Change it", "Leave it as it is"
+		if w.Outbound.State == "changed" {
+			q.Do.Word = "Put it right"
+		}
 		q.Post = v.sends("", ui.Value{Name: "look", Value: w.Seen}, ui.Value{Name: "change", Value: "1"})
 		return q
 	}
@@ -281,7 +294,7 @@ templ wallsPage(v *visit, list ofVDC) {
 func wallRows(v *visit, list ofVDC) (rows []ui.Row) {
 	for _, g := range list.Guests {
 		m := machine{Connection: v.vdc.Connection, Kind: g.Type, ID: strconv.Itoa(g.VMID), Name: g.Name}
-		row := ui.Row{Of: g.Name, Cells: []templ.Component{ui.Name(m.page(), g.Name, ""), addressState(g.Spoofing, g.State), outboundState(g.Spoofing, g.Blocked, g.State), nil}}
+		row := ui.Row{Of: g.Name, Cells: []templ.Component{ui.Name(m.page(), g.Name, ""), addressState(g.AddressState), outboundState(g.OutboundState), nil}}
 		if len(g.Problems) > 0 {
 			row.Cells[3] = ui.Text(m.calls(strings.Join(g.Problems, " ")))
 		}

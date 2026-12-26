@@ -32,10 +32,12 @@ var wallPages = []page{
 type wall struct {
 	Spoofing struct {
 		On    bool
+		State string
 		Extra []extra
 	}
 	Outbound struct {
 		Blocked bool
+		State   string
 		DNS     []string // typed in, and nil for those of the machine
 		Servers []string // that it may ask now
 		Allowed []way
@@ -66,6 +68,7 @@ type (
 	}
 	wallCard struct {
 		Card, Network, How string
+		Listed, InEffect   bool
 		Uses               []struct{ Address, Why string }
 	}
 )
@@ -93,7 +96,7 @@ func (v *visit) setWall(m machine, values map[string]any, seen string) (wall, *p
 	if seen != "" {
 		values["seen"] = seen
 	}
-	answer, no := ask[data[wall]](v, put(m.path("/walls")...).with(values))
+	answer, no := ask[data[wall]](v, put(m.path("/walls")...).with(values).seenIn("the walls"))
 	return answer.Data, no
 }
 
@@ -105,6 +108,9 @@ func (m machine) calls(text string) string {
 	text = cardFirst.ReplaceAllString(text, "net$1")
 	return strings.NewReplacer("The guest ", m.Name+" ", "the guest ", m.Name+" ", "the guest.", m.Name+".", "Take it away in Proxmox first.", "Only the provider can take it away.").Replace(text)
 }
+
+// wrong is what the route says is wrong after a change, for the line on the next page.
+func (w wall) wrong(m machine) string { return m.calls(strings.Join(w.Problems, " ")) }
 
 // changes is what a page shows before somebody presses its button.
 func (w wall) changes(m machine) (out ui.Changes) {
@@ -145,7 +151,7 @@ func askHold(v *visit) templ.Component {
 		if len(q.Changes) == 0 {
 			q.Changes = ui.Changes{{Is: ui.Text("Nothing. All of it is as it should be.")}}
 		}
-		return q.With()
+		return holdPage(q, w)
 	})
 }
 
@@ -158,7 +164,11 @@ func hold(v *visit) templ.Component {
 	if no != nil {
 		return v.asksBack(m, m.holds(), no)
 	}
-	return v.done(m.page(), m.Name+" is held to its addresses now.", strings.Join(w.Problems, " "))
+	said := m.Name + " is held to its addresses now."
+	if state := w.Spoofing.State; state != "held" && state != "wide" {
+		said = "The wall of " + m.Name + " is set, and is not in effect yet."
+	}
+	return v.done(m.page(), said, w.wrong(m))
 }
 
 // asksBack is again for a form whose question is worded as the page that led there.
@@ -264,10 +274,14 @@ func blockOutbound(v *visit) templ.Component {
 	if no != nil {
 		return v.asksBack(m, m.blocks(), no)
 	}
+	said := "Outbound traffic of " + m.Name + " is blocked."
 	if v.typed("change") != "" {
-		return v.done(m.page(), "What "+m.Name+" may reach is changed.", strings.Join(w.Problems, " "))
+		said = "What " + m.Name + " may reach is changed."
 	}
-	return v.done(m.page(), "Outbound traffic of "+m.Name+" is blocked.", strings.Join(w.Problems, " "))
+	if w.Outbound.State != "blocked" {
+		said = "What " + m.Name + " may reach is set, and is not in effect yet."
+	}
+	return v.done(m.page(), said, w.wrong(m))
 }
 
 func (m machine) opens() ui.Question {
@@ -297,7 +311,7 @@ func openOutbound(v *visit) templ.Component {
 	if no != nil {
 		return v.asksBack(m, m.opens(), no)
 	}
-	return v.done(m.page(), "The block on outbound traffic of "+m.Name+" is gone.", strings.Join(w.Problems, " "))
+	return v.done(m.page(), "The block on outbound traffic of "+m.Name+" is gone.", w.wrong(m))
 }
 
 func askExtra(v *visit) templ.Component {
@@ -322,7 +336,7 @@ func setExtra(v *visit) templ.Component {
 	if no != nil {
 		return v.asksBack(m, ui.Question{Title: "Change the extra addresses of " + m.Name + "?", Back: m.link(m.Name), Do: ui.Button{Word: "Change them"}, Leave: m.link("Leave them as they are")}, no)
 	}
-	return v.done(m.page(), "The extra addresses of "+m.Name+" are changed.", strings.Join(w.Problems, " "))
+	return v.done(m.page(), "The extra addresses of "+m.Name+" are changed.", w.wrong(m))
 }
 
 // held are the cards that may have extra addresses: those that are held to some.
@@ -334,11 +348,12 @@ func (w wall) held() (out []wallCard) {
 type ofVDC struct {
 	Automatic bool
 	Guests    []struct {
-		VMID              int
-		Type, Name, State string
-		Spoofing, Blocked bool
-		Problems          []string
-		MayChange         bool
+		VMID                        int
+		Type, Name                  string
+		AddressState, OutboundState string
+		Spoofing                    bool
+		Problems                    []string
+		MayChange                   bool
 	}
 }
 
@@ -351,34 +366,57 @@ func showWalls(v *visit) templ.Component {
 	return wallsPage(v, list.Data)
 }
 
+// broken are the states in which neither of the two protections can be relied on.
+var broken = map[string]templ.Component{
+	"waiting": ui.State(ui.Busy, "Not all in effect yet"), "paused": ui.State(ui.Care, "Rests since an import"), "changed": ui.State(ui.Wrong, "Changed by hand"),
+}
+
 // addressState is how a machine is held to its addresses, and outboundState whether it
-// may open connections. state is that of the route, which is about both.
-func addressState(on bool, state string) templ.Component {
-	words := map[string]struct {
-		is   ui.Kind
-		word string
-	}{
-		"held": {ui.On, "Held to its own addresses"}, "wide": {ui.Care, "Held to its network"},
-		"waiting": {ui.Busy, "Not all in effect yet"}, "paused": {ui.Care, "Rests since an import"}, "changed": {ui.Wrong, "Changed by hand"},
+// may open connections. Each has a state of its own, because somebody can break one and
+// not the other.
+func addressState(state string) templ.Component {
+	switch state {
+	case "held":
+		return ui.State(ui.On, "Held to its own addresses")
+	case "wide":
+		return ui.State(ui.Care, "Held to its network")
 	}
-	if s, known := words[state]; on && known {
-		return ui.State(s.is, s.word)
+	if is, known := broken[state]; known {
+		return is
 	}
 	return ui.State(ui.Off, "May send from every address")
 }
 
-func outboundState(on, blocked bool, state string) templ.Component {
-	switch {
-	case !blocked:
-		return ui.State(ui.Off, "Not blocked")
-	case state == "changed" && !on:
-		return ui.State(ui.Wrong, "Changed by hand")
-	case state == "waiting":
-		return ui.State(ui.Busy, "Not all in effect yet")
-	case state == "paused":
-		return ui.State(ui.Care, "Rests since an import")
+func outboundState(state string) templ.Component {
+	if state == "blocked" {
+		return ui.State(ui.On, "Blocked")
 	}
-	return ui.State(ui.On, "Blocked")
+	if is, known := broken[state]; known {
+		return is
+	}
+	return ui.State(ui.Off, "Not blocked")
+}
+
+// cardState says whether the list of a card is what the nodes go by, and not only what
+// they should.
+func (w wall) cardState(c wallCard) templ.Component {
+	kind := ui.Wrong
+	if w.State == "waiting" || w.State == "paused" {
+		kind = ui.Busy
+	}
+	switch {
+	case c.How == "open":
+		return ui.State(ui.Off, "Open")
+	case c.How == "stopped" && !c.InEffect:
+		return ui.State(kind, "Should be stopped")
+	case c.How == "stopped":
+		return ui.State(ui.Wrong, "Stopped")
+	case !c.InEffect:
+		return ui.State(kind, "Should be held")
+	case c.How == "wide":
+		return ui.State(ui.Care, "Wide")
+	}
+	return ui.State(ui.On, "Held")
 }
 
 // whence says where an address of a card comes from.

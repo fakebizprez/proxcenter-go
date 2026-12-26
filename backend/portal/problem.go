@@ -1,6 +1,7 @@
 package portal
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -28,6 +29,7 @@ import (
 type problem struct {
 	kind   kind
 	status int
+	code   string // of the route
 	say    string // what stands in the way
 	do     string // what a person can do
 	sure   bool   // nothing was changed
@@ -154,7 +156,7 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 	if said.Seen == "" {              // some routes answer a question with all of how a thing is
 		said.Seen, said.Changes, said.Wakes = said.Data.Seen, said.Data.Changes, said.Data.Wakes
 	}
-	no := &problem{status: a.Status, retry: v.here(), keyed: q.key}
+	no := &problem{status: a.Status, code: said.Code, retry: v.here(), keyed: q.key}
 	known, found := v.wordsFor(said.Code, said.Error)
 	denied, isRight := strings.CutPrefix(said.Error, "Permission denied: ")
 
@@ -257,7 +259,7 @@ func (v *visit) failure(no *problem, q question, status int, text string) {
 		return
 	}
 	no.kind, no.say = asLost, "Nobody knows whether this was done."
-	no.do = "Look at the tasks before you try again. If you ask the provider, name the number " + number + "."
+	no.do = "Look at " + cmp.Or(q.place, "the tasks") + " before you try again. If you ask the provider, name the number " + number + "."
 	if no.keyed {
 		no.do = "Look what became of it. It is not made twice. If you ask the provider, name the number " + number + "."
 	}

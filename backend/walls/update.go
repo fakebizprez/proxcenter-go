@@ -203,6 +203,9 @@ func (d *desk) update(c *api.Call) error {
 	if w, err = d.open(ctx, w.g); err != nil {
 		return err
 	}
+	if err := w.show(ctx); err != nil { // what is set may not be in effect yet
+		return err
+	}
 	a, err := w.answer(c, w.ask(w.held(), nil))
 	if err != nil {
 		return err

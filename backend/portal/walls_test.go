@@ -3,12 +3,17 @@ package portal_test
 import (
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/portal/portaltest"
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
+
+func init() { walls.First, walls.Every = 20*time.Millisecond, 50*time.Millisecond } // for Background
 
 // walled is a server whose cluster filters, with a name server.
 func walled(t *testing.T) *portaltest.Stage {
@@ -177,6 +182,107 @@ func TestWallTrouble(t *testing.T) {
 		return nil
 	}
 	b.Open(web).Is(200).Has("Walls", "This could not be read.", "Disks").Lacks("pve1")
+}
+
+// optioned changes the options of the firewall of a machine by hand, and no rule.
+func optioned(s *portaltest.Stage, vmid int, change func(entry)) {
+	now := s.Lab.WallOptions(vmid)
+	change(now)
+	var rules []entry
+	s.Lab.Edit("guest/"+strconv.Itoa(vmid), func(all []entry) []entry { rules = all; return all })
+	s.Lab.Wall(vmid, now, rules...)
+}
+
+// Somebody can break one of the two protections, or both. Then the page says of none
+// that it holds when it does not, and neither does the list.
+func TestBrokenWall(t *testing.T) {
+	s := walled(t)
+	b := s.As(portaltest.Admin)
+	b.Open(box).Follow("Hold it to its addresses").Press("Hold it to its addresses").Has("10.20.0.12 from its configuration", "made by the card itself Held")
+	b.Open(box).Follow("Block outbound traffic").Press("Block outbound traffic").Has("Its addresses Held to its own addresses", "Outbound traffic Blocked")
+	s.Background()
+	listed := func(s *portaltest.Stage, want string) {
+		s.Helper()
+		var page *portaltest.Page
+		for range 100 {
+			if page = b.Open("/portal/machines/walls"); strings.Contains(page.Text, "cache-01 "+want) {
+				return
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		s.Errorf("the list says %s, and not %q", page.Text, want)
+	}
+	forged := lab.Packet{VMID: 102, From: "10.20.0.1", To: "10.20.0.12", Proto: "arp"}
+	for _, tt := range []struct {
+		name            string
+		change          func()
+		page            []string
+		list            string
+		goes, pretended lab.Firewalls
+	}{
+		{"the policy", func() { optioned(s, 102, func(o entry) { delete(o, "policy_out") }) },
+			[]string{"Somebody changed the policy for what goes out, so nothing is blocked.", "Its addresses Held to its own addresses", "Outbound traffic Changed by hand", "made by the card itself Held"},
+			"Held to its own addresses Changed by hand Somebody changed the policy", lab.All, lab.None},
+		{"the filter", func() { optioned(s, 102, func(o entry) { delete(o, "ipfilter") }) },
+			[]string{"Somebody switched off the filter for addresses.", "Its addresses Changed by hand", "Outbound traffic Blocked", "made by the card itself Should be held"},
+			"Changed by hand Blocked Somebody switched off the filter", lab.None, lab.Firewalls{Newer: true}},
+		{"everything", func() { s.Lab.Wall(102, entry{"enable": 1, "policy_in": "ACCEPT"}); s.Lab.NoSets(102) },
+			[]string{"Somebody took the wall away in Proxmox.", "Its addresses Changed by hand", "Outbound traffic Changed by hand", "made by the card itself Should be held"},
+			"Changed by hand Changed by hand Somebody took the wall away", lab.All, lab.All},
+		{"that of the cluster", func() { s.Lab.Firewall(false) },
+			[]string{"The firewall of the cluster is off, so nothing is filtered.", "Its addresses Not all in effect yet", "Outbound traffic Not all in effect yet", "made by the card itself Should be held"},
+			"Not all in effect yet Not all in effect yet The firewall of the cluster is off", lab.All, lab.All},
+	} {
+		s.Run(tt.name, func(s *portaltest.Stage) {
+			tt.change()
+			page := b.Open(box).Has(tt.page...)
+			if got := s.Lab.Leaves(lab.Packet{VMID: 102, From: "10.20.0.12", To: "192.0.2.1", Proto: "tcp", Port: 443}); got != tt.goes {
+				s.Errorf("a connection leaves through %s, want %s", got, tt.goes)
+			}
+			if got := s.Lab.Leaves(forged); got != tt.pretended {
+				s.Errorf("a forged packet leaves through %s, want %s", got, tt.pretended)
+			}
+			listed(s, tt.list)
+			if s.Lab.Firewall(true); tt.name != "that of the cluster" {
+				page.Follow("Put it right").Press("Put it right").At(box)
+			}
+			b.Open(box).Has("Its addresses Held to its own addresses", "Outbound traffic Blocked", "made by the card itself Held")
+			listed(s, "Held to its own addresses Blocked")
+		})
+	}
+
+	// One that is only blocked has a button too.
+	b.Open(web).Follow("Block outbound traffic").Press("Block outbound traffic")
+	optioned(s, 100, func(o entry) { delete(o, "policy_out") })
+	b.Open(web).Has("Its addresses May send from every address", "Outbound traffic Changed by hand").Follow("Put the block right").
+		Has("web-01 opens no other connection by itself any more.").Press("Put it right").At(web).Has("Outbound traffic Blocked").Offers("Change what it may reach")
+}
+
+// A change that has no effect yet is not called done, before the click and after it.
+func TestWallNotInEffect(t *testing.T) {
+	s := walled(t)
+	b := s.As(portaltest.Admin)
+	b.Open(web).Follow("Block outbound traffic").Press("Block outbound traffic")
+	s.Lab.Firewall(false)
+	const off = "The firewall of the whole cluster is off, so this has no effect until the provider switches it on."
+	b.Open(box).Follow("Hold it to its addresses").Has(off).Press("Hold it to its addresses").At(box).
+		Has("The wall of cache-01 is set, and is not in effect yet. The firewall of the cluster is off, so nothing is filtered.").Lacks("is held to its addresses now")
+	b.Open(web).Follow("Change what it may reach").Has(off).Press("Change it", "outbound.allowed.0.to", "198.51.100.7").At(web).
+		Has("What web-01 may reach is set, and is not in effect yet.").Lacks("is blocked.", "may reach is changed")
+	s.Lab.Firewall(true)
+	b.Open(box + "/walls/hold").Lacks(off)
+
+	// When the route fails, there is no task to look at.
+	s.Lab.Trouble = func(method, _ string, _ url.Values) *lab.Trouble {
+		return map[bool]*lab.Trouble{true: {Status: 500, Message: "no such luck at pve1"}}[method != "GET"]
+	}
+	b.Open(db+"/walls/hold").Press("Hold it to its addresses").Has("Nobody knows whether this was done", "Look at the walls before you try again.").Lacks("the tasks", "pve1")
+	s.Lab.Trouble = nil
+
+	// The words of the route are about “the guest”, and those of the portal are not.
+	s.Lab.Change(100, func(g *lab.Guest) { g.Config["net0"], g.Fixed = "virtio=BC:24:11:00:00:00,bridge=front", true })
+	b.Open(web).Follow("Hold it to its addresses").Press("Hold it to its addresses").At(web).
+		Has("The wall of web-01 is set, and is not in effect yet. net0 gets its firewall when web-01 is started the next time.").Lacks("the guest")
 }
 
 func TestWallsOfVDC(t *testing.T) {

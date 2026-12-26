@@ -27,8 +27,9 @@ type question struct {
 	kind                string // of the body, when it is not JSON
 	body                []byte
 	key                 bool
-	nothing             bool  // a value names nothing
-	mistake             error // of the page
+	place               string // where a change can be seen
+	nothing             bool   // a value names nothing
+	mistake             error  // of the page
 }
 
 func get(path ...string) question   { return ques(http.MethodGet, path) }
@@ -89,6 +90,13 @@ func (q question) typed(values url.Values) question {
 // docs/safe-retries.md.
 func (q question) once() question {
 	q.key = true
+	return q
+}
+
+// seenIn says where a person can see what became of a change that makes no task, for
+// when its answer gets lost.
+func (q question) seenIn(place string) question {
+	q.place = place
 	return q
 }
 
