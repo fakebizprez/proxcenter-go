@@ -173,6 +173,33 @@ func TestConfirm(t *testing.T) {
 		t.Errorf("%d rows say that somebody confirmed", n)
 	}
 
+	// Proxmox may have applied it although the answer got lost, so the row still says
+	// who confirmed what.
+	for what, trouble := range map[string]lab.Trouble{"lost": {Lost: true}, "refused": {Status: 500, Message: "got lock request timeout"}} {
+		c.Stage("zones", "lab", Row{"mtu": 1600 + len(what)})
+		_, answer := refused(t, apply(call("manager", "")))
+		c.Trouble = func(method, _ string, _ url.Values) *lab.Trouble {
+			if method == "PUT" {
+				return &trouble
+			}
+			return nil
+		}
+		if status, body := refused(t, apply(call("manager", fmt.Sprintf(`{"digest": "%s"}`, answer["digest"])))); status != http.StatusBadGateway {
+			t.Errorf("%s: %d %v", what, status, body)
+		}
+		c.Trouble = nil
+		details = nil
+		if err := k.DB.QueryRow(t.Context(), `SELECT details FROM audit_logs WHERE action = 'sdn.apply' AND status = 'failure' ORDER BY timestamp DESC LIMIT 1`).Scan(&details); err != nil {
+			t.Fatal(err)
+		}
+		if want := (map[string]any{"confirmed": []any{"zone lab"}, "digest": answer["digest"]}); !reflect.DeepEqual(details, want) {
+			t.Errorf("the audit row of an apply that is %s: %v", what, details)
+		}
+	}
+	c.Settle()
+	c.Changes()
+	failed := count(`status = 'failure'`)
+
 	// Changes of tenants are not on the list, but are shown.
 	conn, err := call("manager", "").PVE("c1")
 	if err != nil {
@@ -201,8 +228,11 @@ func TestConfirm(t *testing.T) {
 		t.Errorf("in doubt: %d %v", status, answer)
 	}
 	calls("in doubt")
-	if n := count(`status = 'failure'`); n != 1 {
-		t.Errorf("%d rows of an apply that failed", n)
+	if n := count(`status = 'failure'`); n != failed+1 {
+		t.Errorf("%d more rows of an apply that failed", n-failed)
+	}
+	if n := count(`status = 'failure' AND details IS NULL`); n != 1 {
+		t.Error("an apply that nobody confirmed has details")
 	}
 }
 

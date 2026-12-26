@@ -140,7 +140,7 @@ A script that changes the network and applies it needs one more request: it read
 
 ## Audit
 
-An apply that somebody confirmed has `confirmed`, the names of what others had put aside, and `digest` in the details of its row. Without a list the row is as before. A refused change has the usual row of a failed request with status 409.
+An apply that somebody confirmed has `confirmed`, the names of what others had put aside, and `digest` in the details of its row. So has one that failed, because Proxmox may have done it. Without a list the row is as before. A refused change has the usual row of a failed request with status 409.
 
 ## What is stored
 

@@ -53,16 +53,18 @@ func apply(c *api.Call) error {
 		}
 		return upid, err
 	}()
-	details := map[string]any{"upid": upid}
-	if seen.Paused() {
-		details["confirmed"], details["digest"] = names(seen), seen.Digest
-	}
-	row := audit.Entry{Action: "sdn.apply", Category: "sdn", ResourceType: "connection", ResourceID: c.Param("id"), Status: audit.Success, Details: details}
+	row := audit.Entry{Action: "sdn.apply", Category: "sdn", ResourceType: "connection", ResourceID: c.Param("id"), Status: audit.Success, Details: map[string]any{"upid": upid}}
 	if text, ok := words(err); ok {
 		row.Status, row.Details, row.Error = audit.Failure, nil, text
+		if seen.Paused() {
+			row.Details = map[string]any{} // Proxmox may have done it all the same
+		}
 		err = api.Refuse(http.StatusBadGateway, text)
 	} else if err != nil {
 		return err
+	}
+	if seen.Paused() {
+		row.Details["confirmed"], row.Details["digest"] = names(seen), seen.Digest
 	}
 	if _, lost := c.Audit.Record(c.Context(), row); lost != nil {
 		return lost
