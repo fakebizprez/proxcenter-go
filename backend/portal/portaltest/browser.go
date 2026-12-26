@@ -353,7 +353,7 @@ func has(n *html.Node, key string) bool {
 }
 
 // inline are the elements that do not end a word.
-var inline = []string{"a", "b", "code", "small", "span", "strong"}
+var inline = []string{"a", "b", "code", "small", "span", "strong", "time"}
 
 // words is the text of an element as it reads, with one space where there is any.
 func words(n *html.Node) string {

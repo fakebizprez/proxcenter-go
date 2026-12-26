@@ -260,7 +260,11 @@ func (s *Stage) As(who string) *Browser {
 	s.Helper()
 	b := s.Nobody()
 	s.Exec(`INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ('test-` + who + `', '` + who + `', now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC') ON CONFLICT DO NOTHING`)
-	cookie, err := s.Kit.Sessions.Seal("", map[string]any{"id": who, "sid": "test-" + who, "email": Mail(who), "name": who}, s.Kit.Sessions.Absolute())
+	var via string
+	if err := s.Kit.DB.QueryRow(s.Context(), `SELECT auth_provider FROM users WHERE id = $1`, who).Scan(&via); err != nil {
+		s.Fatal(err)
+	}
+	cookie, err := s.Kit.Sessions.Seal("", map[string]any{"id": who, "sid": "test-" + who, "email": Mail(who), "name": who, "authProvider": via}, s.Kit.Sessions.Absolute())
 	if err != nil {
 		s.Fatal(err)
 	}

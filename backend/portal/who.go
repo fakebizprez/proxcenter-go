@@ -42,6 +42,7 @@ type who struct {
 
 type person struct {
 	ID, Email, Name string
+	AuthProvider    string
 	MustEnroll2FA   bool
 }
 

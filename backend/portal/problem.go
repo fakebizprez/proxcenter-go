@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
-	"fmt"
 	"io"
 	"maps"
 	"net/http"
@@ -316,12 +315,6 @@ func sentences(all []string) (out []string) {
 
 // span is a time to wait in words.
 func span(d time.Duration) string {
-	count := func(n int, one string) string {
-		if n == 1 {
-			return "1 " + one
-		}
-		return fmt.Sprintf("%d %ss", n, one)
-	}
 	if d < 2*time.Minute {
 		return count(int(d.Round(time.Second).Seconds()), "second")
 	}
