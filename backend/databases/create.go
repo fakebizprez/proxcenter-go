@@ -196,7 +196,7 @@ func createDatabase(c *api.Call, v vdc.Place) (*database, error) {
 	}); err != nil {
 		return nil, err
 	}
-	return showDatabase(c, http.StatusAccepted, inVDC(v.ID), d.ID)
+	return inVDC(v.ID).show(c, http.StatusAccepted, d.ID)
 }
 
 // insert stores a new database, and the name of the namespace when it is the first one

@@ -94,5 +94,6 @@ func settle(c *api.Call) error {
 		return err
 	}
 	d.toTheirLog(c, "settle")
-	return answerInside(c, http.StatusAccepted)
+	_, err = where.show(c, http.StatusAccepted, d.ID)
+	return err
 }

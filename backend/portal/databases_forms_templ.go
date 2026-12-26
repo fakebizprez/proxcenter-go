@@ -1112,7 +1112,7 @@ func databaseGonePage(v *visit, d database) templ.Component {
 			Post:     v.sends(""),
 			Wrong:    v.wrong(),
 			Do:       ui.Button{Word: "Delete " + d.Name, Look: ui.Danger},
-			Leave:    ui.Link{Word: "Keep it", To: d.at(v)},
+			Leave:    ui.Link{Word: d.leftAlone(), To: d.at(v)},
 			Name:     d.Name,
 			Mistyped: v.mistyped(),
 		}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var40), templ_7745c5c3_Buffer)
@@ -1121,6 +1121,14 @@ func databaseGonePage(v *visit, d database) templ.Component {
 		}
 		return nil
 	})
+}
+
+// leftAlone is the way out of the question. Nobody can keep what is half gone.
+func (d database) leftAlone() string {
+	if d.isGoing() {
+		return "Not now"
+	}
+	return "Keep it"
 }
 
 // lastWays are the ways to delete a database of which a last backup is not sure to be had.

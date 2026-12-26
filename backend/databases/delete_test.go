@@ -579,6 +579,31 @@ func TestDeleteWithoutVDC(t *testing.T) {
 	}
 }
 
+// A work that takes the row away can be over before its request has an answer. Then nobody
+// hears that there is no such database: it was there, and goes as they wanted.
+func TestDeleteFasterThanItsAnswer(t *testing.T) {
+	for who, under := range map[string]string{"ann": mine, "root": base + "/p/databases"} {
+		t.Run(who, func(t *testing.T) {
+			s := serving(t)
+			id, never := s.created(), s.created(set("name", "never"))
+			until := s.deleted(id, "name=shop")["keptUntil"].(string)
+			apitest.Exec(t, s.k, `UPDATE databases SET ready_at = NULL WHERE id = '`+never+`'`,
+				`CREATE FUNCTION at_once() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN DELETE FROM databases WHERE id = NEW.id; RETURN NULL; END'`,
+				`CREATE TRIGGER at_once AFTER UPDATE OF run_id ON databases FOR EACH ROW EXECUTE FUNCTION at_once()`)
+			for name, path := range map[string]string{"shop": id + "/backups?" + url.Values{"name": {"shop"}, "keptUntil": {until}}.Encode(), "never": never + "?name=never"} {
+				status, out := s.ask(who, "DELETE", under+"/"+path, nil)
+				if status != http.StatusAccepted || out["data"].(obj)["name"] != name || out["data"].(obj)["state"] != "deleting" {
+					t.Errorf("%s: %d %v", name, status, out)
+				}
+			}
+			s.runs.Wait()
+			if log := strings.Join(s.logged("acme"), "\n"); !strings.Contains(log, "delete_backups success database "+id) || !strings.Contains(log, "delete success database "+never) {
+				t.Errorf("the log of the tenant is %s", log)
+			}
+		})
+	}
+}
+
 // The address of a database that is lost may have gone to another one.
 func TestAddressOfAnother(t *testing.T) {
 	settle := func(s *stage, id string, more obj) obj {

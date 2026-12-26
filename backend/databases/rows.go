@@ -37,6 +37,7 @@ type database struct {
 	Created                            time.Time
 	Ready, Deleted, Kept, Purged       *time.Time
 	From, To                           *time.Time // one can go back to, once it is kept
+	gone                               bool       // the work that takes away its row is over already
 }
 
 const databaseColumns = `d.id, d.vdc_id, d.tenant_id, d.platform_id, d.cluster_id, d.namespace, d.object, coalesce(d.uid, ''), d.name, d.image, d.size, d.vcpus, d.memory_mb, d.storage_gb, d.storage_class, d.instances, d.spread, d.has_room, coalesce(d.fits_size, ''), coalesce(d.fits_vcpus, 0), coalesce(d.fits_memory_mb, 0), coalesce(d.fits_instances, 0),

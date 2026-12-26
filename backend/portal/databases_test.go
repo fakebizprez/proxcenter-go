@@ -816,7 +816,7 @@ func TestDeletionThatStopped(t *testing.T) {
 		refuses("")
 		o.kube.Refuse("GET "+path, 0)
 		run, before := o.row("blog", "run_id"), backups("blog")
-		page.Follow("Go on deleting blog").Has("Its deletion has begun, so there can be no last backup.").Lacks("With a last backup", "A last backup is taken first", "nothing is deleted").Press("Delete blog", "name", "blog").Is(200).At(one)
+		page.Follow("Go on deleting blog").Has("Its deletion has begun, so there can be no last backup.").Lacks("With a last backup", "A last backup is taken first", "nothing is deleted", "Keep it").Press("Delete blog", "name", "blog").Is(200).At(one)
 		o.over()
 		b.Open(one).Has("Deleted", "Its backups are kept until")
 		if o.row("blog", "run_id") != run || backups("blog") != before {
