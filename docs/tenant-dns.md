@@ -87,7 +87,7 @@ All below `/api/v1/servers/{serverId}`, with `X-API-Key`:
 - **`seen`.** Reading a set gives a digest. A change must send it back. When the set has changed since, or `seen` is missing, the answer is 409 `LOOK_FIRST` with the set as it is now, as walls do. The order of the records does not count, because PowerDNS keeps none. The audit row has the set before and after.
 - Records that are switched off are shown apart, as `off`. They stay when a set changes, unless the same record is sent, which switches it on. Deleting the set deletes them too.
 - Two changes of one zone wait for each other, in the memory of the server that is in charge, as PowerDNS has no write on a condition.
-- An A or AAAA record on an address of the provider's pools that this vDC does not hold is shown with a warning. Whoever gets that address next would answer for the name.
+- An A or AAAA record on an address of the provider's pools that this vDC does not hold is shown with a warning. Whoever gets that address next would answer for the name. This comes with the step for following, because it needs the pools.
 
 **Records are not stored in ProxCenter.** PowerDNS has them, and every page reads them there. So there is nothing that could drift apart, except the zones themselves and the names that follow something.
 
@@ -143,7 +143,7 @@ The tenant can set the name of a public address it holds, which mail servers nee
 - Two permissions in the category `dns`, `dns.view` and `dns.manage` (dangerous), checked with `vdc.May`. It asks for the connection of the vDC together with its pool, so a role for this vDC alone counts too. Tenant Admin gets both, Tenant Operator and Tenant Viewer the first. A right on one guest is not enough. A vDC of another tenant and one that does not exist give the same 404.
 - The provider can do the same for any vDC. Servers need `admin.settings.view` to look and `admin.settings` to change. Grants, vouching and ending a hold need `admin.settings.vdcs`.
 - Every change is in the audit log, category `dns`: `dns_server`, `dns_grant`, `dns_zone`, `dns_record`. The test and the look leave no row, because they change nothing.
-- API tokens: `backend/apitoken/ours_dns.go` adds the entries to the second list, as in `docs/mcp.md`. The scopes `dns:read` and `dns:write` are there from the groundwork. The routes below `/api/v1/admin` get no entry.
+- API tokens: `backend/apitoken/ours_dns.go` adds the entries to the second list, as in `docs/mcp.md`. The scopes `dns:read` and `dns:write` are there from the groundwork. The routes below `/api/v1/admin` get no entry. `look` needs `dns:write`, because a scope that only reads takes nothing but GET.
 - A tenant never sees the address of the API, what PowerDNS says about itself, or another holder. A person reviews `proof.go`, the rules for names, and everything that deletes a zone.
 
 ## What is stored

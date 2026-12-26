@@ -321,6 +321,9 @@ func createZone(d desk) error {
 		if err := alone(d.Context(), tx); err != nil {
 			return err
 		}
+		if err := d.keep(tx); err != nil {
+			return err
+		}
 		earlier, err := d.attempt(tx, z)
 		if err != nil {
 			return err
@@ -359,6 +362,17 @@ func (z zone) entry(action, tenant string, more map[string]any) audit.Entry {
 	details := map[string]any{"vdcId": z.VDC, "tenantId": tenant, "basis": z.Basis}
 	maps.Copy(details, more)
 	return audit.Entry{Action: action, Category: "dns", ResourceType: "dns_zone", ResourceID: z.ID, ResourceName: z.Name, Details: details}
+}
+
+// keep makes whoever deletes the vDC wait for the transaction, and find what it
+// stores. It comes before any row of ours is touched, because the deletion locks
+// the vDC first too.
+func (d desk) keep(tx pgx.Tx) error {
+	tag, err := tx.Exec(d.Context(), `SELECT FROM vdcs WHERE id = $1 FOR KEY SHARE`, d.place.ID)
+	if err == nil && tag.RowsAffected() == 0 {
+		err = missing("virtual datacenter")
+	}
+	return err
 }
 
 // attempt returns the row of an earlier attempt of the vDC at the same name. One
@@ -444,11 +458,8 @@ func (d desk) make(z *zone, fresh bool) error {
 		if err := alone(d.Context(), tx); err != nil {
 			return err
 		}
-		// Whoever deletes the vDC waits for this row, and finds it.
-		if tag, err := tx.Exec(d.Context(), `SELECT FROM vdcs WHERE id = $1 FOR KEY SHARE`, z.VDC); err != nil {
+		if err := d.keep(tx); err != nil {
 			return err
-		} else if tag.RowsAffected() == 0 {
-			return missing("virtual datacenter")
 		}
 		// What the provider allows may have changed since.
 		p, err := permitOf(d.Context(), d.Kit, tx, z.VDC)

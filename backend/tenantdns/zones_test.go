@@ -294,6 +294,8 @@ func TestMakeAfterOthers(t *testing.T) {
 	}
 
 	// The virtual datacenter goes at this moment.
+	behind(404, "", under("v1"), object{"name": "example.org"}, `SELECT FROM vdcs WHERE id = 'v1' FOR UPDATE`, `UPDATE vdcs SET id = 'elsewhere' WHERE id = 'v1'`)
+	s.exec(`UPDATE vdcs SET id = 'v1' WHERE id = 'elsewhere'`)
 	behind(404, "", under("v1"), shop, `SELECT FROM vdcs WHERE id = 'v1' FOR UPDATE`, `DELETE FROM vdcs WHERE id = 'v1'`)
 	if s.dns.Zone("shop.cust.net") != nil {
 		t.Error("a zone is left without an owner")
