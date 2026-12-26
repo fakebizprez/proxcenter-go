@@ -11,6 +11,7 @@ ProxCloud has a guard for the same problem, and it was read as a reference. It c
 - **A tenant** gets: "Network changes are paused on this cluster, because somebody else is changing its network. Nothing was changed. Ask your provider." No names of nodes or networks. The portal passes it on, because it calls the same routes through `Kit.Ask`. So does the MCP endpoint, whose tools for networks only tokens of the provider can use today.
 - **The provider** gets the same with the list of what waits: the kind, the name, what changes, and which vDC it belongs to, if any.
 - **The page "Networks"** of a cluster shows the list when somebody presses "Apply", and applies exactly that list. If something was added or changed since, it applies nothing, shows the new list and asks again. Without anything on the list it asks once and applies.
+- **The other pages of the app** show the list too when a change of a virtual datacenter is refused or waits for this reason, and lead to the page "Networks" of that cluster. After a change with `notApplied` they say that the cluster does not use it yet.
 - **An alert** says "Network changes of tenants are paused on cluster lab" once a change was refused for this reason. It ends when nothing foreign waits any more.
 
 Nobody's change is applied or taken back by itself. A person applies it on the page "Networks" or in Proxmox, or takes it back in Proxmox.
@@ -224,5 +225,5 @@ Each step starts with the test that fails first. The guard is part of the ground
 10. `TestPausedVDC` and `TestProvisionWaits` in `backend/vdcadmin`: make, change, delete, sync, and interfaces on a node with a foreign change. A deletion on a paused cluster sends only reads: a guest that is gone stays in the pool, and the bindings stay. One without a zone and networks is deleted although the cluster is paused.
 11. `TestOnlyTheGuardApplies` in `backend/netguard`: reads the source of `backend` and fails when another package sends `PUT /cluster/sdn`, and when a file names any path below `/cluster/sdn` that is not in `netguard`, `sdn`, `vdcnet` or a short list of files that only read. `vdcnet` may send no request but with `cluster.send`. A path that is put together from smaller parts is not found.
 12. `TestPausedAlert`: opens after a refusal and ends when nothing foreign waits.
-13. `TestApplyNetworks` in `desktop/client` and the page "Networks" in `desktop/app`: the list, the confirmation, and a list that changed.
+13. `TestApplyNetworks` in `desktop/client` and the page "Networks" in `desktop/app`: the list, the confirmation, and a list that changed. `TestPausedNetworks` in both: the list of a refused change of a virtual datacenter, the way from there to the apply, a node that does not answer, and a change that waits.
 14. `docs/routes.md`, `docs/security-fixes.md`, `docs/final-test.md` and the list of packages in `CLAUDE.md`.

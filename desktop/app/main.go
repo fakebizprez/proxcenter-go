@@ -150,6 +150,7 @@ func (a *App) main() {
 			})
 			a.notices()
 			a.sending()
+			a.pauses()
 			ui.DynamicOn(a.page.Get, func(id string) {
 				if id == "me" {
 					a.me()

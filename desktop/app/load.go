@@ -85,10 +85,18 @@ func (a *App) change(done string, f func(context.Context, *client.Client) error,
 		if unsure {
 			a.warn(err.Error())
 		}
+		blocked := client.BlockedBy(err)
 		switch {
 		case client.SignedOut(err):
 			a.leave(sessionOver)
 			return
+		case errors.Is(err, client.ErrNotApplied):
+			a.warn(done + ", but a cluster does not use it yet, because somebody else is changing its network. It does once that is applied on the page “Networks”.")
+		case blocked != nil:
+			a.blocked.Set(blocked)
+			if !blocked.Made() {
+				return
+			}
 		case unsure: // what may be there must show
 		case err != nil:
 			a.notify(err.Error())

@@ -94,6 +94,8 @@ type App struct {
 	search    *ui.Signal[string]
 	opened    *ui.Signal[[2]string] // the guest whose details show, or none
 	followed  string                // the migration or batch to show once its page opens
+	cluster   string                // the cluster to show once a page of one cluster opens
+	blocked   *ui.Signal[*client.Blocked]
 	inventory *ui.Signal[*client.Inventory]
 	read      *ui.Signal[time.Time] // when the inventory was read
 	stale     *ui.Signal[string]    // why it is old, or ""
@@ -130,7 +132,7 @@ func New(h Host) *App {
 		code: ui.NewSignal(""), needCode: ui.NewSignal(false), user: ui.NewSignal(client.User{}),
 		keys:      ui.NewSignalFunc([]*sealed.Key(nil), nil),
 		transfers: ui.NewSignalFunc([]*transfer(nil), nil),
-		page:      ui.NewSignal("overview"), directory: ui.NewSignal(0), unfolded: newSections(), search: ui.NewSignal(""), opened: ui.NewSignal([2]string{}), inventory: ui.NewSignal[*client.Inventory](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
+		page:      ui.NewSignal("overview"), directory: ui.NewSignal(0), unfolded: newSections(), search: ui.NewSignal(""), opened: ui.NewSignal([2]string{}), inventory: ui.NewSignal[*client.Inventory](nil), blocked: ui.NewSignal[*client.Blocked](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
 	}
 }
 
