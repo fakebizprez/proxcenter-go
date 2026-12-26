@@ -188,6 +188,7 @@ Three meters: `database-vcpu`, `database-ram` and `database-storage`, times the 
 - Nothing is deleted when the bucket lists a file outside the folder, or one with `.` or `..` in its way.
 - It ends well only when the bucket says with a list that the folder is empty. Anything else with status 200, such as a page to sign in, is `bad_response`.
 - The bucket lists in the order of the names. A file that is not behind all that went before did not go or is new, and the code is `not_empty`. A new file whose name comes later, such as the next one of the log, is deleted like the others, and nobody says so. The database must be gone before.
+- A folder without files is a success with 0 deleted, because a call may come again. A target that points to another bucket or folder by now looks the same. That is why only its keys can change while databases use it.
 - A bucket that keeps old versions hides the files and keeps them until its own rules delete them. The provider's page says so, because nobody can see it from here.
 
 ## The comparison with Node
