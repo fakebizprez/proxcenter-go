@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips/held/heldtest"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
@@ -17,6 +18,7 @@ import (
 
 func TestMain(m *testing.M) {
 	publicips.Settling, publicips.Taking = time.Millisecond, time.Millisecond
+	guests.Settling, guests.Unlocking = 300*time.Millisecond, time.Millisecond
 	os.Exit(m.Run())
 }
 
@@ -444,6 +446,158 @@ func TestRestoreLosesAddress(t *testing.T) {
 				h.address(id, "attached")
 			}
 		})
+	}
+}
+
+// before does something right before a change reaches Proxmox, once.
+func (h *house) before(is func(method, path string, form url.Values) bool, do func() *lab.Trouble) (done func() bool) {
+	did := false
+	h.ails(func(method, path string, form url.Values) *lab.Trouble {
+		if did || method == "GET" || !is(method, path, form) {
+			return nil
+		}
+		did = true
+		return do()
+	})
+	return func() bool { return did }
+}
+
+// tries has ann take the address off. When that begins, it waits until it is done.
+func (h *house) tries(id string) int {
+	status, _ := h.ask("ann", "POST", "/api/v1/vdcs/v/public-ips/"+id+"/detach", "")
+	if status == 202 {
+		h.address(id, "held")
+	}
+	return status
+}
+
+// From the check of a restore until its end, nobody takes the address off. And whatever
+// was checked, a card that is not its own by then goes before the first start.
+func TestRestoreKeepsAddress(t *testing.T) {
+	restores := func(method, path string, form url.Values) bool {
+		return method == "POST" && (form.Get("archive") != "" || form.Get("restore") != "")
+	}
+	for _, vmid := range []int{100, 101} {
+		stage := func(t *testing.T) (h *house, id string, ask func() int) {
+			h = newHouse(t)
+			h.lab.Replaces = true
+			id = h.public(vmid, "public")
+			archive := h.lab.BackUp(vmid, "vault")
+			return h, id, func() int {
+				status, _ := h.ask("ann", "POST", "/api/v1/connections/c/nodes/a/restore", fmt.Sprintf(`{"vmid":%d,"type":"%s","archive":"%s","storage":"disks","force":true,"start":true}`, vmid, kindOf(vmid), archive))
+				return status
+			}
+		}
+		t.Run(kindOf(vmid), func(t *testing.T) {
+			h, id, ask := stage(t)
+			until, said := make(chan struct{}), 0
+			h.before(restores, func() *lab.Trouble { said = h.tries(id); return &lab.Trouble{Until: until} })
+			if status := ask(); status != 200 || said != 409 || h.tries(id) != 409 {
+				t.Errorf("%d, and in between it was taken off: %d", status, said)
+			}
+			close(until)
+			h.restored(vmid)
+			if h.address(id, "attached"); h.lab.Guest(vmid).Status != "running" || h.lab.Guest(vmid).Config["net1"] == nil {
+				t.Errorf("it has %v", h.lab.Guest(vmid).Config)
+			}
+			h.stopped(vmid)
+			if h.tries(id) != 202 {
+				t.Error("afterwards it cannot be taken off")
+			}
+		})
+		t.Run(kindOf(vmid)+", without a claim", func(t *testing.T) {
+			h, _, ask := stage(t)
+			h.ails(func(method, path string, form url.Values) *lab.Trouble {
+				if restores(method, path, form) {
+					if _, err := h.DB.Exec(t.Context(), `DELETE FROM public_ip_cards`); err != nil {
+						t.Error(err)
+					}
+				}
+				if strings.HasSuffix(path, "/status/start") && h.lab.Guest(vmid).Config["net1"] != nil {
+					t.Error("it is started with a card that is not its own")
+				}
+				return nil
+			})
+			ask()
+			h.restored(vmid)
+			if g := h.lab.Guest(vmid); g.Config["net1"] != nil {
+				t.Errorf("it has %v", g.Config)
+			}
+		})
+		t.Run(kindOf(vmid)+", without an answer", func(t *testing.T) {
+			h, id, ask := stage(t)
+			h.before(restores, func() *lab.Trouble { return &lab.Trouble{Lost: true} })
+			if status := ask(); status < 500 || h.tries(id) != 409 {
+				t.Errorf("%d, and then it can be taken off", status)
+			}
+			h.address(id, "attached")
+			if h.lab.Guest(vmid).Status == "running" {
+				t.Error("it was started, and nobody knows whether the restore did its work")
+			}
+		})
+		t.Run(kindOf(vmid)+", while it is on its way", func(t *testing.T) {
+			h, id, ask := stage(t)
+			if _, err := h.DB.Exec(t.Context(), `UPDATE public_ip_cards SET state = 'detaching'`); err != nil {
+				t.Fatal(err)
+			}
+			h.lab.Changes()
+			if status := ask(); status != 409 || len(h.lab.Changes()) != 0 {
+				t.Errorf("a restore begins: %d", status)
+			}
+			// A refusal for another reason holds nothing.
+			if _, err := h.DB.Exec(t.Context(), `UPDATE public_ip_cards SET state = 'attached'`); err != nil {
+				t.Fatal(err)
+			}
+			h.before(restores, func() *lab.Trouble { return fails(true) })
+			ask()
+			if h.tries(id) != 202 {
+				t.Error("a restore that was refused still holds the address")
+			}
+		})
+	}
+}
+
+func (h *house) stopped(vmid int) {
+	h.lab.Change(vmid, func(g *lab.Guest) { g.Status = "stopped" })
+}
+
+// A change that names the card as it was does not bring it back when it has gone since.
+func TestConfigWhileTakenOff(t *testing.T) {
+	for _, vmid := range []int{100, 101} {
+		h := newHouse(t)
+		h.public(vmid, "own")
+		body, _ := json.Marshal(object{"net1": h.lab.Guest(vmid).Config["net1"]})
+		h.before(func(_, path string, form url.Values) bool {
+			return strings.HasSuffix(path, "/config") && form.Get("net1") != ""
+		}, func() *lab.Trouble {
+			h.lab.Change(vmid, func(g *lab.Guest) { delete(g.Config, "net1") })
+			return nil
+		})
+		status, answer := h.ask("root", "PUT", fmt.Sprintf("%s/%s/a/%d/config", guestsPath, kindOf(vmid), vmid), string(body))
+		if status < 400 || h.lab.Guest(vmid).Config["net1"] != nil {
+			t.Errorf("%d %s, and it has %v", status, answer, h.lab.Guest(vmid).Config)
+		}
+	}
+}
+
+// The source of a copy can get its address after the look at it.
+func TestCloneWhilePutOn(t *testing.T) {
+	h := newHouse(t)
+	h.lab.Shared()
+	id := h.public(101, "public")
+	if h.tries(id) != 202 {
+		t.Fatal("it stays")
+	}
+	h.before(func(_, path string, _ url.Values) bool { return strings.HasSuffix(path, "/clone") }, func() *lab.Trouble {
+		h.attach(id, 101, "public")
+		return nil
+	})
+	h.made(h.ask("root", "POST", guestsPath+"/lxc/a/101/clone", `{"newid":105,"name":"copy","ha":true}`))
+	for !h.provisioned(105) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if left := h.left(105); len(left) > 0 || h.lab.Guest(101).Config["net1"] == nil {
+		t.Errorf("the copy has %q", left)
 	}
 }
 

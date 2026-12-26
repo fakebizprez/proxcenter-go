@@ -2,11 +2,13 @@ package provision
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips"
@@ -88,12 +90,14 @@ func (g guest) oneWay(ctx context.Context, k *api.Kit, config object, fixes map[
 }
 
 // expectPublic finds out whether the backup brings a public card that the guest does not
-// have now. Then the server starts the guest itself, once that is gone.
+// have now. Then the server starts the guest itself, once that is gone. When it has this
+// card, nobody takes the address off until the restore has ended.
 func (r *restoration) expectPublic(c *api.Call) error {
 	networks, err := held.Networks(c.Context(), c.DB, r.conn.ID)
 	if err != nil || len(networks) == 0 {
 		return err
 	}
+	r.pools = true
 	saved, err := r.read(c)
 	if err != nil {
 		c.Log.Warn("cannot read the configuration of a backup", "connection", r.conn.ID, "error", err)
@@ -103,7 +107,9 @@ func (r *restoration) expectPublic(c *api.Call) error {
 	if card, err := held.On(c.Context(), c.DB, r.conn.ID, r.kind, vmid); err != nil {
 		return err
 	} else if card != nil && card.Of(saved) {
-		r.public = card
+		if r.claim, err = card.Keep(c.Context(), c.Kit, c.Caller.Tenant); err != nil {
+			return err
+		}
 	}
 	pool := r.pool
 	if r.vdc != nil {
@@ -120,7 +126,7 @@ func (r *restoration) expectPublic(c *api.Call) error {
 }
 
 // waits reports whether the guest is not to run before the server has finished it.
-func (r *restoration) waits() bool { return r.wall.Keeps() || r.brought != nil || r.public != nil }
+func (r *restoration) waits() bool { return r.wall.Keeps() || r.brought != nil || r.claim != nil }
 
 // begin starts the guest when somebody wants that and nothing is wrong. Otherwise people
 // hear about it, when it is about a public address.
@@ -129,7 +135,7 @@ func (r *restoration) begin(ctx context.Context, k *api.Kit, wrong error) error 
 	case !r.waits() || !loose.Truthy(r.body["start"]):
 		return nil
 	case wrong != nil:
-		if r.brought != nil || r.public != nil {
+		if r.brought != nil || r.claim != nil {
 			publicips.NotStarted(ctx, k, r.walled(), wrong)
 		}
 		return nil
@@ -138,7 +144,27 @@ func (r *restoration) begin(ctx context.Context, k *api.Kit, wrong error) error 
 	return err
 }
 
-// broughtBy finds out whether a copy brings the public card of its source.
+// unanswered waits for a restore whose answer was lost, and then sees to the public card.
+// Nobody starts the guest, because nobody knows whether the restore did its work.
+func (r *restoration) unanswered(ctx context.Context, k *api.Kit) {
+	defer r.claim.Free()
+	_ = guests.Ended(ctx, k.Proxmox, r.conn, r.kind, r.node, r.vmid, "")
+	err := publicips.TakeOut(ctx, k, r.walled(), r.brought)
+	if err = errors.Join(err, publicips.Restored(ctx, k, r.claim)); err != nil {
+		k.Log.Error("cannot see to the public address after a restore", "connection", r.conn.ID, "vmid", r.vmid, "error", err)
+	}
+}
+
+// broughtBy finds out whether a copy brings the public card of its source. Where there are
+// public addresses it is never nil: the source can get one until Proxmox copies it.
 func (g guest) broughtBy(c *api.Call, pool string, source object) (*publicips.Brought, error) {
-	return publicips.Brings(c.Context(), c.Kit, g.conn.ID, pool, g.kind, 0, true, source)
+	networks, err := held.Networks(c.Context(), c.DB, g.conn.ID)
+	if err != nil || len(networks) == 0 {
+		return nil, err
+	}
+	b, err := publicips.Brings(c.Context(), c.Kit, g.conn.ID, pool, g.kind, 0, true, source)
+	if b == nil && err == nil {
+		b = &publicips.Brought{}
+	}
+	return b, err
 }

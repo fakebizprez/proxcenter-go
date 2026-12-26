@@ -88,6 +88,12 @@ func restore(c *api.Call) error {
 	if err := r.checkIdentity(c); err != nil {
 		return err
 	}
+	followed := false
+	defer func() {
+		if !followed {
+			r.claim.Free()
+		}
+	}()
 	if err := r.expectPublic(c); err != nil {
 		return err
 	}
@@ -111,11 +117,16 @@ func restore(c *api.Call) error {
 	task := taskOf(raw)
 	hold.Settle(c.Kit, r.conn, node, task, err)
 	unlock()
+	if r.pools && (err == nil && task == "" || proxmox.MaybeDone(err)) {
+		followed = true
+		go r.unanswered(audit.Later(c.R).Context(), c.Kit)
+	}
 	if err != nil {
 		r.wall.Failed(c.Context(), err)
 		return err
 	}
 	if task != "" {
+		followed = true
 		go r.finish(audit.Later(c.R).Context(), c.Kit, task)
 	}
 
@@ -156,8 +167,9 @@ type restoration struct {
 	saved    object // the configuration in the backup, once read
 	wall     *walls.New
 	pool     string             // the resource pool of the guest that is replaced
+	pools    bool               // the cluster has public addresses
 	brought  *publicips.Brought // the public card that the guest does not have now, or nil
-	public   *held.Card         // the one it has, or nil
+	claim    *held.Claim        // on the one it has, or nil
 }
 
 func (r *restoration) dropsTags() bool { return r.body["restoreTags"] == false }
@@ -478,22 +490,29 @@ func (r *restoration) finish(ctx context.Context, k *api.Kit, task string) {
 			k.Log.Error("a restored guest is not finished", "connection", r.conn.ID, "vmid", r.vmid, "step", what, "error", err)
 		}
 	}
-	err := k.Proxmox.WaitForTask(ctx, r.conn, r.node, task, proxmox.TaskWait{})
+	defer r.claim.Free()
+	var err error
+	if r.pools {
+		err = guests.Ended(ctx, k.Proxmox, r.conn, r.kind, r.node, r.vmid, task)
+	} else {
+		err = k.Proxmox.WaitForTask(ctx, r.conn, r.node, task, proxmox.TaskWait{})
+	}
 	failed("task", err)
 	var ended *proxmox.TaskError
 	warned := errors.As(err, &ended) && strings.HasPrefix(ended.Exit, "WARNINGS")
-	var public error
-	if r.brought != nil && (err == nil || warned) {
-		public = publicips.TakeOut(ctx, k, r.walled(), r.brought)
-		failed("public card", public)
-	}
+	// It goes by what the guest has now, whatever was expected before.
+	public := publicips.TakeOut(ctx, k, r.walled(), r.brought)
+	failed("public card", public)
 	if r.dropsTags() {
 		failed("tags", r.clearTags(ctx, k)) // the guest may be there in spite of a warning
 	}
 	if ended != nil && !warned {
 		r.wall.Failed(ctx, err)
 	}
-	if err != nil && !(warned && (r.brought != nil || r.public != nil)) {
+	if err != nil && !(warned && (r.brought != nil || r.claim != nil)) {
+		if errors.Is(err, guests.ErrUnseen) {
+			failed("start", r.begin(ctx, k, err))
+		}
 		return // the job looks after the wall of a guest that is there all the same
 	}
 	if r.vdc != nil {
@@ -503,8 +522,8 @@ func (r *restoration) finish(ctx context.Context, k *api.Kit, task string) {
 	defer func() {
 		err := r.wall.Protect(ctx)
 		failed("walls", err)
-		if err == nil && r.public != nil {
-			err = publicips.Restored(ctx, k, r.walled())
+		if err == nil {
+			err = publicips.Restored(ctx, k, r.claim)
 			failed("public address", err)
 		}
 		failed("start", r.begin(ctx, k, errors.Join(public, err)))

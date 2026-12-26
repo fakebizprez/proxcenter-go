@@ -11,12 +11,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/walls"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
 func TestMain(m *testing.M) {
 	Settling, walls.Settling, Taking = time.Millisecond, time.Millisecond, 50*time.Millisecond
+	guests.Settling, guests.Unlocking = 300*time.Millisecond, time.Millisecond
 	os.Exit(m.Run())
 }
 

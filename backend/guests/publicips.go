@@ -24,6 +24,16 @@ func (g guest) publicCard(ctx context.Context, k *api.Kit, conn proxmox.Connecti
 	return held.At(ctx, k, conn, g.kind, g.node, g.number())
 }
 
+// claimed keeps the public address at the guest while Proxmox gives it another
+// configuration. It is nil when the guest has none.
+func (g guest) claimed(c *api.Call, conn proxmox.Connection) (*held.Claim, error) {
+	card, err := g.publicCard(c.Context(), c.Kit, conn)
+	if card == nil || err != nil {
+		return nil, err
+	}
+	return card.Keep(c.Context(), c.Kit, c.Caller.Tenant)
+}
+
 // foreignCards names the cards of a configuration that are on a network of public
 // addresses and are not the guest's own.
 func (g guest) foreignCards(c *api.Call, conn proxmox.Connection, config object) ([]string, error) {

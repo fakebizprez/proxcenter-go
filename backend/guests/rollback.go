@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
@@ -30,10 +31,17 @@ func rollBack(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	var then object // the configuration in the snapshot, once somebody needs it
-	if public, err := held.Networks(c.Context(), c.DB, g.conn); err != nil {
+	public, err := held.Networks(c.Context(), c.DB, g.conn)
+	if err != nil {
 		return err
-	} else if len(public) > 0 {
+	}
+	var then object // the configuration in the snapshot, once somebody needs it
+	f := follower{guest: g, k: c.Kit, conn: conn, public: len(public) > 0}
+	defer func() { f.claim.Free() }() // unless somebody follows the task
+	if f.public {
+		if f.claim, err = g.claimed(c, conn); err != nil {
+			return err
+		}
 		if then, err = g.snapshotConfig(c, conn, name); err != nil {
 			return err
 		}
@@ -50,22 +58,17 @@ func rollBack(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	var policies map[string]tenant.StoragePolicy
 	if infra.Kind == tenant.IaaS && g.kind == "qemu" {
-		policies = infra.VDC.On(g.conn).Policies
+		f.policies = infra.VDC.On(g.conn).Policies
 	}
 	upid, err := change(c, conn, http.MethodPost, g.path("/snapshot/"+name+"/rollback"), nil)
+	if f.task = taskID(upid); f.public && (err == nil || proxmox.MaybeDone(err)) || f.task != "" && len(f.policies) > 0 {
+		// The request may end long before the task does.
+		go f.follow(audit.Later(c.R).Context())
+		f.claim = nil
+	}
 	if err != nil {
 		return err
-	}
-	if id := taskID(upid); id != "" && len(policies) > 0 {
-		// The request may end long before the task does.
-		ctx := context.WithoutCancel(c.Context())
-		go func() {
-			if err := g.restoreLimits(ctx, c.Proxmox, conn, id, policies); err != nil {
-				c.Log.Error("cannot restore the disk limits after a rollback", "connection", g.conn, "vmid", g.vmid, "error", err)
-			}
-		}()
 	}
 	if err := g.record(c, "restore", map[string]any{"snapshotName": name}); err != nil {
 		return err
@@ -137,13 +140,40 @@ func firewallOn(card string) bool {
 	return slices.ContainsFunc(strings.Split(card, ","), func(part string) bool { return strings.TrimSpace(part) == "firewall=1" })
 }
 
-// restoreLimits waits for the rollback, then writes the limits of the storage
-// policies on the disks again.
-func (g guest) restoreLimits(ctx context.Context, client *proxmox.Client, conn proxmox.Connection, task string, policies map[string]tenant.StoragePolicy) error {
-	if err := client.WaitForTask(ctx, conn, g.node, task, proxmox.TaskWait{}); err != nil {
-		return err
+// follower does what is left when a rollback has ended.
+type follower struct {
+	guest
+	k        *api.Kit
+	conn     proxmox.Connection
+	task     string // "" when its answer was lost
+	policies map[string]tenant.StoragePolicy
+	public   bool        // the cluster has public addresses
+	claim    *held.Claim // on that of the guest, if it has one
+}
+
+// follow looks at the public card first, because the guest may run already. Then it writes
+// the limits of the storage policies on the disks again.
+func (f follower) follow(ctx context.Context) {
+	defer f.claim.Free()
+	failed := func(what string, err error) {
+		if err != nil {
+			f.k.Log.Error(what, "connection", f.guest.conn, "vmid", f.vmid, "error", err)
+		}
 	}
-	return g.writeLimits(ctx, client, conn, policies)
+	var err error
+	if f.public {
+		err = Ended(ctx, f.k.Proxmox, f.conn, f.kind, f.node, f.vmid, f.task)
+		failed("cannot see to the public address after a rollback", held.Returned(ctx, f.k, held.Return{Conn: f.conn, Kind: f.kind, Node: f.node, VMID: f.number(), Claim: f.claim}))
+	} else {
+		err = f.k.Proxmox.WaitForTask(ctx, f.conn, f.node, f.task, proxmox.TaskWait{})
+	}
+	if len(f.policies) == 0 {
+		return
+	}
+	if err == nil {
+		err = f.writeLimits(ctx, f.k.Proxmox, f.conn, f.policies)
+	}
+	failed("cannot restore the disk limits after a rollback", err)
 }
 
 func (g guest) writeLimits(ctx context.Context, client *proxmox.Client, conn proxmox.Connection, policies map[string]tenant.StoragePolicy) error {

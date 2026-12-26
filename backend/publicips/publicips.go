@@ -40,6 +40,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/once"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
@@ -100,6 +101,7 @@ func Register(k *api.Kit) {
 	k.Path(mine+"/{ipId}/plan", map[string]api.Route{"GET": {Do: at(manage, e.foresee), Token: "vdc-public-ip-plan"}})
 	k.Path(mine+"/{ipId}/attach", map[string]api.Route{"POST": {Do: at(manage, e.putOn), Token: "vdc-public-ip-attach", Audit: row("public_ip", "ipId")}})
 	k.Path(mine+"/{ipId}/detach", map[string]api.Route{"POST": {Do: at(manage, e.takeOff), Token: "vdc-public-ip-detach", Audit: row("public_ip", "ipId")}})
+	held.OnReturn(k, returned(k))
 	alerts.Also(k, "public-addresses", findings(k))
 	measure(k)
 	k.Background(e.watch)

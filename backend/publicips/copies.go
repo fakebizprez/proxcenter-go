@@ -19,8 +19,9 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
-// This file is for guests that come from another one. A clone and a backup bring the
-// public card with its address and its rules, and those belong to somebody else.
+// This file is for guests that get the configuration of another guest or of another time. A
+// clone, a backup and a snapshot bring a public card with its address, and a clone and a
+// backup its rules too. That may belong to somebody else by now.
 
 // Brought is what a configuration brings of public addresses.
 type Brought struct {
@@ -54,26 +55,33 @@ func Brings(ctx context.Context, k *api.Kit, connection, pool, kind string, vmid
 	return b, nil
 }
 
-// TakeOut takes a public card that belongs to another guest out of a new one, with its
-// address and its rules, and gives the private card its way out back. The list of the card
-// goes with walls.Protect. When it fails the guest must not be started, and people are told.
+// TakeOut takes every public card out of a guest that is not its own, with its address and
+// its rules, and gives the private card its way out back. It goes by what the guest has
+// now, whatever was expected: b is nil when that was nothing. The list of the card goes
+// with walls.Protect. When it fails the guest must not be started, and people are told.
 func TakeOut(ctx context.Context, k *api.Kit, g walls.Guest, b *Brought) error {
+	if public, err := held.Networks(ctx, k.DB, g.Conn.ID); err != nil || len(public) == 0 {
+		return err
+	}
+	if b == nil {
+		b = &Brought{}
+	}
 	w := &work{engine: engineOf(k), conn: g.Conn, plug: plug{Connection: g.Conn.ID, Kind: g.Kind, VMID: g.VMID, Node: g.Node, State: detaching, Took: b.took}}
 	pool, err := w.takeOut(ctx, b)
-	if err != nil {
-		told := note(ctx, k, w.guest(), nameOf(w.Kind, w.next), pool, aboutCard, fmt.Sprintf("The guest %s was made from one with a public address, and that could not be taken out of it. Do not start it before its public card is gone.", called(w.VMID, nameOf(w.Kind, w.next))))
-		return errors.Join(err, told)
+	if err == nil || w.Card == "" && len(b.Cards) == 0 { // then nothing says that there is one
+		return err
 	}
-	return nil
+	name := nameOf(w.Kind, w.next)
+	return errors.Join(err, note(ctx, k, w.guest(), name, pool, aboutCard, fmt.Sprintf("The guest %s has a public card that is not its own, from a copy, a backup or a snapshot, and it could not be taken out. Do not start it before that card is gone.", called(w.VMID, name))))
 }
 
 func (w *work) takeOut(ctx context.Context, b *Brought) (pool string, err error) {
 	row, err := w.listed(ctx, w.conn, w.Kind, w.VMID)
-	if err == nil && row == nil {
-		err = errGone
-	}
 	if err != nil {
 		return "", err
+	}
+	if row == nil {
+		return "", nil // it was not made, or is gone again
 	}
 	w.Node, pool = word(row["node"]), word(row["pool"])
 	if err := w.see(ctx); err != nil {
@@ -94,10 +102,14 @@ func (w *work) takeOut(ctx context.Context, b *Brought) (pool string, err error)
 			cards = append(cards, card)
 		}
 	}
+	if len(cards) == 0 {
+		return pool, nil
+	}
+	w.Card = cards[0]
 	lostWay := false
 	for _, card := range cards {
 		lostWay = lostWay || option(loose.Text(w.next[w.addressKey(card)]), "gw") != ""
-		if err := w.without(ctx, card); err != nil {
+		if err := w.expel(ctx, card); err != nil {
 			return pool, err
 		}
 	}
@@ -115,6 +127,27 @@ func (w *work) takeOut(ctx context.Context, b *Brought) (pool string, err error)
 		return pool, nil
 	}
 	return pool, w.findWay(ctx, pool)
+}
+
+// expel takes a public card out that belongs to somebody else. When the guest runs, or the
+// card has to stay, it may send nothing from here on. The job clears up behind it.
+func (w *work) expel(ctx context.Context, card string) error {
+	who := walls.For{Kind: walls.Public, ID: "stray", Agreed: true}
+	nobody := single(netip.AddrFrom4([4]byte{255, 255, 255, 255})) // no guest can have it
+	stop := func() error { return walls.Allow(ctx, w.Kit, w.guest(), card, who, nobody) }
+	runs := w.runs != nil
+	var stopped error
+	if runs {
+		stopped = stop()
+	}
+	err := w.without(ctx, card)
+	if err == nil && runs {
+		return walls.Revoke(ctx, w.Kit, w.guest(), who)
+	}
+	if err != nil && !runs {
+		stopped = stop()
+	}
+	return errors.Join(err, stopped)
 }
 
 // without takes a card out of a guest, with its address, and gives back what was taken for
@@ -160,7 +193,7 @@ func (w *work) findWay(ctx context.Context, pool string) error {
 		})
 	}
 	name := nameOf(w.Kind, w.next)
-	return note(ctx, w.Kit, w.guest(), name, pool, aboutWay, fmt.Sprintf("The guest %s was made from one with a public address, and its private card has no gateway. Nobody knows any more which one it had. Set it there.", called(w.VMID, name)))
+	return note(ctx, w.Kit, w.guest(), name, pool, aboutWay, fmt.Sprintf("The guest %s lost a public card that was not its own, and its private card has no gateway. Nobody knows any more which one it had. Set it there.", called(w.VMID, name)))
 }
 
 func inside(cidr, ip string) bool {
@@ -177,16 +210,39 @@ func Changed(ctx context.Context, k *api.Kit, g walls.Guest) error {
 
 // Restored brings the public card of a guest up to date that came back from a backup over
 // itself. That may let in what its tenant has closed since. After an error the guest must
-// not be started.
-func Restored(ctx context.Context, k *api.Kit, g walls.Guest) error {
-	return attended(ctx, k, g, func(w *work, ctx context.Context) error {
-		if err := w.see(ctx); err == nil && w.there() && w.State == attached {
+// not be started. The claim ends with it.
+func Restored(ctx context.Context, k *api.Kit, claim *held.Claim) error {
+	return claimed(ctx, k, claim, func(w *work, ctx context.Context) error {
+		if err := w.see(ctx); err == nil && w.there() {
 			if err := w.setRules(ctx, true); err != nil {
 				return err
+			}
+			if !firewall.HasFilter(loose.Text(w.next[w.Card])) {
+				return unfitting("The firewall of the card " + w.Card + " is off, so nothing holds it to its address.")
 			}
 		}
 		return w.review(ctx)
 	})
+}
+
+// returned looks at a guest after a rollback.
+func returned(k *api.Kit) func(context.Context, held.Return) error {
+	return func(ctx context.Context, r held.Return) error {
+		g := walls.Guest{Conn: r.Conn, Kind: r.Kind, Node: r.Node, VMID: r.VMID}
+		return errors.Join(TakeOut(ctx, k, g, nil), claimed(ctx, k, r.Claim, (*work).review))
+	}
+}
+
+// claimed does some work on a card that somebody has claimed. The openings of an owner are
+// not stored, and its cards are for the owner to look after.
+func claimed(ctx context.Context, k *api.Kit, claim *held.Claim, do func(*work, context.Context) error) error {
+	if claim == nil || claim.Card.Owner != "" {
+		return nil
+	}
+	if err := engineOf(k).run(ctx, plug{ID: claim.Card.ID, Holder: claim.Holder}, do); !errors.Is(err, ErrNotYet) {
+		return err
+	}
+	return nil
 }
 
 // attended does some work on the card of a guest, if it has one and nobody else works on it.
