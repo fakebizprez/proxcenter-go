@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
@@ -46,6 +47,15 @@ func (d *database) owner(ctx context.Context, k *api.Kit) (owner, error) {
 	return o, k.DB.QueryRow(ctx, `SELECT coalesce((SELECT name FROM vdcs WHERE id = $1), ''), coalesce((SELECT name FROM tenants WHERE id = $2), '')`, d.VDC, d.Tenant).Scan(&o.VDCName, &o.TenantName)
 }
 
+// toTheirLog writes into the log of its tenant what the provider did to a database, with
+// who it was and not from where.
+func (d *database) toTheirLog(c *api.Call, action string) {
+	if _, err := c.Audit.Record(context.Background(), audit.Entry{Action: action, Category: "database", ResourceType: "database", ResourceID: d.ID, ResourceName: d.Name, Tenant: d.Tenant,
+		UserID: c.Caller.UserID, Email: c.Caller.Email, TokenID: c.Caller.TokenID, Details: map[string]any{"byProvider": true}}); err != nil {
+		c.Log.Error("cannot write into the log of a tenant what the provider did", "tenant", d.Tenant, "error", err)
+	}
+}
+
 func listOfPlatform(c *api.Call) error {
 	if _, err := find(c.Context(), c.DB, c.Param("id"), ""); err != nil {
 		return err
@@ -68,7 +78,9 @@ func listOfPlatform(c *api.Call) error {
 	return c.JSON(http.StatusOK, data{out})
 }
 
-func showInside(c *api.Call) error {
+func showInside(c *api.Call) error { return answerInside(c, http.StatusOK) }
+
+func answerInside(c *api.Call, status int) error {
 	d, err := inPlatform(c.Param("id")).one(c.Context(), c.DB, c.Param("database"), "")
 	if err != nil {
 		return err
@@ -87,5 +99,5 @@ func showInside(c *api.Call) error {
 	if err := c.DB.QueryRow(c.Context(), `SELECT coalesce((SELECT name FROM kubernetes_clusters WHERE id = $1), '')`, d.Cluster).Scan(&in.ClusterName); err != nil {
 		return err
 	}
-	return c.JSON(http.StatusOK, data{in})
+	return c.JSON(status, data{in})
 }

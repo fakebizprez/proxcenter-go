@@ -203,7 +203,7 @@ const (
 	Lost            // it is done, and the answer is 502
 )
 
-// Break asks f what happens to each change. nil ends that.
+// Break asks f what happens to each change, right before it. nil ends that.
 func (s *Server) Break(f func(call string) Trouble) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -247,11 +247,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.users = map[string]string{}
 	}
 	s.users[call] = r.Header.Get("Impersonate-User")
-	own, status, trouble := s.answers[call], s.refuse[call], Fine
-	if s.breaks != nil && r.Method != http.MethodGet {
-		trouble = s.breaks(call)
-	}
+	own, status, breaks, trouble := s.answers[call], s.refuse[call], s.breaks, Fine
 	s.mu.Unlock()
+	if breaks != nil && r.Method != http.MethodGet {
+		trouble = breaks(call)
+	}
 	switch {
 	case r.Header.Get("Authorization") != "Bearer "+Token:
 		w.WriteHeader(http.StatusUnauthorized)

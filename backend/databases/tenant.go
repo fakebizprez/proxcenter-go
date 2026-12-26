@@ -1,7 +1,6 @@
 package databases
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
@@ -29,13 +28,15 @@ func registerTenant(k *api.Kit) {
 		}}},
 	})
 	k.Path(all+"/{database}", map[string]api.Route{
-		"GET":   {Do: sees(getDatabase)},
-		"PATCH": {Do: changes("update", changeDatabase), Audit: row("update")},
+		"GET":    {Do: sees(getDatabase)},
+		"PATCH":  {Do: changes("update", changeDatabase), Audit: row("update")},
+		"DELETE": {Do: changes("delete", deleteDatabase), Audit: row("delete")},
 	})
 	k.Path(all+"/{database}/continue", map[string]api.Route{"POST": {Do: changes("continue", continueWork), Audit: row("continue")}})
 	k.Path(all+"/{database}/backups", map[string]api.Route{
-		"GET":  {Do: sees(listBackups)},
-		"POST": {Do: changes("backup", takeBackup), Audit: row("backup")},
+		"GET":    {Do: sees(listBackups)},
+		"POST":   {Do: changes("backup", takeBackup), Audit: row("backup")},
+		"DELETE": {Do: changes("delete_backups", removeBackups), Audit: row("delete_backups")},
 	})
 	k.Path(all+"/{database}/password/show", map[string]api.Route{"POST": {Do: changes("password_show", showPassword), Audit: row("password_show")}})
 	k.Path(all+"/{database}/password/reset", map[string]api.Route{"POST": {Do: changes("password_reset", resetPassword), Audit: row("password_reset")}})
@@ -53,8 +54,7 @@ func sees(do func(*api.Call, vdc.Place) error) func(*api.Call) error {
 }
 
 // changes lets in who may change databases there. do answers, and returns the database it
-// changed. What the provider does for a tenant is also in the log of the tenant, with who
-// it was and not from where.
+// changed, or nil. What the provider does for a tenant is also in the log of the tenant.
 func changes(action string, do func(*api.Call, vdc.Place) (*database, error)) func(*api.Call) error {
 	return func(c *api.Call) error {
 		v, err := vdc.May(c, manages, c.Param("id"))
@@ -65,10 +65,7 @@ func changes(action string, do func(*api.Call, vdc.Place) (*database, error)) fu
 		if err != nil || d == nil || c.Caller.Tenant == v.Tenant {
 			return err
 		}
-		if _, err := c.Audit.Record(context.Background(), audit.Entry{Action: action, Category: "database", ResourceType: "database", ResourceID: d.ID, ResourceName: d.Name, Tenant: v.Tenant,
-			UserID: c.Caller.UserID, Email: c.Caller.Email, TokenID: c.Caller.TokenID, Details: map[string]any{"byProvider": true}}); err != nil {
-			c.Log.Error("cannot write into the log of a tenant what the provider did", "tenant", v.Tenant, "error", err)
-		}
+		d.toTheirLog(c, action)
 		return nil
 	}
 }

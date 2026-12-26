@@ -33,9 +33,10 @@ type Bucket struct {
 	// before the first request.
 	Trouble func(http.ResponseWriter, *http.Request) bool
 
-	plain bool // without TLS
-	mu    sync.Mutex
-	files map[string]string
+	plain   bool // without TLS
+	mu      sync.Mutex
+	files   map[string]string
+	refuses map[string]int // by method
 }
 
 // NewBucket starts one with a certificate that nobody can check.
@@ -61,6 +62,16 @@ func newBucket(t *testing.T, plain bool) *Bucket {
 	t.Cleanup(s.Close)
 	b.Host = l.Addr().String()
 	return b
+}
+
+// Refuse makes every request with a method fail with a status. 0 takes that away.
+func (b *Bucket) Refuse(method string, status int) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.refuses == nil {
+		b.refuses = map[string]int{}
+	}
+	b.refuses[method] = status
 }
 
 // Put stores a file.
@@ -95,6 +106,10 @@ func (b *Bucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	if status := b.refuses[r.Method]; status != 0 {
+		w.WriteHeader(status)
+		return
+	}
 	if key, ok := strings.CutPrefix(r.URL.Path, "/backups/"); ok && key != "" {
 		if r.Method == http.MethodDelete { // also of a file that is not there
 			delete(b.files, key)

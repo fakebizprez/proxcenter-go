@@ -5,6 +5,9 @@ import (
 	"net"
 	"strconv"
 
+	"github.com/jackc/pgx/v5"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 )
 
@@ -18,6 +21,35 @@ func (t *Target) DatabaseKeys(namespace string) k8s.Object {
 		data[key] = base64.StdEncoding.EncodeToString([]byte(value))
 	}
 	return k8s.Object{"apiVersion": "v1", "kind": "Secret", "type": "Opaque", "metadata": k8s.Object{"name": databaseKeys, "namespace": namespace, "labels": k8s.Object{k8s.ManagedBy: "proxcenter"}}, "data": data}
+}
+
+// toDatabases gives the databases of a cluster new keys, in each namespace that has some.
+// Where there are none yet, a work is about to write them. It waits for this change of
+// the target, and then takes the new ones.
+func (t *Target) toDatabases(c *api.Call, cl *k8s.Cluster, client *k8s.Client) (none bool, err error) {
+	ctx := c.Context()
+	rows, err := c.DB.Query(ctx, `SELECT s.namespace FROM database_spaces s JOIN database_platforms p ON p.id = s.platform_id WHERE p.target_id = $1 AND s.cluster_id = $2 ORDER BY s.namespace`, t.ID, cl.ID)
+	if err != nil {
+		return false, err
+	}
+	spaces, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return false, err
+	}
+	none = true
+	for _, space := range spaces {
+		_, wrong := client.Get(ctx, k8s.Path("/api/v1/namespaces", space, "secrets", databaseKeys))
+		if k8s.IsNotFound(wrong) {
+			continue
+		}
+		if wrong == nil {
+			_, wrong = client.WriteSecret(ctx, t.DatabaseKeys(space))
+		}
+		if none = false; wrong != nil {
+			err = wrong // the others get theirs all the same
+		}
+	}
+	return none, err
 }
 
 // DatabasePlace is where a database writes its backups and its log: a folder below that

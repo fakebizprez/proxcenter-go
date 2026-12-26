@@ -2,6 +2,7 @@ package vdcnet
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -71,7 +72,14 @@ func TestSameSubnetOfAnotherTenant(t *testing.T) {
 			t.Errorf("%s, after the database: %v", name, err)
 		}
 	}
-	w.exec(t, `UPDATE databases SET kept_until = NULL, allowed_networks = '{}'`)
+	// One that is off the list may still get through, until the filters are new.
+	w.exec(t, `UPDATE databases SET kept_until = NULL, allowed_networks = '{}', leaving_networks = '{web}'`)
+	for name, add := range ways {
+		if err := add("rival", "10.1.0.0/24", "x"); !refused(err) {
+			t.Errorf("%s, while the network leaves the list: %v", name, err)
+		}
+	}
+	w.exec(t, `UPDATE databases SET leaving_networks = '{}'`)
 	w.exec(t, `DELETE FROM tenant_networks`)
 	w.exec(t, `DELETE FROM vdc_vnets WHERE id <> 'web'`)
 
@@ -108,4 +116,32 @@ func first(cidr string) string {
 		return strings.TrimSuffix(address, "128") + "129"
 	}
 	return strings.TrimSuffix(address, "0") + "1"
+}
+
+// A network that a database lets in stays, and the answer names the database.
+func TestAddressInUse(t *testing.T) {
+	w, calls, _ := stage(t)
+	at := place{vdc: "v1", tenant: "acme"}
+	n, err := w.add(at, wishes{name: "web", kind: "vxlan", subnet: &subnetWish{cidr: "10.1.0.0/24", gateway: "10.1.0.1"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.exec(t, `INSERT INTO databases (id, vdc_id, tenant_id, platform_id, cluster_id, namespace, name, object, image, size, vcpus, memory_mb, storage_gb, storage_class, instances, allowed_networks, created_at)
+		VALUES ('d', 'v1', 'acme', 'p', 'k', 'pxc-db-x', 'shop', 'db-x', 'x', 'small', 1, 1024, 10, 'x', 1, '{`+n.ID+`}', now())`)
+	*calls = nil
+	for what, sql := range map[string]string{"on the list": `UPDATE databases SET allowed_networks = '{` + n.ID + `}', leaving_networks = '{}'`, "leaving it": `UPDATE databases SET allowed_networks = '{}', leaving_networks = '{` + n.ID + `}'`} {
+		w.exec(t, sql)
+		var r *api.Refusal
+		err := w.remove(at, "web")
+		if !errors.As(err, &r) || r.Status != http.StatusConflict || !strings.Contains(fmt.Sprint(r.Body), "in use by shop") {
+			t.Errorf("%s: %v", what, err)
+		}
+	}
+	if len(*calls) != 0 {
+		t.Errorf("Proxmox was asked: %q", *calls)
+	}
+	w.exec(t, `UPDATE databases SET leaving_networks = '{}'`)
+	if err := w.remove(at, "web"); err != nil {
+		t.Errorf("off the list: %v", err)
+	}
 }

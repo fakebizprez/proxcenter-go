@@ -26,7 +26,8 @@ type database struct {
 	Spread, HasRoom                    bool
 	Address                            string
 	Allowed                            allowed
-	Source, SourceObject               string // the database whose backup it began with, and its name in the cluster
+	Leaving                            allowed // off the list, and maybe not out of the filters yet
+	Source, SourceObject               string  // the database whose backup it began with, and its name in the cluster
 	SourceAt                           *time.Time
 	Run, Work                          string // the last work on it, and its name in works
 	CA, Problem                        string
@@ -36,13 +37,13 @@ type database struct {
 }
 
 const databaseColumns = `d.id, d.vdc_id, d.tenant_id, d.platform_id, d.cluster_id, d.namespace, d.object, coalesce(d.uid, ''), d.name, d.image, d.size, d.vcpus, d.memory_mb, d.storage_gb, d.storage_class, d.instances, d.spread, d.has_room,
-	coalesce(d.address, ''), d.allowed_addresses, d.allowed_networks, d.allowed_shared, coalesce(d.source_id, ''), coalesce(d.source_object, ''), d.source_at, coalesce(d.run_id, ''), d.work, coalesce(d.ca, ''), d.problem,
+	coalesce(d.address, ''), d.allowed_addresses, d.allowed_networks, d.allowed_shared, d.leaving_addresses, d.leaving_networks, coalesce(d.source_id, ''), coalesce(d.source_object, ''), d.source_at, coalesce(d.run_id, ''), d.work, coalesce(d.ca, ''), d.problem,
 	d.created_at, d.ready_at, d.deleted_at, d.kept_until, d.purged_at, d.recover_from, d.recover_to`
 
 func scanDatabase(row pgx.CollectableRow) (*database, error) {
 	d := &database{}
 	return d, row.Scan(&d.ID, &d.VDC, &d.Tenant, &d.Platform, &d.Cluster, &d.Namespace, &d.Object, &d.UID, &d.Name, &d.Image, &d.Size.Name, &d.Size.VCPUs, &d.Size.MemoryMB, &d.StorageGB, &d.Class, &d.Instances, &d.Spread, &d.HasRoom,
-		&d.Address, &d.Allowed.Addresses, &d.Allowed.Networks, &d.Allowed.Shared, &d.Source, &d.SourceObject, &d.SourceAt, &d.Run, &d.Work, &d.CA, &d.Problem,
+		&d.Address, &d.Allowed.Addresses, &d.Allowed.Networks, &d.Allowed.Shared, &d.Leaving.Addresses, &d.Leaving.Networks, &d.Source, &d.SourceObject, &d.SourceAt, &d.Run, &d.Work, &d.CA, &d.Problem,
 		&d.Created, &d.Ready, &d.Deleted, &d.Kept, &d.Purged, &d.From, &d.To)
 }
 
@@ -50,7 +51,7 @@ func scanDatabase(row pgx.CollectableRow) (*database, error) {
 var errNoDatabase = refuse(http.StatusNotFound, "NOT_FOUND", "There is no such database", nil)
 
 // in is where a request looks for databases: the virtual datacenter or the platform
-// that its path names.
+// that its path names. The column comes from here, and never from a request.
 type in struct{ column, id string }
 
 func inVDC(id string) in      { return in{"vdc_id", id} }
@@ -75,6 +76,11 @@ func (w in) one(ctx context.Context, db k8s.Querier, id, lock string) (*database
 		return nil, errNoDatabase
 	}
 	return d, err
+}
+
+// byID returns a database for the work on it.
+func byID(ctx context.Context, db k8s.Querier, id string) (*database, error) {
+	return in{"id", id}.one(ctx, db, id, "")
 }
 
 func (d *database) needs() need { return need{d.Size.VCPUs, d.Size.MemoryMB, d.StorageGB, d.Instances} }

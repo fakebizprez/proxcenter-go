@@ -11,6 +11,9 @@
 //   - tenant.go has the routes of a virtual datacenter, and create.go the order of a database
 //   - work.go does the work on a database as a run with steps, and room.go looks for nodes
 //   - state.go asks a cluster how its databases are, and view.go is what a tenant reads
+//   - change.go, restore.go, backups.go and delete.go have what a tenant does with a database,
+//     each with its steps
+//   - settle.go lets the provider say what became of one that is lost
 //   - password.go shows the password to the tenant, and provider.go has what the provider reads
 //
 // A tenant learns nothing of the cluster, its nodes, namespaces, storage and bucket.
@@ -59,6 +62,7 @@ func Register(k *api.Kit) {
 	})
 	k.Path(platforms+"/{id}/databases", map[string]api.Route{"GET": {Do: may(looks, listOfPlatform)}})
 	k.Path(platforms+"/{id}/databases/{database}", map[string]api.Route{"GET": {Do: may(looks, showInside)}})
+	k.Path(platforms+"/{id}/databases/{database}/settle", map[string]api.Route{"POST": {Do: may(settles, settle), Audit: &audit.Route{Category: "database", ResourceType: "database", ResourceParam: "database", ResourceNameBodyField: "name", Action: "settle"}}})
 }
 
 // may lets only an administrator of the provider in. A change also puts the keys of a

@@ -17,7 +17,7 @@ import (
 type seen struct {
 	uid, database      string
 	phase              string
-	instances, serving int
+	serving            int
 	logFails           time.Time // since when the log does not reach the bucket
 	from, last, failed time.Time // the first moment one can go back to, and the last backups
 	disk               int       // percent, or -1 when nobody could measure it
@@ -77,26 +77,31 @@ func see(ctx context.Context, client *k8s.Client) (map[string]*seen, error) {
 	if err != nil {
 		return nil, err
 	}
+	of := map[string]any{}
+	for _, o := range stores.Items {
+		of[nameOf(o)] = o
+	}
 	out := map[string]*seen{}
 	for _, o := range clusters.Items {
-		s := &seen{uid: uidOf(o), database: k8s.Text(o, "metadata", "labels", label), phase: k8s.Text(o, "status", "phase"), instances: int(k8s.Int(o, "spec", "instances")), serving: int(k8s.Int(o, "status", "readyInstances")), disk: -1}
-		for _, c := range k8s.Items(o, "status", "conditions") {
-			if k8s.Text(c, "type") == "ContinuousArchiving" && k8s.Text(c, "status") == "False" {
-				if s.logFails = timeOf(c, "lastTransitionTime"); s.logFails.IsZero() {
-					s.logFails = time.Now()
-				}
-			}
-		}
-		out[nameOf(o)] = s
-	}
-	for _, o := range stores.Items {
-		if s := out[nameOf(o)]; s != nil {
-			w := k8s.At(o, "status", "serverRecoveryWindow", k8s.Name(o))
-			s.from, s.last, s.failed = timeOf(w, "firstRecoverabilityPoint"), timeOf(w, "lastSuccessfulBackupTime"), timeOf(w, "lastFailedBackupTime")
-		}
+		out[nameOf(o)] = seenIn(o, of[nameOf(o)])
 	}
 	disks(ctx, client, out)
 	return out, nil
+}
+
+// seenIn reads a Cluster, and from its ObjectStore how far one can go back.
+func seenIn(o, store any) *seen {
+	s := &seen{uid: uidOf(o), database: k8s.Text(o, "metadata", "labels", label), phase: k8s.Text(o, "status", "phase"), serving: int(k8s.Int(o, "status", "readyInstances")), disk: -1}
+	for _, c := range k8s.Items(o, "status", "conditions") {
+		if k8s.Text(c, "type") == "ContinuousArchiving" && k8s.Text(c, "status") == "False" {
+			if s.logFails = timeOf(c, "lastTransitionTime"); s.logFails.IsZero() {
+				s.logFails = time.Now()
+			}
+		}
+	}
+	w := k8s.At(store, "status", "serverRecoveryWindow", k8s.Name(store))
+	s.from, s.last, s.failed = timeOf(w, "firstRecoverabilityPoint"), timeOf(w, "lastSuccessfulBackupTime"), timeOf(w, "lastFailedBackupTime")
+	return s
 }
 
 func nameOf(o any) string { return k8s.Namespace(o) + "/" + k8s.Name(o) }

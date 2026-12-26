@@ -40,6 +40,7 @@ func (w *change) work() (name string) {
 func (w *change) apply(p *platform, d *database) (err error) {
 	switch {
 	case w.Allowed != nil:
+		d.Leaving = allowed{Addresses: without(append(d.Leaving.Addresses, d.Allowed.Addresses...), w.Allowed.Addresses), Networks: without(append(d.Leaving.Networks, d.Allowed.Networks...), w.Allowed.Networks)}
 		d.Allowed = *w.Allowed
 	case w.Size != nil:
 		if d.Size.Name != *w.Size { // one keeps the figures it was made with
@@ -66,6 +67,15 @@ func (w *change) apply(p *platform, d *database) (err error) {
 	}
 	return err
 }
+
+// without returns what is in all and not in some, each once.
+func without(all, some []string) []string {
+	out := slices.DeleteFunc(slices.Clone(all), func(s string) bool { return slices.Contains(some, s) })
+	slices.Sort(out)
+	return slices.Compact(append([]string{}, out...))
+}
+
+func (a allowed) empty() bool { return len(a.Addresses)+len(a.Networks) == 0 && !a.Shared }
 
 func (d *database) equals(o *database) bool {
 	return d.needs() == o.needs() && d.Size == o.Size && d.Image == o.Image && d.Allowed.Shared == o.Allowed.Shared && slices.Equal(d.Allowed.Addresses, o.Allowed.Addresses) && slices.Equal(d.Allowed.Networks, o.Allowed.Networks)
@@ -108,7 +118,7 @@ func changeDatabase(c *api.Call, v vdc.Place) (*database, error) {
 		return nil, err
 	}
 	// The same once more is no work, unless it stopped on the way there.
-	if now.equals(d) && (last == nil || last.Status == k8sruns.Done) {
+	if now.equals(d) && d.Leaving.empty() && (last == nil || last.Status == k8sruns.Done) {
 		_, err := showDatabase(c, http.StatusOK, inVDC(v.ID), d.ID)
 		return nil, err
 	}
@@ -137,9 +147,9 @@ func changeDatabase(c *api.Call, v vdc.Place) (*database, error) {
 			if err := reserve(ctx, tx, p.ID, v.ID, was, d.needs()); err != nil {
 				return err
 			}
-			_, err = tx.Exec(ctx, `UPDATE databases SET size = $2, vcpus = $3, memory_mb = $4, storage_gb = $5, instances = $6, image = $7, allowed_addresses = $8, allowed_networks = $9, allowed_shared = $10,
+			_, err = tx.Exec(ctx, `UPDATE databases SET size = $2, vcpus = $3, memory_mb = $4, storage_gb = $5, instances = $6, image = $7, allowed_addresses = $8, allowed_networks = $9, allowed_shared = $10, leaving_addresses = $11, leaving_networks = $12,
 				has_room = has_room AND (vcpus, memory_mb, instances) = ($3, $4, $6) WHERE id = $1`,
-				d.ID, d.Size.Name, d.Size.VCPUs, d.Size.MemoryMB, d.StorageGB, d.Instances, d.Image, d.Allowed.Addresses, d.Allowed.Networks, d.Allowed.Shared)
+				d.ID, d.Size.Name, d.Size.VCPUs, d.Size.MemoryMB, d.StorageGB, d.Instances, d.Image, d.Allowed.Addresses, d.Allowed.Networks, d.Allowed.Shared, d.Leaving.Addresses, d.Leaving.Networks)
 			return err
 		})
 	}); err != nil {
@@ -149,7 +159,8 @@ func changeDatabase(c *api.Call, v vdc.Place) (*database, error) {
 }
 
 // filters waits until the Service lets in who is on the list. The policy was written
-// before, and the network of the cluster takes it over within moments.
+// before, and the network of the cluster takes it over within moments. Only then may
+// somebody else get a network or an address that left the list.
 func (j *job) filters() error {
 	from, err := j.d.Allowed.still(j.Context(), j.DB, j.p, j.d.VDC)
 	if err != nil {
@@ -161,7 +172,8 @@ func (j *job) filters() error {
 	}); err != nil {
 		return j.because("The new list does not hold yet", err)
 	}
-	return nil
+	_, err = j.DB.Exec(j.Through(), `UPDATE databases SET leaving_addresses = '{}', leaving_networks = '{}' WHERE id = $1`, j.d.ID)
+	return err
 }
 
 // claims returns the claims that belong to the Cluster of this database, by its uid. The

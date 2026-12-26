@@ -30,6 +30,8 @@ var tenantRoutes = []route{
 	{"GET", "/DB", nil, false, false},
 	{"PATCH", "/DB", obj{"storageGb": 20}, true, false},
 	{"POST", "/DB/continue", nil, true, false},
+	{"DELETE", "/DB", nil, true, false},
+	{"DELETE", "/DB/backups", nil, true, false},
 	{"GET", "/DB/backups", nil, false, false},
 	{"POST", "/DB/backups", nil, true, false},
 	{"POST", "/DB/password/show", nil, true, true},
@@ -39,6 +41,7 @@ var tenantRoutes = []route{
 var platformRoutes = []route{
 	{"GET", "/databases", nil, false, false},
 	{"GET", "/databases/DB", nil, false, false},
+	{"POST", "/databases/DB/settle", obj{"name": "shop", "as": "found"}, true, false},
 }
 
 // role gives a user of a tenant a role, such as on a pool.
@@ -93,7 +96,8 @@ func TestWho(t *testing.T) {
 	for _, r := range platformRoutes {
 		for user := range who {
 			status, out := s.ask(user, r.method, base+"/p"+strings.ReplaceAll(r.path, "DB", id), r.body)
-			if want := user == "root"; (status == http.StatusOK) != want {
+			// Settling a database that is not lost is a conflict for who may.
+			if want := user == "root"; (status == http.StatusOK || status == http.StatusConflict) != want {
 				t.Errorf("%s %s as %q: %d %v", r.method, r.path, user, status, out)
 			}
 		}

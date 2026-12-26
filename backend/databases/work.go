@@ -48,6 +48,11 @@ var (
 	aWait    = step{Key: "wait", Title: "Wait until it answers"}
 	aList    = step{Key: "filters", Title: "Let in who is on the list"}
 	aDisk    = step{Key: "disks", Title: "Grow its disks"}
+	aBackup  = step{Key: "backup", Title: "Take a last backup"}
+	aRemoval = step{Key: "remove", Title: "Delete it"}
+	aWaste   = step{Key: "gone", Title: "Wait until its disks are gone"}
+	aClear   = step{Key: "clear", Title: "Clear up, and keep its backups"}
+	aFiles   = step{Key: "files", Title: "Delete its backups"}
 )
 
 // works are the kinds of work on a database, by the name in the plan.
@@ -62,6 +67,11 @@ var works = map[string]struct {
 	"storage":   {"Give it more storage", "changing", []step{aSpace, anUpdate, aDisk}},
 	"instances": {"Change the instances", "changing", []step{aRoom, aSpace, anUpdate, aWait}},
 	"image":     {"Install a newer version", "changing", []step{aSpace, anUpdate, aWait}},
+	"delete":    {"Delete the database", "deleting", []step{aBackup, aRemoval, aWaste, aClear}},
+	"deleteNow": {"Delete the database", "deleting", []step{aRemoval, aWaste, aClear}},
+	"purge":     {"Delete the backups", "deleting", []step{aFiles}},
+	"settle":    {"Take over the database", "changing", []step{aSpace, aLogin, anUpdate, anIP, aWait}},
+	"forget":    {"Give up the database", "deleting", []step{aClear}},
 }
 
 func lockOf(database string) string { return "database:" + database }
@@ -145,11 +155,7 @@ func do(r *k8sruns.Run, step string) error {
 
 func (j *job) step(step string) (err error) {
 	ctx := j.Context()
-	rows, err := j.DB.Query(ctx, `SELECT `+databaseColumns+` FROM databases d WHERE id = $1`, j.Database)
-	if err != nil {
-		return err
-	}
-	if j.d, err = pgx.CollectExactlyOneRow(rows, scanDatabase); err != nil {
+	if j.d, err = byID(ctx, j.DB, j.Database); err != nil {
 		return err
 	}
 	if j.p, err = find(ctx, j.DB, j.d.Platform, ""); err != nil {
@@ -164,6 +170,7 @@ func (j *job) step(step string) (err error) {
 	return map[string]func() error{
 		"room": j.room, "space": j.space, "login": j.login, "make": j.make, "address": j.address, "wait": j.wait,
 		"filters": j.filters, "disks": j.disks,
+		"backup": j.lastBackup, "remove": j.remove, "gone": j.gone, "clear": j.clear, "files": j.files,
 	}[step]()
 }
 
@@ -366,6 +373,10 @@ func (j *job) make() error {
 		if _, err := j.DB.Exec(j.Through(), `UPDATE databases SET uid = $2 WHERE id = $1 AND uid IS NULL`, j.d.ID, uidOf(made)); err != nil {
 			return err
 		}
+	}
+	// This wrote a new list along that an earlier work did not get through with.
+	if j.Work != "allowed" && !j.d.Leaving.empty() {
+		return j.filters()
 	}
 	return nil
 }

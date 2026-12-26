@@ -325,7 +325,7 @@ func (p *platform) follows(ctx context.Context, tx pgx.Tx, was *platform) error 
 // apart makes sure that no shared address is inside a network that a database lets in:
 // everybody behind it would get through.
 func (p *platform) apart(ctx context.Context, tx pgx.Tx) error {
-	rows, err := tx.Query(ctx, `SELECT DISTINCT unnest(allowed_networks) FROM databases WHERE platform_id = $1 AND kept_until IS NULL`, p.ID)
+	rows, err := tx.Query(ctx, `SELECT DISTINCT unnest(allowed_networks || leaving_networks) FROM databases WHERE platform_id = $1 AND kept_until IS NULL`, p.ID)
 	if err != nil {
 		return err
 	}

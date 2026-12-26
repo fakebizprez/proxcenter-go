@@ -20,7 +20,7 @@ func (w networks) apart(tenant, cidr string) error {
 	if err != nil {
 		return err
 	}
-	rows, err := w.DB.Query(w.ctx, `SELECT DISTINCT s.cidr FROM databases d JOIN vdc_subnets s ON s.vnet_id = ANY(d.allowed_networks) WHERE d.tenant_id <> $1 AND d.kept_until IS NULL`, tenant)
+	rows, err := w.DB.Query(w.ctx, `SELECT DISTINCT s.cidr FROM databases d JOIN vdc_subnets s ON s.vnet_id = ANY(d.allowed_networks || d.leaving_networks) WHERE d.tenant_id <> $1 AND d.kept_until IS NULL`, tenant)
 	if err != nil {
 		return err
 	}
