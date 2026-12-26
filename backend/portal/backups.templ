@@ -1,0 +1,493 @@
+package portal
+
+import (
+	"cmp"
+	"slices"
+	"strconv"
+	"time"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+templ backupsPage(v *visit, p backupsShown) {
+	@ui.Head{Title: "Backups", Under: v.backupsUsed(), Acts: v.newJob(p.mayJobs && len(p.jobs) > 0)}
+	@ui.Part{Title: "Without a backup job", Under: "What no job would bring back."}.With() {
+		if p.noWithout != nil {
+			@p.noWithout
+		} else if p.without.Summary.Total == 0 {
+			<p>There is no machine in { v.vdc.Name } yet.</p>
+		} else if len(p.without.Guests) == 0 {
+			<p>
+				@ui.State(ui.On, "Covered")
+				Every machine here is in a backup job.
+			</p>
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "Machine"}, {Name: "State"}, {Name: "Why"}}, Rows: uncoveredRows(v, p)}
+		}
+		if p.noWithout == nil {
+			for _, line := range p.without.leftOut() {
+				<p class="quiet">{ line }</p>
+			}
+		}
+	}
+	if p.mayJobs {
+		@ui.Part{Title: "Backup jobs", Under: "They run by themselves."}.With() {
+			if p.noJobs != nil {
+				@p.noJobs
+			} else if len(p.jobs) == 0 {
+				@ui.Empty{Title: "There is no backup job yet", Text: p.whatFor(v), Do: v.only(v.mayWide("backup.job.create"), v.newJobButton())}
+			} else {
+				@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "When"}, {Name: "Keeps"}, {Name: "Last run"}}, Rows: jobRows(v, p)}
+			}
+		}
+	}
+	if !p.mayStored {
+		@ui.Part{Title: "Backups"}.With() {
+			<p>This list needs a role in all of { v.tenant.Name }. The page of a machine shows its own.</p>
+		}
+	} else if len(p.shelves) == 0 {
+		@ui.Part{Title: "Backups"}.With() {
+			@ui.Empty{Title: "There is no list of backups here", Text: v.vdc.Name + " has no place on a Backup Server. Ask the provider when you need a backup from another storage."}
+		}
+	}
+	for _, s := range p.shelves {
+		@ui.Part{Title: s.title(len(p.shelves)), Under: "The list can be some minutes old."}.With() {
+			if s.no != nil {
+				@s.no
+			} else {
+				@shelfPart(v, s)
+			}
+		}
+	}
+}
+
+// whatFor says what a first job is good for.
+func (p backupsShown) whatFor(v *visit) string {
+	if p.noWithout == nil && p.without.Summary.Total > 0 && len(p.without.Guests) == 0 {
+		return "The provider backs up your machines. With a job of your own you say when that is, and how many backups stay."
+	}
+	return "One job is enough. It backs up every machine of " + v.vdc.Name + ", also those that come later."
+}
+
+func (v *visit) backupsUsed() []templ.Component {
+	most := v.vdc.Quota.MaxBackups
+	if most == nil || v.vdc.Usage == nil {
+		return []templ.Component{ui.Text(v.vdc.Name)}
+	}
+	return []templ.Component{ui.Text(allowed(int(v.vdc.Usage.UsedBackups), most, "backup", "backups") + " in " + v.vdc.Name)}
+}
+
+func (v *visit) newJobButton() ui.Button {
+	return ui.Button{Word: "New backup job", Look: ui.Main, To: address("backups", v.vdc.ID, "jobs", "new")}
+}
+
+func (v *visit) newJob(may bool) []ui.Button {
+	if !may || !v.mayWide("backup.job.create") {
+		return nil
+	}
+	return []ui.Button{v.newJobButton()}
+}
+
+func uncoveredRows(v *visit, p backupsShown) (rows []ui.Row) {
+	// A job that is off and not in the list of an administrator is the provider's.
+	ofProvider := p.mayJobs && p.noJobs == nil && !slices.ContainsFunc(p.jobs, func(j backupJob) bool { return !j.Enabled })
+	for _, g := range p.without.Guests {
+		because := whyUncovered(g.Reason)
+		if g.Reason == "disabled_job" && ofProvider {
+			because = "No job of yours backs it up"
+		}
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(toMachine(v.vdc.Connection, g.Type, g.VMID), g.Name, ""), runState(g.Status), ui.Text(because)}})
+	}
+	return rows
+}
+
+// leftOut says which machines the check does not count.
+func (u uncovered) leftOut() (lines []string) {
+	if n := u.Summary.Ignored.Tag; n > 0 {
+		lines = append(lines, amount(n, "machine has", "machines have")+" the tag “"+u.Settings.Tag+"” and no job, as somebody wants it.")
+	}
+	if n := u.Summary.Ignored.Grace; n > 0 {
+		lines = append(lines, amount(n, "machine is", "machines are")+" new and in no job yet. After "+amount(int(u.Settings.Grace), "hour", "hours")+" they show here.")
+	}
+	return lines
+}
+
+func jobRows(v *visit, p backupsShown) (rows []ui.Row) {
+	for _, j := range p.jobs {
+		var last templ.Component = ui.Unknown()
+		if p.noRuns == nil {
+			last = lastRun(j)
+		}
+		row := ui.Row{Of: j.name(), Cells: []templ.Component{ui.Name(j.at(v), j.name(), "to "+j.Storage), nextTime(j), ui.Text(j.keeps()), last}}
+		if v.mayWide("backup.job.run") {
+			row.Acts = []ui.Button{{Word: "Run it now", Post: v.sends(j.at(v, "run"))}}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+templ nextTime(j backupJob) {
+	<span>
+		{ j.when() }
+		<br/>
+		<span class="quiet small">
+			if !j.Enabled {
+				@ui.State(ui.Off, "Switched off")
+			} else if j.Next > 0 {
+				Next: 
+				@ui.Time(time.Unix(j.Next, 0))
+			}
+		</span>
+	</span>
+}
+
+templ lastRun(j backupJob) {
+	<span>
+		if len(j.runs) == 0 {
+			<span class="quiet">None in 30 days</span>
+		} else {
+			@j.runs[0].state()
+			<br/>
+			<span class="quiet small">
+				@ui.Time(time.Unix(j.runs[0].Start, 0))
+			</span>
+		}
+	</span>
+}
+
+func (r jobRun) state() templ.Component {
+	d := r.StatusOf
+	switch r.Status {
+	case "ok":
+		return ui.State(ui.On, "Done")
+	case "running":
+		return ui.State(ui.Busy, "Runs")
+	case "warning":
+		return ui.State(ui.Care, "Done, with warnings")
+	case "post_step_failed":
+		return ui.State(ui.Care, "Done, but a later step failed")
+	case "partial":
+		return ui.State(ui.Wrong, strconv.Itoa(d.Failed)+" of "+strconv.Itoa(d.Total)+" failed")
+	case "failed":
+		return ui.State(ui.Wrong, "Failed")
+	}
+	return ui.Unknown()
+}
+
+func (s shelf) title(n int) string {
+	if n > 1 {
+		return "Backups on " + s.Name
+	}
+	return "Backups"
+}
+
+templ shelfPart(v *visit, s shelf) {
+	if len(s.Warnings) > 0 {
+		@ui.Note{Kind: ui.Care, Title: "A part of the Backup Server could not be read.", Text: "There may be more backups than this list has."}
+	}
+	if s.Pagination.TotalItems == 0 && v.query("q") == "" {
+		@ui.Empty{Title: "There is no backup yet", Text: "The first run of a job puts them here."}
+	} else {
+		@ui.Search{To: v.area.address()}.With() {
+			@ui.Field{Name: "q", ID: "q-" + s.turns, Label: "Name or number of a machine", Type: "search", Value: v.query("q")}
+		}
+		if len(s.Backups) == 0 {
+			@ui.Empty{Title: "No backup fits", Text: "Look for a part of the name, or for the number."}
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "Machine"}, {Name: "Made"}, {Name: "Size", Number: true}, {Name: "State"}}, Rows: storedRows(v, s)}
+			@v.pager(s.turns, s.Pagination.Page, s.Pagination.PageSize, len(s.Backups), s.Pagination.TotalItems)
+		}
+	}
+}
+
+// pager leads through a list. name is the value of the address that has the number of
+// the page.
+func (v *visit) pager(name string, page, perPage, here, all int) ui.Pages {
+	to := func(n int) string {
+		q := v.r.URL.Query()
+		q.Set(name, strconv.Itoa(n))
+		return v.r.URL.EscapedPath() + "?" + q.Encode()
+	}
+	from := (page-1)*perPage + 1
+	p := ui.Pages{From: from, To: from + here - 1, Of: all}
+	if page > 1 {
+		p.Before = to(page - 1)
+	}
+	if p.To < all {
+		p.After = to(page + 1)
+	}
+	return p
+}
+
+func storedRows(v *visit, s shelf) (rows []ui.Row) {
+	may := v.mayOnServers("backup.delete")
+	for _, b := range s.Backups {
+		row := ui.Row{Of: b.name() + " from " + time.Unix(b.Made, 0).UTC().Format("2 January 2006, 15:04 UTC"), Cells: []templ.Component{ui.Name("", b.name(), b.number()), ui.Time(time.Unix(b.Made, 0)), ui.Text(inBytes(b.Size)), b.state()}}
+		if may && !b.Protected {
+			row.Acts = []ui.Button{{Word: "Delete", To: b.at(v, s.Server)}}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+func (b keptBackup) at(v *visit, server string) string {
+	return address("backups", v.vdc.ID, "stored", server, b.ID, "delete")
+}
+
+templ (b keptBackup) state() {
+	<span>
+		if b.Check == nil {
+			@ui.State(ui.Off, "Not checked")
+		} else if b.Check.State == "ok" {
+			@ui.State(ui.On, "Checked")
+		} else {
+			@ui.State(ui.Wrong, "Damaged")
+		}
+		if b.Protected {
+			<br/>
+			<span class="quiet small">Protected</span>
+		}
+	</span>
+}
+
+templ jobPage(v *visit, j backupJob, noRuns *problem) {
+	{{ mayChange := v.mayWide("backup.job.edit") }}
+	@ui.Head{Title: j.name(), Back: v.back(), Under: []templ.Component{j.state()}, Acts: j.headActs(v)}
+	@ui.Part{Title: "What it does", Acts: j.acts(v, mayChange)}.With() {
+		@ui.Facts(j.facts(v))
+	}
+	@ui.Part{Title: "Its runs", Under: "Of the last 30 days."}.With() {
+		if noRuns != nil {
+			@noRuns
+		} else if len(j.runs) == 0 {
+			@ui.Empty{Title: "It has not run yet", Text: "Proxmox writes a run down when it has begun."}
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "Started"}, {Name: "Result"}, {Name: "Took", Number: true}, {Name: "Started by"}}, Rows: runRows(j.runs)}
+		}
+	}
+	if v.mayWide("backup.job.delete") {
+		@ui.Part{Title: "Delete"}.With() {
+			<p class="quiet">The backups that it made stay. No new ones are made.</p>
+			<p>
+				@ui.Button{Word: "Delete the job", Look: ui.Danger, To: j.at(v, "delete")}
+			</p>
+		}
+	}
+}
+
+func (j backupJob) state() templ.Component {
+	if j.Enabled {
+		return ui.State(ui.On, "On")
+	}
+	return ui.State(ui.Off, "Off")
+}
+
+func (j backupJob) headActs(v *visit) (acts []ui.Button) {
+	if v.mayWide("backup.job.edit") {
+		word, to := "Switch it off", "off"
+		if !j.Enabled {
+			word, to = "Switch it on", "on"
+		}
+		acts = append(acts, ui.Button{Word: word, Post: v.sends(j.at(v, to))})
+	}
+	if v.mayWide("backup.job.run") {
+		acts = append(acts, ui.Button{Word: "Run it now", Look: ui.Main, Post: v.sends(j.at(v, "run"))})
+	}
+	return acts
+}
+
+func (j backupJob) acts(v *visit, may bool) []ui.Button {
+	if !may {
+		return nil
+	}
+	return []ui.Button{{Word: "Change", To: j.at(v, "change")}}
+}
+
+func (j backupJob) facts(v *visit) ui.Facts {
+	all := ui.Facts{
+		{Name: "Backs up", Is: ui.Text("Every machine of " + v.vdc.Name)},
+		{Name: "When", Is: ui.Text(j.when())},
+	}
+	if j.Enabled && j.Next > 0 {
+		all = append(all, ui.Fact{Name: "Next run", Is: ui.Time(time.Unix(j.Next, 0))})
+	}
+	return append(all,
+		ui.Fact{Name: "Storage", Is: ui.Text(j.Storage)},
+		ui.Fact{Name: "Keeps of each machine", Is: ui.Text(j.keeps())},
+		ui.Fact{Name: "The machines", Is: ui.Text(j.mode())},
+	)
+}
+
+func runRows(runs []jobRun) (rows []ui.Row) {
+	for _, r := range runs {
+		by, took := "Its schedule", templ.Component(nil)
+		if r.Origin == "manual" {
+			by = "Hand"
+		}
+		if r.Seconds != nil {
+			took = ui.Text(lasted(*r.Seconds))
+		}
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Time(time.Unix(r.Start, 0)), runResult(r), took, ui.Text(by)}})
+	}
+	return rows
+}
+
+// lasted writes how long something took, short enough for a column.
+func lasted(seconds int64) string {
+	switch {
+	case seconds < 60:
+		return strconv.FormatInt(seconds, 10) + "s"
+	case seconds < 3600:
+		return strconv.FormatInt(seconds/60, 10) + "m " + strconv.FormatInt(seconds%60, 10) + "s"
+	}
+	return strconv.FormatInt(seconds/3600, 10) + "h " + strconv.FormatInt(seconds%3600/60, 10) + "m"
+}
+
+templ runResult(r jobRun) {
+	<span>
+		@r.state()
+		if r.StatusOf.Reason != "" {
+			<br/>
+			<span class="quiet small">{ r.StatusOf.Reason }</span>
+		}
+	</span>
+}
+
+templ newJobPage(v *visit, targets []jobTarget) {
+	@ui.Head{Title: "New backup job for " + v.vdc.Name, Back: v.back()}
+	if len(targets) == 0 {
+		@noTargets(v)
+	} else {
+		@ui.Part{Title: "The job", Under: "It backs up every machine of " + v.vdc.Name + ", also those that come later."}.With() {
+			@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Make it"}, Beside: ui.Link{Word: "Make none", To: v.area.address()}}.With() {
+				@jobFields(v, backupJob{Schedule: "02:30", Mode: "snapshot", Prune: "keep-last=3,keep-weekly=4"}, targets)
+			}
+		}
+	}
+}
+
+templ noTargets(v *visit) {
+	@ui.Note{Kind: ui.Care, Title: "There is no storage for backups in " + v.vdc.Name + ".", Text: "Ask the provider for one. A job needs a place to write to."}
+}
+
+templ jobChangePage(v *visit, j backupJob, targets []jobTarget) {
+	@ui.Head{Title: "Change " + j.name(), Back: ui.Link{Word: j.name(), To: j.at(v)}}
+	@ui.Part{Title: "The job", Under: "The backups that are there stay until the job cleans up after its next run."}.With() {
+		@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Change it"}, Beside: ui.Link{Word: "Leave it as it is", To: j.at(v)}}.With() {
+			@jobFields(v, j, targets)
+		}
+	}
+}
+
+templ jobFields(v *visit, j backupJob, targets []jobTarget) {
+	{{ day, at, options := j.dayField() }}
+	@v.field(ui.Field{Name: "comment", Label: "Name", Value: j.Name, Hint: "Such as Every night. You can leave this empty."})
+	<div class="pair">
+		@v.field(ui.Field{Name: "days", Label: "Days", Value: day, Options: options})
+		@v.field(ui.Field{Name: "time", Label: "Time", Type: "time", Value: at, Hint: "In the time zone of the cluster."})
+	</div>
+	@v.field(ui.Field{Name: "storage", Label: "Storage", Value: j.Storage, Options: storageOptions(j.Storage, targets)})
+	<fieldset class="field">
+		<legend>How many to keep of each machine</legend>
+		<div class="pair">
+			for _, p := range keepPeriods {
+				if p.field != "keepHourly" || j.kept()[p.option] != "" {
+					@v.field(ui.Field{Name: p.field, Label: p.label, Value: j.kept()[p.option], Digits: true, Complete: "off"})
+				}
+			}
+		</div>
+		<p class="hint">After each run the job deletes what is more. Weekly means the last backup of each of so many weeks.</p>
+	</fieldset>
+	@v.pick(ui.Pick{Name: "mode", Label: "The machines are backed up", Choices: modesNow(j.Mode), Required: true})
+}
+
+// dayField is what the form shows of a schedule.
+func (j backupJob) dayField() (day, at string, options []ui.Option) {
+	if o, at, known := splitSchedule(j.Schedule); known {
+		return o.Value, at, jobDays
+	}
+	return sameDays, "", append([]ui.Option{{Value: sameDays, Word: "As it is now: " + j.Schedule}}, jobDays...)
+}
+
+func storageOptions(now string, targets []jobTarget) (out []ui.Option) {
+	known := now == ""
+	for _, t := range targets {
+		word := t.ID
+		if t.Server {
+			word += " (Backup Server)"
+		}
+		if t.Free > 0 {
+			word += ", " + inBytes(t.Free) + " free"
+		}
+		out = append(out, ui.Option{Value: t.ID, Word: word})
+		known = known || t.ID == now
+	}
+	if !known {
+		out = append(out, ui.Option{Value: now, Word: now})
+	}
+	return out
+}
+
+func modesNow(mode string) (out []ui.Choice) {
+	for _, m := range jobModes {
+		m.Chosen = m.Value == cmp.Or(mode, "snapshot")
+		out = append(out, m)
+	}
+	return out
+}
+
+templ jobGonePage(v *visit, j backupJob) {
+	@ui.Question{
+		Title: "Delete " + j.name() + "?",
+		Back:  ui.Link{Word: j.name(), To: j.at(v)},
+		Changes: ui.Changes{
+			{Is: ui.Text("The job goes. Unless there is another one, nothing backs up " + v.vdc.Name + " any more."), Sign: ui.Goes},
+			{Is: ui.Text("The backups that it made stay.")},
+		},
+		Post:     v.sends(""),
+		Wrong:    v.wrong(),
+		Do:       ui.Button{Word: "Delete the job", Look: ui.Danger},
+		Leave:    ui.Link{Word: "Keep it", To: j.at(v)},
+		Name:     j.name(),
+		Mistyped: v.mistyped(),
+	}.With()
+}
+
+templ protectedPage(v *visit, b keptBackup) {
+	@ui.Head{Title: "This backup stays", Back: v.back(), Under: []templ.Component{ui.Text(b.name()), ui.Time(time.Unix(b.Made, 0))}}
+	@ui.Part{Title: "Why"}.With() {
+		<p>It is protected, so the Backup Server does not delete it. Whoever protected it can change that.</p>
+	}
+}
+
+templ backupGonePage(v *visit, b keptBackup, others int) {
+	@ui.Question{
+		Title: "Delete a backup of " + b.name() + "?",
+		Back:  v.back(),
+		Changes: ui.Changes{
+			{Is: madeAt(b), Sign: ui.Goes},
+			b.left(others),
+		},
+		Post:     v.sends(""),
+		Wrong:    v.wrong(),
+		Do:       ui.Button{Word: "Delete the backup", Look: ui.Danger},
+		Leave:    ui.Link{Word: "Keep it", To: v.area.address()},
+		Name:     b.name(),
+		Mistyped: v.mistyped(),
+	}.With()
+}
+
+templ madeAt(b keptBackup) {
+	The backup from 
+	@ui.Time(time.Unix(b.Made, 0))
+	goes, with { inBytes(b.Size) }.
+}
+
+func (b keptBackup) left(others int) ui.Change {
+	if others == 0 {
+		return ui.Change{Is: ui.Text("It is the only one on this server. After this, there is no way back for " + b.name() + "."), Sign: ui.Goes}
+	}
+	return ui.Change{Is: ui.Text(amount(others, "other backup of "+b.name()+" stays.", "other backups of "+b.name()+" stay."))}
+}

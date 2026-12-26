@@ -76,6 +76,7 @@ type vdc struct {
 	SharedZone string      `json:"evpnZoneId"`
 	Edge       string      `json:"edgeModel"`
 	VLANs      []vlanRange `json:"vlanPools"`
+	Vaults     []vault     `json:"pbsBindings"` // see backups.go
 }
 
 // cookie is the value of the cookie from which the routes know the open one.

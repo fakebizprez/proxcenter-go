@@ -318,3 +318,6 @@ func vaulted(s *portaltest.Stage) *strongbox {
 		`INSERT INTO vdc_pbs_namespaces (id, vdc_id, pbs_connection_id, datastore, namespace) VALUES ('p', 'production', 'pbs', 'main', 'acme'), ('b', 'beta', 'pbs', 'main', 'beta')`)
 	return b
 }
+
+// toText writes a value as a page does.
+func toText(v any) string { return fmt.Sprint(v) }

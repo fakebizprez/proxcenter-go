@@ -1,0 +1,205 @@
+package portal_test
+
+import (
+	"net/url"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/portaltest"
+)
+
+func TestBackupsPage(t *testing.T) {
+	s := portaltest.New(t)
+	near, _ := furnish(s)
+	s.Exec(`INSERT INTO vdc_storages (id, vdc_id, storage_id) VALUES ('v1', 'production', 'vault'), ('v2', 'beta', 'vault')`)
+	box := vaulted(s)
+	theirs := obj{"id": "theirs", "type": "vzdump", "enabled": 1, "schedule": "03:00", "storage": "vault", "pool": portaltest.Beta, "comment": "Secret job"}
+	near.jobs = []obj{theirs, {"id": "everything", "type": "vzdump", "enabled": 1, "node": "elsewhere", "schedule": "04:00", "storage": "vault", "all": 1, "comment": "Job of the provider"}}
+	const list, day = "/portal/backups", 24 * time.Hour
+	old := box.back("acme", "vm", "100", "web-01", 9*day, obj{"verification": obj{"state": "ok", "upid": "x"}})
+	box.back("acme", "vm", "100", "web-01", day, obj{"verification": obj{"state": "failed", "upid": "x"}})
+	kept := box.back("acme", "vm", "101", "db-01", 2*day, obj{"protected": true})
+	others := box.back("beta", "vm", "200", "secret-01", day, nil)
+	const job = list + "/production/jobs/backup-3"
+
+	s.Run("without a job", func(s *portaltest.Stage) {
+		for who, may := range map[string]bool{portaltest.Admin: true, portaltest.Operator: false, portaltest.Viewer: false, portaltest.OneVDC: false} {
+			page := s.As(who).Open("/portal").Follow("Backups").Is(200).At(list).Has("web-01", "db-01", "Its job is for another place").Lacks("secret-01", "elsewhere", "Secret job", "Job of the provider", "pve1", "test-01")
+			if can := strings.Contains(page.Text, "New backup job"); can != may {
+				s.Errorf("%s may make a job: %t", who, can)
+			}
+		}
+		s.As(portaltest.Admin).Open(list).Has("There is no backup job yet")
+		s.As(portaltest.Neighbor).Open(list).Has("Secret job", "Every machine here is in a backup job.").Lacks("web-01")
+		s.As(portaltest.Owner).Open(list).At("/portal")
+	})
+
+	s.Run("a job of the provider", func(s *portaltest.Stage) {
+		delete(near.jobs[1], "node")
+		// While it is off, nobody has a job. What it is called stays with the provider.
+		near.jobs[1]["enabled"] = 0
+		s.As(portaltest.Admin).Open(list).Has("No job of yours backs it up").Lacks("Job of the provider")
+		s.As(portaltest.Viewer).Open(list).Has("The job that has it is switched off").Lacks("Job of the provider")
+		near.jobs[1]["enabled"] = 1
+		s.As(portaltest.Admin).Open(list).Has("Every machine here is in a backup job.", "The provider backs up your machines").Lacks("Job of the provider")
+		near.jobs[1]["node"] = "elsewhere"
+	})
+
+	s.Run("a new job", func(s *portaltest.Stage) {
+		page := s.As(portaltest.Admin).Open(list).Follow("New backup job").Is(200).At(list+"/production/jobs/new").Has("Production", "vault, 90 GiB free").Lacks("disks, ")
+		near.taken()
+		page = page.Press("Make it", "comment", "Nightly <one>", "time", "late").Is(422).Has("Write the time like 02:30.")
+		page = page.Press("Make it", "time", "21:30", "keepLast", "many").Is(422).Has("Write a whole number.")
+		if near.taken() != nil {
+			s.Error("a refused form changed the cluster")
+		}
+		page = page.Press("Make it", "days", "sat", "keepLast", "3", "keepWeekly", "4").Is(200).At(list).Has("The backup job is there.", "Nightly <one>", "Every Saturday at 21:30", "3 latest, 4 weekly", "Every machine here is in a backup job.")
+		sent := near.taken()
+		if len(sent) != 1 {
+			s.Fatalf("%q", sent)
+		}
+		form, _ := url.ParseQuery(strings.TrimPrefix(sent[0], "POST /cluster/backup "))
+		for name, want := range map[string]string{"pool": "production", "storage": "vault", "schedule": "sat 21:30", "prune-backups": "keep-last=3,keep-weekly=4", "mode": "snapshot", "enabled": "1", "comment": "Nightly <one>", "all": "", "vmid": ""} {
+			if form.Get(name) != want {
+				s.Errorf("%s is %q, want %q", name, form.Get(name), want)
+			}
+		}
+		for _, who := range []string{portaltest.Operator, portaltest.Viewer, portaltest.OneVDC} {
+			b := s.As(who)
+			b.Open(list).Has("Every machine here is in a backup job.").Lacks("Nightly")
+			b.Open(list + "/production/jobs/new").Is(403)
+			b.Post(list+"/production/jobs/new", "tenant", "acme", "time", "21:30", "storage", "vault").Is(403)
+			b.Open(job).Is(403)
+		}
+		if near.taken() != nil {
+			s.Error("somebody made a job who may not")
+		}
+	})
+
+	s.Run("what became of it", func(s *portaltest.Stage) {
+		const command = "vzdump 100 101 --storage vault --mode snapshot --prune-backups keep-last=3,keep-weekly=4 --quiet 1"
+		near.ran("vzdump", 0, 8*day, 90*time.Second, "OK", command)
+		near.ran("vzdump", 0, day, 2*time.Minute, "job errors", command)
+		near.ran("vzdump", 0, time.Hour, time.Minute, "OK", "vzdump 200 --storage vault")
+		page := s.As(portaltest.Admin).Open(list).Has("Failed").Follow("Nightly <one>").Is(200).At(job)
+		page.Has("Every Saturday at 21:30", "3 latest, 4 weekly", "vault", "While they run", "Failed", "job errors", "Done", "1m 30s", "2m 0s").Lacks("pve1", "200")
+	})
+
+	s.Run("by hand", func(s *portaltest.Stage) {
+		near.taken()
+		b := s.As(portaltest.Admin)
+		b.Open(job).Press("Run it now").Is(200).At(job).Has("The backup has started.")
+		if sent := near.taken(); len(sent) != 1 || !strings.HasPrefix(sent[0], "POST /nodes/pve1/vzdump ") || !strings.Contains(sent[0], "vmid=100%2C101") {
+			s.Errorf("the cluster got %q", sent)
+		}
+		s.Exec(`UPDATE vdc_quotas SET max_backups = 1 WHERE vdc_id = 'production'`, `INSERT INTO vdc_pbs_pve_storages (id, vdc_pbs_namespace_id, pve_connection_id, pve_storage_name) VALUES ('ps', 'p', 'lab', 'vault')`)
+		b.Open(job).Press("Run it now").Is(409).Has("This is more than you may have", "ask the provider for more")
+		s.Exec(`UPDATE vdc_quotas SET max_backups = NULL WHERE vdc_id = 'production'`)
+		if sent := near.taken(); sent != nil {
+			s.Errorf("the cluster got %q", sent)
+		}
+	})
+
+	s.Run("changing it", func(s *portaltest.Stage) {
+		b := s.As(portaltest.Admin)
+		page := b.Open(job).Follow("Change").At(job + "/change")
+		if form := page.Form("Change it"); form.Get("days") != "sat" || form.Get("time") != "21:30" || form.Get("keepLast") != "3" || form.Get("keepWeekly") != "4" || form.Get("storage") != "vault" {
+			s.Errorf("the form does not have what is there: %v", form)
+		}
+		page.Press("Change it", "keepLast", "", "keepWeekly", "").Is(422).Has("Say how many to keep.")
+		page.Press("Change it", "comment", "", "days", "", "time", "05:00", "keepDaily", "7").Is(200).At(job).Has("Backup job backup-3 is changed.", "Every day at 05:00", "3 latest, 7 daily, 4 weekly")
+		// A schedule that the form cannot show stays, unless somebody chooses another one.
+		near.jobs[2]["schedule"] = "mon..wed */4:00"
+		page = b.Open(job + "/change").Has("As it is now: mon..wed */4:00")
+		near.taken()
+		page.Press("Change it", "comment", "Often").Is(200)
+		if sent := near.taken(); len(sent) != 1 || strings.Contains(sent[0], "schedule") || strings.Contains(sent[0], "pool") {
+			s.Errorf("the cluster got %q", sent)
+		}
+		b.Open(job).Press("Switch it off").At(job).Has("Often is switched off.", "Off")
+		if near.jobs[2]["enabled"] != 0 {
+			s.Error("the job still runs")
+		}
+		near.jobs[1]["all"] = 0
+		b.Open(list).Has("The job that has it is switched off")
+		near.jobs[1]["all"] = 1
+		b.Open(job).Press("Switch it on").Has("Often is switched on.")
+	})
+
+	s.Run("who may not", func(s *portaltest.Stage) {
+		near.taken()
+		for _, who := range []string{portaltest.Operator, portaltest.Viewer, portaltest.OneVDC} {
+			for _, act := range []string{"run", "off", "on", "change", "delete"} {
+				s.As(who).Post(job+"/"+act, "tenant", "acme", "name", "Often", "time", "05:00", "storage", "vault", "keepLast", "1").Is(403)
+			}
+		}
+		// The job of another tenant, and that of the provider, are not there.
+		neighbor, admin := s.As(portaltest.Neighbor), s.As(portaltest.Admin)
+		for _, act := range []string{"run", "off", "on", "change", "delete"} {
+			neighbor.Post(list+"/beta/jobs/backup-3/"+act, "tenant", "beta", "name", "Often", "time", "05:00", "storage", "vault", "keepLast", "1").Is(404)
+			admin.Post(list+"/production/jobs/everything/"+act, "tenant", "acme", "name", "Job of the provider", "time", "05:00", "storage", "vault", "keepLast", "1").Is(404)
+		}
+		neighbor.Open(job).Is(404)
+		neighbor.Open(list + "/beta/jobs/backup-3").Is(404).Lacks("Often")
+		if sent := near.taken(); sent != nil {
+			s.Errorf("the cluster got %q", sent)
+		}
+	})
+
+	s.Run("deleting it", func(s *portaltest.Stage) {
+		b := s.As(portaltest.Admin)
+		page := b.Open(job).Follow("Delete the job").At(job+"/delete").Has("Delete Often?", "The backups that it made stay.", "Type Often to go on.")
+		page.Press("Delete the job", "name", "often").Is(422)
+		page.Press("Delete the job", "name", "Often").Is(200).At(list).Has("The backup job Often is deleted.", "Its job is for another place")
+		if len(near.jobs) != 2 {
+			s.Errorf("%d jobs are left", len(near.jobs))
+		}
+		b.Open(job).Is(404)
+	})
+
+	s.Run("the backups", func(s *portaltest.Stage) {
+		page := s.As(portaltest.Admin).Open(list).Has("web-01", "db-01", "3 GiB", "Checked", "Damaged", "Not checked", "Protected").Lacks("secret-01")
+		page.Press("Show", "q", "db-").Has("db-01").Lacks("Damaged")
+		page.Press("Show", "q", "nothing").Has("No backup fits")
+		at := func(vdc, id string) string {
+			return list + "/" + vdc + "/stored/pbs/" + url.PathEscape(id) + "/delete"
+		}
+		for _, who := range []string{portaltest.Operator, portaltest.Viewer} {
+			b := s.As(who)
+			b.Open(list).Has("Damaged").Lacks("Delete")
+			b.Open(at("production", old)).Is(403)
+			b.Post(at("production", old), "tenant", "acme", "name", "web-01").Is(403)
+		}
+		s.As(portaltest.OneVDC).Open(list).Is(200).Has("The page of a machine shows its own.").Lacks("Damaged")
+		s.As(portaltest.OneVDC).Post(at("production", old), "tenant", "acme", "name", "web-01").Is(403)
+
+		admin := s.As(portaltest.Admin)
+		admin.Open(at("production", kept)).Is(200).Has("It is protected").Lacks("Type db-01")
+		admin.Open(at("production", others)).Is(404).Lacks("secret-01")
+		admin.Post(at("production", others), "tenant", "acme", "name", "secret-01").Is(404)
+		s.As(portaltest.Neighbor).Post(at("beta", old), "tenant", "beta", "name", "web-01").Is(404)
+		if n := len(box.backups["acme"]) + len(box.backups["beta"]); n != 4 {
+			s.Fatalf("%d backups are left", n)
+		}
+		page = admin.Open(at("production", old)).Is(200).Has("Delete a backup of web-01?", "1 other backup of web-01 stays.")
+		page.Press("Delete the backup", "name", "web").Is(422)
+		box.fault = "unable to remove protected snapshot"
+		page.Press("Delete the backup", "name", "web-01").Has("This backup is protected.")
+		box.fault = ""
+		page.Press("Delete the backup", "name", "web-01").Is(200).At(list).Has("The backup is deleted.")
+		if left := box.backups["acme"]; len(left) != 2 || slices.ContainsFunc(left, func(b obj) bool { return strings.HasSuffix(old, "/"+strings.Fields(toText(b["backup-time"]))[0]) }) {
+			s.Errorf("the backups are %v", left)
+		}
+		admin.Open(at("production", old)).Is(404)
+	})
+
+	s.Run("what cannot be read", func(s *portaltest.Stage) {
+		near.refuse("GET /cluster/backup", "pve1: no quorum")
+		s.As(portaltest.Admin).Open(list).Is(200).Has("This could not be read.", "Damaged").Lacks("pve1", "Every machine")
+		near.refuse("GET /cluster/backup", "")
+		s.Exec(`DELETE FROM vdc_pbs_pve_storages`, `DELETE FROM vdc_pbs_namespaces WHERE vdc_id = 'production'`)
+		s.As(portaltest.Admin).Open(list).Has("There is no list of backups here").Lacks("Damaged")
+	})
+}
