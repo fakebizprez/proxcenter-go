@@ -214,10 +214,23 @@ func replace(v *visit) templ.Component {
 		}
 		body := b.asRestore(m, map[string]any{"vmid": m.ID, "force": true})
 		if _, no := ask[none](v, post("/api/v1/connections/", m.Connection, "/nodes/", m.Node, "/restore").with(body).once()); no != nil {
+			if no.kind == asUnknown || no.kind == asLost {
+				return v.failed(no.replaced(m))
+			}
 			return v.again(no)
 		}
 		return v.done(m.page(), m.Name+" is being restored.", follows+" It is off when it is ready.")
 	})
+}
+
+// replaced is for a replacement of which nobody knows whether it was done. The page
+// for a new machine offers to make it when it is not there. This one is there in any
+// case, and replacing it twice deletes what was written since the first time. So there
+// is no button, and who wants it once more types the name again.
+func (no *problem) replaced(m machine) *problem {
+	return &problem{status: no.status, kind: asPage, say: "Nobody knows whether " + m.Name + " was replaced.",
+		do: "Look at its tasks. With a “Restore” from just now it was, or it still goes on. If you want it once more, start at the backup again. What was written since is lost then." + no.askWith(),
+		link: ui.Link{Word: "Look at " + m.Name + " and its tasks", To: m.page() + "#tasks"}}
 }
 
 // mayCopy also asks for the right to look at the whole cluster, because the route

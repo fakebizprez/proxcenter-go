@@ -42,6 +42,7 @@ type problem struct {
 	look    string // what to look for, such as “guest 105”
 	instead string // what the button says that takes a new key
 	retry   string // the address that reads again
+	number  string // under which the log has what the page does not show
 }
 
 // kind is how a problem shows after a change.
@@ -249,11 +250,19 @@ func (v *visit) failure(no *problem, q question, status int, text string) {
 		no.link = ui.Link{Word: "Try again", To: no.retry}
 		return
 	}
-	no.kind, no.say = asLost, "Nobody knows whether this was done."
-	no.do = "Look at the tasks before you try again. If you ask the provider, name the number " + number + "."
+	no.kind, no.say, no.number = asLost, "Nobody knows whether this was done.", number
+	no.do = "Look at the tasks before you try again." + no.askWith()
 	if no.keyed {
-		no.do = "Look what became of it. It is not made twice. If you ask the provider, name the number " + number + "."
+		no.do = "Look what became of it. It is not made twice." + no.askWith()
 	}
+}
+
+// askWith is the sentence with the number for the log, when there is one.
+func (no *problem) askWith() string {
+	if no.number == "" {
+		return ""
+	}
+	return " If you ask the provider, name the number " + no.number + "."
 }
 
 // wordsFor looks for a code in the words of the area and then in the common ones.

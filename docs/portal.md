@@ -53,6 +53,7 @@ The requests go through `Kit.Ask` (`docs/mcp.md`) with the cookie, and never wit
 | 409 `PASSWORD_NOT_OWN`, on joining a tenant | that somebody else set the password, and a button for a letter with the link to a new one. Without a mail server, the page Account. The invitation stays open |
 | 409 `ONCE_RUNNING` | “This is still being done”, with a button that sends the same form. The script presses it after `Retry-After` |
 | `ONCE_UNKNOWN`, `ONCE_NO_ANSWER` | the thing from `look`, a link to the list it would be in, and a second button “It is not there, make it”, which takes a new key |
+| the same, or nothing at all, for a machine that a backup should replace | “Nobody knows whether db-01 was replaced”, and a link to it and its tasks. No button: the machine is there in any case, and replacing it twice deletes what was written since. Who wants it once more starts at the backup and types the name |
 | 422 `ONCE_OTHER_REQUEST` | what the first form was about, the same link, and “Make another one” with a new key |
 | 429 | how long to wait |
 | 503 with a code, 409 `NETWORK_PAUSED` or `BALANCERS_PAUSED` | “Not possible at the moment. Nothing was changed.”, and the sentence of the route. The button tries again with the same form |

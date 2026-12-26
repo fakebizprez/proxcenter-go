@@ -97,6 +97,73 @@ func TestBackupAndRestore(t *testing.T) {
 	})
 }
 
+// TestReplaceWithoutAnswer is about a replacement of which nobody knows whether it was
+// done. The number of the machine is there in any case, and a button that does it once
+// more would delete what was written since.
+func TestReplaceWithoutAnswer(t *testing.T) {
+	s := portaltest.New(t)
+	s.Lab.Replaces = true
+	at := time.Now()
+	s.Vaults[portaltest.Production].Add(lab.Archive{Kind: "qemu", VMID: 101, Time: at.Unix(), Config: s.Lab.Guest(101).Config})
+	b := s.As(portaltest.Admin)
+	question := b.Open(db).Follow("Restore of " + at.UTC().Format("2 January 2006, 15:04 UTC")).Follow("Replace db-01")
+	restores := func() (n int) {
+		for _, call := range s.Lab.Changes() {
+			if strings.HasPrefix(call, "POST /nodes/pve1/qemu ") {
+				n++
+			}
+		}
+		return n
+	}
+	looks := func(page *portaltest.Page) *portaltest.Page {
+		t.Helper()
+		page.Has("Nobody knows whether db-01 was replaced", "start at the backup again").Lacks("Nothing was changed", "make it").Withholds("It is not there, make it", "Look again")
+		if strings.Contains(page.HTML, `name="again"`) || strings.Contains(page.HTML, `name="key"`) {
+			t.Errorf("the page can send it once more: %s", page.HTML)
+		}
+		return page.Follow("Look at db-01 and its tasks").At(db + "#tasks")
+	}
+
+	s.Lab.Changes()
+	s.Lab.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+		if method == "POST" && strings.HasSuffix(path, "/qemu") {
+			return &lab.Trouble{Lost: true}
+		}
+		return nil
+	}
+	looks(question.Press("Replace it", "name", "db-01")).Has("Restore Done")
+	s.Lab.Trouble = nil
+	s.Lab.Change(101, func(g *lab.Guest) { g.Config["description"] = "written since" })
+	// Going back in the browser and pressing it again does nothing either.
+	looks(question.Press("Replace it", "name", "db-01").Is(409))
+	if n := restores(); n != 1 {
+		t.Errorf("it was replaced %d times", n)
+	}
+	has(s, 101, "description", "written since")
+
+	// Whoever wants it again starts at the question, and types the name.
+	again := b.Open(question.Address)
+	again.Press("Replace it").Is(422)
+	again.Press("Replace it", "name", "db-01").At(db).Has("db-01 is being restored.")
+	if n := restores(); n != 1 {
+		t.Errorf("it was replaced %d times", n)
+	}
+	// It was done, but the answer cannot be read any more.
+	s.Exec(`UPDATE once_requests SET answer_enc = NULL`)
+	looks(again.Press("Replace it", "name", "db-01").Is(409))
+	// The cluster failed, and nobody can say with what.
+	s.Lab.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+		if method == "POST" && strings.HasSuffix(path, "/qemu") {
+			return &lab.Trouble{Status: 500, Message: "broken pipe on pve1"}
+		}
+		return nil
+	}
+	looks(b.Open(question.Address).Press("Replace it", "name", "db-01").Is(500).Has("name the number").Lacks("pve1"))
+	if n := restores(); n != 0 {
+		t.Errorf("it was replaced %d times", n)
+	}
+}
+
 func TestCopy(t *testing.T) {
 	s := portaltest.New(t)
 	b := s.As(portaltest.Admin)
