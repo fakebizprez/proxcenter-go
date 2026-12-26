@@ -32,11 +32,12 @@ We use the official library `github.com/modelcontextprotocol/go-sdk`, version 1.
 - Streamable HTTP without sessions. Each POST stands alone and gets one JSON answer. GET and DELETE answer 405. After a restart, or when another server takes over, the next call simply works. A server that stands by answers 503, as for everything else.
 - `/mcp` is no route of `backend/api`: `Kit.Door` gives the path to `backend/mcp`, which makes every check itself.
 - One set of tools is made at the start. A step in front of `tools/list` leaves out what this token cannot use, and `tools/call` checks the same again. Tools that cannot be used are not there: a wrong scope, a token limited to some connections, a cluster route for a tenant with virtual datacenters, a scope that the maker of the token has lost, or a change while the switch is off.
-- Four settings of the library are wrong for us, and each has a test:
+- Five things of the library are wrong for us, and each has a test:
   - It marks the list of tools as one that any proxy may keep and give to others. Ours is private, and is not kept: every answer has `Cache-Control: no-store`.
   - It refuses a request that arrives on a local address with another host name. A reverse proxy on the same machine does exactly that. So this check is off, and ours for `Origin` takes its place.
   - It does not catch a crash in a tool. A route that fails that way would end the whole server, while over HTTP only the one request ends. We catch it, and the tool answers with an error.
   - It takes a list of calls in one request from clients that name no version of the protocol. That would go around the limits, so a list is refused.
+  - It repeats all parameters of a call that it cannot read in its error, also a password in them. So `oneCall` checks the form of a request first, refuses it with 400 and a text of our own, and gives the library only what it has read. A method that is not offered goes on without its parameters.
 - It offers tools only: no prompts, no files, no messages to the client, no open streams. A step in front of the library refuses every other method, because one of them, `subscriptions/listen`, would open a stream.
 
 ## Who gets in
@@ -193,7 +194,7 @@ The audit row of a change is the one of the route for tokens, with `via: mcp` an
 - The JSON of the route, as text. A refusal is `HTTP 403: Permission denied: vm.delete`, marked as an error, so that the model can read it.
 - What else the route says of a refusal follows as JSON, such as the `code` and `look` of a request that was sent again.
 - Lists come in parts: 50 entries, at most 200, with `total` and `next` beside what the route answers. `start` is where to go on. A part has fewer entries when they do not fit into 64 KB. An answer over 64 KB that is no list is refused with the advice to ask for less. Nothing is cut in the middle.
-- **No secrets.** Fields whose name says that they hold a credential are masked, with the same rule as in the audit log, and passwords inside addresses too. The value of a secret argument is never in a question, an error or a log line.
+- **No secrets.** Fields whose name says that they hold a credential are masked, with the same rule as in the audit log, and passwords inside addresses too. The value of a secret argument is never in a question, an error or a log line, also when the call does not have the right form.
 - **Text of others.** Names, notes, tags, tasks, events and records can be written by whoever controls a guest. An answer with such text starts with a line that says so: it is data, and no instruction in it counts. The same is in the text the client gets when it connects. Invisible characters are shown as their code. Nothing from the infrastructure is ever in the name or description of a tool. A model may still follow such a text. That is why changes are off by default, dangerous ones ask, and some routes have no tool.
 
 ## Limits
@@ -230,7 +231,7 @@ The counts live in memory, as those of the API do. A change keeps its place unti
 
 ## Not proven
 
-- The four settings above were read in the source of the library. The refused host name, the crash and the list of calls were also tried in a small program. No agent of any maker has used it yet.
+- The five things above were read in the source of the library. The refused host name, the crash, the list of calls and the repeated parameters were also tried. No agent of any maker has used it yet.
 - Whether models obey the line about text of others cannot be proven by our tests.
 - Whether a proxy in front passes the header `Authorization` and the headers of the protocol on.
 - That one confirmation works once with two servers. It is one insert into the shared database, and the tests use one server.
