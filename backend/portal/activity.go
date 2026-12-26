@@ -24,27 +24,30 @@ func init() {
 
 // pastTask is a piece of work of the cluster that has ended, or still runs.
 type pastTask struct {
-	Kind    string                  `json:"type"`
-	Number  string                  `json:"vmid"`
-	Name    string                  `json:"guestName"`
-	Machine string                  `json:"guestType"`
-	Cluster string                  `json:"connectionId"`
-	Result  string                  `json:"statusClass"` // ok, warning, error or running
-	Said    string                  `json:"status"`
-	Seconds int64                   `json:"durationSec"`
-	By      *struct{ Email string } `json:"initiatedBy"`
-	Start   time.Time               `json:"ts"`
+	Kind    string    `json:"type"`
+	Number  string    `json:"vmid"`
+	Name    string    `json:"guestName"`
+	Machine string    `json:"guestType"`
+	Cluster string    `json:"connectionId"`
+	Result  string    `json:"statusClass"` // ok, warning, error or running
+	Said    string    `json:"status"`
+	Seconds int64     `json:"durationSec"`
+	By      starter   `json:"initiatedBy"`
+	Start   time.Time `json:"ts"`
 }
+
+// starter is who started a task.
+type starter struct{ Email string }
 
 // runningTask is one that has not ended.
 type runningTask struct {
-	Kind    string                  `json:"type"`
-	Number  string                  `json:"entity"`
-	Name    string                  `json:"entityName"`
-	Start   time.Time               `json:"ts"`
-	Seconds int64                   `json:"durationSec"`
-	Ended   *time.Time              `json:"endTs"`
-	By      *struct{ Email string } `json:"initiatedBy"`
+	Kind    string     `json:"type"`
+	Number  string     `json:"entity"`
+	Name    string     `json:"entityName"`
+	Start   time.Time  `json:"ts"`
+	Seconds int64      `json:"durationSec"`
+	Ended   *time.Time `json:"endTs"`
+	By      starter    `json:"initiatedBy"`
 }
 
 // taskNames says what a kind of task of Proxmox does. It is the same for machines and

@@ -168,6 +168,7 @@ func networkPage(v *visit, n vnet, given []lease, noLeases *problem, free templ.
 			}
 		}
 		if v.mayWide("sdn.vnet.delete") && !n.ofProvider() {
+			lead, _ := n.removal(v)
 			templ_7745c5c3_Var5 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -184,7 +185,7 @@ func networkPage(v *visit, n vnet, given []lease, noLeases *problem, free templ.
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = ui.Button{Word: "Delete " + n.Name, Look: ui.Danger, To: n.at(v, "delete")}.Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ui.Button{Word: lead, Look: ui.Danger, To: n.at(v, "delete")}.Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -229,7 +230,7 @@ func (n vnet) acts(v *visit, may bool) (acts []ui.Button) {
 
 func (n vnet) facts(free templ.Component) (all ui.Facts) {
 	if n.Description != "" {
-		all = append(all, ui.Fact{Name: "Description", Is: ui.Text(n.Description)})
+		all = append(all, ui.Fact{Name: "What it is for", Is: ui.Text(n.Description)})
 	}
 	if n.Subnet == nil {
 		all = append(all, ui.Fact{Name: "Subnet", Is: ui.Text("None. Machines on it need addresses of your own choice.")})
@@ -282,7 +283,7 @@ func notHere(v *visit) templ.Component {
 		var templ_7745c5c3_Var7 string
 		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(v.vdc.Name)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `networks.templ`, Line: 134, Col: 40}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `networks.templ`, Line: 135, Col: 40}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 		if templ_7745c5c3_Err != nil {
@@ -368,7 +369,7 @@ func newNetworkPage(v *visit, kinds []ui.Choice, others []place) templ.Component
 						var templ_7745c5c3_Var11 string
 						templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(kinds[0].Value).Resolve(ctx)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `networks.templ`, Line: 149, Col: 60}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `networks.templ`, Line: 150, Col: 60}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 						if templ_7745c5c3_Err != nil {
@@ -613,13 +614,14 @@ func networkGonePage(v *visit, n vnet) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
+		lead, do := n.removal(v)
 		templ_7745c5c3_Err = ui.Question{
-			Title:    "Delete " + n.Name + "?",
+			Title:    lead + "?",
 			Back:     ui.Link{Word: n.Name, To: n.at(v)},
 			Changes:  n.goes(v),
 			Post:     v.sends(""),
 			Wrong:    v.wrong(),
-			Do:       ui.Button{Word: "Delete " + n.Name, Look: ui.Danger},
+			Do:       ui.Button{Word: do, Look: ui.Danger},
 			Leave:    ui.Link{Word: "Keep it", To: n.at(v)},
 			Name:     n.Name,
 			Mistyped: v.mistyped(),

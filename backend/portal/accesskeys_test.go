@@ -180,7 +180,7 @@ func TestSecretShowsOnce(t *testing.T) {
 	if got := works(first); got != 200 {
 		t.Fatalf("the token does not work: %d", got)
 	}
-	one := made.Follow("deploy").Is(200)
+	one := made.Follow("I have kept it").Is(200)
 	question := one.Follow("Give it a new secret").Is(200).Has("Give deploy a new secret?", "stops working at once")
 	second := secretOf(question.Press("Give it a new secret"))
 	if first == second || works(first) != 401 || works(second) != 200 {

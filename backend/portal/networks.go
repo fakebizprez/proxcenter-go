@@ -423,16 +423,21 @@ func askNetworkGone(v *visit) templ.Component {
 	if no != nil {
 		return v.failed(no)
 	}
-	v.title = "Delete " + n.Name
+	v.title, _ = n.removal(v)
 	return networkGonePage(v, n)
 }
 
-// goes is what a deletion takes.
+// others are the places besides this one where a shared network is.
+func (n vnet) others(v *visit) []string {
+	return namesOf(slices.DeleteFunc(slices.Clone(n.in), func(p place) bool { return p.ID == v.vdc.ID }))
+}
+
+// goes is what a deletion takes. A network that is in other places too only goes from
+// this one.
 func (n vnet) goes(v *visit) (out ui.Changes) {
-	if len(n.in) > 1 {
-		others := namesOf(slices.DeleteFunc(slices.Clone(n.in), func(p place) bool { return p.ID == v.vdc.ID }))
+	if others := n.others(v); len(others) > 0 {
 		return ui.Changes{
-			{Is: ui.Text(n.Name + " goes from " + v.vdc.Name + "."), Sign: ui.Goes},
+			{Is: ui.Text("Machines in " + v.vdc.Name + " cannot use it any more."), Sign: ui.Goes},
 			{Is: ui.Text("It stays in " + listed(others) + ", with its subnet and its addresses.")},
 		}
 	}
@@ -440,6 +445,15 @@ func (n vnet) goes(v *visit) (out ui.Changes) {
 		out = append(out, ui.Change{Is: templ.Join(ui.Text("Its subnet goes too: "), ui.Mono(n.Subnet.CIDR)), Sign: ui.Goes})
 	}
 	return out
+}
+
+// removal is how the button that leads to a deletion is called, and the one that does
+// it.
+func (n vnet) removal(v *visit) (lead, do string) {
+	if len(n.others(v)) > 0 {
+		return "Take " + n.Name + " out of " + v.vdc.Name, "Take it out"
+	}
+	return "Delete " + n.Name, "Delete " + n.Name
 }
 
 func deleteNetwork(v *visit) templ.Component {
@@ -452,6 +466,9 @@ func deleteNetwork(v *visit) templ.Component {
 	}
 	if _, no := ask[none](v, del("/api/v1/vdcs/", v.vdc.ID, "/vnets/", n.ID)); no != nil {
 		return v.again(v.notMade(no))
+	}
+	if others := n.others(v); len(others) > 0 {
+		return v.done(v.area.address(), n.Name+" is not in "+v.vdc.Name+" any more.", "It stays in "+listed(others)+".")
 	}
 	return v.done(v.area.address(), "The network "+n.Name+" is deleted.", "")
 }

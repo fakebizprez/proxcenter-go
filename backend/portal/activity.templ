@@ -1,6 +1,7 @@
 package portal
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
@@ -14,10 +15,10 @@ templ activityPage(v *visit, runs []runningTask, noRunning *problem, h taskHisto
 		} else if len(runs) == 0 {
 			<p>Nothing runs at the moment.</p>
 		} else {
-			@ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Machine"}, {Name: "State"}, {Name: "Started"}, {Name: "Started by"}}, Rows: runningRows(v, runs)}
+			@runningTable(v, runs)
 		}
 	}
-	@ui.Part{Title: "What ran", Under: "As long as the hosts remember it."}.With() {
+	@ui.Part{Title: "What ran", Under: "As long as the hosts remember it.", Wide: true}.With() {
 		@ui.Search{To: address("activity")}.With() {
 			@ui.Field{Name: "q", Label: "Name or number of a machine", Type: "search", Value: v.query("q")}
 			@ui.Field{Name: "kind", Label: "What", Value: h.kind, Options: taskKinds}
@@ -36,7 +37,7 @@ templ activityPage(v *visit, runs []runningTask, noRunning *problem, h taskHisto
 			if len(h.Tasks) == 0 {
 				@ui.Empty{Title: "Nothing happened in this time", Text: "Here is what was done with the machines: starts, backups, snapshots and moves."}
 			} else {
-				@ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Machine"}, {Name: "Result"}, {Name: "Started"}, {Name: "Took", Number: true}, {Name: "Started by"}}, Rows: taskRows(v, h.Tasks)}
+				@taskTable(v, h.Tasks)
 				@v.pager("page", h.Meta.Page+1, h.Meta.PageSize, len(h.Tasks), h.Meta.Total)
 			}
 		}
@@ -57,18 +58,41 @@ func (v *visit) toAudit() []ui.Button {
 	return []ui.Button{{Word: "Audit log", To: address("activity", "audit")}}
 }
 
-func runningRows(v *visit, runs []runningTask) (rows []ui.Row) {
-	for _, t := range runs {
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", taskName(t.Kind), ""), taskMachine(v, "", "", t.Number, t.Name), ui.State(ui.Busy, "Runs for "+lasted(t.Seconds)), ui.Time(t.Start), startedBy(t.By)}})
+func runningTable(v *visit, runs []runningTask) ui.Table {
+	t := ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Machine"}, {Name: "State"}, {Name: "Started"}}}
+	var by []starter
+	for _, r := range runs {
+		by = append(by, r.By)
+		t.Rows = append(t.Rows, ui.Row{Cells: []templ.Component{ui.Name("", taskName(r.Kind), ""), taskMachine(v, "", "", r.Number, r.Name), ui.State(ui.Busy, "Runs for "+lasted(r.Seconds)), ui.Time(r.Start)}})
 	}
-	return rows
+	return withStarters(t, by)
 }
 
-func taskRows(v *visit, tasks []pastTask) (rows []ui.Row) {
-	for _, t := range tasks {
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", taskName(t.Kind), ""), taskMachine(v, t.Cluster, t.Machine, t.Number, t.Name), taskResult(t), ui.Time(t.Start), ui.Text(lasted(t.Seconds)), startedBy(t.By)}})
+func taskTable(v *visit, tasks []pastTask) ui.Table {
+	t := ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Machine"}, {Name: "Result"}, {Name: "Started"}, {Name: "Took", Number: true}}}
+	var by []starter
+	for _, r := range tasks {
+		by = append(by, r.By)
+		t.Rows = append(t.Rows, ui.Row{Cells: []templ.Component{ui.Name("", taskName(r.Kind), ""), taskMachine(v, r.Cluster, r.Machine, r.Number, r.Name), taskResult(r), ui.Time(r.Start), ui.Text(lasted(r.Seconds))}})
 	}
-	return rows
+	return withStarters(t, by)
+}
+
+// withStarters adds who started what. Most people only learn it of their own work, so
+// the column is there when it says something.
+func withStarters(t ui.Table, by []starter) ui.Table {
+	if !slices.ContainsFunc(by, func(s starter) bool { return s.Email != "" }) {
+		return t
+	}
+	t.Columns = append(t.Columns, ui.Column{Name: "Started by"})
+	for i, s := range by {
+		var who templ.Component
+		if s.Email != "" {
+			who = ui.Text(s.Email)
+		}
+		t.Rows[i].Cells = append(t.Rows[i].Cells, who)
+	}
+	return t
 }
 
 // taskMachine is the machine that a task was about, as a link when its page is known.
@@ -82,13 +106,6 @@ func taskMachine(v *visit, cluster, kind, number, name string) templ.Component {
 		return ui.Text(name)
 	}
 	return ui.Name(toMachine(cluster, kind, number), name, "")
-}
-
-func startedBy(who *struct{ Email string }) templ.Component {
-	if who == nil || who.Email == "" {
-		return nil
-	}
-	return ui.Text(who.Email)
 }
 
 templ taskResult(t pastTask) {
@@ -120,7 +137,7 @@ templ auditPage(v *visit, l auditRows) {
 	if len(l.Rows) == 0 {
 		@ui.Empty{Title: "Nothing fits", Text: "Look for something else, or for a longer time."}
 	} else {
-		@ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Which"}, {Name: "Who"}, {Name: "Result"}, {Name: "When"}, {Name: "From", Mono: true}}, Rows: auditTable(l.Rows)}
+		@ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Which"}, {Name: "Who"}, {Name: "Result"}, {Name: "When"}}, Rows: auditTable(l.Rows)}
 		@v.pager("page", l.Meta.Offset/auditPerPage+1, auditPerPage, len(l.Rows), l.Meta.Total)
 	}
 }
@@ -138,7 +155,7 @@ func auditTable(all []logged) (rows []ui.Row) {
 		if which == "" {
 			which = l.ID
 		}
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", l.what(), ""), ui.Text(which), whoDid(l), auditResult(l), ui.Time(l.Time), ui.Text(l.IP)}})
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", l.what(), ""), ui.Text(which), whoDid(l), auditResult(l), ui.Time(l.Time)}})
 	}
 	return rows
 }
@@ -150,6 +167,10 @@ templ whoDid(l logged) {
 		if with != "" {
 			<br/>
 			<span class="quiet small">{ with }</span>
+		}
+		if l.IP != "" {
+			<br/>
+			<span class="quiet small mono">{ l.IP }</span>
 		}
 	</span>
 }

@@ -66,10 +66,11 @@ templ networkPage(v *visit, n vnet, given []lease, noLeases *problem, free templ
 		}
 	}
 	if v.mayWide("sdn.vnet.delete") && !n.ofProvider() {
+		{{ lead, _ := n.removal(v) }}
 		@ui.Part{Title: "Delete"}.With() {
 			<p class="quiet">Every machine has to leave the network first.</p>
 			<p>
-				@ui.Button{Word: "Delete " + n.Name, Look: ui.Danger, To: n.at(v, "delete")}
+				@ui.Button{Word: lead, Look: ui.Danger, To: n.at(v, "delete")}
 			</p>
 		}
 	}
@@ -101,7 +102,7 @@ func (n vnet) acts(v *visit, may bool) (acts []ui.Button) {
 
 func (n vnet) facts(free templ.Component) (all ui.Facts) {
 	if n.Description != "" {
-		all = append(all, ui.Fact{Name: "Description", Is: ui.Text(n.Description)})
+		all = append(all, ui.Fact{Name: "What it is for", Is: ui.Text(n.Description)})
 	}
 	if n.Subnet == nil {
 		all = append(all, ui.Fact{Name: "Subnet", Is: ui.Text("None. Machines on it need addresses of your own choice.")})
@@ -211,13 +212,14 @@ templ placesPage(v *visit, n vnet, places []place) {
 }
 
 templ networkGonePage(v *visit, n vnet) {
+	{{ lead, do := n.removal(v) }}
 	@ui.Question{
-		Title:    "Delete " + n.Name + "?",
+		Title:    lead + "?",
 		Back:     ui.Link{Word: n.Name, To: n.at(v)},
 		Changes:  n.goes(v),
 		Post:     v.sends(""),
 		Wrong:    v.wrong(),
-		Do:       ui.Button{Word: "Delete " + n.Name, Look: ui.Danger},
+		Do:       ui.Button{Word: do, Look: ui.Danger},
 		Leave:    ui.Link{Word: "Keep it", To: n.at(v)},
 		Name:     n.Name,
 		Mistyped: v.mistyped(),

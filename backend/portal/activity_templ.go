@@ -10,6 +10,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
@@ -59,7 +60,7 @@ func activityPage(v *visit, runs []runningTask, noRunning *problem, h taskHistor
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Machine"}, {Name: "State"}, {Name: "Started"}, {Name: "Started by"}}, Rows: runningRows(v, runs)}.Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = runningTable(v, runs).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -148,7 +149,7 @@ func activityPage(v *visit, runs []runningTask, noRunning *problem, h taskHistor
 						return templ_7745c5c3_Err
 					}
 				} else {
-					templ_7745c5c3_Err = ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Machine"}, {Name: "Result"}, {Name: "Started"}, {Name: "Took", Number: true}, {Name: "Started by"}}, Rows: taskRows(v, h.Tasks)}.Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = taskTable(v, h.Tasks).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -160,7 +161,7 @@ func activityPage(v *visit, runs []runningTask, noRunning *problem, h taskHistor
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = ui.Part{Title: "What ran", Under: "As long as the hosts remember it."}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ui.Part{Title: "What ran", Under: "As long as the hosts remember it.", Wide: true}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -182,18 +183,41 @@ func (v *visit) toAudit() []ui.Button {
 	return []ui.Button{{Word: "Audit log", To: address("activity", "audit")}}
 }
 
-func runningRows(v *visit, runs []runningTask) (rows []ui.Row) {
-	for _, t := range runs {
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", taskName(t.Kind), ""), taskMachine(v, "", "", t.Number, t.Name), ui.State(ui.Busy, "Runs for "+lasted(t.Seconds)), ui.Time(t.Start), startedBy(t.By)}})
+func runningTable(v *visit, runs []runningTask) ui.Table {
+	t := ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Machine"}, {Name: "State"}, {Name: "Started"}}}
+	var by []starter
+	for _, r := range runs {
+		by = append(by, r.By)
+		t.Rows = append(t.Rows, ui.Row{Cells: []templ.Component{ui.Name("", taskName(r.Kind), ""), taskMachine(v, "", "", r.Number, r.Name), ui.State(ui.Busy, "Runs for "+lasted(r.Seconds)), ui.Time(r.Start)}})
 	}
-	return rows
+	return withStarters(t, by)
 }
 
-func taskRows(v *visit, tasks []pastTask) (rows []ui.Row) {
-	for _, t := range tasks {
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", taskName(t.Kind), ""), taskMachine(v, t.Cluster, t.Machine, t.Number, t.Name), taskResult(t), ui.Time(t.Start), ui.Text(lasted(t.Seconds)), startedBy(t.By)}})
+func taskTable(v *visit, tasks []pastTask) ui.Table {
+	t := ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Machine"}, {Name: "Result"}, {Name: "Started"}, {Name: "Took", Number: true}}}
+	var by []starter
+	for _, r := range tasks {
+		by = append(by, r.By)
+		t.Rows = append(t.Rows, ui.Row{Cells: []templ.Component{ui.Name("", taskName(r.Kind), ""), taskMachine(v, r.Cluster, r.Machine, r.Number, r.Name), taskResult(r), ui.Time(r.Start), ui.Text(lasted(r.Seconds))}})
 	}
-	return rows
+	return withStarters(t, by)
+}
+
+// withStarters adds who started what. Most people only learn it of their own work, so
+// the column is there when it says something.
+func withStarters(t ui.Table, by []starter) ui.Table {
+	if !slices.ContainsFunc(by, func(s starter) bool { return s.Email != "" }) {
+		return t
+	}
+	t.Columns = append(t.Columns, ui.Column{Name: "Started by"})
+	for i, s := range by {
+		var who templ.Component
+		if s.Email != "" {
+			who = ui.Text(s.Email)
+		}
+		t.Rows[i].Cells = append(t.Rows[i].Cells, who)
+	}
+	return t
 }
 
 // taskMachine is the machine that a task was about, as a link when its page is known.
@@ -207,13 +231,6 @@ func taskMachine(v *visit, cluster, kind, number, name string) templ.Component {
 		return ui.Text(name)
 	}
 	return ui.Name(toMachine(cluster, kind, number), name, "")
-}
-
-func startedBy(who *struct{ Email string }) templ.Component {
-	if who == nil || who.Email == "" {
-		return nil
-	}
-	return ui.Text(who.Email)
 }
 
 func taskResult(t pastTask) templ.Component {
@@ -265,7 +282,7 @@ func taskResult(t pastTask) templ.Component {
 			var templ_7745c5c3_Var6 string
 			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(t.Said)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `activity.templ`, Line: 106, Col: 38}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `activity.templ`, Line: 123, Col: 38}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 			if templ_7745c5c3_Err != nil {
@@ -349,7 +366,7 @@ func auditPage(v *visit, l auditRows) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Which"}, {Name: "Who"}, {Name: "Result"}, {Name: "When"}, {Name: "From", Mono: true}}, Rows: auditTable(l.Rows)}.Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Which"}, {Name: "Who"}, {Name: "Result"}, {Name: "When"}}, Rows: auditTable(l.Rows)}.Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -375,7 +392,7 @@ func auditTable(all []logged) (rows []ui.Row) {
 		if which == "" {
 			which = l.ID
 		}
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", l.what(), ""), ui.Text(which), whoDid(l), auditResult(l), ui.Time(l.Time), ui.Text(l.IP)}})
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", l.what(), ""), ui.Text(which), whoDid(l), auditResult(l), ui.Time(l.Time)}})
 	}
 	return rows
 }
@@ -405,7 +422,7 @@ func whoDid(l logged) templ.Component {
 		var templ_7745c5c3_Var10 string
 		templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(name)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `activity.templ`, Line: 149, Col: 8}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `activity.templ`, Line: 166, Col: 8}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 		if templ_7745c5c3_Err != nil {
@@ -423,18 +440,37 @@ func whoDid(l logged) templ.Component {
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(with)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `activity.templ`, Line: 152, Col: 35}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `activity.templ`, Line: 169, Col: 35}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</span>")
+		if l.IP != "" {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<br><span class=\"quiet small mono\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var12 string
+			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(l.IP)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `activity.templ`, Line: 173, Col: 40}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</span>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "</span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -459,7 +495,7 @@ func auditResult(l logged) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -481,25 +517,25 @@ func auditResult(l logged) templ.Component {
 			}
 		}
 		if l.Error != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<br><span class=\"quiet small\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "<br><span class=\"quiet small\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var13 string
-			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(l.Error)
+			var templ_7745c5c3_Var14 string
+			templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(l.Error)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `activity.templ`, Line: 169, Col: 38}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `activity.templ`, Line: 190, Col: 38}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "</span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

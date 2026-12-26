@@ -32,7 +32,7 @@ func TestBackupsPage(t *testing.T) {
 			}
 		}
 		s.As(portaltest.Admin).Open(list).Has("There is no backup job yet")
-		s.As(portaltest.Neighbor).Open(list).Has("Secret job", "Every machine here is in a backup job.").Lacks("web-01")
+		s.As(portaltest.Neighbor).Open(list).Has("Secret job", "Every machine is in a backup job").Lacks("web-01")
 		s.As(portaltest.Owner).Open(list).At("/portal")
 	})
 
@@ -43,7 +43,7 @@ func TestBackupsPage(t *testing.T) {
 		s.As(portaltest.Admin).Open(list).Has("No job of yours backs it up").Lacks("Job of the provider")
 		s.As(portaltest.Viewer).Open(list).Has("The job that has it is switched off").Lacks("Job of the provider")
 		near.jobs[1]["enabled"] = 1
-		s.As(portaltest.Admin).Open(list).Has("Every machine here is in a backup job.", "The provider backs up your machines").Lacks("Job of the provider")
+		s.As(portaltest.Admin).Open(list).Has("Every machine is in a backup job", "The provider backs up your machines").Lacks("Job of the provider")
 		near.jobs[1]["node"] = "elsewhere"
 	})
 
@@ -55,7 +55,7 @@ func TestBackupsPage(t *testing.T) {
 		if near.taken() != nil {
 			s.Error("a refused form changed the cluster")
 		}
-		page = page.Press("Make it", "days", "sat", "keepLast", "3", "keepWeekly", "4").Is(200).At(list).Has("The backup job is there.", "Nightly <one>", "Every Saturday at 21:30", "3 latest, 4 weekly", "Every machine here is in a backup job.")
+		page = page.Press("Make it", "days", "sat", "keepLast", "3", "keepWeekly", "4").Is(200).At(list).Has("The backup job is there.", "Nightly <one>", "Every Saturday at 21:30", "3 latest, 4 weekly", "Every machine is in a backup job")
 		sent := near.taken()
 		if len(sent) != 1 {
 			s.Fatalf("%q", sent)
@@ -68,7 +68,7 @@ func TestBackupsPage(t *testing.T) {
 		}
 		for _, who := range []string{portaltest.Operator, portaltest.Viewer, portaltest.OneVDC} {
 			b := s.As(who)
-			b.Open(list).Has("Every machine here is in a backup job.").Lacks("Nightly")
+			b.Open(list).Has("Every machine is in a backup job").Lacks("Nightly")
 			b.Open(list + "/production/jobs/new").Is(403)
 			b.Post(list+"/production/jobs/new", "tenant", "acme", "time", "21:30", "storage", "vault").Is(403)
 			b.Open(job).Is(403)
@@ -84,18 +84,18 @@ func TestBackupsPage(t *testing.T) {
 		near.ran("vzdump", 0, day, 2*time.Minute, "job errors", command)
 		near.ran("vzdump", 0, time.Hour, time.Minute, "OK", "vzdump 200 --storage vault")
 		page := s.As(portaltest.Admin).Open(list).Has("Failed").Follow("Nightly <one>").Is(200).At(job)
-		page.Has("Every Saturday at 21:30", "3 latest, 4 weekly", "vault", "While they run", "Failed", "job errors", "Done", "1m 30s", "2m 0s").Lacks("pve1", "200")
+		page.Has("Every Saturday at 21:30", "3 latest, 4 weekly", "vault", "While they run", "Failed", "At least one machine could not be backed up.", "Done", "1m 30s", "2m 0s").Lacks("pve1", "200")
 	})
 
 	s.Run("by hand", func(s *portaltest.Stage) {
 		near.taken()
 		b := s.As(portaltest.Admin)
-		b.Open(job).Press("Run it now").Is(200).At(job).Has("The backup has started.")
+		b.Open(job).Press("Run now").Is(200).At(job).Has("The backup has started.")
 		if sent := near.taken(); len(sent) != 1 || !strings.HasPrefix(sent[0], "POST /nodes/pve1/vzdump ") || !strings.Contains(sent[0], "vmid=100%2C101") {
 			s.Errorf("the cluster got %q", sent)
 		}
 		s.Exec(`UPDATE vdc_quotas SET max_backups = 1 WHERE vdc_id = 'production'`, `INSERT INTO vdc_pbs_pve_storages (id, vdc_pbs_namespace_id, pve_connection_id, pve_storage_name) VALUES ('ps', 'p', 'lab', 'vault')`)
-		b.Open(job).Press("Run it now").Is(409).Has("This is more than you may have", "ask the provider for more")
+		b.Open(job).Press("Run now").Is(409).Has("This is more than you may have", "ask the provider for more")
 		s.Exec(`UPDATE vdc_quotas SET max_backups = NULL WHERE vdc_id = 'production'`)
 		if sent := near.taken(); sent != nil {
 			s.Errorf("the cluster got %q", sent)
@@ -160,19 +160,30 @@ func TestBackupsPage(t *testing.T) {
 	})
 
 	s.Run("the backups", func(s *portaltest.Stage) {
-		page := s.As(portaltest.Admin).Open(list).Has("web-01", "db-01", "3 GiB", "Checked", "Damaged", "Not checked", "Protected").Lacks("secret-01")
-		page.Press("Show", "q", "db-").Has("db-01").Lacks("Damaged")
-		page.Press("Show", "q", "nothing").Has("No backup fits")
+		// The list has a line for each machine, and its backups are a page further.
+		page := s.As(portaltest.Admin).Open(list).Has("web-01", "Machine 100", "1 damaged", "db-01", "Not checked").Lacks("secret-01")
+		page.Press("Show", "q", "db-").Has("db-01").Lacks("damaged")
+		page.Press("Show", "q", "nothing").Has("No machine fits")
+		const web = list + "/production/stored/pbs/vm/100"
+		if !strings.Contains(page.HTML, `href="`+web+`"`) {
+			s.Error("no link leads to the backups of web-01")
+		}
+		s.As(portaltest.Admin).Open(web).Is(200).Has("2 backups", "3 GiB", "Checked", "Damaged").Lacks("db-01")
+		s.As(portaltest.Admin).Open(list+"/production/stored/pbs/vm/101").Is(200).Has("db-01", "1 backup", "Not checked", "Protected").Lacks("Delete")
+		s.As(portaltest.Admin).Open(list + "/production/stored/pbs/vm/200").Is(404).Lacks("secret-01")
+		s.As(portaltest.Admin).Open(list + "/production/stored/nothing/vm/100").Is(404)
+		s.As(portaltest.Neighbor).Open(list + "/beta/stored/pbs/vm/100").Is(404).Lacks("web-01")
+		s.As(portaltest.OneVDC).Open(web).Is(403).Lacks("Damaged")
 		at := func(vdc, id string) string {
 			return list + "/" + vdc + "/stored/pbs/" + url.PathEscape(id) + "/delete"
 		}
 		for _, who := range []string{portaltest.Operator, portaltest.Viewer} {
 			b := s.As(who)
-			b.Open(list).Has("Damaged").Lacks("Delete")
+			b.Open(web).Is(200).Has("Damaged").Lacks("Delete")
 			b.Open(at("production", old)).Is(403)
 			b.Post(at("production", old), "tenant", "acme", "name", "web-01").Is(403)
 		}
-		s.As(portaltest.OneVDC).Open(list).Is(200).Has("The page of a machine shows its own.").Lacks("Damaged")
+		s.As(portaltest.OneVDC).Open(list).Is(200).Has("The page of a machine shows its own.").Lacks("1 damaged")
 		s.As(portaltest.OneVDC).Post(at("production", old), "tenant", "acme", "name", "web-01").Is(403)
 
 		admin := s.As(portaltest.Admin)
@@ -188,7 +199,7 @@ func TestBackupsPage(t *testing.T) {
 		box.fault = "unable to remove protected snapshot"
 		page.Press("Delete the backup", "name", "web-01").Has("This backup is protected.")
 		box.fault = ""
-		page.Press("Delete the backup", "name", "web-01").Is(200).At(list).Has("The backup is deleted.")
+		page.Press("Delete the backup", "name", "web-01").Is(200).At(web).Has("The backup is deleted.", "1 backup")
 		if left := box.backups["acme"]; len(left) != 2 || slices.ContainsFunc(left, func(b obj) bool { return strings.HasSuffix(old, "/"+strings.Fields(toText(b["backup-time"]))[0]) }) {
 			s.Errorf("the backups are %v", left)
 		}
@@ -197,9 +208,9 @@ func TestBackupsPage(t *testing.T) {
 
 	s.Run("what cannot be read", func(s *portaltest.Stage) {
 		near.refuse("GET /cluster/backup", "pve1: no quorum")
-		s.As(portaltest.Admin).Open(list).Is(200).Has("This could not be read.", "Damaged").Lacks("pve1", "Every machine")
+		s.As(portaltest.Admin).Open(list).Is(200).Has("This could not be read.", "1 damaged").Lacks("pve1", "Every machine is")
 		near.refuse("GET /cluster/backup", "")
 		s.Exec(`DELETE FROM vdc_pbs_pve_storages`, `DELETE FROM vdc_pbs_namespaces WHERE vdc_id = 'production'`)
-		s.As(portaltest.Admin).Open(list).Has("There is no list of backups here").Lacks("Damaged")
+		s.As(portaltest.Admin).Open(list).Has("There is no list of backups here").Lacks("1 damaged")
 	})
 }

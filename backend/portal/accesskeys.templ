@@ -20,7 +20,7 @@ templ accessKeysPage(v *visit, tokens []apiToken, noTokens *problem, programs []
 		} else if len(tokens) == 0 {
 			@ui.Empty{Title: "There is no token yet", Text: "A script or another program sends a token instead of your password. You choose what it may do and for how long."}
 		} else {
-			@ui.Table{Columns: []ui.Column{{Name: "Token"}, {Name: "Of"}, {Name: "May do"}, {Name: "Works until"}, {Name: "Last used"}}, Rows: tokenRows(tokens, true)}
+			@ui.Table{Columns: []ui.Column{{Name: "Token"}, {Name: "Belongs to"}, {Name: "May do"}, {Name: "Works until"}, {Name: "Last used"}}, Rows: tokenRows(tokens, true)}
 		}
 	}
 	@ui.Part{Title: "Service accounts", Under: "They stay when a person goes.", Acts: []ui.Button{{Word: "New service account", To: address("access-keys", "accounts", "new")}}}.With() {
@@ -154,23 +154,22 @@ templ noRoleYet(v *visit, a serviceAccount) {
 
 // secretPage is the answer to a form, and the only page that has a secret.
 templ secretPage(v *visit, made issued) {
-	{{ back := v.back() }}
-	@ui.Head{Title: "Keep this secret", Back: back, Under: []templ.Component{ui.Text(made.Token.Name)}}
-	@ui.Part{Title: "The secret", Under: "It does not come again."}.With() {
+	@ui.Head{Title: "Keep this secret", Back: v.back(), Under: []templ.Component{ui.Text(made.Token.Name)}}
+	@ui.Note{Kind: ui.Care, Title: "Copy it now. It does not come again.", Text: "Put it where the program reads it, or into a password manager. Whoever has it can do what the token allows."}
+	@ui.Part{Title: "The secret"}.With() {
 		<p>
 			@ui.Mono(made.Secret)
 			@ui.Copy{Text: made.Secret, Of: "the secret of " + made.Token.Name}
 		</p>
-		<p>Put it where the program reads it, or into a password manager. Whoever has it can do what the token allows.</p>
+		<p>
+			@ui.Button{Word: "I have kept it", Look: ui.Main, To: made.Token.at()}
+		</p>
 	}
 	@ui.Part{Title: "How a program uses it"}.With() {
 		<p>It sends the secret with each request, for example to list your machines:</p>
 		<p>
 			@ui.Mono("curl -H \"Authorization: Bearer $TOKEN\" " + v.origin() + "/api/v1/vms")
 		</p>
-	}
-	@ui.Part{Title: "When you have kept it"}.With() {
-		<p><a href={ made.Token.at() }>{ made.Token.Name }</a></p>
 	}
 }
 
@@ -205,7 +204,7 @@ func (t apiToken) facts() (all ui.Facts) {
 	if t.ProgramNamed != nil {
 		of = ui.Name(serviceAccount{ID: t.Program}.at(), t.ProgramNamed.Name, "")
 	}
-	all = append(all, ui.Fact{Name: "Of", Is: of}, ui.Fact{Name: "Starts with", Is: ui.Mono(t.Prefix)}, ui.Fact{Name: "Works until", Is: t.until()}, ui.Fact{Name: "Last used", Is: t.used()})
+	all = append(all, ui.Fact{Name: "Belongs to", Is: of}, ui.Fact{Name: "Starts with", Is: ui.Mono(t.Prefix)}, ui.Fact{Name: "Works until", Is: t.until()}, ui.Fact{Name: "Last used", Is: t.used()})
 	if t.UsedFrom != "" {
 		all = append(all, ui.Fact{Name: "Last used from", Is: ui.Mono(t.UsedFrom)})
 	}
@@ -213,7 +212,7 @@ func (t apiToken) facts() (all ui.Facts) {
 		all = append(all, ui.Fact{Name: "Made by", Is: ui.Text(t.Maker)})
 	}
 	return append(all, ui.Fact{Name: "Made", Is: ui.Time(t.Made)},
-		ui.Fact{Name: "At most", Is: ui.Text(strconv.Itoa(t.Limit) + " requests in a minute, " + strconv.Itoa(t.WriteLimit) + " of them with a change")})
+		ui.Fact{Name: "Limit", Is: ui.Text(strconv.Itoa(t.Limit) + " requests in a minute, " + strconv.Itoa(t.WriteLimit) + " of them with a change")})
 }
 
 func scopeRows(scopes []string) (rows []ui.Row) {

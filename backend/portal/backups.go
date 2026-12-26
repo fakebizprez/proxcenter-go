@@ -34,6 +34,7 @@ func init() {
 		{at: "{vdc}/jobs/{job}/off", send: switchJob(false), asks: []string{"GET " + jobs, "PUT " + job}},
 		{at: "{vdc}/jobs/{job}/change", show: askJobChange, send: changeJob, asks: []string{"GET " + jobs, "PUT " + job}},
 		{at: "{vdc}/jobs/{job}/delete", show: askJobGone, send: deleteJob, asks: []string{"GET " + jobs, "DELETE " + job}},
+		{at: "{vdc}/stored/{server}/{kind}/{number}", show: backupsOfOne, asks: []string{"GET " + stored}},
 		{at: "{vdc}/stored/{server}/{backup}/delete", show: askBackupGone, send: deleteBackup, asks: []string{"GET " + stored, "DELETE " + stored + "/{backupId}"}},
 	}})
 }
@@ -163,6 +164,11 @@ type keptBackup struct {
 	Check     *struct{ State string } `json:"verification"`
 }
 
+// ofMachine is the page with all backups of the same machine.
+func (b keptBackup) ofMachine(v *visit, server string) string {
+	return address("backups", v.vdc.ID, "stored", server, b.Kind, b.Machine)
+}
+
 func (b keptBackup) name() string { return cmp.Or(b.Name, b.Machine) }
 
 func (b keptBackup) number() string {
@@ -172,7 +178,11 @@ func (b keptBackup) number() string {
 	return "Machine " + b.Machine
 }
 
-// shelf is one page of the backups on a server.
+// damaged reports whether the last check of the server found something wrong.
+func (b keptBackup) damaged() bool { return b.Check != nil && b.Check.State != "ok" }
+
+// shelf is one page of the backups on a server. A page has some machines with all
+// their backups, the newest first.
 type shelf struct {
 	vault
 	Backups    []keptBackup
@@ -181,6 +191,18 @@ type shelf struct {
 
 	no    *problem
 	turns string // the name of the value that has the number of the page
+}
+
+// machines puts the backups of each machine together.
+func (s shelf) machines() (out [][]keptBackup) {
+	for _, b := range s.Backups {
+		if n := len(out); n > 0 && out[n-1][0].Kind == b.Kind && out[n-1][0].Machine == b.Machine {
+			out[n-1] = append(out[n-1], b)
+		} else {
+			out = append(out, []keptBackup{b})
+		}
+	}
+	return out
 }
 
 // shelves reads the backups of every server that the open virtual datacenter uses.
@@ -198,7 +220,7 @@ func (v *visit) shelves() []shelf {
 		}
 		work = append(work, func() {
 			s := &out[i]
-			found, no := ask[data[shelf]](v, get("/api/v1/pbs/", s.Server, "/backups").where("pageSize", "25", "page", cmp.Or(v.query(s.turns), "1"), "search", v.query("q")))
+			found, no := ask[data[shelf]](v, get("/api/v1/pbs/", s.Server, "/backups").where("groupBy", "machine", "pageSize", "25", "page", cmp.Or(v.query(s.turns), "1"), "search", v.query("q")))
 			s.Backups, s.Warnings, s.Pagination, s.no = found.Data.Backups, found.Data.Warnings, found.Data.Pagination, no
 		})
 	}
@@ -343,7 +365,18 @@ func (j backupJob) keeps() string {
 	case all["keep-all"] == "1":
 		return "All"
 	}
-	return "As the storage is set"
+	return asTheStorage
+}
+
+// asTheStorage is what a job keeps that says nothing about it.
+const asTheStorage = "As many as the storage is set to"
+
+// inList is keeps for a line below the name of a job.
+func (j backupJob) inList() string {
+	if j.keeps() == asTheStorage {
+		return "Keeps as many as the storage is set to"
+	}
+	return "Keeps " + j.keeps()
 }
 
 // jobModes are what happens to a machine while it is backed up.
@@ -411,7 +444,7 @@ func (v *visit) wished(now *backupJob) (map[string]any, *problem) {
 	}
 	// The route leaves the numbers alone when there is none, so a form that takes the
 	// last one away would do nothing.
-	if now != nil && !some && now.keeps() != (backupJob{}).keeps() {
+	if now != nil && !some && now.keeps() != asTheStorage {
 		return nil, wrongAt("keepLast", "Say how many to keep.")
 	}
 	return wish, nil
@@ -509,37 +542,53 @@ func deleteJob(v *visit) templ.Component {
 	return v.done(v.area.address(), "The backup job "+j.name()+" is deleted.", "The backups that it made are still there.")
 }
 
+// backupsOn returns the backups of one machine on the server that a page is about.
+func (v *visit) backupsOn(kind, machine string) (out []keptBackup, no *problem) {
+	if !slices.ContainsFunc(v.vdc.Vaults, func(p vault) bool { return p.Server == v.param("server") }) {
+		return nil, v.gone()
+	}
+	if !v.mayOnServers("backup.view") {
+		return nil, v.lacks("backup.view")
+	}
+	found, no := ask[data[shelf]](v, get("/api/v1/pbs/", v.param("server"), "/backups").where("search", machine, "type", kind, "pageSize", "5000"))
+	for _, b := range found.Data.Backups {
+		if b.Machine == machine && b.Kind == kind { // the route finds a part of a number too
+			out = append(out, b)
+		}
+	}
+	return out, no
+}
+
+func backupsOfOne(v *visit) templ.Component {
+	all, no := v.backupsOn(v.param("kind"), v.param("number"))
+	if no == nil && len(all) == 0 {
+		no = v.gone()
+	}
+	if no != nil {
+		return v.failed(no)
+	}
+	v.title = "Backups of " + all[0].name()
+	return backupsOfOnePage(v, all)
+}
+
 // theBackup returns the backup that a page deletes, and how many others there are of
 // the same machine.
 func (v *visit) theBackup() (b keptBackup, others int, no *problem) {
-	if !slices.ContainsFunc(v.vdc.Vaults, func(p vault) bool { return p.Server == v.param("server") }) {
-		return b, 0, v.gone()
-	}
 	if !v.mayOnServers("backup.delete") {
 		return b, 0, v.lacks("backup.delete")
 	}
-	id := v.param("backup")
-	parts := strings.Split(id, "/")
+	parts := strings.Split(v.param("backup"), "/")
 	if len(parts) < 4 {
 		return b, 0, v.gone()
 	}
-	machine, kind := parts[len(parts)-2], parts[len(parts)-3]
-	found, no := ask[data[shelf]](v, get("/api/v1/pbs/", v.param("server"), "/backups").where("search", machine, "type", kind, "pageSize", "5000"))
+	all, no := v.backupsOn(parts[len(parts)-3], parts[len(parts)-2])
 	if no != nil {
 		return b, 0, no
 	}
-	there := false
-	for _, one := range found.Data.Backups {
-		if one.ID == id {
-			b, there = one, true
-		} else if one.Machine == machine && one.Kind == kind {
-			others++
-		}
+	if i := slices.IndexFunc(all, func(one keptBackup) bool { return one.ID == v.param("backup") }); i >= 0 {
+		return all[i], len(all) - 1, nil
 	}
-	if !there {
-		return b, 0, v.gone()
-	}
-	return b, others, nil
+	return b, 0, v.gone()
 }
 
 func askBackupGone(v *visit) templ.Component {
@@ -555,7 +604,7 @@ func askBackupGone(v *visit) templ.Component {
 }
 
 func deleteBackup(v *visit) templ.Component {
-	b, _, no := v.theBackup()
+	b, others, no := v.theBackup()
 	if no != nil {
 		return v.failed(no)
 	}
@@ -565,5 +614,9 @@ func deleteBackup(v *visit) templ.Component {
 	if _, no := ask[none](v, del("/api/v1/pbs/", v.param("server"), "/backups/", b.ID)); no != nil {
 		return v.again(no.read([]reading{{like: regexp.MustCompile(`(?i)protected`), say: "This backup is protected.", do: "Whoever protected it has to change that first."}}).lost(v.back()))
 	}
-	return v.done(v.area.address(), "The backup is deleted.", "The Backup Server frees its space when it cleans up the next time.")
+	to := v.area.address()
+	if others > 0 {
+		to = b.ofMachine(v, v.param("server"))
+	}
+	return v.done(to, "The backup is deleted.", "The Backup Server frees its space when it cleans up the next time.")
 }

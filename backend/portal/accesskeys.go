@@ -191,7 +191,7 @@ func sayScope(id string) string {
 var scopeGroups = []struct{ name, label, hint string }{
 	{"read", "It may read", ""},
 	{"change", "It may change", ""},
-	{"manage", "It may decide who gets in", "Whoever has such a token can give more rights to others, and to itself. Few programs need this."},
+	{"manage", "It may decide who gets in", "With these a program can let others in. Few programs need that."},
 }
 
 func groupOf(scope string) string {

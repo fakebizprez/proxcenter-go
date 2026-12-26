@@ -169,6 +169,12 @@ func TestNetworksPage(t *testing.T) {
 		if rows(s, "across") != 2 {
 			s.Errorf("%d networks", rows(s, "across"))
 		}
+		// Deleting it here leaves it in the other one, and says so.
+		gone := page.Follow("Take across out of Production").Has("Take across out of Production?", "It stays in Staging")
+		if rows(s, "across") != 2 {
+			s.Error("the question already took it out")
+		}
+		gone.Press("Take it out", "name", "other").Is(422)
 		// Out of one of them, and back.
 		page = page.Follow("Choose where it is").Has("Production", "Staging")
 		page = page.Press("Use these", "vdcIds", "production").Is(200).Has("It is only in Production now.")
@@ -177,7 +183,13 @@ func TestNetworksPage(t *testing.T) {
 		}
 		page.Follow("Choose where it is").Press("Use these", "vdcIds", "staging")
 		b.Open("/portal/networks").Lacks("across")
-		b.Open("/portal/networks").Press("Go", "vdc", portaltest.Staging).Has("across", "Back")
+		page = b.Open("/portal/networks").Press("Go", "vdc", portaltest.Staging).Has("across", "Back").Follow("across")
+		page = page.Follow("Choose where it is").Press("Use these", "vdcIds", "beta").Is(404).Lacks("Secret plans")
+		b.Post(page.Address, "tenant", "acme", "vdcIds", "production", "vdcIds", "staging").Has("It is in Production and Staging now.").
+			Follow("Take across out of Staging").Press("Take it out", "name", "across").At("/portal/networks").Has("across is not in Staging any more.", "It stays in Production.")
+		if rows(s, "across") != 1 {
+			s.Errorf("%d networks", rows(s, "across"))
+		}
 	})
 
 	s.Run("one of the provider", func(s *portaltest.Stage) {
