@@ -9,7 +9,7 @@ func TestCephLoad(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.click("Ceph")
-	w.until("Load", true)
+	w.exactly("Load") // and not Load balancers
 	w.click("Load")
 	w.until("Ceph complained in 0.5 hours of this time.", true)
 	w.until("Read operations, and write operations in grey", true)

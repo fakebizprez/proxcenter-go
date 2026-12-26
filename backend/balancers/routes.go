@@ -341,6 +341,9 @@ func listBalancers(c *api.Call, home vdc.Place) error {
 		why = no.Error()
 	}
 	answer := object{"balancers": out, "limit": most, "sizes": sizes, "networks": networks, "offered": why == "", "why": why}
+	if answer["price"], err = priceFor(c, home); err != nil {
+		return err
+	}
 	if ahead, err := lookAtOrder(c, home); err != nil {
 		return err
 	} else if ahead != nil {
@@ -412,6 +415,35 @@ func asField(err error) error {
 	return err
 }
 
+func refusedAs(err error, status int) bool {
+	no := (*api.Refusal)(nil)
+	return errors.As(err, &no) && no.Status == status
+}
+
+// untouched finds a target that nobody changed, as it is stored. Its guest may be gone by
+// now, and that must not keep people from changing the rest.
+func untouched(before []listener, listener string, t target) (target, bool) {
+	for _, l := range before {
+		for _, old := range l.Targets {
+			if l.ID == listener && old.ID == t.ID && old.VMID == t.VMID && old.Port == t.Port && old.Weight == t.Weight && (t.VMID != 0 || old.Address == t.Address) {
+				return old, true
+			}
+		}
+	}
+	return target{}, false
+}
+
+// atField says which of several values a refusal is about.
+func atField(err error, field string) error {
+	no := (*api.Refusal)(nil)
+	if !errors.As(err, &no) || no.Status != http.StatusBadRequest {
+		return err
+	}
+	body, _ := no.Body.(object)
+	text, _ := body["error"].(string)
+	return wrong(field, text)
+}
+
 // wished checks the listeners that somebody asks for, and gives what is new its
 // identifiers. before are those that the balancer has.
 func wished(c *api.Call, f *field, before []listener, asked []port) ([]listener, error) {
@@ -429,8 +461,12 @@ func wished(c *api.Call, f *field, before []listener, asked []port) ([]listener,
 	}
 	for i := range all {
 		for j := range all[i].Targets {
-			if err := f.settle(c, &all[i].Targets[j]); err != nil {
-				return nil, err
+			t := &all[i].Targets[j]
+			err := f.settle(c, t)
+			if old, same := untouched(before, all[i].ID, *t); same && refusedAs(err, http.StatusBadRequest) {
+				*t = old // see now, which leaves a dead one out
+			} else if err != nil {
+				return nil, atField(err, fmt.Sprintf("listeners[%d].targets[%d]", i, j))
 			}
 		}
 	}

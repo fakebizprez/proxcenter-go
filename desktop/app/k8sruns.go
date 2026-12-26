@@ -89,19 +89,30 @@ func workLog(run func() client.KubeRun) {
 	})
 }
 
-// following is the dialog that shows a run as it goes on.
+// following is the dialog that shows a run on a Kubernetes cluster as it goes on.
 func (a *App) following(opened *ui.Signal[string], done func()) {
+	a.followingBy(opened, (*client.Client).KubeRun, (*client.Client).ChangeRun, done)
+}
+
+// followingBy is that for runs with routes of their own. What opened holds names the run
+// for read and tell. It may also name a place, whose last run shows then.
+func (a *App) followingBy(opened *ui.Signal[string], read func(*client.Client, context.Context, string, int) (client.KubeRun, error), tell func(*client.Client, context.Context, string, string) error, done func()) {
 	q := questions()
 	ui.DialogFor(opened, func(id string, panel ui.Element) {
 		panel.Label("Work").Style(s.Width(820), s.MaxWidth(820))
 		var lines []client.KubeRunLine
-		status := ""
+		status, of := "", ""
 		l := just(a, 2*time.Second, func(ctx context.Context, c *client.Client) (client.KubeRun, error) {
 			last := 0
 			if n := len(lines); n > 0 {
 				last = lines[n-1].Number
 			}
-			r, err := c.KubeRun(ctx, id, last)
+			r, err := read(c, ctx, id, last)
+			if err == nil && r.ID != of { // the numbers of its lines begin anew
+				if of, lines = r.ID, nil; last > 0 {
+					r, err = read(c, ctx, id, 0)
+				}
+			}
 			lines = append(lines, r.Lines...)
 			r.Lines = lines[:len(lines):len(lines)]
 			return r, err
@@ -132,7 +143,7 @@ func (a *App) following(opened *ui.Signal[string], done func()) {
 		workLog(l.now)
 		change := func(what, said string) func() {
 			return func() {
-				a.change(said, func(ctx context.Context, c *client.Client) error { return c.ChangeRun(ctx, id, what) }, func() { l.again(); done() })
+				a.change(said, func(ctx context.Context, c *client.Client) error { return tell(c, ctx, id, what) }, func() { l.again(); done() })
 			}
 		}
 		ui.Row().Style(buttons).Children(func() {

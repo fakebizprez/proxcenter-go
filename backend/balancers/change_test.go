@@ -184,7 +184,7 @@ func TestChange(t *testing.T) {
 		change object
 	}{
 		"no name":                 {"name", object{"name": ""}},
-		"a target elsewhere":      {"targets", object{"listeners": []object{door(object{"targets": []object{{"vmid": 205, "port": 80}}})}}},
+		"a target elsewhere":      {"listeners[1].targets[1]", object{"listeners": []object{door(object{"port": 81}), door(object{"targets": []object{{"vmid": 105, "port": 80}, {"vmid": 205, "port": 80}}})}}},
 		"another machine":         {"", object{"machines": 1}},
 		"a listener of nobody":    {"listeners[0].id", object{"listeners": []object{door(object{"id": secondExample})}}},
 		"a certificate of nobody": {"certificates", object{"listeners": []object{door(object{"protocol": "https", "certificates": []string{"x"}})}}},
@@ -488,5 +488,46 @@ func TestForeignMachine(t *testing.T) {
 	}
 	if b.text("state") == "serving" {
 		t.Errorf("it is %s", b.Body)
+	}
+}
+
+// A target that nobody can choose any more does not keep people from changing the rest. It
+// stays as it was stored, and the machines do not get it.
+func TestDeadTargetStays(t *testing.T) {
+	s := newStage(t)
+	dead := []object{{"vmid": 105, "port": 80}, {"address": "10.0.0.12", "port": 80}}
+	b := s.make(asked(s.opens(), object{"machines": 1, "listeners": []object{door(object{"targets": dead}), door(object{"port": 81, "targets": dead}), door(object{"port": 25, "protocol": "tcp", "targets": nil})}}))
+	id := b.text("id")
+	s.machine(108, "vdc-acme-shop", "front", "BC:24:11:00:01:08")
+	s.gives("front", "v1", "10.0.0.18", "BC:24:11:00:01:08", 108)
+	s.lab.Drop(105)
+	s.gives("front", "v1", "10.0.0.12", "BC:24:11:00:09:12", 0) // to a guest that is just being made
+	listeners := func() []any { return s.want(200, "ann", "GET", mine+"/"+id, nil).body["listeners"].([]any) }
+
+	// Another port, weight, guest or address is another target, and that is checked.
+	for field, change := range map[string]func(targets []any){
+		"listeners[0].targets[0]": func(all []any) { all[0].(object)["port"] = 8080 },
+		"listeners[0].targets[1]": func(all []any) { all[1].(object)["weight"] = 9 },
+	} {
+		all := listeners()
+		change(all[0].(object)["targets"].([]any))
+		if r := s.change(400, b, object{"listeners": all}); r.text("field") != field {
+			t.Errorf("a dead target that was changed: %s, want %s", r.Body, field)
+		}
+	}
+	// What the answer says of its address counts for nothing.
+	all := listeners()
+	all[0].(object)["targets"].([]any)[0].(object)["address"] = "10.0.0.99"
+	s.change(202, b, object{"listeners": all[:2]})
+	b = s.after(id)
+	if b.text("state") != "serving" || len(b.body["listeners"].([]any)) != 2 {
+		t.Fatalf("it is %s\n%s", b.Body, s.log(id))
+	}
+	first := b.body["listeners"].([]any)[0].(object)["targets"].([]any)
+	s.equal("the guest that is gone", []any{first[0].(object)["vmid"], first[0].(object)["address"], first[0].(object)["state"]}, "[105 10.0.0.11 down]")
+	for _, vmid := range s.machines(id) {
+		if file := s.loaded(vmid); strings.Contains(file, "10.0.0.11") || strings.Contains(file, "10.0.0.12") || strings.Contains(file, ":25\n") {
+			t.Errorf("the machine has\n%s", file)
+		}
 	}
 }

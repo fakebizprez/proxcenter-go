@@ -4,10 +4,12 @@ import (
 	"flag"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/portal/portaltest"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
@@ -60,6 +62,7 @@ func TestServe(t *testing.T) {
 	servesWalls(s)
 	servesCosts(s)
 	servesDatabases(s)
+	servesBalancers(s)
 	s.Person("long", "acme", "role_tenant_viewer")
 	s.Exec(`UPDATE users SET name = 'Maximiliane von Hohenstein-Rothenburg ob der Tauber', email = 'maximiliane.von.hohenstein-rothenburg@subsidiary.example-company.test' WHERE id = 'long'`)
 	for _, email := range []string{"ann@example.com", portaltest.Mail(portaltest.Owner)} {
@@ -80,7 +83,7 @@ func servesDatabases(s *portaltest.Stage) {
 	o.lets(portaltest.Production, 8)
 	s.Exec(`INSERT INTO meter_prices (meter, vdc_id, price, monthly, updated_at) VALUES ('database-vcpu', '', 0.0123, false, now()), ('database-ram', '', 0.00217, false, now()), ('database-storage', '', 0.0973, true, now())`,
 		`UPDATE database_grants SET vcpus = 100, memory_mb = 524288`, `UPDATE database_platforms SET lets_addresses = true`,
-		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, busy) VALUES ('way-out', '203.0.113.10', 'pool', 'Pool', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:01', 'the way out of the shop', now(), true)`)
+		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, busy) VALUES ('way-out', '203.0.113.29', 'main', 'Main', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:01', 'the way out of the shop', now(), true)`)
 	b := s.As(portaltest.Admin)
 	o.made(b, portaltest.Production, "shop", "allowed", "network:front")
 	for i := range 3 {
@@ -130,4 +133,49 @@ func servesCosts(s *portaltest.Stage) {
 	prices(s, `{"currency": "EUR", "rates": {"vcpuHour": 0.0123, "ramGibHour": 0.00217, "storageGibMonth": 0.0973}}`)
 	held(s, from, time.Now().UTC())
 	s.As(portaltest.Admin).Open(costs+"/production/budget").Press("Set the budget", "amount", "80").At(costs)
+}
+
+// servesBalancers has a pair that serves with two certificates, one whose making stopped,
+// and room for a third one.
+func servesBalancers(s *portaltest.Stage) {
+	openBalancers(s)
+	s.Exec(`INSERT INTO meter_prices (meter, vdc_id, price, monthly, updated_at) VALUES ('balancer', '', 0.01, false, now()), ('public-ip', '', 0.002, false, now())`,
+		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, busy) VALUES ('kept', '203.0.113.30', 'main', 'Main', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:02', 'for the old shop', now(), true)`)
+	b := s.As(portaltest.Admin)
+	for name, until := range map[string]time.Time{"shop": time.Now().AddDate(0, 6, 0), "old-shop": time.Now().AddDate(0, 0, 12), "spare": time.Now().AddDate(1, 0, 0)} {
+		cert, key := paper(s.T, until, "www."+name+".example.test", name+".example.test")
+		b.Open(papers+"/new").Press("Add it", "name", name, "certificate", cert, "privateKey", key).At(papers)
+	}
+	at := makeBalancer(s, b, "shop", "machines", "2")
+	form := b.Open(at + "/ports/new").Form("Review it")
+	var certificates []string
+	if err := s.Kit.DB.QueryRow(s.Context(), `SELECT array_agg(id ORDER BY name DESC) FROM balancer_certificates WHERE name <> 'spare'`).Scan(&certificates); err != nil {
+		s.Fatal(err)
+	}
+	form[first("certificates")] = certificates
+	for name, value := range map[string]string{"port": "443", "protocol": "https", "who": "these", "sources": "198.51.100.0/24, 192.0.2.7", "targets.0.vmid": "100", "targets.0.port": "8080", "targets.1.address": "10.20.0.12", "targets.1.port": "8080", "targets.1.weight": "3", "check.type": "http", "check.path": "/health", "limit": "2000"} {
+		form.Set(first(name), value)
+	}
+	var typed []string
+	for name, all := range form {
+		for _, value := range all {
+			typed = append(typed, name, value)
+		}
+	}
+	b.Post(at+"/ports/new", typed...).Press("Change shop").At(at)
+	k8sruns.Of(s.Kit).Wait()
+	b.Open(at+"/name").Press("Keep them", "name", "shop", "note", "The shop, and what belongs to it.\nAsk Ann before you change a port.").At(at)
+	for _, vmid := range s.Lab.Holders("203.0.113.10") {
+		s.Lab.Open(vmid, func(in *lab.Inside) { in.Checks = map[string]string{"10.20.0.12:8080": "L7STS 503"} })
+	}
+	before := s.Lab.Trouble
+	s.Lab.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+		if method == "POST" && strings.HasSuffix(path, "/clone") {
+			return &lab.Trouble{Status: 500, Message: "no space"}
+		}
+		return nil
+	}
+	b.Open(newOne).Press("Review it", append([]string{"name", "mail"}, asked...)...).Press("Make mail").Is(200)
+	k8sruns.Of(s.Kit).Wait()
+	s.Lab.Trouble = before
 }

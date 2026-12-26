@@ -88,7 +88,7 @@ func TestWho(t *testing.T) {
 	}
 	// A right on the pool of the vDC alone is enough. But a guest that somebody does not see
 	// is no target for him, and says so as one that is not there.
-	if r := s.ask("pool", "POST", mine, asked(pool, object{"name": "mine"})); r.Code != 400 || r.text("field") != "targets" {
+	if r := s.ask("pool", "POST", mine, asked(pool, object{"name": "mine"})); r.Code != 400 || r.text("field") != "listeners[0].targets[0]" {
 		t.Errorf("a guest that the caller does not see: %d %s", r.Code, r.Body)
 	}
 	made := s.want(202, "pool", "POST", mine, asked(pool, object{"name": "mine", "machines": 1, "listeners": []object{door(object{"targets": []object{{"address": "10.0.0.20", "port": 80}}})}}))
