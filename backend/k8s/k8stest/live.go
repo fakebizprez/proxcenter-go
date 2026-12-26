@@ -141,10 +141,16 @@ func (s *Server) lively(path string, o object) {
 	if meta == nil {
 		return
 	}
-	if meta["uid"] == nil {
-		meta["uid"] = "uid-" + strconv.Itoa(len(s.objects))
+	s.number++
+	if was := s.objects[path]; was != nil { // a change leaves what the cluster gave it
+		meta["uid"] = at(was, "metadata", "uid")
+		if o["status"] == nil && was["status"] != nil {
+			o["status"] = was["status"]
+		}
+	} else if meta["uid"] == nil {
+		meta["uid"] = "uid-" + strconv.Itoa(s.number)
 	}
-	meta["resourceVersion"] = strconv.Itoa(len(s.calls) + 1)
+	meta["resourceVersion"] = strconv.Itoa(s.number)
 	meta["generation"] = 1
 	spec, _ := o["spec"].(object)
 	replicas := any(1)
@@ -178,7 +184,7 @@ func (s *Server) listed(path, selector string) object {
 	if !s.live {
 		return out
 	}
-	out["metadata"] = object{"resourceVersion": strconv.Itoa(len(s.calls))}
+	out["metadata"] = object{"resourceVersion": strconv.Itoa(s.number)}
 	parts := strings.Split(strings.Trim(path, "/"), "/")
 	version, plural := parts[1], parts[len(parts)-1]
 	if parts[0] == "apis" {

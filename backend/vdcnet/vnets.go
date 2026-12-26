@@ -391,6 +391,11 @@ func (w networks) add(at place, in wishes) (*vnet, error) {
 // create makes a network in Proxmox and in the database, when the vDC may have
 // one more.
 func (w networks) create(v target, in wishes, vni *int) (id, name string, pve cluster, err error) {
+	if in.subnet != nil {
+		if err := w.apart(v.tenant, in.subnet.cidr); err != nil {
+			return "", "", pve, err
+		}
+	}
 	var exists bool
 	if err := w.DB.QueryRow(w.ctx, `SELECT EXISTS (SELECT FROM vdc_vnets WHERE vdc_id = $1 AND $2 IN (display_name, pve_name))`, v.id, in.name).Scan(&exists); err != nil {
 		return "", "", pve, err
@@ -455,7 +460,7 @@ func (w networks) create(v target, in wishes, vni *int) (id, name string, pve cl
 			return err
 		}
 		_, err = tx.Exec(w.ctx, `INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway, dns_servers, ipam_enabled, created_at) VALUES ($1, $2, $3, $4, $5, $6, now())`,
-			ids.UUID(), id, in.subnet.cidr, in.subnet.gateway, in.subnet.nameServers, !in.external)
+			ids.UUID(), id, clean(in.subnet.cidr), in.subnet.gateway, in.subnet.nameServers, !in.external)
 		return err
 	})
 	if err != nil {

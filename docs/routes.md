@@ -40,6 +40,22 @@ Node has nothing like these:
 - `vdcs/{id}/dns/zones`: GET, POST, `vdcs/{id}/dns/zones/{zoneId}`: GET, DELETE, with `prove` and `look` (POST) and `file` (GET) below it. With `dns.view` and `dns.manage` over the whole vDC
 - `vdcs/{id}/dns/zones/{zoneId}/records`: GET, and `vdcs/{id}/dns/zones/{zoneId}/records/{type}/{name}`: GET, PUT, DELETE
 
+Node has nothing like these:
+
+- `admin/database-platforms`: GET, POST, see `docs/databases.md`
+- `admin/database-platforms/check`: POST
+- `admin/database-platforms/{id}`: GET, PUT, DELETE
+- `admin/database-platforms/{id}/grants/{vdcId}`: PUT, DELETE
+- `admin/database-platforms/{id}/databases`: GET
+- `admin/database-platforms/{id}/databases/{database}`: GET, DELETE
+- `admin/database-platforms/{id}/databases/{database}/backups`: DELETE
+- `admin/database-platforms/{id}/databases/{database}/settle`: POST
+- `vdcs/{id}/databases`: GET, POST
+- `vdcs/{id}/databases/{database}`: GET, PATCH, DELETE
+- `vdcs/{id}/databases/{database}/continue`: POST
+- `vdcs/{id}/databases/{database}/backups`: GET, POST, DELETE
+- `vdcs/{id}/databases/{database}/password/show` and `…/reset`: POST
+
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
 
 AI agents use `/mcp` with an API token. It is no route of the API either: each of its tools calls one that is, see `docs/mcp.md`. What agents may do with a token is `settings/api-tokens/{id}/mcp` (GET, PUT), for `admin.apitokens` and a signed-in person only.
@@ -55,10 +71,12 @@ For the portal, three routes do more than those of Node:
 These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second guest or zone, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
 
 - `admin/dns-servers`, `admin/dns-servers/{id}/zones` and `vdcs/{id}/dns/zones`
+- `admin/database-platforms`
 - `connections/{id}/guests/{type}/{node}`
 - `connections/{id}/guests/{type}/{node}/{vmid}/clone`
 - `connections/{id}/nodes/{node}/restore`
 - `templates/deploy`
+- `vdcs/{id}/databases`
 
 ## Moved to Go
 

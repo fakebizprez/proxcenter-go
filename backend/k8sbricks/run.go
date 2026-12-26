@@ -53,6 +53,7 @@ func do(r *k8sruns.Run, step string) error {
 	return map[string]func() error{
 		"identity": w.identity, "labels": w.labels, "chart": w.chart, "wait": w.wait, "finish": w.finish, "pool": w.pool, "policies": w.policies,
 		"remove": w.remove, "forget": w.forget, "unrule": w.unrule, "sweep": w.sweep,
+		"certificates": w.certificates, "plugin": w.plugin, "plugged": w.plugged, "addresses": w.addresses, "unplug": w.unplug, "clear": w.clear,
 	}[step]()
 }
 
@@ -335,13 +336,20 @@ func (w *work) chart() (err error) {
 		if values, err = w.csi(); err != nil {
 			return err
 		}
+	case w.Databases != nil:
+		if values, err = w.operator(); err != nil {
+			return err
+		}
 	}
-	manifest, err := w.addOn.Put(w.Run, w.client, values)
-	if err != nil {
-		return err
+	return w.put(w.addOn, values)
+}
+
+func (w *work) put(a *addOn, values map[string]any) error {
+	manifest, err := a.Put(w.Run, w.client, values)
+	if err == nil {
+		w.Held = manifest
 	}
-	w.Held = manifest
-	return nil
+	return err
 }
 
 func (w *work) csi() (map[string]any, error) {
@@ -401,15 +409,17 @@ func isDefault(class any) bool {
 	return k8s.Text(class, "metadata", "annotations", defaultClass) == "true"
 }
 
-func (w *work) wait() error {
+func (w *work) wait() error { return w.runs(w.addOn) }
+
+func (w *work) runs(a *addOn) error {
 	manifest, _ := w.Held.(string)
 	if manifest == "" { // it goes on after a stop
 		var err error
-		if manifest, err = w.addOn.Manifest(w.Context(), w.client); err != nil {
+		if manifest, err = a.Manifest(w.Context(), w.client); err != nil {
 			return err
 		}
 	}
-	return k8scharts.Ready(w.Run, w.client, manifest, w.addOn.Namespace)
+	return k8scharts.Ready(w.Run, w.client, manifest, a.Namespace)
 }
 
 // replaced is an identity that the driver does not use any more.
@@ -482,16 +492,22 @@ func (w *work) takeAway(id k8sinfra.Identity) (clean bool) {
 	return false
 }
 
-// pool gives MetalLB its addresses. Its webhook takes a moment to answer.
-func (w *work) pool() error {
-	span, what := parseRange(w.MetalLB.Range)
+// everybodys is the name of the pool that any Service gets an address from.
+const everybodys = "proxcenter"
+
+// pool gives MetalLB its addresses.
+func (w *work) pool() error { return w.hand(everybodys, w.MetalLB.Range) }
+
+// hand lets MetalLB hand out a range. Its webhook takes a moment to answer.
+func (w *work) hand(name, text string) error {
+	span, what := parseRange(text)
 	if what != "" {
 		return errors.New("the range cannot be read")
 	}
-	for kind, o := range map[string]k8s.Object{"ipaddresspools": pool(span), "l2advertisements": announcement()} {
+	for kind, o := range map[string]k8s.Object{"ipaddresspools": pool(name, span, name == everybodys), "l2advertisements": announcement(name)} {
 		var last error
 		err := w.Until(slowest, pause, "MetalLB did not take its addresses", func() (bool, error) {
-			_, last = w.client.Do(w.Through(), k8s.Request{Method: http.MethodPatch, Path: "/apis/metallb.io/v1beta1/namespaces/metallb-system/" + kind + "/proxcenter",
+			_, last = w.client.Do(w.Through(), k8s.Request{Method: http.MethodPatch, Path: metallbObjects + kind + "/" + name,
 				Query: url.Values{"fieldManager": {"proxcenter"}, "force": {"true"}}, Body: o, Type: k8s.ApplyPatch})
 			var refused *k8s.Error
 			if errors.As(last, &refused) && refused.Status < 500 && refused.Status != http.StatusNotFound {
@@ -509,6 +525,8 @@ func (w *work) pool() error {
 	w.Say("MetalLB hands out %s.", span)
 	return nil
 }
+
+const metallbObjects = "/apis/metallb.io/v1beta1/namespaces/metallb-system/"
 
 var slowest, pause = 2 * time.Minute, 3 * time.Second
 
@@ -547,7 +565,7 @@ func anyRule(s k8spolicies.Settings) bool {
 }
 
 // remove uninstalls the chart. For the driver it looks once more whether volumes
-// need it.
+// need it, and for the operator whether there are databases.
 func (w *work) remove() error {
 	if w.Brick == "csi" {
 		d, err := k8sinfra.Detect(w.Context(), w.client, nil)
@@ -556,6 +574,11 @@ func (w *work) remove() error {
 		}
 		if len(d.Volumes) > 0 {
 			return fmt.Errorf("the cluster has %d volumes of this driver by now, such as %s/%s. Nothing was removed", len(d.Volumes), d.Volumes[0].Namespace, d.Volumes[0].Claim)
+		}
+	}
+	if w.Brick == "databases" {
+		if err := w.noDatabases(); err != nil {
+			return err
 		}
 	}
 	err := w.addOn.Remove(w.Run, w.client)

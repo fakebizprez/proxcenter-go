@@ -183,6 +183,9 @@ func createNetwork(c *api.Call) error {
 	}
 	var n stretched
 	err = w.alone(func() error {
+		if err := w.apart(tenant, s.cidr); err != nil {
+			return err
+		}
 		if err := c.DB.QueryRow(w.ctx, `SELECT EXISTS (SELECT FROM tenant_networks WHERE tenant_id = $1 AND name = $2)`, tenant, name).Scan(&exists); err != nil {
 			return err
 		}
@@ -211,7 +214,7 @@ func createNetwork(c *api.Call) error {
 				id, tenant, name, text, pveName, vni, mtu, c.Caller.UserID); err != nil {
 				return err
 			}
-			if _, err := tx.Exec(w.ctx, insertPool, ids.UUID(), id, s.cidr, s.gateway, s.nameServers); err != nil {
+			if _, err := tx.Exec(w.ctx, insertPool, ids.UUID(), id, clean(s.cidr), s.gateway, s.nameServers); err != nil {
 				return err
 			}
 			if n, err = stretchedNetwork(w, tx, id); err != nil {

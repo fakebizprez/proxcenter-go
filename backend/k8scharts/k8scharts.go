@@ -219,7 +219,7 @@ type plan struct {
 }
 
 // Own are the namespaces that belong to the add-ons of ProxCenter.
-var Own = []string{"csi-proxmox", "metallb-system", "kyverno"}
+var Own = []string{"csi-proxmox", "metallb-system", "kyverno", "cnpg-system"}
 
 // writer is who may change releases in a namespace.
 type writer struct {
@@ -242,7 +242,7 @@ func (h *helm) writer(c *api.Call, namespace, release string) (w writer, err err
 	if err := c.DB.QueryRow(c.Context(), `SELECT EXISTS (SELECT 1 FROM k8s_velero_settings WHERE cluster_id = $1)`, cl.ID).Scan(&ours); err != nil {
 		return w, err
 	}
-	if slices.Contains(Own, namespace) || ours && namespace == "velero" {
+	if slices.Contains(Own, namespace) || strings.HasPrefix(namespace, k8s.DatabaseSpaces) || ours && namespace == "velero" {
 		return w, api.Refuse(http.StatusConflict, "managed_by_infra")
 	}
 	w.cl = cl
