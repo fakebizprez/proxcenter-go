@@ -57,6 +57,9 @@ func TestRoomLeavesOthersAlone(t *testing.T) {
 			s.lab.Put(102, lab.Guest{Kind: "qemu", Status: "running", Pool: "shop", Config: config{"name": "stranger", "smbios1": "uuid=stranger", "net0": "virtio=BC:24:11:00:07:07,bridge=front,firewall=1"}})
 			s.lab.Wall(102, setting{"enable": 1, "policy_in": "ACCEPT"})
 		}, sends: lab.All},
+		"another guest that brought its lists has the number": {before: func(s *stage) {
+			s.lab.Change(102, func(g *lab.Guest) { g.Config["smbios1"] = "uuid=stranger" })
+		}, sends: lab.All},
 		"another container has the number that was seen free": {before: func(s *stage) {
 			s.lab.Drop(102)
 			apitest.Exec(s.T, s.k, `UPDATE guest_walls SET kind = 'lxc', identity = 'BC:24:11:00:01:02', gone_at = now() WHERE vmid = 102`)
