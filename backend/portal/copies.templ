@@ -81,6 +81,9 @@ templ restoreNewPage(v *visit, m machine, b backup, number string, host ui.Value
 			@v.field(ui.Field{Name: "name", Label: "Name", Value: m.Name + "-restored", Required: true, Longest: 63})
 			@v.field(ui.Field{Name: "storage", Label: "Storage", Options: append([]ui.Option{{Value: "", Word: "Where its disks were"}}, diskPlaces(v)...)})
 			<p class="quiet">The system inside may still have the name and the addresses of { m.Name }. Start it only when both can be there at once.</p>
+			if v.offersPublicIPs() {
+				<p class="quiet">It gets no public address, also when the backup has one.</p>
+			}
 		}
 	}
 }
@@ -95,11 +98,11 @@ templ replacePage(v *visit, m machine, b backup) {
 		@ui.Question{
 			Title: "Replace " + m.Name + " with a backup?",
 			Back:  m.link(m.Name),
-			Changes: ui.Changes{
+			Changes: append(ui.Changes{
 				{Is: ui.Text("Everything on its disks is deleted, and so are its snapshots."), Sign: ui.Goes},
 				{Is: templ.Join(ui.Text(m.Name+" is as it was on "), b.at(), ui.Text(", also with the size and the networks of then."))},
 				{Is: ui.Text("Its backups stay.")},
-			},
+			}, v.ipGoes(m, ui.Goes, "The public address %s stays on it only if the backup has it too. Otherwise it comes off, and you can put it on again.")...),
 			Post:     v.makes("", m.is()),
 			Wrong:    v.wrong(),
 			Do:       ui.Button{Word: "Replace it", Look: ui.Danger},
@@ -116,6 +119,9 @@ templ copyPage(v *visit, m machine, number string) {
 		@ui.Form{Post: v.makes("", ui.Value{Name: "number", Value: number}), Wrong: v.wrong(), Do: ui.Button{Word: "Make the copy"}, Beside: m.link("Leave it")}.With() {
 			@v.field(ui.Field{Name: "name", Label: "Name", Value: m.Name + "-copy", Required: true, Longest: 63})
 			<p class="quiet">The system inside may still have the name and the addresses of { m.Name }. Change that in the copy before both run in one network.</p>
+			if a := v.ipOn(m); a != nil {
+				<p class="quiet">The copy does not get the public address { a.Address }.</p>
+			}
 		}
 	}
 }
@@ -159,7 +165,7 @@ templ deletePage(v *visit, m machine, what string) {
 		@ui.Question{
 			Title:    "Delete " + m.Name + "?",
 			Back:     m.link(m.Name),
-			Changes:  ui.Changes{{Is: ui.Text(what), Sign: ui.Goes}, {Is: ui.Text("Its addresses can be given to other machines."), Sign: ui.Goes}, {Is: ui.Text("Its backups stay, until they are deleted or run out.")}},
+			Changes:  append(ui.Changes{{Is: ui.Text(what), Sign: ui.Goes}, {Is: ui.Text("Its addresses can be given to other machines."), Sign: ui.Goes}, {Is: ui.Text("Its backups stay, until they are deleted or run out.")}}, v.ipGoes(m, "", "You keep the public address %s, and it still costs. If nobody needs it, take it off and give it back.")...),
 			Post:     v.sends("", m.is()),
 			Wrong:    v.wrong(),
 			Do:       ui.Button{Word: "Delete " + m.Name, Look: ui.Danger},

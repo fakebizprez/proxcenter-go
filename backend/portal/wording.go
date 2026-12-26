@@ -20,17 +20,36 @@ type reading struct {
 	do     string
 }
 
+// of words a sentence, if it is this one.
+func (r reading) of(text string) (say string, fits bool) {
+	m := r.like.FindStringSubmatchIndex(text)
+	if m == nil {
+		return "", false
+	}
+	return string(r.like.ExpandString(nil, r.say, text, m)), true
+}
+
+// in puts one of several sentences of a code into words. One that nobody foresaw only calls
+// things as the portal does.
+func (w words) in(text string) (say, do string) {
+	for _, r := range w.read {
+		if say, fits := r.of(text); fits {
+			return say, r.do
+		}
+	}
+	return asMachines(sentence(text)), ""
+}
+
 // read puts a refusal into the words of an area. One that nobody foresaw stays.
 func (no *problem) read(list []reading) *problem {
 	if no == nil || no.kind != asForm && no.kind != asPage && no.kind != asLost {
 		return no
 	}
 	for _, r := range list {
-		m := r.like.FindStringSubmatchIndex(no.said)
-		if m == nil {
+		say, fits := r.of(no.said)
+		if !fits {
 			continue
 		}
-		say := string(r.like.ExpandString(nil, r.say, no.said, m))
 		if no.kind, no.say, no.do = asForm, say, r.do; len(r.fields) > 0 {
 			no.say, no.fields = "", map[string]string{}
 			for _, name := range r.fields {
@@ -49,6 +68,19 @@ func (no *problem) lost(where ui.Link) *problem {
 		no.do, no.link = "Look under “"+where.Word+"” before you try again."+no.askWith(), where
 	}
 	return no
+}
+
+// back gives a refusal without a way out a link to the thing, and one that is only for
+// the moment the link that tries again.
+func (no *problem) back(v *visit, where ui.Link) *problem {
+	switch {
+	case no == nil || no.link.To != "":
+	case no.kind == asPaused && v.form == nil:
+		no.link = ui.Link{Word: "Try again", To: v.here()}
+	case no.kind == asPage:
+		no.link = where
+	}
+	return no.lost(where)
 }
 
 // listed joins names as a sentence does: "a, b and c".

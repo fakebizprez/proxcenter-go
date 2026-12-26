@@ -12,6 +12,7 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"context"
 	"io"
+	"net/netip"
 	"strings"
 )
 
@@ -143,7 +144,7 @@ func (q Question) answer() string {
 // typed is the field for the name. For people, that is their address.
 func (q Question) typed() Field {
 	label, what := "Name", "name"
-	if strings.Contains(q.Name, "@") {
+	if _, err := netip.ParseAddr(q.Name); err == nil || strings.Contains(q.Name, "@") {
 		label, what = "Address", "address"
 	}
 	f := Field{Name: "name", Label: label, Hint: "Type " + q.Name + " to go on.", Complete: "off", Required: true}

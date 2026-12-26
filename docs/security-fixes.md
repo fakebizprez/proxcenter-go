@@ -231,6 +231,8 @@ The original has none. These are the ways in which one tenant could get at the a
 | The address is taken off between the check of a rollback or a restore and the end of its task, and the card comes back for an address that somebody else gets. | The card is claimed for that time (`backend/publicips/held/claim.go`), and the guest is read again afterwards. |
 | Who gets the number of a deleted guest reads the address of the tenant before, or is held back by it. | The kind and the identity count beside the number, and an address is named only to its own tenant (`backend/publicips/held/cards.go`). |
 | A balancer puts an address on a machine that it has given back, or on a guest that got the number of its machine. | Both are refused right before the first change (`backend/publicips/owner.go` and `engine.go`). |
+| Somebody forgets to name who may come in, and the whole internet reaches SSH or a database. | In `backend/portal/publicips_steps.go`: the page asks first and names what is reached. Through the API nobody asks. |
+| Why an address could not be put on a guest was told with the request to Proxmox in it. | In `backend/publicips/engine.go`: only what Proxmox said, without the names of hosts, and the portal shows a number instead. |
 | The provider settles an address by mistake while a guest that nobody can reach still has it. | It types the address, and is refused while the guest surely has the card. A guest that comes back can send nothing there (`walls.Abandon`). |
 
 ## Phase 3

@@ -46,6 +46,7 @@ code, .mono { font-family: var(--mono); font-size: .9375em; overflow-wrap: anywh
 .whole { white-space: nowrap }
 .quiet { color: var(--ink-2) }
 .notes { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 60rem }
+.lines { white-space: pre-wrap; overflow-wrap: anywhere; margin: .75rem 0; padding: .625rem .75rem; background: var(--sunk); border: 1px solid var(--line) }
 .columns { columns: 11rem }
 .small { font-size: .875rem }
 .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap }

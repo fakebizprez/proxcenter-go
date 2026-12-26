@@ -94,6 +94,10 @@ func (e *engine) run(ctx context.Context, p plug, do func(*work, context.Context
 
 // problem words an error for the tenant.
 func problem(err error) string {
+	var no *proxmox.StatusError
+	if errors.As(err, &no) {
+		return firewall.Said(err)
+	}
 	if text, ok := said(err); ok {
 		return text
 	}
@@ -365,8 +369,12 @@ func (w *work) over(ctx context.Context, left string, failed bool) error {
 	if w.Owned {
 		told = "" // it is about a machine that is not the tenant's, and the owner hears it
 	}
+	says := told
+	if failed && told != "" {
+		says = "The address could not be put on the guest " + called(w.VMID, w.Name) + ". " + told
+	}
 	return pgx.BeginFunc(ctx, w.DB, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `UPDATE public_ips SET problem = $2 WHERE id = $1`, w.IP, told); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE public_ips SET problem = $2 WHERE id = $1`, w.IP, says); err != nil {
 			return err
 		}
 		tag, err := tx.Exec(ctx, `DELETE FROM public_ip_cards WHERE id = $1 AND holder = $2`, w.ID, w.Holder)

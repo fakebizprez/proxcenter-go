@@ -1,0 +1,595 @@
+package portal
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+templ publicIPsPage(v *visit, all allIPs, list []machine) {
+	{{
+		room := slices.ContainsFunc(all.Pools, ipPool.hasRoom)
+		take := offer(v.may(changeIPs) && room, ui.Button{Word: "Take an address", Look: ui.Main, To: address("public-ips", v.vdc.ID, "new")})
+	}}
+	@ui.Head{Title: "Public addresses", Under: []templ.Component{ui.Text("In " + v.vdc.Name)}, Acts: only(take.Word != "" && len(all.Addresses) > 0, take)}
+	for _, n := range all.Notes {
+		@v.notedOf(n)
+	}
+	if slices.ContainsFunc(all.Addresses, func(a publicIP) bool { return a.silent }) {
+		@silentNote()
+	}
+	if len(all.Addresses) == 0 {
+		if len(all.Pools) == 0 {
+			@ui.Empty{Title: "No public address yet", Text: noPublicIPs + " Ask the provider for them."}
+		} else {
+			@ui.Empty{Title: "No public address yet", Text: "With one, a machine can be reached from the internet. Only what you open comes in.", Do: take}
+		}
+	} else {
+		@ui.Table{Columns: []ui.Column{{Name: "Address"}, {Name: "Where"}, {Name: "State"}, {Name: "What is open"}}, Rows: ipRows(v, all, list)}
+	}
+	if len(all.Pools) > 0 {
+		@ui.Part{Title: "What you may have", Under: "Also those that no machine uses. Each costs until you give it back."}.With() {
+			@ui.Limits(poolLimits(all.Pools))
+			if v.may(changeIPs) && !room {
+				<p class="quiet">{ all.noRoom() }</p>
+			}
+		}
+	}
+}
+
+templ silentNote() {
+	@ui.Note{Kind: ui.Care, Title: "The cluster does not answer now, so this is as it was seen last."}
+}
+
+func poolLimits(all []ipPool) (out ui.Limits) {
+	for _, p := range all {
+		used := "None"
+		if p.Used > 0 {
+			used = strconv.Itoa(p.Used)
+		}
+		l := ui.Limit{Name: p.Name, Used: used, Of: strconv.Itoa(p.Most) + " in use"}
+		if p.Most > 0 {
+			l.Share = float64(p.Used) / float64(p.Most)
+		}
+		out = append(out, l)
+	}
+	return out
+}
+
+// noRoom says why nobody can take an address now.
+func (all allIPs) noRoom() string {
+	switch {
+	case slices.ContainsFunc(all.Pools, func(p ipPool) bool { return p.Used < p.Most }):
+		return "There is no address to take right now. Ask the provider."
+	case slices.ContainsFunc(all.Addresses, publicIP.isResting):
+		return "You have all that you may have. One that you gave back still counts until its rest is over, and you can take it back."
+	}
+	return "You have all that you may have. The provider can raise the limit."
+}
+
+func ipRows(v *visit, all allIPs, list []machine) (rows []ui.Row) {
+	for _, a := range all.Addresses {
+		row := ui.Row{Of: a.Address, Cells: []templ.Component{ui.Name(a.at(v), a.Address, a.Note), a.where(list), a.state(), nil}}
+		if a.isResting() {
+			row.Cells[0] = ui.Name("", a.Address, a.Note)
+			row.Cells[1] = restingUntil(a)
+			if v.may(changeIPs) {
+				row.Acts = []ui.Button{{Word: "Take it back", Post: v.makes(a.at(v, "again"))}}
+			}
+		} else if a.Holder == nil {
+			row.Cells[3] = ui.Text(a.openWords())
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+templ restingUntil(a publicIP) {
+	<span>
+		{ "Nobody else gets it before " }
+		@ui.Time(*a.Rests)
+	</span>
+}
+
+// where is what has the address. A machine leads to its page when it is in the list.
+func (a publicIP) where(list []machine) templ.Component {
+	if a.Holder != nil {
+		return ui.Text("Load balancer " + *a.Holder)
+	}
+	if m := a.machineOf(list); m != nil {
+		return ui.Name(m.page(), m.Name, "")
+	}
+	return said(a.guestName())
+}
+
+templ publicIPPage(v *visit, a publicIP, m *machine) {
+	{{ may := v.may(changeIPs) }}
+	@ui.Live{ID: "address", Busy: a.isBusy()}.With() {
+		@ui.Head{Title: a.Address, Back: v.back(), Under: ipUnder(a, m), Acts: ipActs(v, a, m)}
+		if a.silent {
+			@silentNote()
+		}
+		@ipTroubles(v, a)
+		if a.gone {
+			@ui.Note{Kind: ui.Care, Title: a.nameOf(m) + " is in no list of machines any more.", Text: "If it was deleted, take the address off. Until then it costs."}
+		}
+		if a.On != nil {
+			@ipMachinePart(v, a, m)
+			if a.ByHand != nil && a.State == "attached" {
+				@byHandPart(a, a.nameOf(m))
+			}
+		}
+	}
+	if a.Holder != nil {
+		@ui.Part{Title: "Load balancer"}.With() {
+			<p>The load balancer { *a.Holder } uses this address. What it lets in is set there.</p>
+		}
+	} else if a.isResting() {
+		@ui.Part{Title: "Given back"}.With() {
+			<p>
+				@restingUntil(a)
+				. Until then it costs nothing, counts for your limit, and you can take it back.
+			</p>
+		}
+	} else {
+		@openPart(a, a.nameOf(m), only(may && !a.left && !a.isBusy(), ui.Button{Word: "Change what is open", To: a.at(v, "open")}))
+	}
+	@ui.Part{Title: "The address", Acts: only(may && !a.isResting(), ui.Button{Word: "Change the note", To: a.at(v, "note")})}.With() {
+		@ui.Facts{{Name: "What it is for", Is: orQuiet(a.Note, "Nobody has written it down.")}, {Name: "From", Is: ui.Text(a.PoolName)}}
+	}
+	if may && a.isFree() {
+		@ui.Part{Title: "Give it back"}.With() {
+			<p class="quiet">It costs as long as you have it, also while no machine uses it.</p>
+			<p>
+				@ui.Button{Word: "Give it back", Look: ui.Danger, To: a.at(v, "give-back"), Asks: true}
+			</p>
+		}
+	}
+}
+
+templ orQuiet(text, none string) {
+	if text == "" {
+		<span class="quiet">{ none }</span>
+	} else {
+		{ text }
+	}
+}
+
+func ipUnder(a publicIP, m *machine) []templ.Component {
+	out := []templ.Component{a.state()}
+	if a.On != nil {
+		out = append(out, ui.Text("On "+a.nameOf(m)))
+	}
+	return out
+}
+
+func ipActs(v *visit, a publicIP, m *machine) (out []ui.Button) {
+	switch {
+	case a.isResting() && v.may(changeIPs):
+		return []ui.Button{{Word: "Take it back", Look: ui.Main, Post: v.makes(a.at(v, "again"))}}
+	case a.isFree() && v.may(changeIPs) && v.mayPutOnSome():
+		return []ui.Button{{Word: "Put it on a machine", Look: ui.Main, To: a.at(v, "machine")}}
+	case a.On == nil || a.isBusy() || !v.mayTakeOff(m):
+		return nil
+	}
+	if m != nil && len(a.Problems) > 0 && a.State != "detaching" {
+		out = append(out, ui.Button{Word: "Put it on again", To: a.planAt(v, m.Kind, m.ID, *a.Way), Asks: true})
+	}
+	return append(out, ui.Button{Word: "Take it off", To: a.at(v, "off"), Asks: true})
+}
+
+// mayPutOnSome reports whether there can be a machine for an address. The next page knows
+// each of them.
+func (v *visit) mayPutOnSome() bool { return len(v.rights.ScopesFor(changeCards)) > 0 }
+
+templ ipTroubles(v *visit, a publicIP) {
+	for _, text := range v.troubles(a) {
+		@ui.Note{Kind: ui.Care, Title: text}
+	}
+}
+
+// ipMachinePart is how the machine has the address, and what somebody still has to do.
+templ ipMachinePart(v *visit, a publicIP, m *machine) {
+	@ui.Part{Title: "Machine"}.With() {
+		if a.State == "attached" && a.has("RESTART") {
+			@ui.Note{Kind: ui.Busy, Title: a.nameOf(m) + " uses it after a restart from here.", Text: a.afterRestart()}.With() {
+				if m != nil && m.Status == "running" && v.mayTo(*m, reboot.right) {
+					<div class="acts">
+						@ui.Button{Word: "Restart " + m.Name, Post: v.sends(m.page(reboot.name))}
+					</div>
+				}
+			}
+		}
+		if a.State == "attached" && a.has("PRIVATE_DHCP") {
+			@ui.Note{Kind: ui.Care, Title: "Its private card asks for a way out by DHCP.", Text: "Tell the system inside to leave by the card " + a.On.Card + ", or its answers go the wrong way."}
+		}
+		@ui.Facts{{Name: "Machine", Is: a.named(m)}, {Name: "Card", Is: ui.Mono(a.On.Card)}, {Name: "Its way out", Is: ui.Text(a.wayOut())}}
+	}
+}
+
+func (a publicIP) named(m *machine) templ.Component {
+	if m != nil {
+		return ui.Name(m.page(), m.Name, "")
+	}
+	return ui.Text(a.guestName())
+}
+
+func (a publicIP) afterRestart() string {
+	text := "A restart from inside is not enough."
+	if a.has("NEW_HOST_KEYS") {
+		text += " It makes new SSH host keys then, and sets its user, password and keys again."
+	}
+	return text
+}
+
+func (a publicIP) wayOut() string {
+	if a.Way != nil && *a.Way == "own" {
+		return "Its private network, as before"
+	}
+	return "This address. In its private network it reaches only its own subnet."
+}
+
+// byHandPart is what somebody has to type inside a machine that does not take it from its
+// settings.
+templ byHandPart(a publicIP, name string) {
+	@ui.Part{Title: "Set it inside " + name, Under: "Nobody can see from here whether that was done."}.With() {
+		if a.has("BY_HAND") {
+			@ui.Facts(a.typedIn())
+			if a.Way != nil && *a.Way == "public" {
+				<p>Take the gateway off the private card inside { name } too. Otherwise its answers go the wrong way.</p>
+			}
+		}
+		if len(a.ByHand.Lines) > 0 {
+			<p>
+				if a.has("RESTART") {
+					{ "After the restart, enter" }
+				} else {
+					{ "Enter" }
+				}
+				{ " these lines as root in a Linux system. They let it answer by the card on which it was asked." }
+			</p>
+			<pre class="lines mono">{ strings.Join(a.ByHand.Lines, "\n") }</pre>
+			<p class="quiet">
+				They are gone after a restart. Put them where the system sets up its network to keep them.
+				@ui.Copy{Text: strings.Join(a.ByHand.Lines, "\n"), Of: "these lines"}
+			</p>
+		}
+	}
+}
+
+func (a publicIP) typedIn() ui.Facts {
+	by := a.ByHand
+	out := ui.Facts{{Name: "Network card", Is: ui.Mono(by.MAC)}, {Name: "Address", Is: ui.Mono(by.Address + "/" + strconv.Itoa(by.Prefix))}}
+	if len(by.Lines) == 0 { // they have it, for a table of its own
+		out = append(out, ui.Fact{Name: "Gateway", Is: ui.Mono(by.Gateway)})
+	}
+	if len(by.DNS) > 0 {
+		out = append(out, ui.Fact{Name: "Name servers", Is: ui.Mono(by.DNS...)})
+	}
+	return out
+}
+
+// openPart is what comes in by an address.
+templ openPart(a publicIP, name string, acts []ui.Button) {
+	@ui.Part{Title: "What is open", Under: "Everything else is refused.", Acts: acts}.With() {
+		if len(a.Open) == 0 {
+			<p>
+				{ "Nothing is open. " }
+				if name != "" {
+					<span class="quiet">Nobody reaches { name } by this address.</span>
+				}
+			</p>
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "From"}, {Name: "What"}, {Name: "Note"}}, Rows: openRows(a)}
+			if a.On == nil {
+				<p class="quiet">It counts as soon as a machine has the address.</p>
+			}
+		}
+		if len(a.AlsoOpen) > 0 {
+			@ui.Note{Kind: ui.Care, Title: "Somebody made rules in the firewall of " + name + " that let in more here.", Text: "Change them on the page of the machine."}.With() {
+				<ul>
+					for _, line := range a.AlsoOpen {
+						<li>{ "“" + line + "”" }</li>
+					}
+				</ul>
+			}
+		}
+	}
+}
+
+func openRows(a publicIP) (rows []ui.Row) {
+	for _, o := range a.Open {
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", o.who(), ""), ui.Text(o.what() + o.knownAs()), said(o.Note)}})
+	}
+	return rows
+}
+
+templ newPublicIPPage(v *visit, all allIPs) {
+	@ui.Head{Title: v.title, Back: v.back()}
+	if v.no == nil && !slices.ContainsFunc(all.Pools, ipPool.hasRoom) {
+		@ui.Part{Title: "What now"}.With() {
+			if len(all.Pools) == 0 {
+				<p>{ noPublicIPs } Ask the provider for them.</p>
+			} else {
+				<p>{ all.noRoom() }</p>
+			}
+		}
+	} else {
+		@ui.Part{Title: "The address", Under: "It costs from now on, also while no machine uses it."}.With() {
+			@ui.Form{Post: v.makes("", ui.Value{Name: "for", Value: v.forValue()}), Wrong: v.wrong(), Do: ui.Button{Word: "Take it"}, Beside: ui.Link{Word: "Take none", To: toPublicIPs.To}}.With() {
+				if pools := all.toPick(); len(pools) > 1 {
+					@v.field(ui.Field{Name: "pool", Label: "From", Value: pools[0].Value, Options: pools})
+				} else {
+					<input type="hidden" name="pool" value={ pools[0].Value }/>
+				}
+				@v.field(ui.Field{Name: "note", Label: "What it is for", Hint: "You can leave this empty.", Longest: 200})
+				@v.field(ui.Field{Name: "address", Label: "A certain address", Mono: true, Hint: "Such as one that you had before. Empty takes any.", Complete: "off"})
+			}
+		}
+	}
+}
+
+// toPick are the pools for a new address: first those that have one to give.
+func (all allIPs) toPick() (out []ui.Option) {
+	for _, room := range []bool{true, false} {
+		for _, p := range all.Pools {
+			if p.hasRoom() == room {
+				out = append(out, ui.Option{Value: p.ID, Word: p.Name})
+			}
+		}
+	}
+	if out == nil { // the limits went away while somebody filled in the form
+		out = []ui.Option{{}}
+	}
+	return out
+}
+
+templ ipNotePage(v *visit, a publicIP) {
+	@ui.Head{Title: v.title, Back: a.link(v)}
+	@ui.Part{Title: "The note"}.With() {
+		@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Change it"}, Beside: ui.Link{Word: "Leave it as it is", To: a.at(v)}}.With() {
+			@v.field(ui.Field{Name: "note", Label: "What it is for", Value: a.Note, Longest: 200})
+		}
+	}
+}
+
+templ openingsPage(v *visit, a publicIP) {
+	@ui.Head{Title: v.title, Back: a.link(v)}
+	if a.Holder != nil {
+		@ui.Part{Title: "What now"}.With() {
+			<p>The load balancer { *a.Holder } uses this address. What it lets in is set there.</p>
+		}
+	} else {
+		@ui.Part{Title: "What comes in", Under: "Up to 20 openings. Everything else is refused. It counts at once, also on the next machine that gets the address."}.With() {
+			@ui.Form{Post: v.sends("", a.openings()), Wrong: v.wrong(), Do: ui.Button{Word: "Change it"}, Beside: ui.Link{Word: "Leave it as it is", To: a.at(v)}}.With() {
+				for i := range v.room(openList, "proto", len(a.Open), 2, mostOpenings) {
+					@openingFields(v, a, i)
+				}
+			}
+		}
+	}
+}
+
+templ openingFields(v *visit, a publicIP, i int) {
+	{{
+		now := opening{Proto: "tcp"}
+		if i < len(a.Open) {
+			now = a.Open[i]
+		}
+		closes, ports, from := "", "", ""
+		if i == 0 {
+			closes, ports, from = "“Nothing” closes a line", "Such as 443 or 80,8000:8100", "Empty means the whole internet."
+		}
+	}}
+	@ui.Line{Name: "Opening " + strconv.Itoa(i+1)}.With() {
+		<div class="pair">
+			@v.field(ui.Field{Name: numbered(openList, i, "proto"), Label: "Protocol", Value: now.Proto, Hint: closes, Options: []ui.Option{{Value: "", Word: "Nothing"}, {Value: "tcp", Word: "TCP"}, {Value: "udp", Word: "UDP"}, {Value: "icmp", Word: "ICMP, such as ping"}}})
+			@v.field(ui.Field{Name: numbered(openList, i, "ports"), Label: "Ports", Value: now.Ports, Hint: ports})
+			@v.field(ui.Field{Name: numbered(openList, i, "from"), Label: "From", Value: now.From, Mono: true, Hint: from})
+		</div>
+		@v.field(ui.Field{Name: numbered(openList, i, "note"), Label: "Note", Value: now.Note, Longest: 200})
+	}
+}
+
+// ipInUsePage stands in the place of a form for an address that somebody has to free
+// first.
+templ ipInUsePage(v *visit, a publicIP, m *machine) {
+	@ui.Head{Title: v.title, Back: a.link(v)}
+	@ui.Part{Title: "What now"}.With() {
+		if a.Holder != nil {
+			<p>The load balancer { *a.Holder } uses { a.Address }. It is free again when that is deleted or gets another one.</p>
+		} else if a.isResting() {
+			<p>{ a.Address } was given back. Take it again first.</p>
+		} else {
+			<p>{ a.nameOf(m) } has { a.Address } now. Take it off first.</p>
+			if v.mayTakeOff(m) && !a.isBusy() {
+				@ui.Button{Word: "Take it off", To: a.at(v, "off"), Asks: true}
+			}
+		}
+	}
+}
+
+templ machineForPage(v *visit, a publicIP, list []machine, partial bool) {
+	@ui.Head{Title: v.title, Back: a.link(v)}
+	if partial {
+		@ui.Note{Kind: ui.Care, Title: "Not all machines could be read.", Text: "Try again in a moment if yours is not in the list."}
+	}
+	if len(list) == 0 {
+		@ui.Empty{Title: "No machine can get it", Text: "A machine of " + v.vdc.Name + " can have one public address. Those that have none yet would be here."}
+	} else {
+		@ui.Part{Title: "The machine", Under: "The next page shows what happens. Nothing is changed before that."}.With() {
+			@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Go on"}, Beside: ui.Link{Word: "Leave it where it is", To: a.at(v)}}.With() {
+				@v.field(ui.Field{Name: "machine", Label: "Machine", Options: machinesToPick(list)})
+				@v.pick(waysOut(""))
+			}
+		}
+	}
+}
+
+func machinesToPick(list []machine) []ui.Option {
+	out := []ui.Option{{Value: "", Word: "Choose one"}}
+	for _, m := range list {
+		word := m.Name + " (" + m.ID + ")"
+		if m.Status != "running" {
+			word = m.Name + " (" + m.ID + ", off)"
+		}
+		out = append(out, ui.Option{Value: m.Kind + "/" + m.ID, Word: word})
+	}
+	return out
+}
+
+templ ipForPage(v *visit, m machine, all allIPs) {
+	{{ v.title = "A public address for " + m.Name }}
+	@ui.Head{Title: v.title, Back: m.link(m.Name)}
+	{{
+		var free []ui.Option
+		for _, a := range all.Addresses {
+			if a.isFree() {
+				word := a.Address
+				if a.Note != "" {
+					word += " (" + a.Note + ")"
+				}
+				free = append(free, ui.Option{Value: a.ID, Word: word})
+			}
+		}
+	}}
+	if len(free) > 0 {
+		@ui.Part{Title: "The address", Under: "The next page shows what happens. Nothing is changed before that."}.With() {
+			@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Go on"}, Beside: m.link("Leave it without one")}.With() {
+				@v.field(ui.Field{Name: "address", Label: "Address", Value: free[0].Value, Options: free})
+				@v.pick(waysOut(""))
+			}
+		}
+	}
+	if slices.ContainsFunc(all.Pools, ipPool.hasRoom) {
+		@ui.Part{Title: "Another one"}.With() {
+			if len(free) == 0 {
+				<p>You have no address that no machine uses.</p>
+			}
+			<p>
+				@ui.Button{Word: "Take a new address", To: newIPFor(v, m)}
+			</p>
+		}
+	} else if len(free) == 0 {
+		@ui.Part{Title: "What now"}.With() {
+			<p>You have no address that no machine uses.</p>
+			<p>{ all.noRoom() }</p>
+		}
+	}
+}
+
+templ putOnPage(v *visit, a publicIP, m machine, plan ipPlan, way string) {
+	@ui.Question{
+		Title:   v.title + "?",
+		Back:    a.link(v),
+		Changes: plan.changes(a, m, way),
+		Post:    v.sends("", a.openings(), ui.Value{Name: "way", Value: way}, ui.Value{Name: "seen", Value: plan.Seen}),
+		Wrong:   v.wrong(),
+		Do:      ui.Button{Word: "Put it on this machine"},
+		Leave:   ui.Link{Word: "Leave it as it is", To: a.at(v)},
+	}.With()
+}
+
+templ takeOffPage(v *visit, a publicIP, m *machine) {
+	if a.Holder != nil {
+		@ipInUsePage(v, a, m)
+	} else if a.On == nil {
+		@ui.Head{Title: v.title, Back: a.link(v)}
+		@ui.Part{Title: "What now"}.With() {
+			<p>{ a.Address } is on no machine.</p>
+		}
+	} else {
+		@ui.Question{
+			Title:   "Take " + a.Address + " off " + a.nameOf(m) + "?",
+			Back:    a.link(v),
+			Changes: a.goesOff(a.nameOf(m)),
+			Post:    v.sends("", ui.Value{Name: "on", Value: a.whose()}),
+			Wrong:   v.wrong(),
+			Do:      ui.Button{Word: "Take it off", Look: ui.Danger},
+			Leave:   ui.Link{Word: "Leave it there", To: a.at(v)},
+		}.With()
+	}
+}
+
+func (a publicIP) goesOff(name string) ui.Changes {
+	out := ui.Changes{{Is: ui.Text("Nobody reaches " + name + " by it any more. Its card " + a.On.Card + " goes."), Sign: ui.Goes}}
+	if a.has("PRIVATE_WAY_GOES") {
+		back := "Its private card gets its way out back."
+		if a.On.Type == "qemu" {
+			back += " While " + name + " runs, it has no way out until its next restart from here."
+		}
+		out = append(out, ui.Change{Is: ui.Text(back)})
+	}
+	return append(out, ui.Change{Is: ui.Text("The address stays yours, and still costs. What is open stays written down for the next machine.")})
+}
+
+templ giveBackPage(v *visit, a publicIP) {
+	@ui.Question{
+		Title: "Give " + a.Address + " back?",
+		Back:  a.link(v),
+		Changes: ui.Changes{
+			{Is: ui.Text("Somebody else can get it after a rest. Take it out of your DNS records before, because they would lead to whoever has it then."), Sign: ui.Goes},
+			{Is: ui.Text("It costs nothing any more. During its rest it still counts for your limit, and you can take it back.")},
+		},
+		Post:     v.sends(""),
+		Wrong:    v.wrong(),
+		Do:       ui.Button{Word: "Give " + a.Address + " back", Look: ui.Danger},
+		Leave:    ui.Link{Word: "Keep it", To: a.at(v)},
+		Name:     a.Address,
+		Mistyped: v.mistyped(),
+	}.With()
+}
+
+// ipPart is what the page of a machine says of its public address.
+templ ipPart(v *visit, g guest, a *publicIP, notes []ipNote, no *problem) {
+	{{ m := v.asMachine(g) }}
+	@ui.Part{Title: "Public address", Under: "How the internet reaches it.", Acts: ipPartActs(v, m, a, no)}.With() {
+		for _, n := range notes {
+			@v.notedOf(n)
+		}
+		switch {
+			case no != nil:
+				@no
+			case a == nil:
+				<p class="quiet">It has none, so nobody reaches it from the internet by an address of its own.</p>
+			default:
+				@ipTroubles(v, *a)
+				@ui.Facts{{Name: "Address", Is: ui.Name(a.at(v), a.Address, a.Note)}, {Name: "State", Is: a.state()}, {Name: "What is open", Is: ui.Text(a.openWords())}}
+		}
+	}
+}
+
+// asMachine is the machine of a part on its page, with where it is, for its rights.
+func (v *visit) asMachine(g guest) machine {
+	return machine{Connection: g.Connection, Kind: g.Kind, Node: g.Node, ID: g.ID, Name: g.Name, Status: g.Status, Pool: v.vdc.Pool}
+}
+
+func ipPartActs(v *visit, m machine, a *publicIP, no *problem) []ui.Button {
+	switch {
+	case no != nil || !v.mayPutOn(m):
+		return nil
+	case a == nil:
+		return []ui.Button{{Word: "Put one on it", To: address("public-ips", v.vdc.ID, "for", m.Kind, m.ID)}}
+	case a.isBusy():
+		return nil
+	}
+	return []ui.Button{{Word: "Change what is open", To: a.at(v, "open")}, {Word: "Take it off", To: a.at(v, "off"), Asks: true}}
+}
+
+// ipTroublePart is on the first page, when something has to be done.
+templ ipTroublePart(v *visit, wrong []publicIP, notes []ipNote) {
+	@ui.Part{Title: "Public addresses", Under: "Here somebody has to do something."}.With() {
+		for _, n := range notes {
+			@v.notedOf(n)
+		}
+		for _, a := range wrong {
+			for _, text := range v.troubles(a) {
+				@ui.Note{Kind: ui.Care, Title: a.Address + ": " + text}.With() {
+					<p><a href={ a.at(v) }>{ a.Address }</a></p>
+				}
+			}
+		}
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/portal/portaltest"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
@@ -45,6 +46,7 @@ func TestServe(t *testing.T) {
 	})
 	servesWalls(s)
 	servesCosts(s)
+	servesPublicIPs(s)
 	s.Person("long", "acme", "role_tenant_viewer")
 	s.Exec(`UPDATE users SET name = 'Maximiliane von Hohenstein-Rothenburg ob der Tauber', email = 'maximiliane.von.hohenstein-rothenburg@subsidiary.example-company.test' WHERE id = 'long'`)
 	for _, email := range []string{"ann@example.com", portaltest.Mail(portaltest.Owner)} {
@@ -70,6 +72,34 @@ func servesWalls(s *portaltest.Stage) {
 	b.Open(web+"/walls/extra").Press("Change them", "spoofing.extra.0.address", "10.20.0.50", "spoofing.extra.0.note", "shared with db-01").At(web)
 	b.Open(web+"/walls/outbound").Press("Block outbound traffic", "outbound.allowed.0.to", "198.51.100.0/24", "outbound.allowed.0.proto", "tcp", "outbound.allowed.0.ports", "80,443", "outbound.allowed.0.note", "updates of the system").At(web)
 	s.Lab.Wall(101, entry{"policy_out": "REJECT"}, entry{"type": "in", "action": "ACCEPT", "enable": 1, "proto": "tcp", "dport": "5432", "source": "10.20.0.0/24", "comment": "postgres"})
+}
+
+// servesPublicIPs has addresses in the states that a page has: one that waits for a restart
+// and has openings, one that somebody has to set inside the machine, one for a container that
+// keeps its own way out, one that no machine uses, one that a step stopped at, one that rests
+// and one of a load balancer. After that, putting one on takes as long as it does on nodes.
+func servesPublicIPs(s *portaltest.Stage) {
+	pool := opensIPs(s, "Main", "203.0.113.10", "203.0.113.40", map[string]int{portaltest.Production: 9, portaltest.Beta: 2})
+	opensIPs(s, "A second one with a rather long name", "203.0.113.100", "203.0.113.110", map[string]int{portaltest.Production: 1})
+	b := s.As(portaltest.Admin)
+	open := func(at string, all ...entry) {
+		asked[any](s, portaltest.Admin, "PUT", allIPs+"/"+at[len(ours)+1:], entry{"open": all})
+	}
+	shop, db, box := taken(s, pool, "203.0.113.10"), taken(s, pool, "203.0.113.11"), taken(s, pool, "203.0.113.12")
+	open(shop, entry{"proto": "tcp", "ports": "80,443", "note": "the website"}, entry{"proto": "tcp", "ports": "22", "from": "198.51.100.0/24", "note": "from the office"}, entry{"proto": "icmp"})
+	b.Open(shop+"/note").Press("Change it", "note", "The website of the shop, also for the partners who fetch their prices there")
+	putOn(b, s, shop, "qemu/100", "public")
+	putOn(b, s, db, "qemu/101", "public")
+	s.Lab.Wall(101, s.Lab.WallOptions(101), append([]entry{{"type": "in", "action": "ACCEPT", "enable": 1, "proto": "tcp", "dport": "25", "comment": "mail"}}, rulesOf(s, 101)...)...)
+	putOn(b, s, box, "lxc/102", "own")
+	taken(s, pool, "203.0.113.13")
+	stopped, edge := taken(s, pool, "203.0.113.14"), taken(s, pool, "203.0.113.15")
+	b.Open(taken(s, pool, "203.0.113.16")+"/give-back").Press("Give 203.0.113.16 back", "name", "203.0.113.16")
+	publicips.Named("test-balancer", `SELECT 'edge-' || $1::text`)
+	s.Exec(`UPDATE public_ips SET owner_kind = 'test-balancer', owner_id = '7' WHERE id = '`+edge[len(ours)+1:]+`'`,
+		`UPDATE public_ips SET problem = 'The address could not be put on the guest web-01 (100). Proxmox says: hotplug problem' WHERE id = '`+stopped[len(ours)+1:]+`'`,
+		`INSERT INTO public_ip_notes (connection_id, vmid, about, kind, name, tenant_id, message, created_at) VALUES ('lab', 101, 'start', 'qemu', 'db-01', 'acme', 'The restored guest db-01 (101) was not started: Work on this address still goes on.', now())`)
+	publicips.Taking = 12 * time.Second
 }
 
 // servesCosts lets the tenant see what it had since two months ago.

@@ -78,7 +78,8 @@ type words struct {
 	sure  bool    // nothing was changed, whatever the status
 	link  ui.Link // where to do it
 	kind  kind
-	field string // where it stands, instead of on top of the form
+	field string    // where it stands, instead of on top of the form
+	read  []reading // for a code with several sentences, see wording.go
 
 	taken bool // see problem
 	// then is for what failed in the past, see whyFailed. Words with nothing else are
@@ -113,6 +114,9 @@ var common = map[string]words{
 	"ONCE_OTHER_REQUEST": {say: "This form was sent before, with other values.", kind: asUnknown},
 	"ONCE_BAD_KEY":       {say: "This form has lost its key.", do: "Send it once more.", sure: true},
 	"ONCE_NOT_STORED":    {say: "The server cannot write down that you asked for this.", sure: true, kind: asPaused},
+
+	"PUBLIC_ADDRESS":    {read: aboutPublicIPs, sure: true, kind: asPage},
+	"BACKUP_UNREADABLE": {say: "The backup cannot be read right now.", do: "Try again in a moment.", sure: true, kind: asPaused},
 
 	"NETWORK_PAUSED":   {sure: true, kind: asPaused},
 	"BALANCERS_PAUSED": {sure: true, kind: asPaused},
@@ -182,7 +186,7 @@ func (t thing) String() string {
 // refused puts the answer of a route into words.
 func (v *visit) refused(q question, a *api.Answered) *problem {
 	var said struct {
-		Error, Code, Way, ID                string
+		Error, Code, Way, ID, Field         string
 		Look                                thing
 		Seen                                string
 		Changes, Wakes, Effects, Violations []string
@@ -207,6 +211,9 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 	switch {
 	case found:
 		no.kind, no.say, no.do, no.sure, no.link, no.taken = known.kind, known.say, known.do, known.sure, known.link, known.taken
+		if len(known.read) > 0 {
+			no.say, no.do = known.in(said.Error)
+		}
 		if no.say == "" {
 			no.say = sentence(said.Error)
 		}
@@ -265,6 +272,8 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 		}
 		if len(no.fields) > 0 || len(said.Details.FormErrors) > 0 {
 			no.say = strings.Join(sentences(said.Details.FormErrors), " ")
+		} else if said.Field != "" {
+			no.fields[said.Field], no.say = no.say, ""
 		}
 	default:
 		v.failure(no, q, a.Status, said.Error)

@@ -164,7 +164,7 @@ The job reads the cards that are attached too. It writes only when something is 
 
 ## When something goes wrong
 
-- Every step looks first, changes one thing, and reads again, with the loop that `docs/guest-walls.md` moves to `backend/firewall`. So attaching again goes on where it stopped. After a failed write the server asks `proxmox.MaybeDone`. If it may have been done, it reads and does not send again. If it was not done, the address waits for a person, because Proxmox may still do it. If it surely was not, what was prepared goes, the address is `held`, `problems` says why, and so does a row in the audit log. When the card is there already, it stays, and a person decides.
+- Every step looks first, changes one thing, and reads again, with the loop that `docs/guest-walls.md` moves to `backend/firewall`. So attaching again goes on where it stopped. After a failed write the server asks `proxmox.MaybeDone`. If it may have been done, it reads and does not send again. If it was not done, the address waits for a person, because Proxmox may still do it. If it surely was not, what was prepared goes, the address is `held`, `problems` says at which guest and why, and so does a row in the audit log. When the card is there already, it stays, and a person decides.
 - A guest can say no and still have the change waiting for its next start, as Proxmox does when it cannot unplug a card. So after a refusal the server looks at both configurations before it believes it.
 - When the server stops, the job looks at every card on which nobody works any more. All there: `attached`. Nothing there: `held`. Something in between: the page shows it, and a person goes on or takes it off. Whoever works on a card shows a sign of life in the row. It counts for two minutes, and until then a request gets `PUBLIC_IP_BUSY`. A private gateway comes back only when its line is still the one we wrote. Otherwise it is named.
 - Errors for a tenant name no node, and nothing is said about a guest that left the vDC but that it did.
@@ -231,6 +231,19 @@ A refusal has a `code` beside its text. Those of the tenant's routes say nothing
 | `PUBLIC_IP_RULES` (502) | the openings are stored, and the firewall of the guest does not have them all |
 | `PUBLIC_IP_NETWORK`, `PUBLIC_IP_OVERLAP`, `PUBLIC_IP_UNREAD` (503) | a pool cannot be there: its network, its range, or a cluster that does not say enough |
 
+## The pages of the portal
+
+`backend/portal/publicips.go` has the area `/portal/public-ips`, and `publicips_steps.go` what people do there. It is in the menu when `offers` of the vDC has `public-ips`.
+
+- **One step at a time.** An address is taken, put on a machine and opened on pages of their own. So nobody opens anything by putting an address somewhere, and nothing is open when it arrives unless somebody has opened it before. After taking one from the page of a machine, the question about that machine comes next.
+- **The question before.** The page asks `plan` and says each code of `effects` in a sentence, what wakes up in the firewall, and who reaches what: “The whole internet reaches TCP 443 of web-01.” What is open is a part of that. When it has changed since, or `seen` is another one, the question comes again as it is now.
+- **What is open** has a line for each opening. An empty source is the whole internet, and the page says so. Opening a port for signing in or for a database to everybody, or a hundred ports and more, is a question first. The list of these ports is `delicate` in `publicips.go`. ProxCenter only asks: a jump host is a good reason.
+- **What somebody still has to do** stands on the page of the address: restart the machine from here, type in what `byHand` says, or paste the lines for a way out of its own. It never says that an address works, because nobody can see that from here.
+- **Giving back** asks for the address typed once more, and says that DNS records would lead to its next holder. An address that rests stands in the list with a button to take it back.
+- **A machine** has a part with its address and what is open. Its public card has no buttons among the networks. Before it is deleted, copied, replaced or goes back to a snapshot, the question says what becomes of the address. The first page of the portal has a part only while something is wrong.
+- **What Proxmox said** about a step that failed is not on a page, because it can name hosts. There is a number instead, under which the log has it. The words of Proxmox that the portal knows are told as everywhere.
+- **An address of a load balancer** names it, and nothing can be changed there but the note.
+
 ## Who
 
 - Two permissions in the category `sdn`: `publicip.view` and `publicip.manage`. Tenant Admin has both, Tenant Operator and Tenant Viewer the first. Attaching and detaching also need `vm.config.nic` on the guest, which `vm.config` includes. They do not need `vm.walls`.
@@ -270,7 +283,7 @@ Read in the source of Proxmox, and still to be seen on a real cluster: that the 
 
 ## Build order
 
-**State:** steps 1 to 9 are built, and of step 10 the meter and what tokens and AI agents can do, against the stand-in only. The pages are not there yet: `docs/self-service.md` has that of the portal in its stage 4 and that of the app in stage 5.
+**State:** steps 1 to 9 are built, and of step 10 the meter and what tokens and AI agents can do, against the stand-in only. The pages of the portal are there too. That of the app is not: `docs/self-service.md` has it in its stage 5.
 
 First comes the groundwork of `docs/self-service.md`: the permissions with their roles, the scopes, the second lists of `backend/apitoken`, `ourPermissions`, `backend/once`, `vdc.May` and `vdc.Uses`. This feature finds them there and only adds its entries. Two tests in `backend/vdc` belong to the groundwork. `TestMay`: a right on the tenant, the connection, the pool of the vDC, the pool of another one, and one guest, another tenant, the provider, a vDC that does not exist, and a token for another connection. `TestUses`: nothing, a name for each `of`, and a lookup that fails. Then come the walls of `docs/guest-walls.md` with their stand-in, and the meters of `docs/tenant-costs.md`. The tests are in `backend/publicips` on `apitest` and `harness/lab`, unless a package is named.
 

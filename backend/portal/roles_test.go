@@ -74,6 +74,22 @@ var everyPage = []struct {
 	{web + "/walls/outbound", [5]int{200, 403, 403, 200, 404}},
 	{web + "/walls/open", [5]int{200, 403, 403, 200, 404}},
 
+	{publicIPs, [5]int{200, 200, 200, 200, 200}},
+	{ours + "/new", [5]int{200, 403, 403, 200, 404}},
+	{ours + "/for/qemu/100", [5]int{200, 403, 403, 200, 404}},
+	{ours + "/for/qemu/200", [5]int{404, 403, 403, 404, 404}},
+	{anAddress, [5]int{200, 200, 200, 200, 404}},
+	{anAddress + "/note", [5]int{200, 403, 403, 200, 404}},
+	{anAddress + "/open", [5]int{200, 403, 403, 200, 404}},
+	{anAddress + "/machine", [5]int{200, 403, 403, 200, 404}},
+	{anAddress + "/machine/qemu/100", [5]int{200, 403, 403, 200, 404}},
+	{anAddress + "/machine/qemu/200", [5]int{404, 403, 403, 404, 404}},
+	{anAddress + "/off", [5]int{200, 403, 403, 200, 404}},
+	{anAddress + "/give-back", [5]int{200, 403, 403, 200, 404}},
+	{ours + "/theirs", [5]int{404, 404, 404, 404, 404}},
+	{publicIPs + "/beta/theirs", [5]int{404, 404, 404, 404, 200}},
+	{publicIPs + "/beta/theirs/machine/qemu/100", [5]int{404, 404, 404, 404, 404}},
+
 	{costs, [5]int{200, 200, 200, 200, 200}},
 	{costs + "/production/file", [5]int{200, 200, 200, 200, 404}},
 	{costs + "/production/budget", [5]int{200, 403, 403, 200, 404}},
@@ -151,8 +167,11 @@ const (
 	picture = web + "/screen/picture"
 )
 
-// aViewer is the page about the Tenant Viewer.
-const aViewer = people + "/members/viewer"
+// aViewer is the page about the Tenant Viewer, and anAddress that of a public address.
+const (
+	aViewer   = people + "/members/viewer"
+	anAddress = ours + "/mine"
+)
 
 func TestEveryPageEveryRole(t *testing.T) {
 	missing, mux := map[string]bool{}, http.NewServeMux()
@@ -180,6 +199,10 @@ func TestEveryPageEveryRole(t *testing.T) {
 		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('bot', 'acme', true, now())`,
 		`INSERT INTO api_tokens (id, tenant_id, name, token_hash, token_prefix, service_account_id, scopes, updated_at) VALUES ('deploy', 'acme', 'deploy', 'x', 'pxc_x', 'bot', '["vms:read"]', now())`)
 	ruled(s)
+	s.Exec(`INSERT INTO public_ip_pools (id, name, connection_id, network, bridge, tag, cidr, gateway, first, last, rest_hours, looked_at, created_at, updated_at) VALUES ('main', 'Main', 'lab', 'vmbr1', 'vmbr1', 0, '203.0.113.0/24', '203.0.113.1', '203.0.113.10', '203.0.113.20', 24, now() AT TIME ZONE 'UTC', now(), now())`,
+		`INSERT INTO public_ip_grants (pool_id, vdc_id, most, created_at, updated_at) VALUES ('main', 'production', 4, now(), now()), ('main', 'beta', 4, now(), now())`,
+		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, taken_at, busy, note) VALUES ('mine', '203.0.113.10', 'main', 'Main', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:01', now(), true, ''),
+			('theirs', '203.0.113.11', 'main', 'Main', 'beta', 'Secret plans', 'beta', 'Beta AG', 'BC:24:11:00:0A:02', now(), true, 'for secret-01')`)
 	showsCosts(s, "acme", thisMonth(), "")
 	showsCosts(s, "beta", thisMonth(), "")
 	for i, who := range []string{portaltest.Admin, portaltest.Operator, portaltest.Viewer, portaltest.OneVDC, portaltest.Neighbor} {
@@ -204,7 +227,7 @@ func TestEveryPageEveryRole(t *testing.T) {
 			for _, page := range everyPage {
 				got := b.Open(page.path).Lacks("web-01", "secret-01", "test-01")
 				area, _, _ := strings.Cut(strings.TrimPrefix(page.path, "/portal/"), "/")
-				hidden := slices.Contains([]string{"machines", "networks", "backups", "costs"}, area) || area == "people" && who != portaltest.Owner
+				hidden := slices.Contains([]string{"machines", "networks", "public-ips", "backups", "costs"}, area) || area == "people" && who != portaltest.Owner
 				if hidden && got.Status == 200 && got.Address != "/portal" {
 					s.Errorf("%s sees %s", who, got)
 				}
