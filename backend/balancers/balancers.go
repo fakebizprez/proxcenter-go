@@ -16,6 +16,7 @@
 //   - make.go has the run that makes a balancer. work.go is what every piece of work needs,
 //     configure.go gives the machines their files, and watch.go looks at them
 //   - certificates.go has the certificates of a tenant
+//   - provider.go is what the provider sees of all balancers
 package balancers
 
 import (
@@ -66,6 +67,9 @@ func Register(k *api.Kit) {
 	})
 	k.Path(mine+"/{balancer}", map[string]api.Route{"GET": {Do: in(view, showBalancer)}})
 	k.Path(mine+"/{balancer}/continue", map[string]api.Route{"POST": {Do: in(manage, goOn), Audit: row("balancer", "balancer")}})
+	const every = "/api/v1/admin/balancers"
+	k.Path(every, map[string]api.Route{"GET": {Do: provider(seesSettings, listAll)}})
+	k.Path(every+"/{balancer}", map[string]api.Route{"GET": {Do: provider(seesSettings, showAny)}})
 	k.Path("/api/v1/admin/balancer-limits/{vdc}", map[string]api.Route{"PUT": {Do: provider(changesSettings, setLimit), Audit: row("balancer_limit", "vdc")}})
 }
 

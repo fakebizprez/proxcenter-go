@@ -1,17 +1,22 @@
 package balancers
 
 import (
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"net/http/httptest"
 	"net/netip"
+	"net/url"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips"
 	"github.com/fakebizprez/proxcenter-go/backend/seed"
@@ -83,7 +88,7 @@ func (s *stage) exec(statements ...string) { s.Helper(); apitest.Exec(s.T, s.Kit
 // network makes a network whose addresses are managed. Its bridge has the same name.
 func (s *stage) network(name, vdc, cidr string, tag int) {
 	s.Helper()
-	s.lab.Stage("vnets", name, object{"type": "vnet", "zone": map[string]string{"v1": "z1", "v2": "z2"}[vdc], "tag": tag})
+	s.lab.Stage("vnets", name, object{"type": "vnet", "zone": map[string]string{"v1": "z1", "v2": "z2", "v3": "z3"}[vdc], "tag": tag})
 	s.exec(fmt.Sprintf(`INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, vxlan_tag) VALUES ('%s', '%s', '%[1]s', 'The %[1]s', %[3]d)`, name, vdc, tag),
 		fmt.Sprintf(`INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway) VALUES ('s-%s', '%[1]s', '%s', '%s')`, name, cidr, netip.MustParsePrefix(cidr).Addr().Next()))
 }
@@ -170,4 +175,24 @@ func (s *stage) want(status int, user, method, path string, body any, headers ..
 		s.Fatalf("%s %s %s: %d %s, want %d", user, method, path, r.Code, r.Body, status)
 	}
 	return r
+}
+
+// trouble goes wrong with each call of a method whose path ends in something.
+func trouble(method, end string, what *lab.Trouble) func(string, string, url.Values) *lab.Trouble {
+	return func(m, path string, _ url.Values) *lab.Trouble {
+		if m == method && strings.HasSuffix(path, end) {
+			return what
+		}
+		return nil
+	}
+}
+
+// sweep lets the next server start, which ends the runs of the one before.
+func (s *stage) sweep() {
+	s.Helper()
+	k := apitest.Restart(s.T, s.Kit)
+	Register(k)
+	ctx, cancel := context.WithTimeout(s.Context(), 200*time.Millisecond)
+	defer cancel()
+	k8sruns.Of(k).Work(ctx)
 }

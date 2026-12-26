@@ -226,15 +226,14 @@ func portsOf(all []listener) []int {
 func single(a netip.Addr) netip.Prefix { return netip.PrefixFrom(a, a.BitLen()) }
 
 // told writes a row into the audit log of the tenant. When the provider works for a
-// tenant, the row says who it was, and not from which address and with which browser. Then
-// its own log gets the usual row of the request.
+// tenant, that row says who it was, and not from which address and with which browser. The
+// log of the provider then has a row of its own.
 func told(c *api.Call, tx pgx.Tx, home vdc.Place, e audit.Entry) error {
-	ctx := c.Context()
 	e.Category = "balancer"
-	if c.Caller.Tenant != home.Tenant {
-		ctx = c.Audit.With(context.Background())
-		e.Tenant, e.UserID, e.Email, e.TokenID = home.Tenant, c.Caller.UserID, c.Caller.Email, c.Caller.TokenID
+	if _, err := c.Audit.RecordTx(c.Context(), tx, e); err != nil || c.Caller.Tenant == home.Tenant {
+		return err
 	}
-	_, err := c.Audit.RecordTx(ctx, tx, e)
+	e.Tenant, e.UserID, e.Email, e.TokenID = home.Tenant, c.Caller.UserID, c.Caller.Email, c.Caller.TokenID
+	_, err := c.Audit.RecordTx(context.Background(), tx, e)
 	return err
 }
