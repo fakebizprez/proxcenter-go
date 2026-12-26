@@ -149,3 +149,60 @@ func TestUnknownInBetween(t *testing.T) {
 	}
 	g.walled("the next apply")
 }
+
+// Somebody comes between when a shared network is on some of its vDCs already.
+// Then the answer says where it is now, and not that nothing was changed.
+func TestPartlySpread(t *testing.T) {
+	g := signers(t)
+	third := lab.New(t, "third1", nil)
+	third.Stage("controllers", "ec1", row{"type": "evpn", "asn": 65000, "peers": "10.0.0.1"})
+	third.Stage("zones", "evz", row{"type": "evpn", "controller": "ec1", "vrf-vxlan": 7000})
+	third.Settle()
+	apitest.Connect(t, g.w.Kit, "c3", third.URL, lab.Token)
+	apitest.Exec(t, g.w.Kit, `INSERT INTO sdn_evpn_zone_members (id, zone_id, connection_id, controller) VALUES ('m3', 'ez', 'c3', 'ec1')`,
+		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, evpn_zone_id) VALUES ('v3', 'acme', 'c3', 'C', 'c', 'c', 'ez')`)
+	if a := g.signedIn("mia", "POST", "/api/v1/vdcs/v1/vnets", `{"displayName": "wide", "type": "evpn", "vdcIds": ["v1"]}`); a.status != http.StatusCreated {
+		t.Fatalf("%d %s", a.status, a.text)
+	}
+	path := "/api/v1/vdcs/v1/evpn-networks/" + g.one(`SELECT id FROM tenant_networks WHERE name = 'wide'`)
+	// between puts something aside on one cluster as soon as another is changed.
+	between := func(changed, paused *lab.Cluster) {
+		changed.Changed = func(call string) {
+			if strings.HasPrefix(call, "POST ") || strings.HasPrefix(call, "DELETE ") {
+				paused.Stage(foreign, "provzon", row{"type": "simple"})
+			}
+		}
+	}
+	partly := func(what string, a asked, carriers string) {
+		t.Helper()
+		if a.status != http.StatusConflict || a.body["code"] != "NETWORK_PARTLY_CHANGED" || fmt.Sprint(a.body["vdcIds"]) != carriers || strings.Contains(a.text, "Nothing was changed") {
+			t.Errorf("%s: %d %s", what, a.status, a.text)
+		}
+		if got := g.one(`SELECT string_agg(vdc_id, ' ' ORDER BY vdc_id) FROM tenant_network_members`); "["+got+"]" != carriers {
+			t.Errorf("%s: the database has %s", what, got)
+		}
+	}
+	between(g.far, third)
+	a := g.signedIn("mia", "PUT", path, `{"vdcIds": ["v1", "v2", "v3"]}`)
+	if partly("two more", a, "[v1 v2]"); a.names("provzon") {
+		t.Errorf("a tenant reads %s", a.text)
+	}
+	// The next one finds it before the first change.
+	g.far.Changed = nil
+	if a = g.signedIn("mia", "PUT", path, `{"vdcIds": ["v1", "v2", "v3"]}`); a.status != http.StatusConflict || a.body["code"] != "NETWORK_PAUSED" {
+		t.Errorf("again: %d %s", a.status, a.text)
+	}
+	third.Stage(foreign, "provzon", nil)
+
+	between(third, g.near)
+	if a = g.signedIn("root", "PUT", path, `{"vdcIds": ["v2", "v3"]}`); !strings.Contains(a.text, "provzon") {
+		t.Errorf("the provider reads %s", a.text)
+	}
+	partly("one more and one less", a, "[v1 v2 v3]")
+	third.Changed = nil
+	g.near.Stage(foreign, "provzon", nil)
+	if a = g.signedIn("mia", "PUT", path, `{"vdcIds": ["v2", "v3"]}`); a.status != http.StatusOK || a.body["notApplied"] != nil {
+		t.Errorf("the rest: %d %s", a.status, a.text)
+	}
+	g.walled("the rest")
+}

@@ -2,6 +2,7 @@ package vdcnet
 
 import (
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
+	"github.com/fakebizprez/proxcenter-go/backend/netguard"
 )
 
 // sharedZone is what a tenant has in the EVPN zone that connects its vDCs on
@@ -375,17 +377,60 @@ func (w networks) spread(zone sharedZone, n sharedNetwork, wanted []string) ([]s
 	if err := w.clearAt(touched); err != nil {
 		return nil, err
 	}
-	for _, id := range added {
-		if _, err := w.addMember(n.ID, id); err != nil {
+	changed := false
+	stopped := func(err error) ([]string, error) {
+		if !changed || !netguard.Refused(err) {
 			return nil, err
 		}
+		rows, _ := w.DB.Query(w.ctx, `SELECT vdc_id FROM tenant_network_members WHERE tenant_network_id = $1 ORDER BY created_at, id`, n.ID)
+		now, e := pgx.CollectRows(rows, pgx.RowTo[string])
+		if e != nil {
+			return nil, e
+		}
+		return nil, &partly{err, now, w.late.Load()}
+	}
+	for _, id := range added {
+		if _, err := w.addMember(n.ID, id); err != nil {
+			return stopped(err)
+		}
+		changed = true
 	}
 	for _, id := range n.VDCs {
 		if !slices.Contains(carriers, id) {
 			if _, err := w.removeMember(n.ID, id, false); err != nil {
-				return nil, err
+				return stopped(err)
 			}
+			changed = true
 		}
 	}
 	return carriers, nil
+}
+
+// partly is a change over several vDCs that the guard refused after the first of
+// them had it. What the guard says would be wrong then.
+type partly struct {
+	cause   error
+	vdcs    []string // that carry the network now
+	waiting bool     // whether some of it was not applied
+}
+
+func (p *partly) Error() string {
+	return "The network was changed on some of the virtual datacenters and not on the others, because somebody else began to change the network of a cluster, or the cluster stopped to answer. " +
+		"Look which of them carry it now, and ask your provider before you try the rest again."
+}
+
+// Answer is that of the guard, with another text and where the network is now.
+func (p *partly) Answer(c *api.Call) (status int, body any) {
+	var refusal api.Worded
+	errors.As(p.cause, &refusal)
+	status, body = refusal.Answer(c)
+	out := map[string]any{}
+	if more, ok := body.(map[string]any); ok {
+		maps.Copy(out, more)
+	}
+	out["error"], out["code"], out["vdcIds"] = p.Error(), "NETWORK_PARTLY_CHANGED", p.vdcs
+	if p.waiting {
+		out["notApplied"] = true
+	}
+	return status, out
 }

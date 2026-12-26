@@ -87,6 +87,8 @@ Taking back a change of our own is never refused by the first look.
 
 **Before the first write**: 409, `{"error": "…", "code": "NETWORK_PAUSED"}`. A signed-in user of the provider with `connection.manage` on the cluster also gets `connectionId`, `waiting`, `unread` and `digest`, as below. The identifier says which of several clusters is paused. Nothing was changed, so there is nothing to take back. For an EVPN zone or a shared network over several clusters, one paused cluster refuses it all.
 
+**Between two of its virtual datacenters**: a shared network that gets several vDCs, or loses some, is changed on one after the other, and each looks again. When the guard refuses one after the first was changed, the answer is 409 (or 502) with the code `NETWORK_PARTLY_CHANGED`, a text that says so, `vdcIds` with the vDCs that carry the network now, and `notApplied` when a change waits. Nothing is taken back, and the same request does the rest later. A new network that cannot be made everywhere is taken back everywhere, as before.
+
 **Right before the apply**, because somebody put something aside in the seconds between: our change stays written down and put aside, and counts as ours. We do not undo it. A new network could be taken back exactly, but a deleted one could not, because its subnets are gone. The next apply that may run takes it, also one that the provider starts. This is what happens today when Proxmox refuses an apply. The answers:
 
 - Routes that only log a failed apply answer as today, with `"notApplied": true` beside `data`. The field is left out otherwise.
