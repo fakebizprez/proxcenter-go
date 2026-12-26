@@ -11,6 +11,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips/held/heldtest"
 	"github.com/fakebizprez/proxcenter-go/backend/seed"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
@@ -251,7 +252,21 @@ func TestDeletionSaysWhatStillCosts(t *testing.T) {
 	if n := s.count(`SELECT count(*) FROM public_ip_cards`); n != 1 {
 		t.Errorf("the deletion took the card away: %d", n)
 	}
+	heard := func() bool {
+		select {
+		case <-held.Deleted(s.Kit):
+			return true
+		default:
+			return false
+		}
+	}
+	if !heard() {
+		t.Error("the job of the addresses does not hear of it")
+	}
 	r = s.ask("ann", "DELETE", one(101), nil)
+	if heard() {
+		t.Error("the job hears of a guest without an address")
+	}
 	if _, there := r.body["publicAddress"]; r.status != 200 || there {
 		t.Errorf("a guest without an address: %d %s", r.status, r.text)
 	}

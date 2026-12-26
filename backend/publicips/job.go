@@ -25,8 +25,8 @@ const (
 )
 
 // deleting is how long Proxmox may need to delete a guest, before the job looks whether its
-// number is free.
-const deleting = 30 * time.Second
+// number is free. Tests make it shorter.
+var deleting = 30 * time.Second
 
 // job looks at the clusters of the pools and at the cards that nobody works on, and ends
 // rests.

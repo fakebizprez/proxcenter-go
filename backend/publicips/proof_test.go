@@ -2,15 +2,16 @@ package publicips
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"net/url"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/guests"
-	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/walls"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
@@ -331,25 +332,30 @@ func TestStrayCardsAreFound(t *testing.T) {
 	}
 }
 
-// A deletion frees nothing. The job only begins to count at once.
+// A deletion frees nothing. The job only begins to count at once, and does not wait for its
+// next round.
 func TestDeletionIsHeard(t *testing.T) {
+	defer func(d time.Duration) { deleting = d }(deleting)
+	deleting = 10 * time.Millisecond
 	s := newStage(t)
+	guests.Register(s.Kit)
 	s.guests()
+	s.exec(`INSERT INTO vdc_nodes (id, vdc_id, node_name) VALUES ('n', 'v1', 'pve1')`)
 	id := s.take(s.pool(nil), "203.0.113.10")
 	s.on(id, 100, "public")
-	s.lab.Drop(100)
-	held.Deleting(s.Kit)
-	held.Deleting(s.Kit) // twice is once
-	select {
-	case <-held.Deleted(s.Kit):
-	default:
-		t.Fatal("the job does not hear of it")
+	s.lab.Change(100, func(g *lab.Guest) { g.Status = "stopped" })
+	ctx, stop := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() { newJob(s.Kit).run(ctx); close(done) }()
+	defer func() { stop(); <-done }()
+	s.want(200, "ann", "DELETE", "/connections/c1/guests/qemu/pve1/100", nil)
+	for end := time.Now().Add(10 * time.Second); !one[bool](s, `SELECT missing_since IS NOT NULL FROM public_ip_cards`); time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("the job does not look")
+		}
 	}
-	if err := newJob(s.Kit).sooner(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	if state, since := one[string](s, `SELECT state FROM public_ip_cards`), one[bool](s, `SELECT missing_since IS NOT NULL FROM public_ip_cards`); state != "attached" || !since {
-		t.Errorf("it is %s, and counts: %v", state, since)
+	if state := one[string](s, `SELECT state FROM public_ip_cards`); state != "attached" {
+		t.Errorf("it is %s", state)
 	}
 }
 
