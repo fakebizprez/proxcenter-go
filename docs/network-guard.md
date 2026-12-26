@@ -147,7 +147,7 @@ An apply that somebody confirmed has `confirmed`, the names of what others had p
 
 The table `vnet_firewall_waits`, with the networks that must get their firewall and do not have it yet. A row goes with its network. It is in `backend/configbackup/tables.go`, or a network from a backup would never get it.
 
-In memory are the notes of what is ours, and since when a cluster is paused. The alert reads a paused cluster again each minute, with the check of the rules (`alerts.Also`), and only while it is paused.
+In memory are the notes of what is ours, and since when a cluster is paused. The alert reads a paused cluster again each minute, with the check of the rules (`alerts.Also`), and only while it is paused. After a restart it begins with the clusters that have such an alert open, so none ends while something foreign still waits.
 
 ## The comparison harness
 

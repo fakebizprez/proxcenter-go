@@ -20,9 +20,10 @@ type Guard struct {
 
 	applies queue
 
-	mu      sync.Mutex
-	paused  map[string]time.Time // since when, by connection
-	resting map[string]rest      // what is refused without another look
+	mu       sync.Mutex
+	paused   map[string]time.Time // since when, by connection
+	resting  map[string]rest      // what is refused without another look
+	recalled bool                 // paused has what the server before this one knew
 }
 
 // Of returns the guard of a server.
