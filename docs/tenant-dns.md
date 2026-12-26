@@ -122,7 +122,7 @@ The tenant can set the name of a public address it holds, which mail servers nee
 | PUT, DELETE `…/{id}/grants/{vdcId}` | `{"most": 5, "parents": ["example.net"]}` | the grant |
 | GET, POST `…/{id}/zones` | `{"name", "vdcId", "reason"}` | all zones with what does not fit and the held names, or the one vouched for |
 | DELETE `…/{id}/held/{name}` | | the hold is over |
-| GET, POST `/api/v1/vdcs/{id}/dns/zones` | `{"name": "example.org"}` | `{"most", "used", "held": [{"name", "until"}], "parents", "nameServers", "zones"}`, or the zone, 201 |
+| GET, POST `/api/v1/vdcs/{id}/dns/zones` | `{"name": "example.org"}` | `{"most", "used", "held": [{"name", "until"}], "parents", "nameServers", "paused", "zones"}`, or the zone, 201 |
 | GET, DELETE `…/{zoneId}` | DELETE: `?name=example.org` | the zone |
 | POST `…/{zoneId}/prove` | | the zone, or 409 `DNS_NOT_PROVEN` with `asked`, one line for each name server |
 | POST `…/{zoneId}/look` | | `{"pointsHere": false, "found": ["ns1.other.example"]}` |
@@ -131,7 +131,8 @@ The tenant can set the name of a public address it holds, which mail servers nee
 | GET, PUT, DELETE `/api/v1/vdcs/{id}/dns/reverse/{address}` | `{"name", "seen"}` | the reverse name |
 
 - `contact` of the SOA is an e-mail address. All its times have usual values. The reverse zones come with the last step, as `reverseZones` and a column of their own.
-- A zone is `{"id", "name", "unicode", "state", "basis": "proof", "proof": {"record", "value", "until"}, "problem", "nameServers", "createdAt"}`. `basis` is `proof`, `parent` or `provider`. A set is `{"name", "type", "ttl", "records", "off", "follows", "writable", "why", "seen"}`. The field is called `records`, because the audit log hides everything called `values`.
+- A zone is `{"id", "name", "unicode", "state", "basis": "proof", "proof": {"record", "value", "until"}, "problem": {"code", "text"}, "nameServers", "createdAt"}`. `basis` is `proof`, `parent` or `provider`. `proof` is there while the zone waits for one, and `problem` when there is one. Asking again for a name that waits gives the same zone with the same value. A set is `{"name", "type", "ttl", "records", "off", "follows", "writable", "why", "seen"}`. The field is called `records`, because the audit log hides everything called `values`.
+- A refusal has a `code` beside `error`: `DNS_NOT_ALLOWED` (the vDC has no server), `DNS_NAME_TAKEN`, `DNS_LIMIT`, `DNS_TOO_MANY` (10 names wait), `DNS_TOO_SOON` (429, with `Retry-After`), `DNS_NOT_PROVEN`, `DNS_PROOF_OVER`, `DNS_POINTS_HERE`, `DNS_PAUSED`, `DNS_BUSY`, `DNS_NO_ANSWER` (502, nothing was changed), `DNS_NOT_SURE` (502), and `DNS_NOT_MADE` (502, PowerDNS refused). A name that is no domain, or a label with a wrong form, gives 400 with the reason.
 - Making a server, a zone and a vouched zone knows the key of `docs/safe-retries.md`, and calls `once.Changed` before PowerDNS is asked. `prove` needs none, because a second one finds the zone. PUT and DELETE of records have `seen`.
 
 ## Who

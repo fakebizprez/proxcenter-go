@@ -103,6 +103,15 @@ func maybeDone(err error) bool {
 	return f.sent && (f.status == 0 || f.status < 300 || f.status >= 500)
 }
 
+// answered returns the status of an answer that was an error, or 0.
+func answered(err error) int {
+	var f *failure
+	if !errors.As(err, &f) {
+		return 0
+	}
+	return f.status
+}
+
 // words returns what PowerDNS says in an answer, in a form that can be shown.
 func words(raw []byte) string {
 	var body struct{ Error string }
@@ -231,8 +240,7 @@ func (c *client) at(name string) string { return "/zones/" + url.PathEscape(name
 func (c *client) zone(ctx context.Context, name string) (*remote, error) {
 	var z remote
 	err := c.send(ctx, http.MethodGet, c.at(name), nil, &z)
-	var f *failure
-	if errors.As(err, &f) && f.status == http.StatusNotFound {
+	if answered(err) == http.StatusNotFound {
 		return nil, nil
 	}
 	if err != nil {

@@ -39,7 +39,7 @@ func Register(k *api.Kit) {
 	k.Path(servers, map[string]api.Route{
 		"GET": {Do: provider(seeSettings, listServers)},
 		"POST": {Do: provider(changeSettings, createServer), Audit: logged("dns_server", "", "name"),
-			Once: &once.Route{Right: changeSettings, Makes: makes("dns server")}},
+			Once: &once.Route{Right: changeSettings, Makes: makes("DNS server")}},
 	})
 	k.Path(servers+"/{id}", map[string]api.Route{
 		"GET":    {Do: provider(seeSettings, showServer)},
@@ -50,6 +50,16 @@ func Register(k *api.Kit) {
 		"PUT":    {Do: provider(changeVDCs, setGrant), Audit: logged("dns_grant", "vdcId", "")},
 		"DELETE": {Do: provider(changeVDCs, removeGrant), Audit: logged("dns_grant", "vdcId", "")},
 	})
+
+	const zones = "/api/v1/vdcs/{id}/dns/zones"
+	k.Path(zones, map[string]api.Route{
+		"GET": {Do: at(view, listZones)},
+		"POST": {Do: at(manage, createZone), Audit: logged("dns_zone", "", "name"),
+			Once: &once.Route{Right: manage, Makes: makes("DNS zone")}},
+	})
+	k.Path(zones+"/{zoneId}", map[string]api.Route{"GET": {Do: on(view, showZone)}})
+	k.Path(zones+"/{zoneId}/prove", map[string]api.Route{"POST": {Do: on(manage, proveZone), Audit: logged("dns_zone", "zoneId", "")}})
+	k.Path(zones+"/{zoneId}/look", map[string]api.Route{"POST": {Do: on(view, lookZone), NoAudit: "It asks name servers and changes nothing."}})
 }
 
 // makes tells what a request with a key is about.

@@ -24,12 +24,19 @@ type stage struct {
 	dns   *dnstest.Server
 	world *dnstest.World
 	env   map[string]string
+
+	domains []string // what the zone org says
 }
 
 func newStage(t *testing.T) *stage {
 	t.Helper()
 	k := apitest.New(t)
-	s := &stage{t, k, dnstest.New(t), dnstest.NewWorld(t), map[string]string{"APP_SECRET": "unit-secret", "NEXTAUTH_URL": "https://panel.provider.com", "APP_URL": "https://panel.provider.com"}}
+	s := &stage{T: t, Kit: k, dns: dnstest.New(t), world: dnstest.NewWorld(t), env: map[string]string{"APP_SECRET": "unit-secret", "NEXTAUTH_URL": "https://panel.provider.com", "APP_URL": "https://panel.provider.com"}}
+	*NamesOf(k) = Names{LookupNS: s.world.LookupNS, LookupHost: s.world.LookupHost, Dial: s.world.Dial}
+	s.world.Suffix("org", "a.nic.org")
+	s.world.Host("a.nic.org", "50.0.0.1")
+	s.world.Host("ns.hoster.net", "51.0.0.1")
+	s.world.Serve("50.0.0.1", "org")
 	k.Getenv = func(name string) string { return s.env[name] }
 	Register(k)
 	if err := seed.Run(t.Context(), k.DB); err != nil {
@@ -142,4 +149,39 @@ func (s *stage) later(d time.Duration) {
 	by := `interval '` + d.String() + `'`
 	s.exec(`UPDATE dns_zones SET looked_at = looked_at - `+by+`, sent_at = sent_at - `+by+`, until = until - `+by+`, created_at = created_at - `+by,
 		`UPDATE dns_freed SET until = until - `+by, `UPDATE dns_servers SET looked_at = looked_at - `+by)
+}
+
+func under(vdc string) string { return "/vdcs/" + vdc + "/dns/zones" }
+
+// publish puts a record where a domain below org is served today, so that it is
+// proven.
+func (s *stage) publish(name, value string) {
+	s.domains = append(s.domains, name+" NS ns.hoster.net")
+	s.world.Serve("50.0.0.1", "org", s.domains...)
+	s.world.Serve("51.0.0.1", name, name+" NS ns.hoster.net", challenge+name+" TXT "+value)
+}
+
+// proven asks for a domain below org and publishes its proof. It returns the id of
+// the zone, which waits.
+func (s *stage) proven(user, vdc, name string) string {
+	s.Helper()
+	r := s.want(201, user, "POST", under(vdc), object{"name": name})
+	s.publish(name, r.body["proof"].(object)["value"].(string))
+	return r.text("id")
+}
+
+// zone makes a zone. A name below cust.net needs no proof.
+func (s *stage) zone(user, vdc, name string) string {
+	s.Helper()
+	if strings.HasSuffix(name, ".cust.net") {
+		return s.want(201, user, "POST", under(vdc), object{"name": name}).text("id")
+	}
+	id := s.proven(user, vdc, name)
+	s.want(200, user, "POST", under(vdc)+"/"+id+"/prove", nil)
+	return id
+}
+
+func (s *stage) state(id string) string {
+	s.Helper()
+	return one[string](s, `SELECT coalesce((SELECT state || rtrim(' ' || problem) FROM dns_zones WHERE id = $1), 'gone')`, id)
 }

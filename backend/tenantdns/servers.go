@@ -359,7 +359,7 @@ func (s *server) seal(k *api.Kit, key string) (err error) {
 	return err
 }
 
-func nameTaken(err error) error {
+func serverNameTaken(err error) error {
 	if isTaken(err) {
 		return conflict("There is a DNS server with this name already")
 	}
@@ -383,7 +383,7 @@ func createServer(c *api.Call) error {
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15)`, s.args()...)
 		return err
 	}); err != nil {
-		return nameTaken(err)
+		return serverNameTaken(err)
 	}
 	return answerServer(c, http.StatusCreated, s)
 }
@@ -418,7 +418,7 @@ func changeServer(c *api.Call) error {
 			hold_days = $13, paused = $14, updated_at = $15 WHERE id = $1`, s.args()...)
 		return err
 	}); err != nil {
-		return nameTaken(err)
+		return serverNameTaken(err)
 	}
 	return answerServer(c, http.StatusOK, s)
 }
