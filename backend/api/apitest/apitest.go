@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/gateway"
@@ -25,7 +26,20 @@ import (
 // super admin called root.
 func New(t *testing.T) *api.Kit {
 	t.Helper()
-	db, log := pgtest.New(t), slog.New(slog.DiscardHandler)
+	k := On(t, pgtest.New(t))
+	Exec(t, k,
+		`INSERT INTO tenants (id, slug, name, created_at, updated_at) VALUES ('default', 'default', 'Provider', now(), now()) ON CONFLICT DO NOTHING`,
+		`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('role_super_admin', 'Super Admin', true, now(), now()) ON CONFLICT DO NOTHING`,
+		`INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('root', 'root@example.test', 'user', now(), now())`,
+		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('root', 'default', true, now())`,
+		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at) VALUES ('root', 'root', 'role_super_admin', 'global', 'default', now())`)
+	return k
+}
+
+// On returns one more server on a database.
+func On(t *testing.T, db *pgxpool.Pool) *api.Kit {
+	t.Helper()
+	log := slog.New(slog.DiscardHandler)
 	getenv := func(name string) string { return map[string]string{"APP_SECRET": "unit-secret"}[name] }
 	keys, err := keyring.New(db, log, getenv)
 	if err != nil {
@@ -40,12 +54,6 @@ func New(t *testing.T) *api.Kit {
 	if err != nil {
 		t.Fatal(err)
 	}
-	Exec(t, k,
-		`INSERT INTO tenants (id, slug, name, created_at, updated_at) VALUES ('default', 'default', 'Provider', now(), now()) ON CONFLICT DO NOTHING`,
-		`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('role_super_admin', 'Super Admin', true, now(), now()) ON CONFLICT DO NOTHING`,
-		`INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('root', 'root@example.test', 'user', now(), now())`,
-		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('root', 'default', true, now())`,
-		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at) VALUES ('root', 'root', 'role_super_admin', 'global', 'default', now())`)
 	return k
 }
 

@@ -51,7 +51,12 @@ const publicURL = "https://pxc.example.test"
 
 func newStand(t *testing.T, register ...func(*api.Kit)) *stand {
 	t.Helper()
-	s := &stand{T: t, Kit: apitest.New(t), log: &heard{}}
+	return standOf(t, apitest.New(t), register...)
+}
+
+func standOf(t *testing.T, k *api.Kit, register ...func(*api.Kit)) *stand {
+	t.Helper()
+	s := &stand{T: t, Kit: k, log: &heard{}}
 	s.Log = slog.New(slog.NewTextHandler(s.log, nil))
 	s.Tokens.Log = s.Log
 	s.Getenv = func(name string) string { return map[string]string{"NEXTAUTH_URL": publicURL}[name] }

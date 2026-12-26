@@ -233,9 +233,9 @@ The counts live in memory, as those of the API do. A tool keeps its place until 
 ## Not proven
 
 - The five things above were read in the source of the library. The refused host name, the crash, the list of calls and the repeated parameters were also tried. No agent of any maker has used it yet.
+- That Proxmox changes nothing when a disk has its new size already, and that a rollback switches off a guest that runs, was read in its published source and not tried on a real cluster.
 - Whether models obey the line about text of others cannot be proven by our tests.
 - Whether a proxy in front passes the header `Authorization` and the headers of the protocol on.
-- That one confirmation works once with two servers. It is one insert into the shared database, and the tests use one server.
 
 ## Left out on purpose
 
@@ -248,21 +248,21 @@ The counts live in memory, as those of the API do. A tool keeps its place until 
 
 Each step starts with the test that fails. The first two belong to the groundwork that is built before all features. `backend/once`, `vdc.May` and the new permissions are built there too, so nothing below waits for another feature.
 
-**State:** steps 1 to 14 are built, and of step 15 the documents. The part in the app is not there yet, so for now the setting is changed through its route. Step 16 comes with each feature.
+**State:** steps 1 to 14 are built, and of step 15 the documents. The part in the app comes with the other pages of the app, which is stage 5 of `docs/self-service.md`. Until then the setting is changed through its route. Step 16 comes with each feature.
 
 1. Groundwork: `TestOwnEntries` in `backend/apitoken`: the second lists with all our scopes, `add`, and `TestScopes` counting both. An entry with `otherPermissions` refuses a maker who lost that right. Node's three tests stay green, and the steps of `api-tokens` get their explained difference.
 2. Groundwork: `TestAskKeepsTheCaller` in `backend/api`: what `Kit.Ask` passes on, with the cookie and with a token, and never both. Two changes asked from one request leave two audit rows, with their mark. A crash, a reading whose `ctx` ends, and a change that goes on. The assistant then uses it, and its tests stay green. **Built**, with `TestAskGoesThroughEveryCheck` and `TestAskEnds` beside it.
 3. `TestIdentify` in `backend/apitoken`: a token is checked without a route, with a count of its own and the usual refusals. `TestOpens`: which entries a token can use, for each reason to say no.
 4. `TestViaMCP` in `backend/audit`: rows carry `via: mcp` and the tool.
 5. `TestRows` in `backend/mcp`: each check of a row, also that what opens something asks, and that what makes something takes the key or is on the short list. Then `list_guests` and `get_guest`, and the list of entries without a tool.
-6. `TestGate` in `backend/mcp`: another `Origin`, a renamed host, a cookie without a token, a dead token, a list of calls, a body too large, GET, too many requests. Then `TestBehindALocalProxy` and `TestTheListIsPrivate`.
+6. `TestGate` in `backend/mcp`: another `Origin`, a renamed host, a cookie without a token, a dead token, a list of calls, a body too large, GET, too many requests. `TestTheFormOfACall`: calls that cannot be read, with a password in them. Then `TestBehindALocalProxy` and `TestTheListIsPrivate`.
 7. `TestReadsAsTheRoute` with `harness/lab`: the client of the library lists guests as the provider, as a tenant with a virtual datacenter and with a token for one connection, and gets what the route gives each. A tool that is not in the list is refused when it is called anyway.
-8. `TestAnswers`: parts of lists, answers too large, masked fields, invisible characters, the line about text of others, and no argument in the log.
+8. `TestAnswers`: parts of lists, answers and entries too large, masked fields, invisible characters, the line about text of others, and no argument in the log. `TestPagesOfTheRoute` for a route that cuts its list itself.
 9. `TestSetting` for the two routes, both ways: Tenant Admin, Operator, Viewer, a tenant without self-service, a token, a protected user. The table, and its place in `backend/configbackup/tables.go`.
 10. `TestChangesNeedTheSwitch` with the lab: off, on without the scope, on with it. The guest starts, and the audit row names the tool.
-11. `TestConfirm`: nothing changes without it. Another token, another tool, other arguments, a changed guest, too old and used twice are refused. Two calls at once delete once. A tool without a target asks with its arguments.
-12. `TestALostAnswerIsNotRepeated`: the lab drops the answer to a deletion, and MCP sends nothing again. `TestAChangeGoesOn` when the client leaves.
+11. `TestConfirm`: nothing changes without it. Another token, another tool, other arguments, a changed guest, too old and used twice are refused. Two calls at once delete once, also on two servers. A tool without a target asks with its arguments. `TestTagsAreRights`: a role for a tag opens a guest only after the question.
+12. `TestALostAnswerIsNotRepeated`: the lab drops the answer to a deletion, and MCP sends nothing again. `TestAChangeGoesOn` when the client leaves, and `TestAChangeKeepsItsPlace` with `TestATenantLeavesRoom` for the limits. `TestADiskGrowsOnce`.
 13. `TestTheSameRequestMakesOneGuest`: the answer to a clone is lost, and the same call with the same `request_id` gets the first answer, also with "Every change". Then `TestMakersTakeTheKey` for every tool that makes something.
-14. `TestEveryToolHasItsRoute` in `backend/server`: every row reaches a route that is registered, and is offered to a token with every scope. Each tool that reads is used once on stand-ins, so that its list is where the row says.
+14. `TestEveryToolHasItsRoute` in `backend/server`: every row reaches a route that is registered, and is offered to a token with every scope. Each tool that reads is used once on stand-ins, so that its list is where the row says. `TestChangesReachProxmox` in `backend/mcp` does it for those that change something.
 15. The part "AI agents" in the app, with a test on `desktop/servertest`. Then `docs/routes.md`.
 16. For each new feature, once its routes are there: its two files. `TestOwnEntries` checks its entries by itself, and its rows get their tests in `TestRows`.
