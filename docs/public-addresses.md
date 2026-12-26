@@ -312,7 +312,7 @@ Read in the source of Proxmox, and still to be seen on a real cluster: that the 
 
 ## Build order
 
-**State:** all steps are built, against the stand-in only. The pages of the portal and that of the app are there. Records that follow an address and reverse names are in `docs/tenant-dns.md`.
+**State:** all steps are built, with the meter, what tokens and AI agents can do, the page of the app and the pages of the portal, against the stand-in only. DNS records that follow an address, and reverse names, are built too, see `docs/tenant-dns.md`. Nothing has met a real cluster.
 
 First comes the groundwork of `docs/self-service.md`: the permissions with their roles, the scopes, the second lists of `backend/apitoken`, `ourPermissions`, `backend/once`, `vdc.May` and `vdc.Uses`. This feature finds them there and only adds its entries. Two tests in `backend/vdc` belong to the groundwork. `TestMay`: a right on the tenant, the connection, the pool of the vDC, the pool of another one, and one guest, another tenant, the provider, a vDC that does not exist, and a token for another connection. `TestUses`: nothing, a name for each `of`, and a lookup that fails. Then come the walls of `docs/guest-walls.md` with their stand-in, and the meters of `docs/tenant-costs.md`. The tests are in `backend/publicips` on `apitest` and `harness/lab`, unless a package is named.
 

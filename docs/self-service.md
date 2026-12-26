@@ -7,16 +7,18 @@ A review of ProxCloud, another portal for Proxmox VE, showed what ProxCenter lac
 | Feature | Design | Package | State |
 |---|---|---|---|
 | A guard before network changes | `network-guard.md` | `backend/netguard` | built |
-| Only its own addresses, and the switch "block outbound traffic" | `guest-walls.md` | `backend/walls` | the routes and the pages of the portal are built, those of the app are not |
-| Safe retries | `safe-retries.md` | `backend/once` | the server is built, the app is not |
-| AI agents over MCP | `mcp.md` | `backend/mcp` | built, but for the switch in the app |
-| Invitations and forgotten passwords | `invites.md` | `backend/invites` | the routes and the pages of the portal are built, those of the app are not |
-| Costs that tenants see | `tenant-costs.md` | `backend/showback` | the routes and the page of the portal are built, the pages of the app are not |
-| Public addresses | `public-addresses.md` | `backend/publicips` | planned |
-| Load balancers | `load-balancers.md` | `backend/balancers` | planned |
-| DNS zones | `tenant-dns.md` | `backend/tenantdns` | the routes are built. Names that follow an address, reverse names, the pages and the tools for agents are not |
-| PostgreSQL databases | `databases.md` | `backend/databases` | the routes and the tools for agents are built, the pages are not |
-| The portal for tenants, with templ | `portal.md` | `backend/portal` | built but for public addresses, load balancers, DNS and databases |
+| Only its own addresses, and the switch "block outbound traffic" | `guest-walls.md` | `backend/walls` | built |
+| Safe retries | `safe-retries.md` | `backend/once` | built |
+| AI agents over MCP | `mcp.md` | `backend/mcp` | built |
+| Invitations and forgotten passwords | `invites.md` | `backend/invites` | built |
+| Costs that tenants see | `tenant-costs.md` | `backend/showback` | built |
+| Public addresses | `public-addresses.md` | `backend/publicips` | built |
+| Load balancers | `load-balancers.md` | `backend/balancers` | built |
+| DNS zones | `tenant-dns.md` | `backend/tenantdns` | built, with names that follow an address or a balancer, and reverse names |
+| PostgreSQL databases | `databases.md` | `backend/databases` | built |
+| The portal for tenants, with templ | `portal.md` | `backend/portal` | built |
+
+"Built" means the routes, the pages of the portal and of the app, and the tools for agents, each tested against stand-ins. Nothing of it has met a real cluster yet: `docs/final-test.md` says what a person tries and reviews first.
 
 Settings of the provider for these features are pages of the macOS app.
 

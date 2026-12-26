@@ -37,7 +37,7 @@ func init() {
 	)
 	change := []string{one, certificates, machines, "PUT " + balancerRoute}
 	add(area{path: "balancers", title: toBalancers.Word, menu: network, order: 40, needs: "balancer.view",
-		when: (*visit).offersBalancers,
+		when: func(v *visit) bool { return slices.Contains(v.vdc.Offers, "balancers") },
 		pages: []page{
 			{show: showBalancers, asks: []string{all}},
 			{at: "{vdc}/new", show: askBalancer, send: orderBalancer, asks: []string{all, certificates, machines, addresses, "POST " + balancersRoute}},
@@ -56,9 +56,6 @@ func init() {
 		},
 		words: balancerWords})
 }
-
-// offersBalancers reports whether the provider offers load balancers here, or some are left.
-func (v *visit) offersBalancers() bool { return slices.Contains(v.vdc.Offers, "balancers") }
 
 // balancerWords are for the codes of backend/balancers and of the public addresses that they
 // take. TestBalancersAreWorded finds one that is missing.

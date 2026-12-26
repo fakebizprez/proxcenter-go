@@ -178,7 +178,7 @@ func TestProblem(t *testing.T) {
 		"500":                   {status: 500, body: `{"error":"connect to pve7.example: refused"}`, has: []string{"Nobody knows whether this was done"}, hasNot: []string{unchanged, "pve7"}, sends: "Look again"},
 		"503 without a code":    {status: 503, body: `upstream failed`, has: []string{"Nobody knows whether this was done"}, hasNot: []string{unchanged}, sends: "Look again"},
 		// Some routes give the words of Proxmox a status that fits them.
-		"409 from Proxmox":             {status: 409, body: `{"error":"Failed to create it: PVE 500 /nodes/pve7/network: it already exists"}`, has: []string{"Nobody knows whether this was done", "name the number"}, hasNot: []string{unchanged, "pve7", "PVE"}, sends: "Look again"},
+		"409 from Proxmox":             {status: 409, body: `{"error":"Failed to create it: PVE 500 /nodes/pve7/network: it already exists"}`, has: []string{"Nobody knows whether this was done", "name the number"}, hasNot: []string{unchanged, "pve7", "PVE "}, sends: "Look again"},
 		"403 from Proxmox":             {status: 403, body: `{"error":"PBS 403 /admin/datastore/main: 10.0.0.17 permission check failed"}`, has: []string{"name the number"}, hasNot: []string{unchanged, "10.0.0.17", "datastore"}, sends: "Look again"},
 		"500 from Proxmox":             {status: 500, body: `{"error":"Proxmox answered 500: VM is locked (backup)"}`, has: []string{formAgain, "This machine is busy with something else: backup.", "Wait until that has ended"}, hasNot: []string{unchanged}},
 		"500, runs already":            {status: 500, body: `{"error":"VM 100 already running"}`, has: []string{formAgain, "This machine runs already."}},

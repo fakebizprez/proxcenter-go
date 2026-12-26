@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/portal/portaltest"
 )
 
@@ -77,47 +78,66 @@ func TestFollowPages(t *testing.T) {
 	// It goes with the address.
 	b.Open(page+"/follow").Press("Follow it", "name", "hand", "address", ip[len(ours)+1:]).At(page)
 	b.Open(ip+"/give-back").Has("are taken out as soon as the DNS server takes it", "Those that somebody changed by hand stay.").Press("Give 203.0.113.10 back", "name", "203.0.113.10").Is(200)
-	b.Open(page).Has("They can still lead to an address that is not yours any more. They are taken out as soon as the DNS server takes it.").Lacks("not written yet")
+	b.Open(page).Has("They can still lead to its address. They are taken out as soon as the DNS server takes it.").Lacks("not written yet")
 	// One that was changed by hand stays, and nobody can choose that address again.
 	d.Change(zone, "hand."+zone, "A", "203.0.113.10", "198.51.100.9")
 	s.Exec(`UPDATE dns_links SET done = asked WHERE name = 'hand.` + zone + `'`)
-	b.Open(page).Has("Somebody changed these records elsewhere, so they stay, also with an address that is not yours any more. Let go of it, then change or delete them.").Withholds("Follow again of hand A")
+	b.Open(page).Has("Somebody changed these records elsewhere, so they stay, and can still lead to its address.").Withholds("Follow again of hand A")
 }
 
-// balancing has the zone shop.cust.net beside load balancers.
-func balancing(t *testing.T) (*portaltest.Stage, *nameServers) {
+// A load balancer is offered by its name, for who may see it.
+func TestFollowBalancer(t *testing.T) {
 	s := portaltest.New(t)
 	openBalancers(s)
 	d := openDNS(s)
 	d.lets(portaltest.Production, 5)
-	d.has(portaltest.Production, "shop", "shop.cust.net")
-	return s, d
-}
-
-// A record can follow a load balancer as well, and says so everywhere.
-func TestFollowBalancer(t *testing.T) {
-	s, d := balancing(t)
-	b := s.As(portaltest.Admin)
-	at := makeBalancer(s, b, "shop")
 	const zone, page = "shop.cust.net", domains + "/production/shop"
-	id := at[strings.LastIndex(at, "/")+1:]
-	b.Open(page+"/follow").Has("Load balancer shop (203.0.113.10)").Press("Follow it", "name", "www", "address", "balancer/"+id).At(page).
-		Has("www.shop.cust.net follows the load balancer shop from now on.", "The record goes when you delete the load balancer.", "Follows the load balancer shop.")
-	if got := fmt.Sprint(d.Contents(zone, "www."+zone, "A")); got != "[203.0.113.10]" {
-		t.Errorf("the record is %s", got)
+	d.has(portaltest.Production, "shop", zone, records("www."+zone, "A", "198.51.100.7"))
+	b := s.As(portaltest.Admin)
+	b.Open(page+"/follow").Is(200).Has("You have no public address and no load balancer yet").Offers("Public addresses", "Load balancers")
+	at := makeBalancer(s, b, "front")
+	front := at[strings.LastIndex(at, "/")+1:]
+	var ip string
+	if err := s.Kit.DB.QueryRow(s.Context(), `SELECT i.address FROM balancers b JOIN public_ips i ON i.id = b.public_ip_id WHERE b.id = $1`, front).Scan(&ip); err != nil {
+		t.Fatal(err)
 	}
-	b.Open(page+"/follow").Press("Follow it", "name", "www", "address", "balancer/none").Is(422).Has("Choose one.")
-	// What it follows can be another thing with the same address, after a question.
-	b.Open(page+"/follow").Press("Follow it", "name", "api", "address", ofBalancer(s, "shop", "public_ip_id")).At(page).Has("Follows the public address 203.0.113.10.")
-	b.Open(page+"/follow").Press("Follow it", "name", "api", "address", "balancer/"+id).Is(409).Has("Let api.shop.cust.net follow the load balancer shop?", "It does not follow the public address 203.0.113.10 any more.").Press("Follow it").At(page).Has("api.shop.cust.net follows the load balancer shop")
-	b.Open(page + "/records/A/api/let-go").Has("Let go of the load balancer shop?")
-	// Who sees no balancers is not offered one.
-	s.Person("dns", "acme", "role_tenant_viewer")
-	s.Exec(`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('names', 'names', false, now(), now())`,
-		`INSERT INTO rbac_role_permissions (role_id, permission_id) VALUES ('names', 'connection.view'), ('names', 'vm.view'), ('names', 'dns.view'), ('names', 'dns.manage'), ('names', 'publicip.view')`,
-		`DELETE FROM rbac_user_roles WHERE user_id = 'dns'`)
-	s.Give("dns", "acme", "names", "global", "")
-	s.As("dns").Open(page + "/follow").Has("203.0.113.10").Lacks("Load balancer shop (")
+	is := func(name, want string) {
+		t.Helper()
+		if got := fmt.Sprint(d.Contents(zone, name+"."+zone, "A")); got != want {
+			t.Errorf("%s is %s, want %s", name, got, want)
+		}
+	}
+
+	form := b.Open(page+"/records/new").Has("or load balancers").Follow("Follow a public address").At(page+"/follow").Has("Load balancer front ("+ip+")", ip+" (load balancer front)")
+	form.Press("Follow it", "name", "api", "address", front).Is(200).At(page).
+		Has("api.shop.cust.net follows the load balancer front from now on.", "The record goes when you delete the load balancer front.", "Follows the load balancer front.")
+	is("api", "["+ip+"]")
+	b.Open(page+"/follow?name=www").Press("Follow it", "address", front).Is(409).Has("Let www.shop.cust.net follow the load balancer front?", "198.51.100.7 goes", ip+" comes", "goes when you delete the load balancer front").
+		Press("Follow it").Is(200).At(page)
+	is("www", "["+ip+"]")
+	b.Open(page+"/records/A/www/let-go").Has("Let go of the load balancer front?", "Nothing changes them any more when the load balancer goes.").Press("Let go").Is(200)
+	b.Open(at + "/delete").Has("DNS records that follow it are taken out as soon as the DNS server takes it.")
+
+	// Who may see only one of the two is offered only that, and nothing takes the other.
+	for id, rights := range map[string][2]string{"names": {"balancer.view", ip + " (load balancer"}, "doors": {"publicip.view", "Load balancer front"}} {
+		s.Exec(`INSERT INTO rbac_roles (id, name, created_at, updated_at) VALUES ('`+id+`', '`+id+`', now(), now())`,
+			`INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT '`+id+`', id FROM rbac_permissions WHERE name IN ('vm.view', 'connection.view', 'dns.view', 'dns.manage', '`+rights[0]+`')`)
+		s.Person(id, "acme", id)
+		s.As(id).Open(page + "/follow").Is(200).Lacks(rights[1]).Has(ip)
+	}
+	s.As("doors").Open(page+"/follow").Press("Follow it", "name", "x", "address", front).Is(422).Has("Choose one.")
+	s.Exec(`DELETE FROM rbac_role_permissions WHERE role_id = 'names' AND permission_id = 'balancer.view'`)
+	none := s.As("names")
+	none.Open(page + "/records/new").Is(200).Withholds("Follow a public address")
+	none.Open(page+"/follow").Is(200).Has("You see no public address and no load balancer here").Lacks(ip, "front").Withholds("Load balancers")
+	none.Post(page+"/follow", "tenant", "acme", "name", "x", "address", front).Is(422)
+	is("x", "[]")
+
+	// One that is gone is not offered, and its records go with it.
+	b.Open(at+"/delete").Press("Delete front", "name", "front").Is(200)
+	k8sruns.Of(s.Kit).Wait()
+	b.Open(page + "/follow").Lacks("Load balancer front")
+	b.Open(page).Has("Follows a load balancer that is gone.", "They can still lead to its address.")
 }
 
 func TestReverseNamePages(t *testing.T) {

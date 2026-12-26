@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -224,11 +225,23 @@ func (p *Page) Has(texts ...string) *Page {
 }
 
 // Lacks checks that the page does not say something, not even where nobody sees
+// chance are ids, keys and numbers of errors that are made at random.
+var chance = regexp.MustCompile(`\b([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|[A-Z2-7]{26}|[A-Z2-7]{8})\b`)
+
+// Says reports whether a page has a text. A short one, such as 9000, can be a part of a
+// random id by chance, and does not count there.
+func Says(page, text string) bool {
+	if len(text) < 6 {
+		page = chance.ReplaceAllString(page, "")
+	}
+	return strings.Contains(page, text)
+}
+
 // it.
 func (p *Page) Lacks(texts ...string) *Page {
 	p.b.s.Helper()
 	for _, text := range texts {
-		if strings.Contains(p.Text, text) || strings.Contains(p.HTML, html.EscapeString(text)) {
+		if Says(p.Text, text) || Says(p.HTML, html.EscapeString(text)) {
 			p.b.s.Errorf("%s says %q: %s", p.Address, text, p.Text)
 		}
 	}

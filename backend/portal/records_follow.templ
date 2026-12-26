@@ -9,44 +9,64 @@ import (
 templ followPage(v *visit, d domain, all []leader) {
 	@ui.Head{Title: "Follow a public address in " + d.Shown, Back: d.link(v)}
 	if len(all) == 0 {
-		@ui.Empty{Title: "You have no public address yet", Text: "Take one first. Then a name here can follow it.", Do: ui.Button{Word: "Public addresses", To: toPublicIPs.To}}
+		@nothingToFollow(v)
 	} else {
-		@ui.Part{Title: "The record", Under: "It leads to the address, and goes when you give the address back, or delete the load balancer that it follows."}.With() {
+		@ui.Part{Title: "The record", Under: "It leads to the address, and goes when you give the address back or delete the load balancer."}.With() {
 			@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Follow it"}, Beside: ui.Link{Word: "Follow none", To: d.at(v)}}.With() {
 				@v.field(ui.Field{Name: "name", Label: "Name", Value: v.query("name"), Mono: true, Hint: "What stands before ." + d.Shown + ", such as www. Write @ for " + d.Shown + " itself.", Required: true, Complete: "off"})
-				@v.field(ui.Field{Name: "address", Label: "Public address", Value: all[0].value, Options: options(all)})
+				@v.field(ui.Field{Name: "address", Label: "What it follows", Value: all[0].ID, Options: leaderOptions(all)})
 			}
 		}
 	}
 }
 
-// followInsteadPage asks before an address takes the place of records that are there.
+func leaderOptions(all []leader) (out []ui.Option) {
+	for _, l := range all {
+		out = append(out, ui.Option{Value: l.ID, Word: l.word})
+	}
+	return out
+}
+
+func nothingToFollow(v *visit) ui.Empty {
+	ips, balancers := ui.Button{Word: "Public addresses", To: toPublicIPs.To}, ui.Button{Word: "Load balancers", To: toBalancers.To}
+	switch {
+	case v.followsIPs() && v.followsBalancers():
+		return ui.Empty{Title: "You have no public address and no load balancer yet", Text: "Take an address or make a load balancer first. Then a name here can follow it.", Do: ips}
+	case v.followsIPs():
+		return ui.Empty{Title: "You have no public address yet", Text: "Take one first. Then a name here can follow it.", Do: ips}
+	case v.followsBalancers():
+		return ui.Empty{Title: "You have no load balancer yet", Text: "Make one first. Then a name here can follow it.", Do: balancers}
+	}
+	return ui.Empty{Title: "You see no public address and no load balancer here", Text: "So there is nothing that a name could follow."}
+}
+
+// followInsteadPage asks before something takes the place of records that are there.
 templ followInsteadPage(v *visit, d domain, set recordSet, to leader) {
 	@ui.Question{
-		Title:   "Let " + set.whole(d) + " follow " + to.name + "?",
+		Title:   "Let " + set.whole(d) + " follow " + to.short() + "?",
 		Back:    d.link(v),
 		Changes: set.gives(to),
-		Post:    v.sends("", ui.Value{Name: "name", Value: set.Name}, ui.Value{Name: "address", Value: to.value}, ui.Value{Name: "seen", Value: set.Seen}),
+		Post:    v.sends("", ui.Value{Name: "name", Value: set.Name}, ui.Value{Name: "address", Value: to.ID}, ui.Value{Name: "seen", Value: set.Seen}),
 		Wrong:   v.wrong(),
 		Do:      ui.Button{Word: "Follow it", Look: ui.Main},
 		Leave:   ui.Link{Word: "Leave it as it is", To: d.at(v)},
 	}.With()
 }
 
-// gives says what comes and goes when an address takes the place of a set.
+// gives says what comes and goes when something takes the place of a set.
 func (r recordSet) gives(to leader) ui.Changes {
-	out := r.changes([]string{to.address}, 0)
+	out := r.changes([]string{to.Address}, 0)
 	if r.Follows != nil {
 		out = append(out, ui.Change{Is: ui.Text("It does not follow " + r.Follows.called() + " any more."), Sign: ui.Goes})
 	}
-	return append(out, ui.Change{Is: ui.Text(to.ends)})
+	return append(out, ui.Change{Is: ui.Text("The record goes when " + to.ends() + ".")})
 }
 
 templ letGoPage(v *visit, d domain, set recordSet) {
 	@ui.Question{
 		Title:   "Let go of " + set.Follows.called() + "?",
 		Back:    d.link(v),
-		Changes: ui.Changes{{Is: ui.Text("T" + strings.TrimPrefix(set.called(d), "t") + " stay as they are now, and you can change or delete them.")}, {Is: ui.Text("Nothing changes them any more when the address goes. Whoever has it then answers for this name."), Sign: ui.Wakes}},
+		Changes: ui.Changes{{Is: ui.Text("T" + strings.TrimPrefix(set.called(d), "t") + " stay as they are now, and you can change or delete them.")}, {Is: ui.Text("Nothing changes them any more when " + set.Follows.what() + " goes. Whoever has the address then answers for this name."), Sign: ui.Wakes}},
 		Post:    v.sends("", ui.Value{Name: "seen", Value: set.Seen}),
 		Wrong:   v.wrong(),
 		Do:      ui.Button{Word: "Let go", Look: ui.Main},

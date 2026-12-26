@@ -58,6 +58,31 @@ func TestDNSServers(t *testing.T) {
 	if version, checks, err := c.TestDNSServer(ctx, s); err != nil || version == "" || len(checks) < 2 || checks[0].State != "ok" {
 		t.Errorf("a test: %q %+v %v", version, checks, err)
 	}
+	// Tenants name their addresses in the reverse zones, and whoever says nothing keeps them.
+	s.ReverseZones = []string{"113.0.203.in-addr.arpa"}
+	if err := c.SaveDNSServer(ctx, nil, s, ""); err != nil {
+		t.Fatal(err)
+	}
+	silent := s
+	silent.ReverseZones = nil
+	if err := c.SaveDNSServer(ctx, nil, silent, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := c.DNSServer(ctx, s.ID); err != nil || !slices.Equal(got.ReverseZones, s.ReverseZones) {
+		t.Errorf("the reverse zones are %q %v", got.ReverseZones, err)
+	}
+	for zones, says := range map[string]string{"example.org": "A reverse zone is that of a whole network", "0.203.in-addr.arpa": "have the same addresses"} {
+		wrong := s
+		wrong.ReverseZones = append([]string{zones}, s.ReverseZones...)
+		refusedWith(t, c.SaveDNSServer(ctx, nil, wrong, ""), http.StatusBadRequest, says)
+	}
+	s.ReverseZones = []string{}
+	if err := c.SaveDNSServer(ctx, nil, s, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := c.DNSServer(ctx, s.ID); err != nil || len(got.ReverseZones) != 0 {
+		t.Errorf("the reverse zones stay: %q %v", got.ReverseZones, err)
+	}
 	// The key stays, and does not go to another address.
 	moved := s
 	moved.Address = "http://127.0.0.1:1"
