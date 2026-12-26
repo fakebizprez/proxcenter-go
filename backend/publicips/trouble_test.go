@@ -467,6 +467,14 @@ func TestOneWorksOnCard(t *testing.T) {
 		s.exec(`UPDATE public_ip_cards SET holder = '', beat = NULL`)
 	}
 
+	s.exec(`UPDATE public_ip_cards SET state = 'detaching'`)
+	if err := apitest.Behind(t, s.Kit, []string{`UPDATE public_ip_cards SET holder = 'request', beat = now() AT TIME ZONE 'utc'`}, func() error {
+		return newJob(s.Kit).pass(t.Context())
+	}); err != nil || one[string](s, `SELECT holder || state FROM public_ip_cards`) != "requestdetaching" {
+		t.Errorf("the job took a card that a request had just got: %v", err)
+	}
+	s.exec(`UPDATE public_ip_cards SET holder = '', beat = NULL, state = 'attached'`)
+
 	// The card is on another guest by the time that a request may change it.
 	var r reply
 	if err := apitest.Behind(t, s.Kit, []string{`SELECT FROM public_ips FOR UPDATE`, `UPDATE public_ip_cards SET id = 'other', vmid = 101, kind = 'lxc'`}, func() error {

@@ -282,6 +282,10 @@ func TestShared(t *testing.T) {
 		t.Errorf("a machine that is gone since a moment: %v", err)
 	}
 	s.exec(`UPDATE public_ip_cards SET missing_since = missing_since - interval '11 minutes'`)
+	s.pass()
+	if n := one[int](s, `SELECT count(*) FROM public_ip_cards`); n != 2 {
+		t.Errorf("the job left %d cards, and they are for the owner to free", n)
+	}
 	if err := Detach(t.Context(), s.Kit, a.ID, front, one1); err != nil {
 		t.Errorf("a machine that is certainly gone: %v", err)
 	}

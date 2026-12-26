@@ -227,7 +227,7 @@ Without a pool no recorded route sends anything new to Proxmox, and no answer or
 
 ## Not proven
 
-Read in the source of Proxmox, and still to be seen on a real cluster: that the zones and VNets it lists with `running=1` are those the nodes have, that a card can be plugged with its cable out and then in, that a container takes the new way out while it runs, what cloud-init does with the second card in common images, that a restore and a clone bring the rules as described, and how fast routers find an address on another guest. `docs/final-test.md` gets a line for each.
+Read in the source of Proxmox, and still to be seen on a real cluster: that the zones and VNets it lists with `running=1` are those the nodes have, that a card can be plugged with its cable out and then in, also in a container, that the nodes have taken over the firewall after 15 seconds, that a change which is refused because the card cannot be unplugged waits for the next start, that a container takes the new way out while it runs, what cloud-init does with the second card in common images, that a restore and a clone bring the rules as described, and how fast routers find an address on another guest. `docs/final-test.md` gets a line for each.
 
 ## Left out on purpose
 
@@ -236,6 +236,8 @@ Read in the source of Proxmox, and still to be seen on a real cluster: that the 
 - Changing routes inside a running machine, because nothing signs in to it. Changes made in Proxmox itself cannot be stopped, only found.
 
 ## Build order
+
+**State:** steps 1 to 7 are built, against the stand-in only.
 
 First comes the groundwork of `docs/self-service.md`: the permissions with their roles, the scopes, the second lists of `backend/apitoken`, `ourPermissions`, `backend/once`, `vdc.May` and `vdc.Uses`. This feature finds them there and only adds its entries. Two tests in `backend/vdc` belong to the groundwork. `TestMay`: a right on the tenant, the connection, the pool of the vDC, the pool of another one, and one guest, another tenant, the provider, a vDC that does not exist, and a token for another connection. `TestUses`: nothing, a name for each `of`, and a lookup that fails. Then come the walls of `docs/guest-walls.md` with their stand-in, and the meters of `docs/tenant-costs.md`. The tests are in `backend/publicips` on `apitest` and `harness/lab`, unless a package is named.
 
