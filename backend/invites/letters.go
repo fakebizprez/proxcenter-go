@@ -1,6 +1,7 @@
 package invites
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"strings"
@@ -14,7 +15,7 @@ import (
 const (
 	sendTime    = 20 * time.Second
 	mostLetters = 50 // of a tenant in an hour
-	mostToOne   = 5  // of them to one address
+	mostToOne   = 5  // of them to one mailbox
 	invitePath  = "/portal/invite#"
 	dayAndTime  = "2 January 2006, 15:04 UTC"
 
@@ -33,9 +34,10 @@ func canMail(ctx context.Context, k *api.Kit) (bool, error) {
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 
 // letter says what an invitation is for. It has nothing that the inviter could
-// write: not their name, and not the name of a role that a tenant made.
+// write: not their name, not an address that is no plain one, and not the name of
+// a role that a tenant made.
 func (p prepared) letter(link string, ends time.Time) (title, text string) {
-	tenant, role := oneLine(p.tenant), "as "+oneLine(p.role.Name)
+	tenant, role, who := oneLine(p.tenant), "as "+oneLine(p.role.Name), cmp.Or(shown(p.inviter), "An administrator")
 	if p.role.OfTenant {
 		role = "with a role that " + tenant + " made"
 	}
@@ -46,7 +48,7 @@ Open this link to join. It works once, until %s:
 %s
 
 Whoever has the link can use it, so do not pass it on. If you did not expect this letter, do nothing.
-`, oneLine(p.inviter), tenant, role, ends.UTC().Format(dayAndTime), link)
+`, who, tenant, role, ends.UTC().Format(dayAndTime), link)
 }
 
 // sent is what the inviter learns.
@@ -95,7 +97,7 @@ func (o *office) stamp(c *api.Call, of offer, p prepared) error {
 	if !p.mail {
 		return nil
 	}
-	if wait, ok := o.letters.use(o.clock(), limit{of.Tenant, mostLetters}, limit{of.Tenant + " " + of.Email, mostToOne}); !ok {
+	if wait, ok := o.letters.use(o.clock(), limit{of.Tenant, mostLetters}, limit{of.Tenant + " " + mailbox(of.Email), mostToOne}); !ok {
 		return tooOften(c, wait, "Too many letters were sent. Try again later.")
 	}
 	return nil

@@ -41,6 +41,10 @@ func stale(ctx context.Context, db authz.Querier, a account, print string) (stri
 	return "", nil
 }
 
+// mostGuessed is how many passwords are compared with the present one in the
+// time of a guessWindow.
+const mostGuessed = 5
+
 // reset sets a new password with the link of a letter. It signs nobody in, and
 // the second factor stays.
 func (o *office) reset(c *api.Call) error {
@@ -49,7 +53,6 @@ func (o *office) reset(c *api.Call) error {
 		Password string `json:"password"`
 	}
 	if err := decode(c, &in); err != nil {
-		audit.HasRow(c.Context()) // anybody can send this
 		return err
 	}
 	ctx, link, row := c.Context(), hashOf(in.Token), audit.Entry{Action: doneAction, Category: accounts}
@@ -75,8 +78,16 @@ func (o *office) reset(c *api.Call) error {
 	if err := signin.CheckNewPassword(ctx, c.DB, "password", in.Password); err != nil {
 		return err
 	}
-	if a.hash != "" && signin.CheckPassword(in.Password, a.hash) {
-		return signin.RefuseSamePassword("password")
+	if a.hash != "" {
+		// The answer says whether this is the password of now. A wrong guess sets it
+		// and ends the link, but without a limit many requests at once would all be
+		// compared before the first of them does.
+		if wait, ok := o.guesses.use(o.clock(), limit{"same " + a.id, mostGuessed}); !ok {
+			return tooOften(c, wait, "Too many tries. Try again later.")
+		}
+		if signin.CheckPassword(in.Password, a.hash) {
+			return signin.RefuseSamePassword("password")
+		}
 	}
 
 	hash, reason := signin.HashPassword(in.Password), ""
@@ -134,7 +145,6 @@ func (o *office) reset(c *api.Call) error {
 // have an end, because nobody is signed in here.
 func (o *office) dead(c *api.Call, a account, reason string) error {
 	if _, ok := o.guesses.use(o.clock(), limit{"password " + a.id, mostRefusals}); !ok {
-		audit.HasRow(c.Context())
 		return errPasswordLink
 	}
 	return o.refused(c, audit.Entry{Action: doneAction, Category: accounts, Tenant: authz.DefaultTenant, Error: reason, ResourceType: "user", ResourceID: a.id, ResourceName: a.email}, errPasswordLink)

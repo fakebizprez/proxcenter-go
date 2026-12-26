@@ -125,6 +125,21 @@ func TestInviteRequests(t *testing.T) {
 	if rows() != 1 {
 		t.Errorf("%d rows about one reason", rows())
 	}
+	apitest.Exec(t, k, `UPDATE users SET enabled = true WHERE id = 'boss'`, `UPDATE invites SET problem = ''`, `DELETE FROM audit_logs`)
+	for _, form := range []string{`"name":"","password":"x"`, `"name":"Ann","password":"x"`} {
+		unkeptAnswer(t, "a bad form with a right link", send(t, k, "POST", path+"/accept", `{"token":"`+late+`",`+form+`}`, nil), 400)
+	}
+	if rows() != 0 {
+		t.Errorf("%d rows about forms", rows())
+	}
+	// Here no password can be set, whoever asks.
+	apitest.Exec(t, k, `INSERT INTO oidc_config (id, tenant_id, client_id, enabled, issuer_url, created_at, updated_at) VALUES ('acme', 'acme', 'cid', true, 'https://idp', now(), now())`)
+	for range mostRefusals + 5 {
+		unkeptAnswer(t, "a password where there is none", send(t, k, "POST", path+"/accept", `{"token":"`+late+`","name":"Ann","password":"`+goodPassword+`"}`, nil), 409)
+	}
+	if rows() != mostRefusals {
+		t.Errorf("%d rows about a password where there is none", rows())
+	}
 	// A body has an end.
 	if got := send(t, k, "POST", path+"/accept", `{"token":"`+strings.Repeat("a", longest)+`"}`, nil); got.status != 400 {
 		t.Errorf("a long body: %d", got.status)

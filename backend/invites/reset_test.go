@@ -7,6 +7,9 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
@@ -161,6 +164,52 @@ func TestResetThenJoin(t *testing.T) {
 	}
 }
 
+// The answer that a password is the present one is a hint to whoever got hold of
+// a link. A wrong guess sets the password and so ends the link, but many at once
+// would all be compared before the first of them does.
+func TestResetGuesses(t *testing.T) {
+	o, k := stage(t)
+	letters := post(t, k)
+	apitest.Exec(t, k, `UPDATE users SET password = '`+signin.HashPassword(goodPassword)+`' WHERE id = 'carl'`)
+	token := linkFor(t, o, k, letters, "carl")
+	guess := func(password string) told {
+		return stranger(t, k, o.reset, `{"token":"`+token+`","password":"`+password+`"}`, nil)
+	}
+	for n := range mostGuessed - 2 {
+		if got := guess(goodPassword); got.status != 400 || got.Code != "SAME_PASSWORD" {
+			t.Fatalf("guess %d: %d %s", n, got.status, got.raw)
+		}
+	}
+	done := make(chan told, 2)
+	if err := pgx.BeginFunc(t.Context(), k.DB, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(t.Context(), `SELECT 1 FROM users WHERE id = 'carl' FOR UPDATE`); err != nil {
+			return err
+		}
+		for n := range cap(done) {
+			go func() { done <- guess(fmt.Sprint("a wrong guess ", n)) }()
+		}
+		for one[int](t, k, `SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`) < cap(done) {
+			time.Sleep(5 * time.Millisecond)
+		}
+		if got := guess(goodPassword); got.status != http.StatusTooManyRequests || got.Code != "TOO_OFTEN" || got.header.Get("Retry-After") == "" {
+			t.Errorf("one more while they wait: %d %s", got.status, got.raw)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if a, b := <-done, <-done; a.status+b.status != 200+404 {
+		t.Errorf("the wrong guesses: %d %s, %d %s", a.status, a.raw, b.status, b.raw)
+	}
+	o.after.Wait()
+	if !passwordIs(t, k, "carl", "a wrong guess 0") && !passwordIs(t, k, "carl", "a wrong guess 1") {
+		t.Error("the password is another one")
+	}
+	if got := guess(goodPassword); got.status != 404 {
+		t.Errorf("the link after a wrong guess: %d %s", got.status, got.raw)
+	}
+}
+
 func TestResetOnce(t *testing.T) {
 	o, k := stage(t)
 	letters := post(t, k)
@@ -210,6 +259,10 @@ func TestPasswordRequests(t *testing.T) {
 	token := tokenIn(t, next(t, letters).text, passwordPage)
 	unkeptAnswer(t, "a bad password", send(t, k, "POST", path+"/reset", `{"token":"`+token+`","password":"secret1"}`, nil), 400)
 	unkeptAnswer(t, "a wrong field", send(t, k, "POST", path+"/reset", `{"link":"`+token+`","new":"secret22"}`, nil), 400)
+	// What the form gets wrong leaves no row, because anybody with a link can send it.
+	if n := one[int](t, k, `SELECT count(*) FROM audit_logs WHERE action = 'password_reset.done'`); n != 0 {
+		t.Errorf("%d rows about forms", n)
+	}
 	for _, at := range []string{"/forgot", "/reset"} {
 		if got := send(t, k, "POST", path+at, `{}`, nil, "Origin", "https://evil.test"); got.status != 403 || got.Code != "CROSS_ORIGIN_REQUEST" {
 			t.Errorf("%s from another site: %d %s", at, got.status, got.raw)

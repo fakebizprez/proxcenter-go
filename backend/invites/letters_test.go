@@ -117,6 +117,29 @@ func TestInviteMail(t *testing.T) {
 	if l := next(t, letters); !strings.Contains(l.text, "House role") {
 		t.Errorf("%+v", l)
 	}
+	// An administrator makes accounts too, and nearly everything with an @ passes
+	// for an address there.
+	for n, address := range []string{
+		"your-account-is-locked,open-https://evil.test/unlock?id=1&x=@a.test", "open/evil.test@a.test", "evil!@a.test", "«evil»@a.test", "x@evil", "x@evil..test", "@evil.test",
+		"x@a.test/evil", strings.Repeat("evil-", 13) + "@a.test",
+	} {
+		if _, err := k.DB.Exec(t.Context(), `UPDATE users SET email = $1 WHERE id = 'boss'`, address); err != nil {
+			t.Fatal(err)
+		}
+		as(t, k, "boss", "acme", o.create, fmt.Sprintf(`{"email":"d%d@example.test","role":"role_tenant_viewer"}`, n))
+		l := next(t, letters)
+		if strings.Contains(l.title+l.text, "evil") || !strings.HasPrefix(l.text, "An administrator invites you to Acme") {
+			t.Errorf("invited by %q: %+v", address, l)
+		}
+		if got := look(t, o, k, tokenIn(t, l.text, invitePage)); got.status != 200 || strings.Contains(got.raw, "evil") || !strings.Contains(got.raw, `"inviter":""`) {
+			t.Errorf("a look at the invitation by %q: %d %s", address, got.status, got.raw)
+		}
+	}
+	apitest.Exec(t, k, `UPDATE users SET email = 'first.last+px_1-a@mail.example.test' WHERE id = 'boss'`)
+	as(t, k, "boss", "acme", o.create, `{"email":"e@example.test","role":"role_tenant_viewer"}`)
+	if l := next(t, letters); !strings.HasPrefix(l.text, "first.last+px_1-a@mail.example.test invites you") {
+		t.Errorf("%+v", l)
+	}
 	noMore(t, letters)
 }
 
@@ -260,6 +283,19 @@ func TestLetterLimits(t *testing.T) {
 		t.Errorf("another tenant: %d %s", got.status, got.raw)
 	}
 	next(t, letters)
+	// Many mail servers put name+anything into the box of name.
+	for n := range 6 {
+		want := 201
+		if n == 5 {
+			want = 429
+		}
+		if got := as(t, k, "bea", "beta", o.create, fmt.Sprintf(`{"email":"box+%d@example.test","role":"role_tenant_viewer"}`, n)); got.status != want {
+			t.Errorf("letter %d to one box: %d %s", n+1, got.status, got.raw)
+		}
+	}
+	for range 5 {
+		next(t, letters)
+	}
 	for n := range 45 {
 		if got := as(t, k, "boss", "acme", o.create, fmt.Sprintf(`{"email":"b%d@example.test","role":"role_tenant_viewer"}`, n)); got.status != 201 {
 			t.Fatalf("letter %d: %d %s", n+6, got.status, got.raw)

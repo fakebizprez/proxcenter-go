@@ -45,7 +45,7 @@ type office struct {
 	kit     *api.Kit
 	clock   func() time.Time // for the counts
 	letters counts           // by tenant, and by tenant and address
-	guesses counts           // links that do not work, by client, and rows about an invitation
+	guesses counts           // links that do not work, by client, rows about an invitation or an account, and guesses at a password
 
 	asked     counts         // for a new password, by client
 	forgotten counts         // letters about a password, by user
@@ -73,14 +73,14 @@ func (o *office) register(k *api.Kit) {
 	})
 	k.Path("/api/v1/invites/accept", map[string]api.Route{
 		"GET":  {Do: unkept(o.look), Public: "whoever has a link asks what it is for"},
-		"POST": {Do: unkept(o.accept), Public: "somebody new has no session yet", Audit: &audit.Route{Category: category, Action: acceptAction, ResourceType: kind, OmitRequestBody: true}},
+		"POST": {Do: unkept(ownRows(o.accept)), Public: "somebody new has no session yet", Audit: &audit.Route{Category: category, Action: acceptAction, ResourceType: kind, OmitRequestBody: true}},
 	})
 	k.Path("/api/v1/invites/{id}/resend", map[string]api.Route{"POST": {Do: unkept(o.resend), Audit: row("invite.resend")}})
 	k.Path("/api/v1/auth/password/forgot", map[string]api.Route{"POST": {
 		Do: unkept(o.forgot), Public: "whoever forgot their password is not signed in", NoAudit: "the work after the answer writes its own rows",
 	}})
 	k.Path("/api/v1/auth/password/reset", map[string]api.Route{"POST": {
-		Do: unkept(o.reset), Public: "the link from a letter is enough", Audit: &audit.Route{Category: accounts, Action: doneAction, ResourceType: "user", OmitRequestBody: true},
+		Do: unkept(ownRows(o.reset)), Public: "the link from a letter is enough", Audit: &audit.Route{Category: accounts, Action: doneAction, ResourceType: "user", OmitRequestBody: true},
 	}})
 	k.Path("/api/v1/invites/{id}", map[string]api.Route{"DELETE": {Do: unkept(o.revoke), Audit: row("invite.revoke")}})
 }
@@ -90,6 +90,19 @@ func unkept(do func(*api.Call) error) func(*api.Call) error {
 	return func(c *api.Call) error {
 		c.W.Header().Set("Cache-Control", "no-store")
 		return do(c)
+	}
+}
+
+// ownRows is for a public route that writes a row itself for each refusal that
+// needs one, and counts them. Without it every refusal would leave one, also for
+// a form with mistakes, and anybody with a link could fill the log.
+func ownRows(do func(*api.Call) error) func(*api.Call) error {
+	return func(c *api.Call) error {
+		err := do(c)
+		if _, is := refusalText(err); is {
+			audit.HasRow(c.Context())
+		}
+		return err
 	}
 }
 
@@ -225,9 +238,33 @@ func (of offer) check(c *api.Call) error {
 	return rbac.CheckScope(c, of.Tenant, of.Role, of.Scope)
 }
 
-// address is an e-mail address in plain letters. No letter of another alphabet
-// can pass for one of them, and none ends a line or a list of a letter.
-var address = regexp.MustCompile(`^[a-z0-9.!#$%&'*+/=?^_{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$`)
+const atHost = `@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$`
+
+var (
+	// address is an e-mail address in plain letters. No letter of another alphabet
+	// can pass for one of them, and none ends a line or a list of a letter.
+	address = regexp.MustCompile("^[a-z0-9.!#$%&'*+/=?^_{|}~-]+" + atHost)
+	// plain is an address that somebody else may read. An administrator of a tenant
+	// can make an account with nearly any text for an address, also with a link.
+	plain = regexp.MustCompile("^[a-z0-9._+-]{1,64}" + atHost)
+)
+
+// shown returns the address of an inviter for somebody outside of the tenant, or
+// "" when it could be a message.
+func shown(inviter string) string {
+	if len(inviter) > 254 || !plain.MatchString(inviter) {
+		return ""
+	}
+	return inviter
+}
+
+// mailbox is where the letters to an address arrive. Many mail servers put
+// name+anything into the box of name.
+func mailbox(address string) string {
+	name, host, _ := strings.Cut(address, "@")
+	name, _, _ = strings.Cut(name, "+")
+	return name + "@" + host
+}
 
 // readAddress returns an address as the table users has it, or "".
 func readAddress(typed string) string {

@@ -31,7 +31,7 @@ const (
 	guessWindow  = 10 * time.Minute
 	mostGuesses  = 20  // wrong tokens of a client
 	mostTogether = 200 // of all clients, when the server does not know them
-	mostRefusals = 20  // rows about one invitation
+	mostRefusals = 20  // rows about one invitation, or about the link of one account
 )
 
 // errLink is the only answer for a link that does not work, whatever the reason.
@@ -165,17 +165,15 @@ func (o *office) broken(c *api.Call, p *promise, reason string) error {
 		return fmt.Errorf("note why an invitation does not work: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		audit.HasRow(c.Context())
 		return errLink
 	}
 	return o.refused(c, p.row(p.Tenant, reason), errLink)
 }
 
-// hidden turns an invitation down for a reason about the account of a person.
+// hidden turns an invitation down for a reason about a person or their account.
 // Only the provider reads it: the inviter may not learn who has an account.
 func (o *office) hidden(c *api.Call, p *promise, reason string, answer error) error {
 	if _, ok := o.guesses.use(o.clock(), limit{kind + " " + p.id, mostRefusals}); !ok {
-		audit.HasRow(c.Context())
 		return answer
 	}
 	return o.refused(c, p.row(authz.DefaultTenant, reason), answer)
@@ -195,12 +193,12 @@ func (o *office) look(c *api.Call) error {
 	return c.JSON(http.StatusOK, map[string]any{"data": struct {
 		Tenant   string         `json:"tenant"`
 		Role     string         `json:"role"`
-		Inviter  string         `json:"inviter"`
+		Inviter  string         `json:"inviter"` // the address, or "" when it is no plain one
 		Email    string         `json:"email"`
 		Expires  web.Time       `json:"expires"`
 		Password bool           `json:"password"` // somebody new may set one
 		Provider *signin.SignOn `json:"provider"` // that knows the address
-	}{p.tenant, p.roleName, p.address, p.Email, web.Time{Time: p.ends}, p.way.Password, p.way.Provider}})
+	}{p.tenant, p.roleName, shown(p.address), p.Email, web.Time{Time: p.ends}, p.way.Password, p.way.Provider}})
 }
 
 func (o *office) accept(c *api.Call) error {
@@ -210,7 +208,6 @@ func (o *office) accept(c *api.Call) error {
 		Password *string `json:"password"` // only from somebody new
 	}
 	if err := decode(c, &in); err != nil {
-		audit.HasRow(c.Context()) // anybody can send this
 		return err
 	}
 	p, err := o.find(c, in.Token)
@@ -247,7 +244,7 @@ func (o *office) welcome(c *api.Call, p *promise, name, password string) error {
 	ctx := c.Context()
 	switch {
 	case !p.way.Password:
-		return errSignInThere
+		return o.hidden(c, p, "Somebody new sent a password, and the identity provider of the tenant knows the address", errSignInThere)
 	case name == "" || utf8.RuneCountInString(name) > longestName || strings.ContainsFunc(name, unicode.IsControl):
 		return signin.RefuseField("name", "NAME", fmt.Sprintf("Enter a name of up to %d characters.", longestName))
 	}
