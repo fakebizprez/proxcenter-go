@@ -1,6 +1,6 @@
 # Installing ProxCenter
 
-ProxCenter is a server, a PostgreSQL 16 database, a small program that makes PDF files, and an app for macOS. People use the app. In a browser, the server only shows its address.
+ProxCenter is a server, a PostgreSQL 16 database, a small program that makes PDF files, and an app for macOS. The provider uses the app. The people of a tenant use the portal in the browser, see “The portal for tenants” below.
 
 ## The server with Docker
 
@@ -86,3 +86,14 @@ A database of the original ProxCenter is taken over if it has all migrations of 
   3. For each version, raise `version` there, run `packaging/app.sh` with `MYGO_UPDATER_PRIVATE_KEY` set to the text of the key, and put the files of `desktop/build` at that address, the `.json` files last.
 
   Without these steps the app never looks for updates.
+
+## The portal for tenants
+
+It is part of the server, at `/portal` below the address in `NEXTAUTH_URL`. There is nothing to install or to switch on. `docs/portal.md` is its design.
+
+- **Who gets in:** everybody with an account. Its machines are for tenants with virtual datacenters. A tenant with clusters of its own finds only its accounts there, and the provider is led to the app. A role decides what somebody sees and may do, as it does for the API. The provider makes the tenant, its virtual datacenter and its first administrator in the app.
+- **`NEXTAUTH_URL` must be the address in the browser.** The way back from an identity provider and its cookies belong to it. Without `https://`, a password goes over the network in the clear.
+- **A reverse proxy** must pass on the name in `Host`, `X-Forwarded-Proto` and `X-Forwarded-For`, and WebSockets below `/ws/console/`, or no screen opens. It must wait at least 3 minutes for an answer, because a change of networks can take two. It must not add or change `Content-Security-Policy` and `Referrer-Policy`.
+- **A tenant with its own single sign-on** has the address `/portal/sign-in?at=` and its short name. Give them that one: the plain page does not name customers, so it has no button for theirs.
+- **Looks:** name, logo, color and the links for help are those of the route `settings/branding`. The app has no page for them yet.
+- **No portal:** block `/portal` in the proxy. The links in invitations and in letters for a new password lead there too.
