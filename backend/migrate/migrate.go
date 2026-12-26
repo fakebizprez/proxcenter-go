@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -15,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -94,6 +96,9 @@ func Apply(ctx context.Context, db *pgxpool.Pool, log *slog.Logger, files fs.FS)
 			_, err := tx.Exec(ctx, `INSERT INTO schema_migrations (name, sum) VALUES ($1, $2)`, f.name, f.sum)
 			return err
 		})
+		if mixed(err) {
+			return fmt.Errorf("the migration %s changed nothing, because the database has parts of it already although it is not noted. Usually a copy was restored over a newer one. Restore it into an empty database, as docs/install.md says under \"Going back\": %w", f.name, err)
+		}
 		if err != nil {
 			return fmt.Errorf("the migration %s failed and changed nothing: %w", f.name, err)
 		}
@@ -107,6 +112,12 @@ func Apply(ctx context.Context, db *pgxpool.Pool, log *slog.Logger, files fs.FS)
 		return fmt.Errorf("the database was changed by a newer version of ProxCenter (%s). Start that version, or go back to a copy of the database from before", slices.Max(names))
 	}
 	return nil
+}
+
+// mixed reports whether a migration failed because what it makes is there already.
+func mixed(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && slices.Contains([]string{"42P07", "42701", "42710"}, pg.Code) // a table or an index, a column, and a type or a constraint
 }
 
 // applied returns the migrations that a database has.
