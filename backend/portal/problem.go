@@ -32,6 +32,7 @@ import (
 type problem struct {
 	kind   kind
 	status int
+	code   string // of the route
 	say    string // what stands in the way
 	do     string // what a person can do
 	sure   bool   // nothing was changed
@@ -177,13 +178,20 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 		Look                                thing
 		Seen                                string
 		Changes, Wakes, Effects, Violations []string
-		Details                             struct {
+		Data                                struct {
+			Seen           string
+			Changes, Wakes []string
+		}
+		Details struct {
 			FieldErrors map[string][]string
 			FormErrors  []string
 		}
 	}
 	_ = json.Unmarshal(a.Body, &said) // what does not fit stays empty
-	no := &problem{status: a.Status, retry: v.here(), keyed: q.key, said: said.Error}
+	if said.Seen == "" {              // some routes answer a question with all of how a thing is
+		said.Seen, said.Changes, said.Wakes = said.Data.Seen, said.Data.Changes, said.Data.Wakes
+	}
+	no := &problem{status: a.Status, code: said.Code, retry: v.here(), keyed: q.key, said: said.Error}
 	known, found := v.wordsFor(said.Code, said.Error)
 	denied, isRight := strings.CutPrefix(said.Error, "Permission denied: ")
 
@@ -543,13 +551,11 @@ func (v *visit) unchanged(no *problem) string {
 
 // lines are what a page of its own says below its heading.
 func (no *problem) lines(v *visit) (out []string) {
-	if !strings.HasPrefix(no.say, no.heading()) {
-		out = append(out, no.say)
+	say := no.say
+	if strings.HasPrefix(say, no.heading()) {
+		say = ""
 	}
-	if no.look != "" {
-		out = append(out, no.look)
-	}
-	for _, line := range []string{no.do, v.unchanged(no)} {
+	for _, line := range []string{say, no.look, no.do, v.unchanged(no)} {
 		if line != "" {
 			out = append(out, line)
 		}

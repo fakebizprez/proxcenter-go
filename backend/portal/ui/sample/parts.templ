@@ -98,6 +98,14 @@ templ parts(brand ui.Brand) {
 				@ui.Pick{Name: "allow", Label: "It may", Many: true, Error: "Choose at least one.", Choices: []ui.Choice{
 					{Value: "in", Word: "Take calls", Chosen: true}, {Value: "out", Word: "Call others"},
 				}}
+				for _, line := range []string{"1", "2"} {
+					@ui.Line{Name: "Address " + line}.With() {
+						<div class="pair">
+							@ui.Field{Name: "address." + line, Label: "Address", Mono: true}
+							@ui.Field{Name: "card." + line, Label: "Card"}
+						</div>
+					}
+				}
 				@ui.Pick{Name: "backup", Many: true, Choices: []ui.Choice{{Value: "yes", Word: "Back it up every night", Under: "It costs €0.10 for each GiB and month."}}}
 			}
 		}

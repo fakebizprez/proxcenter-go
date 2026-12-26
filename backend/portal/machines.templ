@@ -4,7 +4,7 @@ import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
 
 templ machinesPage(v *visit, list []machine, pages ui.Pages, found, all int, partial bool) {
 	@ui.Live{ID: "count"}.With() {
-		@ui.Head{Title: "Machines", Under: []templ.Component{ui.Text(howMany(found, all, v.vdc.Name))}, Acts: v.toNewMachine()}
+		@ui.Head{Title: "Machines", Under: []templ.Component{ui.Text(howMany(found, all, v.vdc.Name))}, Acts: append(only(all > 0, ui.Button{Word: "Walls", To: address("machines", "walls")}), v.toNewMachine()...)}
 		if partial {
 			@ui.Note{Kind: ui.Care, Title: "This list may lack something.", Text: "The cluster did not answer everything. Look again in a moment."}
 		}

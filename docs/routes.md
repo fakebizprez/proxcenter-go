@@ -60,22 +60,20 @@ The portal for tenants has pages and files below `/portal`. They are no routes o
 
 AI agents use `/mcp` with an API token. It is no route of the API either: each of its tools calls one that is, see `docs/mcp.md`. What agents may do with a token is `settings/api-tokens/{id}/mcp` (GET, PUT), for `admin.apitokens` and a signed-in person only.
 
-For the portal, three routes do more than those of Node:
 For the portal, some routes do more than those of Node:
 
 - GET `connections/{id}/guests/{type}/{node}/{vmid}/config` has in `pendingDelete` what is out of the configuration, but in use until the next start of the guest, such as a card that is still connected.
+- GET, POST and PUT `firewall/vms/{connectionId}/{node}/{vmType}/{vmid}`, and PUT and DELETE of its `rules/{pos}`, also work for somebody of a tenant with virtual datacenters who holds `vm.firewall` on the guest, with narrower rules, see “What tenants cannot do today” in `docs/portal.md`.
 - PUT `connections/{id}/guests/{type}/{node}/{vmid}/config` takes `seen`, the digest of the configuration that somebody saw. If it is another one now, it answers 409 and changes nothing.
 - GET `connections/{id}/guests/{type}/{node}/{vmid}/status` answers `paused: true` for a machine that was paused. Its `status` stays `running`, as Proxmox has it.
 - GET `vdcs` and GET `admin/vdcs/{id}/usage` keep the figures of before while a cluster does not answer, with their `lastSyncedAt`. Node writes zeros then. A vDC that was never counted has no `usage`.
 
 ## Requests that can be sent again
 
-These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second guest or zone, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
+These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second one, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
 
 - `admin/dns-servers`, `admin/dns-servers/{id}/zones` and `vdcs/{id}/dns/zones`
 - `admin/database-platforms`
-These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second one, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
-
 - `connections/{id}/backup-jobs`
 - `connections/{id}/guests/{type}/{node}`
 - `connections/{id}/guests/{type}/{node}/{vmid}/clone`

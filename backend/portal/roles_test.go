@@ -63,6 +63,16 @@ var everyPage = []struct {
 	{old + "/replace", [5]int{200, 403, 403, 403, 404}},
 	{web + "/copy", [5]int{200, 403, 403, 403, 404}}, // and this on the cluster, for a number
 	{web + "/delete", [5]int{200, 403, 403, 200, 404}},
+	{web + "/firewall", [5]int{200, 403, 403, 200, 404}},
+	{web + "/firewall/rules/new", [5]int{200, 403, 403, 200, 404}},
+	{web + "/firewall/rules/0", [5]int{200, 403, 403, 200, 404}},
+	{web + "/firewall/rules/0/up", [5]int{200, 403, 403, 200, 404}}, // it leads to the rule
+	{web + "/firewall/rules/0/delete", [5]int{200, 403, 403, 200, 404}},
+	{"/portal/machines/walls", [5]int{200, 200, 200, 200, 200}},
+	{web + "/walls/hold", [5]int{200, 403, 403, 200, 404}},
+	{web + "/walls/extra", [5]int{200, 403, 403, 200, 404}},
+	{web + "/walls/outbound", [5]int{200, 403, 403, 200, 404}},
+	{web + "/walls/open", [5]int{200, 403, 403, 200, 404}},
 
 	{"/portal/machines/new", [5]int{200, 403, 403, 403, 200}}, // it asks for the right on the cluster
 	{"/portal/machines/new/production/image", [5]int{200, 403, 403, 403, 404}},
@@ -139,6 +149,7 @@ func TestEveryPageEveryRole(t *testing.T) {
 	s.Exec(`INSERT INTO users (id, tenant_id, email, name, role, auth_provider, service_account, enabled, created_at, updated_at) VALUES ('bot', 'acme', 'bot@service-account.invalid', 'bot', 'viewer', 'service_account', true, true, now(), now())`,
 		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('bot', 'acme', true, now())`,
 		`INSERT INTO api_tokens (id, tenant_id, name, token_hash, token_prefix, service_account_id, scopes, updated_at) VALUES ('deploy', 'acme', 'deploy', 'x', 'pxc_x', 'bot', '["vms:read"]', now())`)
+	ruled(s)
 	for i, who := range []string{portaltest.Admin, portaltest.Operator, portaltest.Viewer, portaltest.OneVDC, portaltest.Neighbor} {
 		s.Run(who, func(s *portaltest.Stage) {
 			b := s.As(who)
