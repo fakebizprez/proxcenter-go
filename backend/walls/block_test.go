@@ -487,3 +487,50 @@ func TestOneWithoutTheOther(t *testing.T) {
 		t.Errorf("without both the guest is\n%s, and was\n%s", now, was)
 	}
 }
+
+// Proxmox cuts the last byte of some letters off a comment. The rule is still ours, and
+// is there once.
+func TestNoteThatProxmoxCuts(t *testing.T) {
+	s := standing(t)
+	s.lab.NameServers("192.0.2.53")
+	for _, note := range []string{"déjà", "Š", "СССР", "vu", "à la carte"} {
+		s.must(100, `{"outbound":{"blocked":true,"allowed":[{"to":"10.9.1.0/24","note":"`+note+`"}]}}`)
+		s.goes(100, "10.0.0.3", "10.9.1.7", "tcp", 443, lab.All)
+		s.goes(100, "10.0.0.3", "10.9.2.7", "tcp", 443, lab.None)
+		if n := strings.Count(strings.Join(s.lab.Rules(100), "\n"), "10.9.1.0/24"); n != 1 {
+			t.Errorf("%s: %d rules", note, n)
+		}
+		if did := s.round(); len(did) != 0 {
+			t.Errorf("%s: the job changes %q", note, did)
+		}
+	}
+	s.must(100, unlock)
+	if got := s.lab.Rules(100); len(got) != 0 {
+		t.Errorf("these rules are left: %q", got)
+	}
+}
+
+// Whatever a version of Proxmox may do to a comment, the job never adds without end.
+func TestNoteThatNobodyKnows(t *testing.T) {
+	s := standing(t)
+	s.lab.NameServers("192.0.2.53")
+	s.must(100, block)
+	s.lab.Changed = func(string) {
+		s.lab.Edit("guest/100", func(rows []setting) []setting {
+			for _, r := range rows {
+				if text, _ := r["comment"].(string); strings.Contains(text, "allowed") && !strings.HasSuffix(text, "?") {
+					r["comment"] = text + "?"
+				}
+			}
+			return rows
+		})
+	}
+	s.put("root", 100, `{"outbound":{"blocked":true,"allowed":[{"to":"10.9.1.0/24","note":"office"}]}}`)
+	for range 5 {
+		s.round()
+	}
+	if n := strings.Count(strings.Join(s.lab.Rules(100), "\n"), "10.9.1.0/24"); n < 1 || n > 2 {
+		t.Errorf("%d rules", n)
+	}
+	s.goes(100, "10.0.0.3", "10.9.1.7", "tcp", 443, lab.All)
+}

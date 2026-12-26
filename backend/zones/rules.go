@@ -338,7 +338,7 @@ func begin(n *named, path, key, name, comment string) (*write, error) {
 		return firewall.Post(path, proxmox.Form{{key, name}, {"comment", comment}}, ""), nil
 	case !n.ours():
 		return nil, fmt.Errorf("Proxmox has something named %s that does not carry our mark, so it was not touched", name)
-	case n.Comment != comment:
+	case !firewall.SameComment(n.Comment, comment):
 		return firewall.Post(path, proxmox.Form{{key, name}, {"rename", name}, {"comment", comment}}, n.Digest), nil
 	}
 	return nil, nil

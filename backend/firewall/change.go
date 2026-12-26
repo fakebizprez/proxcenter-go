@@ -98,6 +98,19 @@ func Change(ctx context.Context, p *proxmox.Client, conn proxmox.Connection, set
 	return errors.New("this step does not come to an end")
 }
 
+// SameComment reports whether two comments are one for Proxmox. It keeps a rule as a line
+// of bytes, and takes from its end what Perl holds for a blank. The byte A0 is one, and
+// letters such as “à” end with it. What is left of the letter becomes U+FFFD.
+func SameComment(a, b string) bool { return kept(a) == kept(b) }
+
+func kept(comment string) string {
+	end := len(comment)
+	for end > 0 && strings.IndexByte(" \t\xA0", comment[end-1]) >= 0 {
+		end--
+	}
+	return strings.TrimSpace(strings.ToValidUTF8(comment[:end], "\uFFFD"))
+}
+
 func isClash(err error) bool {
 	text := strings.ToLower(err.Error())
 	return strings.Contains(text, "detected modified configuration") || strings.Contains(text, "file changed by other user")

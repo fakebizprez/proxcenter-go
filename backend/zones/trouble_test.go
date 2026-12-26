@@ -563,3 +563,14 @@ func TestSaid(t *testing.T) {
 		}
 	}
 }
+
+// Proxmox cuts the last byte of some letters off a comment, also off the name of a zone.
+// That is no change that somebody made.
+func TestNameThatProxmoxCuts(t *testing.T) {
+	s := standing(t)
+	s.set("Café déjà", watched, public, 100)
+	s.apply()
+	if p := s.plan(""); len(kindsOf(p)) != 0 {
+		t.Errorf("after it was applied there is still %q to do", kindsOf(p))
+	}
+}

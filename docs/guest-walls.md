@@ -114,6 +114,8 @@ How it behaves:
 
 The comments start with `[pc-wall]`. Those of rules go on with `name server`, `name server, typed in` or `allowed: ` and the note. An IP set with such a name but without our mark was made by a person. That guest is left out as a whole, and the page says which set is in the way.
 
+Proxmox does not give back each comment as it was sent. It keeps a rule as a line of bytes and takes the blanks from its end, and for Perl the byte `A0` is one. So “déjà” comes back as “déj” and U+FFFD, and the same happens to “Š” or “Р”. `firewall.SameComment` compares comments as Proxmox leaves them, here, for public addresses and for zones. If a version of Proxmox does something else to a comment, a rule that does the same is taken away before another one is added. So rules never pile up, and one of them is always there. A restored guest shows such a note as Proxmox has it.
+
 A new set is filled under the name `pcw-net0` and then renamed. An empty set under the real name would cut the card off until the nodes read the next change. For the same reason a set changes entry by entry and is never made anew. To take it away, it is renamed first.
 
 Proxmox takes no entry with a prefix of 0. “Everything” is `0.0.0.0/1`, `128.0.0.0/1`, `::/1`, `8000::/1`, `fe80::/11` and `fea0::/11`. The last two are needed because Proxmox adds an exception for `fe80::/10`. A network without its gateway and the taken addresses is written as the smaller networks that are left. To take one more address out, the smaller networks go in first, and then the larger one goes.

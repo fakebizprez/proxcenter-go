@@ -256,6 +256,11 @@ func (r rule) form() proxmox.Form {
 
 // same reports whether a rule of Proxmox is exactly this one.
 func (r rule) same(o object) bool {
+	return r.does(o) && firewall.SameComment(r.Comment, word(o["comment"]))
+}
+
+// does is same, whatever the comment is.
+func (r rule) does(o object) bool {
 	for _, key := range []string{"source", "sport", "macro", "iface", "icmp-type"} {
 		if word(o[key]) != "" {
 			return false
@@ -263,7 +268,7 @@ func (r rule) same(o object) bool {
 	}
 	log := word(o["log"])
 	return word(o["type"]) == "out" && word(o["action"]) == "ACCEPT" && isOn(o["enable"]) && (log == "" || log == "nolog") &&
-		r == rule{word(o["dest"]), word(o["proto"]), word(o["dport"]), word(o["comment"])}
+		r == rule{word(o["dest"]), word(o["proto"]), word(o["dport"]), r.Comment}
 }
 
 func (r rule) words() string {
@@ -351,9 +356,16 @@ func (w *work) addRules(ctx context.Context, p plan) error {
 			return nil, err
 		}
 		for _, want := range slices.Backward(p.Rules) {
-			if !slices.ContainsFunc(w.Rules, want.same) {
-				return firewall.Post(w.g.wall("/rules"), want.form(), ""), nil
+			if slices.ContainsFunc(w.Rules, want.same) {
+				continue
 			}
+			// Of rules that do the same, one that is too much may stay until this one is
+			// there. More are what Proxmox made of it before, and must not pile up.
+			twins := slices.DeleteFunc(w.tooMuch(p), func(i int) bool { return !want.does(w.Rules[i]) })
+			if len(twins) > 1 {
+				return w.dropRule(twins[0]), nil
+			}
+			return firewall.Post(w.g.wall("/rules"), want.form(), ""), nil
 		}
 		return nil, nil
 	})
@@ -386,9 +398,13 @@ func (w *work) dropRules(ctx context.Context, p plan) error {
 		if len(all) == 0 {
 			return nil, nil
 		}
-		digest, _ := w.Rules[all[0]]["digest"].(string)
-		return firewall.Delete(w.g.wall("/rules/"+strconv.Itoa(all[0])), digest), nil
+		return w.dropRule(all[0]), nil
 	})
+}
+
+func (w *work) dropRule(at int) *firewall.Write {
+	digest, _ := w.Rules[at]["digest"].(string)
+	return firewall.Delete(w.g.wall("/rules/"+strconv.Itoa(at)), digest)
 }
 
 // mayBlock refuses to block what goes out where that would do nothing, or cut the

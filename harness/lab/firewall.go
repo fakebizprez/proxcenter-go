@@ -135,6 +135,18 @@ func (c *Cluster) Shelves() map[string][]string {
 	return out
 }
 
+// read is what a comment is after Proxmox wrote it into a .fw file and read it again.
+// generic_fw_config_parser takes the blanks from both ends of a line of bytes, and for
+// Perl the byte A0 is one, which some letters end with, such as “à”. What is left of
+// such a letter becomes U+FFFD.
+func read(comment string) string {
+	b := []byte(strings.TrimLeft(comment, " \t"))
+	for len(b) > 0 && (b[len(b)-1] == ' ' || b[len(b)-1] == '\t' || b[len(b)-1] == 0xA0) {
+		b = b[:len(b)-1]
+	}
+	return strings.ToValidUTF8(string(b), "\uFFFD")
+}
+
 func digest(v any) string {
 	raw, _ := json.Marshal(v)
 	sum := sha1.Sum(raw) //nolint:gosec // as Proxmox does it
@@ -233,12 +245,12 @@ func index(all map[string]*shelf, key, method string, form url.Values) any {
 		s := all[rename]
 		delete(all, rename)
 		if all[name] = s; form.Has("comment") {
-			s.comment = form.Get("comment")
+			s.comment = read(form.Get("comment"))
 		}
 	case all[name] != nil:
 		return refuse(400, wrong+"%s: %s '%s' already exists", key, what, name)
 	default:
-		all[name] = &shelf{comment: form.Get("comment")}
+		all[name] = &shelf{comment: read(form.Get("comment"))}
 	}
 	return nil
 }
@@ -256,7 +268,7 @@ func entries(all map[string]*shelf, method string, path []string, form url.Value
 		row["nomatch"] = 1
 	}
 	if form.Get("comment") != "" {
-		row["comment"] = form.Get("comment")
+		row["comment"] = read(form.Get("comment"))
 	}
 	switch {
 	case method == "GET" && one == "":
@@ -316,6 +328,8 @@ func (c *Cluster) ruleList(rows *[]obj, sets map[string]*shelf, method string, p
 				delete(r, key)
 			case key == "enable":
 				r[key], _ = strconv.Atoi(v)
+			case key == "comment":
+				r[key] = read(v)
 			default:
 				r[key] = v
 			}
