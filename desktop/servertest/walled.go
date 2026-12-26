@@ -33,7 +33,7 @@ func Walled(t testing.TB, db *pgxpool.Pool, tenant, cluster string) {
 		args []any
 	}{
 		{`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, sdn_zone_name) VALUES ('v1', $1, $2, 'Shop', 'shop', 'vdc-acme-shop', 'z')`, []any{tenant, cluster}},
-		{`INSERT INTO vdc_nodes (id, vdc_id, node_name) VALUES ('n1', 'v1', 'pve1')`, nil},
+		{`INSERT INTO vdc_nodes (id, vdc_id, node_name) VALUES ('n1', 'v1', 'pve1') ON CONFLICT DO NOTHING`, nil},
 		{`INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, vxlan_tag) VALUES ('n', 'v1', 'front', 'Front', 1)`, nil},
 		{`INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway) VALUES ('s', 'n', '10.0.0.0/28', '10.0.0.1')`, nil},
 	} {
