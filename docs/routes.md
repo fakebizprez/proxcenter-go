@@ -47,9 +47,6 @@ Node has nothing like these:
 - `admin/dns-servers/{id}/grants/{vdcId}`: PUT, DELETE, `admin/dns-servers/{id}/zones`: GET, POST, and `admin/dns-servers/{id}/held/{name}`: DELETE. Who may use a server, a zone on the word of the provider, and the end of a hold, with `admin.settings.vdcs`
 - `vdcs/{id}/dns/zones`: GET, POST, `vdcs/{id}/dns/zones/{zoneId}`: GET, DELETE, with `prove` and `look` (POST) and `file` (GET) below it. With `dns.view` and `dns.manage` over the whole vDC
 - `vdcs/{id}/dns/zones/{zoneId}/records`: GET, and `vdcs/{id}/dns/zones/{zoneId}/records/{type}/{name}`: GET, PUT, DELETE
-
-Node has nothing like these:
-
 - `admin/database-platforms`: GET, POST, see `docs/databases.md`
 - `admin/database-platforms/check`: POST
 - `admin/database-platforms/{id}`: GET, PUT, DELETE
@@ -68,10 +65,6 @@ The portal for tenants has pages and files below `/portal`. They are no routes o
 
 AI agents use `/mcp` with an API token. It is no route of the API either: each of its tools calls one that is, see `docs/mcp.md`. What agents may do with a token is `settings/api-tokens/{id}/mcp` (GET, PUT), for `admin.apitokens` and a signed-in person only.
 
-- `vdcs/{id}/costs` and `vdcs/{id}/costs/export`: GET, with `costs.view` over the whole vDC. The provider needs `admin.settings.view` and `reports.view`. `vdcs/{id}/costs/budget`: PUT, for a tenant with `costs.manage`. See `docs/tenant-costs.md`
-- `admin/showback/tenants`: GET, `admin/showback/tenants/{tenantId}`: PUT, `admin/showback/tenants/{tenantId}/months/{month}/rework`: POST, and `admin/showback/meters`: GET, PUT. The provider with `admin.settings`. See `docs/tenant-costs.md`
-- `vdcs/{id}/balancer-certificates`: GET, POST, and `vdcs/{id}/balancer-certificates/{certificate}`: PUT, DELETE. With the same two permissions
-- `vdcs/{id}/balancers`: GET, POST, and `vdcs/{id}/balancers/{balancer}`: GET, PUT, DELETE with `?name=`. `vdcs/{id}/balancers/{balancer}/health`: GET. `vdcs/{id}/balancers/{balancer}/continue` and `vdcs/{id}/balancers/{balancer}/renew`: POST. With `balancer.view` to look and `balancer.manage` to change, see `docs/load-balancers.md`
 - `vdcs/{id}/balancers`: GET, POST, and `vdcs/{id}/balancers/{balancer}`: GET, PUT, DELETE with `?name=`. `vdcs/{id}/balancers/{balancer}/health`: GET. `vdcs/{id}/balancers/{balancer}/continue` and `vdcs/{id}/balancers/{balancer}/renew`: POST. With `balancer.view` to look and `balancer.manage` to change, see `docs/load-balancers.md`
 - `vdcs/{id}/balancer-certificates`: GET, POST, and `vdcs/{id}/balancer-certificates/{certificate}`: PUT, DELETE. With the same two permissions
 - `admin/public-ip-pools`: GET, POST, and `admin/public-ip-pools/{id}`: GET, PUT, DELETE. `admin/public-ip-pools/{id}/grants/{vdcId}`: PUT, DELETE. `admin/public-ip-pools/{id}/addresses`: GET. `admin/public-ip-pools/{id}/look`: POST, and `admin/public-ip-pools/{id}/addresses/{ipId}/settle`: POST. The provider with `admin.settings.view` to look and `admin.settings.vdcs` to change. See `docs/public-addresses.md`
