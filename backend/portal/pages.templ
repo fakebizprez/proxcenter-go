@@ -123,6 +123,18 @@ templ noVDCs(v *visit) {
 	@ui.Empty{Title: "There is no virtual datacenter for you yet", Text: "The provider makes one for your tenant, and an administrator of " + v.tenant.Name + " gives you a role in it."}
 }
 
+// otherPersonPage answers a form that was made for somebody who has worked in this
+// browser before.
+templ otherPersonPage(v *visit) {
+	@ui.Head{Title: v.title}
+	@ui.Part{Title: "What now"}.With() {
+		<p>You are signed in as { v.person.Email } now, and the form was made for another account. Nothing was sent.</p>
+		<div class="send">
+			@ui.Button{Word: "Go to the first page", To: home}
+		</div>
+	}
+}
+
 // otherTenantPage answers a form that was made while its reader worked in another
 // tenant. from is empty when it is none of theirs.
 templ otherTenantPage(v *visit, from tenant) {

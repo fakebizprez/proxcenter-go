@@ -203,6 +203,9 @@ func TestSealedIsForOne(t *testing.T) {
 		t.Helper()
 		var values []string
 		for name, all := range p.Form(button) {
+			if name == "person" { // it is no secret, so the seal has to hold without it
+				all = []string{"second"}
+			}
 			values = append(values, name, all[0])
 		}
 		s.Lab.Changes()

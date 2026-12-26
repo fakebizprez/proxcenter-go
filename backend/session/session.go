@@ -13,12 +13,20 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
+
+// LongestName is how many characters the name of a person may have. The cookie holds it,
+// and nobody can sign in with one that no browser takes.
+const LongestName = 200
+
+// LongName reports whether a name has more than that.
+func LongName(name string) bool { return utf8.RuneCountInString(name) > LongestName }
 
 // How often the last use of a session is written.
 const touchEvery = time.Minute
