@@ -103,6 +103,40 @@ func TestRestore(t *testing.T) {
 	}
 }
 
+// The operator does not say why a restore fails. The work reads it in the log of the jobs.
+func TestRestoreFails(t *testing.T) {
+	s := serving(t)
+	id := s.created()
+	d := s.row(id)
+	restore := func(name string) string {
+		t.Helper()
+		status, out := s.ask("ann", "POST", mine, order(from(id, nil), set("name", name)))
+		if status != http.StatusAccepted {
+			t.Fatalf("%d %v", status, out)
+		}
+		return out["data"].(obj)["id"].(string)
+	}
+	// Somebody emptied the bucket behind our back.
+	for _, k := range s.bucket.Keys() {
+		s.bucket.Drop(k)
+	}
+	if got := s.done(restore("empty")); got["state"] != "failed" || got["problem"] != errNoBackup.text {
+		t.Errorf("without a backup in the bucket: %v", got)
+	}
+	// Something that nobody has words for, three times.
+	s.pg.Rest(true)
+	again := restore("odd")
+	object := s.row(again).Object
+	for i := range tries {
+		pod := core + "/" + d.Namespace + "/pods/" + object + "-1-full-recovery-" + fmt.Sprint(i)
+		s.kube.Log(pod, "something odd on leaky-node")
+		s.kube.Put(t, pod, `{"kind":"Pod","apiVersion":"v1","metadata":{"labels":{"cnpg.io/cluster":"`+object+`","cnpg.io/jobRole":"full-recovery"}},"status":{"phase":"Failed"}}`)
+	}
+	if got := s.done(again); got["state"] != "failed" || got["problem"] != errNoRestore.text || strings.Contains(fmt.Sprint(got), "leaky") || !strings.Contains(s.story(), "something odd") {
+		t.Errorf("a restore that fails: %v\n%s", got, s.story())
+	}
+}
+
 func TestWrongRestores(t *testing.T) {
 	s := serving(t)
 	id := s.created(set("storageGb", 30))

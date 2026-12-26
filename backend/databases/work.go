@@ -50,7 +50,7 @@ var (
 	aDisk    = step{Key: "disks", Title: "Grow its disks"}
 	aBackup  = step{Key: "backup", Title: "Take a last backup"}
 	aRemoval = step{Key: "remove", Title: "Delete it"}
-	aWaste   = step{Key: "gone", Title: "Wait until its disks are gone"}
+	aGone    = step{Key: "gone", Title: "Wait until its disks are gone"}
 	aClear   = step{Key: "clear", Title: "Clear up, and keep its backups"}
 	aFiles   = step{Key: "files", Title: "Delete its backups"}
 )
@@ -67,8 +67,8 @@ var works = map[string]struct {
 	"storage":   {"Give it more storage", "changing", []step{aSpace, anUpdate, aDisk}},
 	"instances": {"Change the instances", "changing", []step{aRoom, aSpace, anUpdate, aWait}},
 	"image":     {"Install a newer version", "changing", []step{aSpace, anUpdate, aWait}},
-	"delete":    {"Delete the database", "deleting", []step{aBackup, aRemoval, aWaste, aClear}},
-	"deleteNow": {"Delete the database", "deleting", []step{aRemoval, aWaste, aClear}},
+	"delete":    {"Delete the database", "deleting", []step{aBackup, aRemoval, aGone, aClear}},
+	"deleteNow": {"Delete the database", "deleting", []step{aRemoval, aGone, aClear}},
 	"purge":     {"Delete the backups", "deleting", []step{aFiles}},
 	"settle":    {"Take over the database", "changing", []step{aSpace, aLogin, anUpdate, anIP, aWait}},
 	"forget":    {"Give up the database", "deleting", []step{aClear}},

@@ -364,6 +364,33 @@ func TestDeleteUnready(t *testing.T) {
 	}
 }
 
+// One that is still being made need not be waited for: it holds nothing yet.
+func TestDeleteWhileMaking(t *testing.T) {
+	s := serving(t)
+	s.pg.Rest(true)
+	_, out := s.ask("ann", "POST", mine, order())
+	id := out["data"].(obj)["id"].(string)
+	d := s.row(id)
+	if status, out := s.ask("ann", "DELETE", mine+"/"+id+"?name=shop", nil); status != http.StatusAccepted {
+		t.Fatalf("%d %v", status, out)
+	}
+	s.runs.Wait()
+	if status, out := s.ask("ann", "GET", mine+"/"+id, nil); status != http.StatusNotFound || len(s.kube.Paths(d.Object)) != 0 {
+		t.Errorf("%d %v, and %v\n%s", status, out, s.kube.Paths(d.Object), s.story())
+	}
+	s.pg.Rest(false)
+	id = s.created()
+	s.pg.Rest(true)
+	if status, out := s.ask("ann", "PATCH", mine+"/"+id, obj{"size": "large"}); status != http.StatusAccepted {
+		t.Fatalf("%d %v", status, out)
+	}
+	if status, out := s.ask("ann", "DELETE", mine+"/"+id+"?name=shop", nil); status != http.StatusConflict || out["code"] != "BUSY" {
+		t.Errorf("one that serves, during a change: %d %v", status, out)
+	}
+	s.pg.Rest(false)
+	s.done(id)
+}
+
 // The cluster breaks at each change of a deletion. Going on ends it, and takes one last
 // backup at most for each try.
 func TestDeleteGoesOn(t *testing.T) {

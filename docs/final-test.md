@@ -15,6 +15,7 @@ Read these files in this order. The first ones can do the most harm.
 | Installs updates over SSH and restarts nodes and Backup Servers | `backend/updates` |
 | Destroys monitors, disks, pools and filesystems of Ceph | `backend/ceph` |
 | Builds and destroys Kubernetes clusters, and restores their database | `backend/k8sbuild`, `backend/k8sclusters/remove.go`, `backend/k8sbricks/run.go` |
+| Makes and deletes the databases of tenants with their disks and backups, decides who gets through to them, and shows their passwords | `backend/databases`, above all `delete.go`, `allowed.go`, `objects.go`, `password.go` and `settle.go`, and `backend/k8stargets/clear.go`, see `docs/databases.md` |
 | Changes the firewall of many guests | `backend/zones/steps.go`, `rules.go`, `plan.go`, `addresses.go` |
 | Deletes tenants and virtual datacenters | `backend/tenants`, `backend/vdc` |
 | Decides who may do what | `backend/authz`, `backend/rbac`, `backend/seed/catalogue.json` |
@@ -45,8 +46,9 @@ Start with a cluster that holds only test guests.
 9. **Replication and recovery:** rehearse, move and move back. Then switch the first cluster off and do an emergency start. Check that no guest ever runs twice.
 10. **Migrations:** one machine from each platform you have, offline and warm. Cancel one in the middle.
 11. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
-12. **Graphics cards:** compare the load with `nvidia-smi`.
-13. **Two servers:** stop the first one and see that the second takes over and the app follows.
+12. **Databases for tenants:** make one with one instance and one with three. Connect from a machine that is on the list and from one of another tenant, before and after a change of the list. Fill the disk and grow it. Restore to a time, and to one after the last change. Switch off the node of a primary and connect again. Delete one and look for volumes that stay. Everything about CloudNativePG, MetalLB and network policies was read in their source and never ran.
+13. **Graphics cards:** compare the load with `nvidia-smi`.
+14. **Two servers:** stop the first one and see that the second takes over and the app follows.
 
 ## Never tried at all
 

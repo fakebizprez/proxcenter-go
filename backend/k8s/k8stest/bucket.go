@@ -81,6 +81,13 @@ func (b *Bucket) Put(key, text string) {
 	b.files[key] = text
 }
 
+// Drop deletes a file.
+func (b *Bucket) Drop(key string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	delete(b.files, key)
+}
+
 // Keys returns the names of all files, in order.
 func (b *Bucket) Keys() []string {
 	b.mu.Lock()

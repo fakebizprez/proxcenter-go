@@ -41,7 +41,7 @@ var tenantRoutes = []route{
 var platformRoutes = []route{
 	{"GET", "/databases", nil, false, false},
 	{"GET", "/databases/DB", nil, false, false},
-	{"POST", "/databases/DB/settle", obj{"name": "shop", "as": "found"}, true, false},
+	{"POST", "/databases/DB/settle", obj{"name": "shop", "as": "gone"}, true, false},
 }
 
 // role gives a user of a tenant a role, such as on a pool.

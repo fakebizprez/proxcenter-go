@@ -161,6 +161,13 @@ func (s *Server) keep(path string, o object) {
 	s.objects[path] = o
 }
 
+// Log gives a pod a log.
+func (s *Server) Log(pod, text string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.logs[pod+"/log"] = text
+}
+
 // Paths returns the paths of all objects that hold a text, sorted.
 func (s *Server) Paths(text string) []string {
 	s.mu.Lock()

@@ -72,6 +72,11 @@ func deleteDatabase(c *api.Call, v vdc.Place) (*database, error) {
 	if d.removes(last) {
 		return show(http.StatusAccepted)
 	}
+	if d.Ready == nil && last != nil && last.Status == k8sruns.Running {
+		if err := d.halt(c); err != nil {
+			return nil, err
+		}
+	}
 	// One that never served has nothing to save, and one whose deletion began is gone.
 	now := func(d *database) bool { return without != "" || d.Ready == nil || d.Deleted != nil }
 	work := deletes[0]
@@ -97,6 +102,22 @@ func deleteDatabase(c *api.Call, v vdc.Place) (*database, error) {
 		return nil, err
 	}
 	return showDatabase(c, http.StatusAccepted, inVDC(v.ID), d.ID)
+}
+
+// halts is how long a request waits for a work that it stopped.
+const halts = 15 * time.Second
+
+// halt stops the work that makes a database, which may wait for hours. It ends with the
+// step it is in, and what it made goes with the deletion.
+func (d *database) halt(c *api.Call) error {
+	if err := k8sruns.Of(c.Kit).Stop(c.Context(), d.Run); err != nil {
+		return err
+	}
+	for end := time.Now().Add(halts); ; time.Sleep(20 * time.Millisecond) {
+		if err := d.idle(c); err != errBusy || time.Now().After(end) {
+			return err
+		}
+	}
 }
 
 // lastBackup takes a backup right before the deletion. Each try orders one of its own,
