@@ -30,6 +30,7 @@ A tool can answer with a question instead of doing something dangerous. Show it 
 type server struct {
 	*api.Kit
 	tools http.Handler // the library, which speaks the protocol
+	room  room
 }
 
 // Register serves the tools.

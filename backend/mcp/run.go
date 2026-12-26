@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sync"
 	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -11,12 +12,51 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 )
 
-const longestRead = 60 * time.Second
+const (
+	longestRead = 60 * time.Second
+
+	perToken = 4 // tools at once
+	forAll   = 32
+)
+
+// room counts the tools that are at work.
+type room struct {
+	mu  sync.Mutex
+	all int
+	of  map[string]int // by token
+}
+
+// enter takes a place for a tool, unless there is none.
+func (r *room) enter(token string) (leave func(), ok bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.all >= forAll || r.of[token] >= perToken {
+		return nil, false
+	}
+	if r.of == nil {
+		r.of = map[string]int{}
+	}
+	r.all++
+	r.of[token]++
+	return func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		r.all--
+		if r.of[token]--; r.of[token] == 0 {
+			delete(r.of, token)
+		}
+	}, true
+}
 
 // call uses a tool. What goes wrong is the answer of the tool and not an error
 // of the protocol, so that the model can read it.
 func (s *server) call(ctx context.Context, t *tool, raw json.RawMessage) *sdk.CallToolResult {
 	v := visitOf(ctx)
+	leave, ok := s.room.enter(v.caller.TokenID)
+	if !ok {
+		return failed("Too many tools at once. Try again in a moment.")
+	}
+	defer leave()
 	g, err := t.read(raw)
 	if err != nil {
 		return failed("%s", err)

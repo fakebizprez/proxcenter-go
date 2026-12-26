@@ -146,8 +146,9 @@ func TestReadsAsTheRoute(t *testing.T) {
 			}
 			for _, id := range tt.denied {
 				status, body := w.direct(secret, "GET", (&request{Entry: find("get_guest").Entry, parts: parts(id)}).question().Path)
-				refused := fmt.Sprintf("HTTP %d: ", status)
-				if r := w.use(a, "get_guest", map[string]any{"guest": id}); !r.IsError || status < 400 || !strings.HasPrefix(textOf(r), refused) || !strings.Contains(body, strings.TrimPrefix(textOf(r), refused)) {
+				var said struct{ Error string }
+				_ = json.Unmarshal([]byte(body), &said)
+				if r := w.use(a, "get_guest", map[string]any{"guest": id}); !r.IsError || status < 400 || said.Error == "" || !strings.HasPrefix(textOf(r), fmt.Sprintf("HTTP %d: %s", status, said.Error)) {
 					t.Errorf("%s: %s, and the route says %d %s", id, textOf(r), status, body)
 				}
 			}
