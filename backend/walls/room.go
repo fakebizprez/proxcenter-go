@@ -147,10 +147,12 @@ func (d *desk) narrow(ctx context.Context, g Guest, subnet string, ip netip.Addr
 	return nil
 }
 
-// mayUse reports whether a card that is held may use an address of a network.
+// mayUse reports whether a card that is held may use an address of a network, or may
+// have it in its list yet.
 func (r row) mayUse(subnet string, ip netip.Addr) bool {
 	for _, l := range r.Lists {
-		if l.How != Open && l.How != Stopped && (l.Subnet == subnet || slices.ContainsFunc(l.Old, func(o old) bool { return o.Subnet == subnet })) && l.covers(ip) {
+		if l.How != Open && l.How != Stopped && l.in(subnet) && l.covers(ip) ||
+			slices.ContainsFunc(l.Still, func(o old) bool { return o.Subnet == subnet && o.Net.Contains(ip) }) {
 			return true
 		}
 	}

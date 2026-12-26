@@ -1,6 +1,7 @@
 package walls
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"maps"
@@ -58,7 +59,7 @@ func (w *work) write(ctx context.Context, set string, args ...any) error {
 // meantime is seen by one of the two, because both write first and look then.
 func (w *work) store(ctx context.Context, p plan, again func() plan) (plan, error) {
 	for range 10 {
-		if err := w.write(ctx, `lists = $4`, p.Lists); err != nil {
+		if err := w.write(ctx, `lists = $4`, w.still(p)); err != nil {
 			return p, err
 		}
 		if err := w.stored(ctx); err != nil {
@@ -71,6 +72,26 @@ func (w *work) store(ctx context.Context, p plan, again func() plan) (plan, erro
 		p = next
 	}
 	return p, fmt.Errorf("the addresses of the networks of guest %d keep changing", w.g.VMID)
+}
+
+// still adds to the lists of a plan what the cards may use until it is taken away.
+func (w *work) still(p plan) map[string]list {
+	out := maps.Clone(p.Lists)
+	for card, l := range out {
+		had, held := w.before(card)
+		one := w.Sets[setOf(card)]
+		if !held || one == nil || had.How == Open {
+			continue
+		}
+		l.Still = nil
+		for _, e := range one.Entries {
+			if e.ours() && e.Net != nobody && !within(l.Entries, e.Net) {
+				l.Still = append(l.Still, old{Net: e.Net, Subnet: cmp.Or(had.Subnet, l.Subnet)})
+			}
+		}
+		out[card] = l
+	}
+	return out
 }
 
 // put brings a guest to a plan. all also switches on what is off, and puts right
@@ -93,6 +114,12 @@ func (w *work) put(ctx context.Context, on, all bool) error {
 		if err := w.fill(ctx, card, p.Lists[card].Entries, all); err != nil {
 			return err
 		}
+	}
+	if w.row != nil && slices.ContainsFunc(slices.Collect(maps.Values(w.row.Lists)), func(l list) bool { return len(l.Still) > 0 }) {
+		if err := w.write(ctx, `lists = $4`, p.Lists); err != nil {
+			return err
+		}
+		w.row.Lists = p.Lists
 	}
 	if all {
 		if err := w.switchOn(ctx, p); err != nil {

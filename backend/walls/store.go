@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -24,18 +25,24 @@ const (
 	paused  = "paused"  // after an import of the configuration
 )
 
+// settings is what somebody wants of a wall.
+type settings struct {
+	Spoofing bool // it may send only from its own addresses
+	Blocked  bool // it may open no connection
+}
+
 // row is what is stored of a guest. One that is just being made has no identity.
 type row struct {
 	Connection           string
 	VMID                 int
 	Kind, Name, Identity string
-	Spoofing, Blocked    bool // the two switches
-	Switched             switched
-	Agreed               []string // what else takes effect, as a person has seen it
-	Lists                map[string]list
-	State, Problem       string
-	Up, Gone             *time.Time
-	Created              time.Time
+	settings
+	Switched       switched
+	Agreed         []string // what else takes effect, as a person has seen it
+	Lists          map[string]list
+	State, Problem string
+	Up, Gone       *time.Time
+	Created        time.Time
 }
 
 // switched is what was switched on in Proxmox for a wall, with the value before:
@@ -53,6 +60,9 @@ type list struct {
 	Entries []netip.Prefix `json:"entries"`
 	// Old are entries among them that go once the guest was started anew.
 	Old []old `json:"old,omitempty"`
+	// Still is what goes now. Until that is done the card may use it, and nobody
+	// else gets it.
+	Still []old `json:"still,omitempty"`
 }
 
 type old struct {
@@ -62,6 +72,11 @@ type old struct {
 }
 
 func (l list) covers(ip netip.Addr) bool { return covers(l.Entries, ip) }
+
+// in reports whether a list has something of a network.
+func (l list) in(subnet string) bool {
+	return l.Subnet == subnet || slices.ContainsFunc(l.Old, func(o old) bool { return o.Subnet == subnet })
+}
 
 const rowColumns = `connection_id, vmid, kind, name, identity, spoofing, blocked, switched, agreed, lists, state, problem, up_at, gone_at, created_at FROM guest_walls `
 
@@ -93,7 +108,7 @@ func rowOf(ctx context.Context, db authz.Querier, g Guest) (*row, error) {
 // claimsOf returns what is needed at the cards of a guest, and what others need
 // in some networks. A guest that was deleted needs nothing any more.
 func claimsOf(ctx context.Context, db authz.Querier, g Guest, subnets []string) ([]claim, error) {
-	rows, err := db.Query(ctx, `SELECT a.connection_id, a.vmid, a.card, coalesce(a.subnet_id, ''), a.who_kind, a.who_id, coalesce(a.address, '')
+	rows, err := db.Query(ctx, `SELECT a.connection_id, a.vmid, a.card, coalesce(a.subnet_id, ''), a.who_kind, a.who_id, a.note, coalesce(a.address, '')
 		FROM guest_wall_addresses a JOIN guest_walls w USING (connection_id, vmid)
 		WHERE a.connection_id = $1 AND a.vmid = $2 OR a.subnet_id = ANY($3) AND w.gone_at IS NULL ORDER BY a.created_at, a.id`, g.Conn.ID, g.VMID, subnets)
 	if err != nil {
@@ -101,7 +116,7 @@ func claimsOf(ctx context.Context, db authz.Querier, g Guest, subnets []string) 
 	}
 	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (c claim, err error) {
 		var address string
-		if err = r.Scan(&c.Connection, &c.VMID, &c.Card, &c.Subnet, &c.Who.Kind, &c.Who.ID, &address); err == nil && address != "" {
+		if err = r.Scan(&c.Connection, &c.VMID, &c.Card, &c.Subnet, &c.Who.Kind, &c.Who.ID, &c.Note, &address); err == nil && address != "" {
 			c.Net, err = netip.ParsePrefix(address)
 		}
 		return c, err

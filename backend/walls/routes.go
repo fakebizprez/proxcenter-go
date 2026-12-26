@@ -84,7 +84,8 @@ type data struct {
 // answer is how the wall of a guest is.
 type answer struct {
 	Spoofing struct {
-		On bool `json:"on"`
+		On    bool    `json:"on"`
+		Extra []extra `json:"extra"`
 	} `json:"spoofing"`
 	State    string     `json:"state"` // held, wide, open, waiting, paused or changed
 	Problems []string   `json:"problems"`
@@ -134,7 +135,13 @@ func (d *desk) show(c *api.Call) error {
 		if r == nil || r.Kind != g.Kind || r.Gone != nil || stored != nil {
 			return errors.Join(stored, err)
 		}
-		return c.JSON(http.StatusOK, data{r.unseen()})
+		claims, err := claimsOf(c.Context(), c.DB, g, nil)
+		if err != nil {
+			return err
+		}
+		a := r.unseen()
+		a.Spoofing.Extra = shown(g, claims)
+		return c.JSON(http.StatusOK, data{a})
 	}
 	if err != nil {
 		return err
@@ -167,7 +174,7 @@ func (r *row) unseen() answer {
 func (w *work) answer(c *api.Call, q question) (answer, error) {
 	a := answer{Changes: q.Changes, Wakes: q.Wakes, Seen: q.Seen}
 	now := w.plan(w.Config, w.Runs, w.row != nil && w.row.Spoofing)
-	a.Spoofing.On = w.row != nil && w.row.Spoofing
+	a.Spoofing.On, a.Spoofing.Extra = w.row != nil && w.row.Spoofing, shown(w.g, w.claims)
 	a.State, a.Problems = w.state(now)
 	a.Problems = append(a.Problems, q.refused()...)
 	for i, p := range a.Problems {

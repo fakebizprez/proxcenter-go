@@ -180,7 +180,7 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 		return false, w.list(ctx, why)
 	}
 	changes := w.changes(p, all)
-	if err := w.raise(ctx, agreed, all, free); err != nil {
+	if err := w.raise(ctx, agreed, nil, all, free); err != nil {
 		return false, err
 	}
 	return true, w.note(ctx, "walls.protect", changes)

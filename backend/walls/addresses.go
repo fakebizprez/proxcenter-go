@@ -64,6 +64,7 @@ type claim struct {
 	Subnet     string // the managed network it is of, or ""
 	Who        For
 	Net        netip.Prefix // not valid once a feature took it back: nothing is left then
+	Note       string
 }
 
 func (c claim) of(g Guest) bool { return c.VMID == g.VMID && c.Connection == g.Conn.ID }

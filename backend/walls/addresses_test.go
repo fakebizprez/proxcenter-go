@@ -1,6 +1,7 @@
 package walls
 
 import (
+	"encoding/binary"
 	"fmt"
 	"net/netip"
 	"strings"
@@ -42,7 +43,8 @@ func networks(t *testing.T) *api.Kit {
 }
 
 func gives(subnet, connection, ip, mac, vmid string) string {
-	return fmt.Sprintf(`INSERT INTO vdc_ipam_allocations (id, vdc_id, subnet_id, vnet_id, connection_id, ip, ip_int, mac, vmid) VALUES ('%s', 'v', '%s', 'n', '%s', '%s', 0, '%s', %s)`, subnet+ip, subnet, connection, ip, mac, vmid)
+	b := netip.MustParseAddr(ip).As4()
+	return fmt.Sprintf(`INSERT INTO vdc_ipam_allocations (id, vdc_id, subnet_id, vnet_id, connection_id, ip, ip_int, mac, vmid) VALUES ('%s', 'v', '%s', 'n', '%s', '%s', %d, '%s', %s)`, subnet+ip, subnet, connection, ip, binary.BigEndian.Uint32(b[:]), mac, vmid)
 }
 
 func ip(text string) netip.Prefix {
