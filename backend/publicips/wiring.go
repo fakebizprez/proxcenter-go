@@ -91,7 +91,8 @@ func wired(ctx context.Context, k *api.Kit, conn proxmox.Connection) (w wiring, 
 		}
 		return rows, err
 	}
-	zones, err := list("/cluster/sdn/zones")
+	// What waits to be applied is not on the nodes, so the configuration that runs counts.
+	zones, err := list("/cluster/sdn/zones?running=1")
 	if err != nil {
 		return w, err
 	}
@@ -100,7 +101,7 @@ func wired(ctx context.Context, k *api.Kit, conn proxmox.Connection) (w wiring, 
 		vlan, _ := loose.Whole(z["tag"])
 		w.zones[word(z["zone"])] = zone{word(z["type"]), word(z["bridge"]), vlan, strings.FieldsFunc(word(z["nodes"]), func(r rune) bool { return r == ',' || r == ' ' })}
 	}
-	vnets, err := list("/cluster/sdn/vnets")
+	vnets, err := list("/cluster/sdn/vnets?running=1")
 	if err != nil {
 		return w, err
 	}

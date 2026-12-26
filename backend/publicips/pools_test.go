@@ -50,6 +50,8 @@ func TestPoolRefusals(t *testing.T) {
 
 	t.Run("the network", func(t *testing.T) {
 		refused("nowhere", object{"network": "vmbr7"}, 400, "no node has")
+		s.lab.Stage("vnets", "later", object{"type": "vnet", "zone": "siz"})
+		refused("a VNet that waits to be applied", object{"network": "later", "vlan": nil}, 400, "no node has")
 		refused("EVPN", object{"network": "evnet", "vlan": nil}, 409, "EVPN")
 		refused("VXLAN", object{"network": "vxnet", "vlan": nil}, 409, "VXLAN")
 		refused("a VNet with a VLAN", object{"network": "pubnet"}, 400, "VLAN of its zone")
