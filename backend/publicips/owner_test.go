@@ -73,7 +73,7 @@ func TestOwner(t *testing.T) {
 	if err != nil || a.IP.String() != "203.0.113.10" || a.Pool != pool || a.VDC != "v1" {
 		t.Fatalf("the address is %+v, %v", a, err)
 	}
-	if site, err := SiteOf(t.Context(), s.DB, a.ID); err != nil || fmt.Sprint(site) != "{203.0.113.10 203.0.113.0/24 203.0.113.1 []}" {
+	if site, err := SiteOf(t.Context(), s.DB, a.ID); err != nil || fmt.Sprint(site) != "{203.0.113.10 v1 {balancer b1} 203.0.113.0/24 203.0.113.1 []}" {
 		t.Errorf("it is used at %v, %v", site, err)
 	}
 	if _, err := SiteOf(t.Context(), s.DB, "nothing"); code(err) != "NOT_FOUND" {

@@ -151,19 +151,32 @@ func TestWho(t *testing.T) {
 		}
 	})
 	t.Run("a stored row", func(t *testing.T) {
-		// Whatever is stored, a network of another vDC is not used when the files are built.
-		s.exec(`UPDATE balancers SET network_id = 'theirs' WHERE id = '` + id + `'`)
-		defer s.exec(`UPDATE balancers SET network_id = 'front' WHERE id = '` + id + `'`)
-		all, err := balancersOf(t.Context(), s.DB, `WHERE b.id = $1`, id)
-		if err != nil {
-			t.Fatal(err)
+		// Whatever is stored, a network or an address of another vDC is not used when the
+		// files are built.
+		try := func() error {
+			all, err := balancersOf(t.Context(), s.DB, `WHERE b.id = $1`, id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			w, err := openWork(t.Context(), s.Kit, all[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = w.wanted(t.Context())
+			return err
 		}
-		w, err := openWork(t.Context(), s.Kit, all[0])
-		if err != nil {
-			t.Fatal(err)
+		if err := try(); err != nil {
+			t.Error(err)
 		}
-		if _, err := w.wanted(t.Context()); err == nil {
-			t.Error("a file was built from the network of another vDC")
+		own := s.names(`SELECT public_ip_id FROM balancers WHERE id = '` + id + `'`)[0]
+		for what, change := range map[string][2]string{
+			"network": {`network_id = 'theirs'`, `network_id = 'front'`}, "address": {`public_ip_id = '` + foreign["publicAddressId"][0] + `'`, `public_ip_id = '` + own + `'`},
+		} {
+			s.exec(`UPDATE balancers SET ` + change[0] + ` WHERE id = '` + id + `'`)
+			if err := try(); err == nil {
+				t.Errorf("a file was built with the %s of another vDC", what)
+			}
+			s.exec(`UPDATE balancers SET ` + change[1] + ` WHERE id = '` + id + `'`)
 		}
 	})
 	t.Run("a vDC that is off", func(t *testing.T) {

@@ -138,6 +138,8 @@ func Take(ctx context.Context, tx pgx.Tx, w Wish, by Owner) (Address, error) {
 // Site is where an address is used.
 type Site struct {
 	IP        netip.Addr
+	VDC       string
+	Owner     Owner // empty for one that only its tenant has
 	Network   netip.Prefix
 	Gateway   netip.Addr
 	MissingOn []string // the nodes that do not have the network
@@ -146,7 +148,8 @@ type Site struct {
 // SiteOf reads it for an address.
 func SiteOf(ctx context.Context, db authz.Querier, id string) (Site, error) {
 	var pool, ip string
-	if err := db.QueryRow(ctx, `SELECT pool_id, address FROM public_ips WHERE id = $1`, id).Scan(&pool, &ip); errors.Is(err, pgx.ErrNoRows) {
+	var s Site
+	if err := db.QueryRow(ctx, `SELECT pool_id, address, vdc_id, owner_kind, owner_id FROM public_ips WHERE id = $1`, id).Scan(&pool, &ip, &s.VDC, &s.Owner.Kind, &s.Owner.ID); errors.Is(err, pgx.ErrNoRows) {
 		return Site{}, errNoAddress
 	} else if err != nil {
 		return Site{}, fmt.Errorf("read a public address: %w", err)
@@ -155,7 +158,7 @@ func SiteOf(ctx context.Context, db authz.Querier, id string) (Site, error) {
 	if err != nil {
 		return Site{}, err
 	}
-	s := Site{Network: p.CIDR, Gateway: p.Gateway, MissingOn: p.MissingOn}
+	s.Network, s.Gateway, s.MissingOn = p.CIDR, p.Gateway, p.MissingOn
 	s.IP, err = netip.ParseAddr(ip)
 	return s, err
 }

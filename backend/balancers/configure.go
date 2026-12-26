@@ -34,6 +34,9 @@ func (w *work) wanted(ctx context.Context) (p plan, err error) {
 	if err != nil {
 		return p, err
 	}
+	if site.VDC != w.VDC || site.Owner != w.owner() {
+		return p, errors.New("The public address does not belong to this balancer")
+	}
 	p.setup = setup{Public: site.IP, Network: f.Range, Size: w.Size, Certificates: map[string]string{}}
 	if p.Listeners, err = f.now(ctx, w.Listeners); err != nil {
 		return p, err
