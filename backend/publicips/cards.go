@@ -47,6 +47,7 @@ type plug struct {
 	Home                            string // the pool of the virtual datacenter
 	Holder                          string // the piece of work that has it, also one that ended without a word
 	Busy                            bool   // it goes on
+	fresh                           bool   // the row was made for this work, so nothing was done before
 }
 
 // took is what was taken from a guest for its public card. It is written down before it

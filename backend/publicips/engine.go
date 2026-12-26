@@ -67,10 +67,12 @@ const (
 func (e *engine) run(ctx context.Context, p plug, do func(*work, context.Context) error) error {
 	held, stop := lease.Hold(ctx, e.DB, "public_ip_cards", p.ID, p.Holder)
 	defer stop()
+	fresh := p.fresh
 	p, err := p.again(held, e.DB)
 	if err != nil {
 		return err
 	}
+	p.fresh = fresh
 	w, err := e.open(held, p)
 	if err != nil {
 		w = &work{engine: e, plug: p}
@@ -127,7 +129,16 @@ func (w *work) attach(ctx context.Context, seen string) error {
 	if err == nil || ctx.Err() != nil || w.unsure || proxmox.MaybeDone(err) {
 		return err
 	}
-	switch left := w.clear(ctx, problem(err)); {
+	var left error
+	switch {
+	case !errors.Is(err, errForeign):
+		left = w.clear(ctx, problem(err))
+	case w.fresh || w.foreign(): // nothing of ours is at that guest, so nobody touches it
+		left = w.over(ctx, problem(err), true)
+	default:
+		return err
+	}
+	switch {
 	case left == nil:
 		return undone{err}
 	case errors.Is(left, errStillThere):
@@ -152,6 +163,10 @@ func (w *work) plugIn(ctx context.Context, seen string) error {
 	}
 	if err := w.see(ctx); err != nil {
 		return err
+	}
+	// The look can take long, and a number can be given again in the meantime.
+	if !w.known() {
+		return errForeign
 	}
 	if err := w.atHome(ctx); err != nil {
 		return err

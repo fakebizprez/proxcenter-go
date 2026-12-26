@@ -398,6 +398,30 @@ func TestOwnerTrouble(t *testing.T) {
 		t.Errorf("the tenant hears about it: %s", r.Body)
 	}
 
+	// The last look is too old, so there is a new one first, and that takes its time.
+	// Meanwhile the machine is deleted, and somebody else's guest gets its number.
+	for name, smbios := range map[string]any{"another guest": "uuid=BOB", "one that nobody can tell apart": nil} {
+		s.exec(`UPDATE public_ip_pools SET looked_at = looked_at - interval '11 minutes'`)
+		s.lab.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
+			if path == "/cluster/sdn/zones" {
+				s.lab.Trouble = nil
+				s.lab.Drop(900)
+				s.lab.Put(900, lab.Guest{Kind: "qemu", Node: "pve1", Pool: "vdc-beta-two", Config: object{"name": "theirs", "smbios1": smbios, "net0": "virtio=BC:24:11:00:0B:01,bridge=theirs"}})
+				s.lab.Wall(900, object{"enable": 1}, object{"type": "in", "action": "ACCEPT", "enable": 1, "comment": "[pc-public] left behind"})
+				before = s.all(900)
+			}
+			return nil
+		}
+		s.lab.Changes()
+		if _, err := Attach(t.Context(), s.Kit, a.ID, front, to, Plug{Shared: true}); !errors.Is(err, errForeign) {
+			t.Errorf("%s has the number by now: %v", name, err)
+		}
+		if n := one[int](s, `SELECT count(*) FROM public_ip_cards`); s.lab.Trouble != nil || n != 0 || s.all(900) != before {
+			t.Errorf("%s: %d cards are left, and it has %s", name, n, s.all(900))
+		}
+		to = s.machine(900)
+	}
+
 	ctx, stop := context.WithCancel(t.Context())
 	s.lab.Changed = func(call string) {
 		if strings.Contains(call, "/config") {

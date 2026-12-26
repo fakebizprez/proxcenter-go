@@ -300,7 +300,7 @@ func (e *engine) hold(ctx context.Context, tx pgx.Tx, p *plug, effects []string)
 		}
 		return err
 	}
-	p.ID = ids.UUID()
+	p.ID, p.fresh = ids.UUID(), true
 	_, err := tx.Exec(ctx, `INSERT INTO public_ip_cards (id, ip_id, connection_id, vmid, kind, name, node, identity, card, mac, state, way, owned, effects, holder, beat, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $16, $16)`,
 		p.ID, p.IP, p.Connection, p.VMID, p.Kind, p.Name, p.Node, p.Identity, p.Card, p.MAC, p.State, p.Way, p.Owned, append([]string{}, effects...), p.Holder, at)
