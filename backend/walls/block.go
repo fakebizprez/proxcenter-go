@@ -118,7 +118,7 @@ func (w *work) serversOf(config object) []netip.Addr {
 		return out
 	}
 	for _, card := range marked.Cards(config) {
-		if n := w.nets[bridgeOf(config, card)]; n != nil {
+		if n := w.nets.of(config, card); n != nil {
 			for _, ip := range n.Servers {
 				if !slices.Contains(out, ip) {
 					out = append(out, ip)

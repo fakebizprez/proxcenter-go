@@ -13,6 +13,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
+	pools "github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 )
 
 // network is one that a card is on, and that has rules of its own.
@@ -38,21 +39,49 @@ type given struct {
 	IP              netip.Addr
 }
 
-// networksOf finds the networks behind the cards of some configurations, by the
-// name of the bridge.
-func networksOf(ctx context.Context, db authz.Querier, connection string, configs ...object) (map[string]*network, error) {
-	out := map[string]*network{}
+// placeOf says where a card is plugged in. A bridge can have a network of public addresses on
+// one VLAN and something else on another, so the VLANs belong to it.
+func placeOf(line string) string {
+	bridge, _ := ipam.Line(line)
+	for _, key := range []string{"tag", "trunks"} {
+		if vlans := option(line, key); vlans != "" {
+			bridge += "," + key + "=" + vlans
+		}
+	}
+	return bridge
+}
+
+// places has the networks behind some cards, by where these are plugged in. One without
+// rules of its own is nil.
+type places map[string]*network
+
+func (p places) of(config object, card string) *network { return p[placeOf(loose.Text(config[card]))] }
+
+// networksOf finds the networks behind the cards of some configurations.
+func networksOf(ctx context.Context, db authz.Querier, connection string, configs ...object) (places, error) {
+	out := places{}
+	var public []pools.Network // of the cluster, once somebody needs them
 	for _, config := range configs {
 		for _, name := range marked.Cards(config) {
-			bridge, _ := ipam.Line(loose.Text(config[name]))
-			if _, known := out[bridge]; known {
+			line := loose.Text(config[name])
+			place := placeOf(line)
+			if _, known := out[place]; known {
 				continue
 			}
+			bridge, _ := ipam.Line(line)
 			n, err := networkOf(ctx, db, connection, bridge)
+			if err == nil && public == nil {
+				if public, err = pools.Networks(ctx, db, connection); public == nil {
+					public = []pools.Network{}
+				}
+			}
 			if err != nil {
 				return nil, err
 			}
-			out[bridge] = n
+			if n == nil && slices.ContainsFunc(public, func(p pools.Network) bool { return p.Has(line) }) {
+				n = &network{Public: true}
+			}
+			out[place] = n
 		}
 	}
 	return out, nil

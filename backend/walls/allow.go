@@ -31,7 +31,7 @@ func (w *work) would(card string, who For, addresses []netip.Prefix) (q question
 	if name := w.foreign(); name != "" {
 		return q, inTheWay{name}
 	}
-	n := w.nets[bridgeOf(w.Config, card)]
+	n := w.nets.of(w.Config, card)
 	if err := w.mayHave(n, who, addresses); err != nil {
 		return q, err
 	}
@@ -86,7 +86,7 @@ func (w *work) mayHave(n *network, who For, addresses []netip.Prefix) error {
 // something else would take effect, unless a person agreed.
 func Allow(ctx context.Context, k *api.Kit, g Guest, card string, who For, addresses ...netip.Prefix) error {
 	w, free, done, err := deskOf(k).enter(ctx, g, nil, func(w *work) []string {
-		if subnet := w.nets[bridgeOf(w.Config, card)].subnet(); subnet != "" {
+		if subnet := w.nets.of(w.Config, card).subnet(); subnet != "" {
 			return []string{subnet}
 		}
 		return nil
@@ -103,7 +103,7 @@ func Allow(ctx context.Context, k *api.Kit, g Guest, card string, who For, addre
 	if len(q.Wakes) > 0 && !who.Agreed {
 		return &Wakes{q.Wakes}
 	}
-	n := w.nets[bridgeOf(w.Config, card)]
+	n := w.nets.of(w.Config, card)
 	if w.row != nil {
 		q.Wakes = append(q.Wakes, w.row.Agreed...)
 	}

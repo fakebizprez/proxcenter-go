@@ -44,7 +44,12 @@ func Expect(ctx context.Context, k *api.Kit, g Guest, config map[string]any, fro
 		if source, err = rowOf(ctx, k.DB, *from); err != nil {
 			return nil, err
 		}
-		wanted = source != nil && (source.Spoofing || source.Blocked)
+		claims, err := claimsOf(ctx, k.DB, *from, nil)
+		if err != nil {
+			return nil, err
+		}
+		// A copy brings the lists of its source, also those for a card of a feature.
+		wanted = source != nil && (source.any() || slices.ContainsFunc(claims, func(c claim) bool { return c.Who.feature() }))
 	}
 	if config == nil {
 		// A backup brings the firewall of its guest, also of one that is long gone.
@@ -222,9 +227,7 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 	_, automatic := w.managed(w.Config)
 	known := w.row != nil && w.row.made()
 	want := w.has()
-	// A copy or a restored guest that still has lists was held, unless they are only
-	// for a card of a feature.
-	want.Spoofing = want.Spoofing || automatic || len(w.listed()) > 0 && w.foreign() == "" && !w.featured()
+	want.Spoofing = want.Spoofing || automatic || w.wasHeld()
 	was, found, is := w.isBlocked()
 	if is && !want.Blocked {
 		want.Blocked, want.DNS, want.Allowed = true, was.DNS, was.Allowed
@@ -234,6 +237,11 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 			return false, nil
 		}
 		if w.row != nil && (!w.row.made() || w.row.State == expects) { // nobody has to look after it any more
+			if w.marked() && w.foreign() == "" {
+				// What a card of a feature needed at the source. The card is gone here.
+				free()
+				return false, w.lower(ctx)
+			}
 			return false, w.forget(ctx)
 		}
 		return false, nil
@@ -271,6 +279,23 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 		return false, err
 	}
 	return true, w.note(ctx, "walls.protect", changes)
+}
+
+// wasHeld reports whether a copy or a restored guest brought a list that holds one of its
+// cards. A list that lets everything through does not, and one for a card of a feature
+// says nothing about the others.
+func (w *work) wasHeld() bool {
+	if w.foreign() != "" || w.featured() {
+		return false
+	}
+	return slices.ContainsFunc(marked.Cards(w.Config), func(card string) bool {
+		n, one := w.nets.of(w.Config, card), w.Sets[setOf(card)]
+		if one == nil || n != nil && n.Public {
+			return false
+		}
+		missing, extra := one.differs(everything, true)
+		return len(missing)+len(extra) > 0
+	})
 }
 
 func except(all, some []string) []string {
@@ -311,7 +336,7 @@ func (w *work) note(ctx context.Context, action string, changes []string) error 
 	}
 	tenant := ""
 	for _, card := range marked.Cards(w.Config) {
-		if n := w.nets[bridgeOf(w.Config, card)]; n != nil && w.byJob {
+		if n := w.nets.of(w.Config, card); n != nil && w.byJob {
 			tenant = n.Tenant
 		}
 	}
@@ -356,7 +381,7 @@ func CheckBox(ctx context.Context, k *api.Kit, g Guest, now, next map[string]any
 	}
 	for _, name := range marked.Cards(next) {
 		c := readCard("lxc", next, name)
-		n := nets[c.bridge]
+		n := nets.of(next, name)
 		if n == nil || n.Public || !c.ip.IsValid() || !n.Automatic && (r == nil || !r.Spoofing) {
 			continue
 		}

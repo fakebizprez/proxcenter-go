@@ -407,9 +407,9 @@ func (w *work) giveBack(p plan) (out []string) {
 // managed here, and whether new guests there are held by themselves.
 func (w *work) managed(config object) (is, automatic bool) { return managed(w.nets, config) }
 
-func managed(nets map[string]*network, config object) (is, automatic bool) {
+func managed(nets places, config object) (is, automatic bool) {
 	for _, card := range marked.Cards(config) {
-		if n := nets[bridgeOf(config, card)]; n != nil && !n.Public {
+		if n := nets.of(config, card); n != nil && !n.Public {
 			is, automatic = true, automatic || n.Automatic
 		}
 	}
