@@ -45,6 +45,9 @@ func address(raw string) (string, error) {
 	return at, nil
 }
 
+// near reports whether an address is in a private network or on this machine.
+func near(ip netip.Addr) bool { return ip.IsPrivate() || ip.IsLoopback() }
+
 // open returns a client. It never uses a proxy and follows no redirect, so the
 // key goes nowhere else. ca is the only authority that counts when it is given.
 func open(at, key, serverID, ca string) (*client, error) {
@@ -55,7 +58,7 @@ func open(at, key, serverID, ca string) (*client, error) {
 	var also func(netip.Addr) error
 	if strings.HasPrefix(at, "http://") {
 		also = func(ip netip.Addr) error {
-			if !ip.IsPrivate() && !ip.IsLoopback() {
+			if !near(ip) {
 				return errNoTLS
 			}
 			return nil

@@ -1,2 +1,100 @@
-// Package tenantdns lets tenants put domains on the provider's name servers.
+// Package tenantdns lets tenants put domains on the name servers of the provider
+// and edit their records. The provider runs PowerDNS, which has the records; here
+// are only the zones, whose they are, and who may make which. A name server
+// answers from the longest zone it has, without asking who made it. So most of
+// this package is about who may have which name. docs/tenant-dns.md has the
+// design.
 package tenantdns
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/once"
+)
+
+// The permissions of the provider. Those of a tenant are view and manage.
+const (
+	seeSettings    = "admin.settings.view"
+	changeSettings = "admin.settings"
+	changeVDCs     = "admin.settings.vdcs"
+)
+
+// Register adds the routes.
+func Register(k *api.Kit) {
+	const servers = "/api/v1/admin/dns-servers"
+	logged := func(kind, param, name string) *audit.Route {
+		return &audit.Route{Category: "dns", ResourceType: kind, ResourceParam: param, ResourceNameBodyField: name}
+	}
+	k.Path(servers, map[string]api.Route{
+		"GET": {Do: provider(seeSettings, listServers)},
+		"POST": {Do: provider(changeSettings, createServer), Audit: logged("dns_server", "", "name"),
+			Once: &once.Route{Right: changeSettings, Makes: makes("dns server")}},
+	})
+	k.Path(servers+"/{id}", map[string]api.Route{
+		"GET":    {Do: provider(seeSettings, showServer)},
+		"PUT":    {Do: provider(changeSettings, changeServer), Audit: logged("dns_server", "id", "name")},
+		"DELETE": {Do: provider(changeSettings, removeServer), Audit: logged("dns_server", "id", "")},
+	})
+	k.Path(servers+"/{id}/grants/{vdcId}", map[string]api.Route{
+		"PUT":    {Do: provider(changeVDCs, setGrant), Audit: logged("dns_grant", "vdcId", "")},
+		"DELETE": {Do: provider(changeVDCs, removeGrant), Audit: logged("dns_grant", "vdcId", "")},
+	})
+}
+
+// makes tells what a request with a key is about.
+func makes(kind string) func(*http.Request, loose.Object) once.Thing {
+	return func(_ *http.Request, body loose.Object) once.Thing {
+		return once.Thing{Kind: kind, Name: body.String("name")}
+	}
+}
+
+func provider(permission string, do func(*api.Call) error) func(*api.Call) error {
+	return func(c *api.Call) error {
+		if err := c.ProviderAdmin(permission); err != nil {
+			return err
+		}
+		return do(c)
+	}
+}
+
+func bad(format string, args ...any) error {
+	return api.Refuse(http.StatusBadRequest, fmt.Sprintf(format, args...))
+}
+
+func conflict(format string, args ...any) error {
+	return api.Refuse(http.StatusConflict, fmt.Sprintf(format, args...))
+}
+
+func missing(what string) error { return api.Refuse(http.StatusNotFound, "There is no such "+what) }
+
+// read decodes the body of a request.
+func read(c *api.Call, out any) error {
+	if err := json.NewDecoder(c.R.Body).Decode(out); err != nil {
+		return bad("The request body is not valid")
+	}
+	return nil
+}
+
+func now() time.Time { return time.Now().UTC().Truncate(time.Millisecond) }
+
+// alone makes all changes to who has which name wait for each other.
+func alone(ctx context.Context, tx pgx.Tx) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('tenant-dns'))`)
+	return err
+}
+
+func isTaken(err error) bool {
+	var e *pgconn.PgError
+	return errors.As(err, &e) && e.Code == "23505"
+}

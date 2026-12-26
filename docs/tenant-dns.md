@@ -116,7 +116,7 @@ The tenant can set the name of a public address it holds, which mail servers nee
 
 | Route | Request | Answer |
 |---|---|---|
-| GET, POST `/api/v1/admin/dns-servers` | name, apiUrl, apiKey, serverId, ca, nameServers, kind, soa, ttl, parents, reserved, holdDays, reverseZones | the servers, with `hasKey`, never the key |
+| GET, POST `/api/v1/admin/dns-servers` | name, apiUrl, apiKey, serverId, ca, nameServers, kind, `soa` with contact, refresh, retry, expire and minimum, `ttl` with least and most, parents, reserved, holdDays | `{"servers": […]}`, with `hasKey`, never the key |
 | GET, PUT, DELETE `…/{id}` | the same, `paused` | the server with its grants, the last look and its problem |
 | POST `…/{id}/test` | | `{"version", "checks": [{"id", "state", "text"}]}` |
 | PUT, DELETE `…/{id}/grants/{vdcId}` | `{"most": 5, "parents": ["example.net"]}` | the grant |
@@ -130,6 +130,7 @@ The tenant can set the name of a public address it holds, which mail servers nee
 | GET, PUT, DELETE `…/{zoneId}/records/{type}/{name}` | `{"ttl": 300, "records": ["203.0.113.10"], "seen"}`, or `{"follow": {"kind", "id"}, "seen"}`. DELETE: `?seen=` | the set. One that is empty is an answer, not a 404 |
 | GET, PUT, DELETE `/api/v1/vdcs/{id}/dns/reverse/{address}` | `{"name", "seen"}` | the reverse name |
 
+- `contact` of the SOA is an e-mail address. All its times have usual values. The reverse zones come with the last step, as `reverseZones` and a column of their own.
 - A zone is `{"id", "name", "unicode", "state", "basis": "proof", "proof": {"record", "value", "until"}, "problem", "nameServers", "createdAt"}`. `basis` is `proof`, `parent` or `provider`. A set is `{"name", "type", "ttl", "records", "off", "follows", "writable", "why", "seen"}`. The field is called `records`, because the audit log hides everything called `values`.
 - Making a server, a zone and a vouched zone knows the key of `docs/safe-retries.md`, and calls `once.Changed` before PowerDNS is asked. `prove` needs none, because a second one finds the zone. PUT and DELETE of records have `seen`.
 
@@ -153,7 +154,7 @@ Migration `20261226080000_tenant_dns.sql`, all times in UTC:
 | `dns_links` | zone or reverse zone, name, type, kind and id of what it follows, what we wrote, whether it is due, problem |
 | `dns_freed` | the held names: a name below a parent domain, its former tenant and vDC, until when. It has no foreign key, so a row stays when they are deleted |
 
-Zones and grants go with their vDC. All tables go into the backup of the configuration, in the section `tenants`. The key is moved to a new data key by itself, because its table is in that list. **After an import every server is paused**, as replication is. A copy of ProxCenter that is only a test would otherwise delete the real zones, because it has the same marks. Nothing is written to a paused server until the provider has seen the comparison and switched it on.
+Zones and grants go with their vDC. A server can be deleted while there are only waiting zones and held names: the grants and the waiting zones go with it, the held names stay. All tables go into the backup of the configuration, in the section `tenants`. The key is moved to a new data key by itself, because its table is in that list. **After an import every server is paused**, as replication is. A copy of ProxCenter that is only a test would otherwise delete the real zones, because it has the same marks. Nothing is written to a paused server until the provider has seen the comparison and switched it on.
 
 ## When something goes wrong
 
