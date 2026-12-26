@@ -70,7 +70,7 @@ func newTurn() *turn {
 // change. What they wanted once is not asked again.
 func (c *Client) EndTurn() { c.turn.Swap(newTurn()).end() }
 
-var errTurn = errors.New("somebody else has signed in since, or you work in another tenant, so nothing was made")
+var errTurn = errors.New("you have signed out or gone to another tenant meanwhile, so the server was not asked")
 
 // guests returns the numbers of some new guests, which stay the same.
 func (o *Once) guests(ctx context.Context, c *Client, cluster string, n int) (ids []int, err error) {

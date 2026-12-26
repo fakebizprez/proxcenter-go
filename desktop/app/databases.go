@@ -25,7 +25,7 @@ var databaseStates = map[string]string{
 }
 
 func (a *App) databasePlatforms() {
-	a.guarded("Databases", true, []string{"admin.settings.view", "admin.settings.vdcs"}, func(client.Held) {
+	a.guarded("Databases", true, []string{"admin.settings.view"}, func(client.Held) {
 		opened := ui.NewSignal("")
 		ui.DynamicOn(opened.Get, func(id string) {
 			if id == "" {

@@ -344,7 +344,7 @@ func TestSendOnceForOne(t *testing.T) {
 			t.Errorf("%s: asked %d times", name, n)
 		}
 		// Neither does what was not asked yet begin in the next one's name.
-		if _, err := c.Create(ctx, once, plan); err == nil || errors.As(err, new(*Unsure)) || !strings.Contains(err.Error(), "nothing was made") {
+		if _, err := c.Create(ctx, once, plan); err == nil || errors.As(err, new(*Unsure)) || !strings.Contains(err.Error(), "the server was not asked") {
 			t.Errorf("%s: asked anew: %v", name, err)
 		}
 		if n := len(way.Sent()); n != 1 {
