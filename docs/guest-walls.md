@@ -239,7 +239,7 @@ func Room(k *api.Kit, conn proxmox.Connection) func(...) error                  
 
 ## Build order
 
-**State:** all steps are built, against the stand-in only.
+**State:** all steps are built, against the stand-in only. The pages of the portal are built too, see `docs/portal.md`. Those of the app are not.
 
 Each step starts with the test that fails first. The groundwork of `docs/self-service.md` comes before: `vm.walls` with its roles, the scope `walls:write`, the second lists of `backend/apitoken`, `ourPermissions` and `backend/once`. Walls find all of that there and only add their entries for tokens.
 
@@ -253,4 +253,4 @@ Each step starts with the test that fails first. The groundwork of `docs/self-se
 8. **Extra addresses.** `TestExtraAddress`: the gateway, another network, one that is given out, one of a balancer, and both IPAM and `ipam/next-free` skip it and the address of a container. Then `TestAllowAndRevoke`: a card that is not there yet, a guest whose protection is off, an address without a guest number, something that wakes up, a `Look` that changes nothing, and nothing passes between the two calls of `Revoke`.
 9. **Outbound.** `TestBlockOutbound`: name servers from each place, rules of people that stay, off again with everything as before. `TestHalfABlock`: a failure after each step, in both directions. `TestFollowsNameServers`, and `TestBlockedStaysBlocked` in `backend/provision` for copies and restored guests. Then `TestOutboundNeedsTheCluster`.
 10. **Neighbors.** `TestLeaveZoneKeepsWall` in `backend/zones`, and `TestWalledOptions` and `TestPolicyBecomesTheirs` in `backend/firewall`: 409 for what the wall needs, and `enable=1` that takes our policy away.
-11. **The vDC.** `TestAutomaticOff`, `TestListOfVDC`, `TestResume`, also with an old `seen`, and `TestPausedMakesRoom`. Then the token entries, `docs/routes.md`, `docs/final-test.md`, `docs/security-fixes.md` and `CLAUDE.md`. `docs/zones.md` gets the exception: only when a guest with a wall leaves a zone that had switched its firewall on, zones set `policy_in` to ACCEPT, see `docs/guest-walls.md`. The portal and the app come after that.
+11. **The vDC.** `TestAutomaticOff`, `TestListOfVDC`, `TestResume`, also with an old `seen`, and `TestPausedMakesRoom`. Then the token entries, `docs/routes.md`, `docs/final-test.md`, `docs/security-fixes.md` and `CLAUDE.md`. `docs/zones.md` gets the exception: only when a guest with a wall leaves a zone that had switched its firewall on, zones set `policy_in` to ACCEPT, see `docs/guest-walls.md`. The portal and the app come after that: `TestWallsPage` in `backend/portal`.

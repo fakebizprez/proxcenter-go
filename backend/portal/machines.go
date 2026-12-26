@@ -52,7 +52,7 @@ var machineWords = map[string]words{
 	"NO_NAME_SERVERS":              {say: "No name server of this machine is known.", do: "Type them in, or say that there are none.", sure: true},
 	"CLUSTER_FIREWALL_OFF":         {say: "The firewall of the whole cluster is off, so nothing would be blocked.", do: "Only the provider can switch it on.", sure: true, kind: asPage},
 	"NOT_MANAGED":                  {say: "No network of this machine has addresses that are managed here.", do: "So there is nothing to hold it to.", sure: true, kind: asPage},
-	"LIST_IN_THE_WAY":              {do: "Only the provider can take it away.", sure: true, kind: asPage},
+	"LIST_IN_THE_WAY":              {say: "Somebody made a list for a card of this machine by hand.", do: "Only the provider can take it away.", sure: true, kind: asPage},
 	"VDC_PLACEMENT_UNAVAILABLE":    {say: "There is no room for another machine right now.", do: "Try again in a moment.", sure: true, kind: asPaused},
 }
 

@@ -419,13 +419,11 @@ func (v *visit) unchanged(no *problem) string {
 
 // lines are what a page of its own says below its heading.
 func (no *problem) lines(v *visit) (out []string) {
-	if !strings.HasPrefix(no.say, no.heading()) {
-		out = append(out, no.say)
+	say := no.say
+	if strings.HasPrefix(say, no.heading()) {
+		say = ""
 	}
-	if no.look != "" {
-		out = append(out, no.look)
-	}
-	for _, line := range []string{no.do, v.unchanged(no)} {
+	for _, line := range []string{say, no.look, no.do, v.unchanged(no)} {
 		if line != "" {
 			out = append(out, line)
 		}

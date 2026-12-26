@@ -29,12 +29,12 @@ func quiet(s *portaltest.Stage) {
 func TestWallsPage(t *testing.T) {
 	s := walled(t)
 	b := s.As(portaltest.Admin)
-	page := b.Open(web).Has("Walls", "May send from every address", "Outbound traffic", "Open").Offers("Hold it to its addresses", "Block outbound traffic").Withholds("Extra addresses", "Open outbound traffic", "Put it right")
+	page := b.Open(web).Has("Walls", "May send from every address", "Outbound traffic Not blocked").Offers("Hold it to its addresses", "Block outbound traffic").Withholds("Extra addresses", "Open outbound traffic", "Put it right")
 
 	// What a click would do stands there before it.
-	page = page.Follow("Hold it to its addresses").At(web+"/walls/hold").Has("Hold web-01 to its own addresses?", "Net0 may send only from the free addresses of 10.20.0.0/24.", "The firewall of web-01 goes on.")
+	page = page.Follow("Hold it to its addresses").At(web+"/walls/hold").Has("Hold web-01 to its own addresses?", "net0 may send only from the free addresses of 10.20.0.0/24.", "The firewall of web-01 goes on.")
 	quiet(s)
-	page = page.Press("Hold it to its addresses").At(web).Has("web-01 is held to its addresses now.", "Held to what is free in its network", "Wide", "10.20.0.0/24").Offers("Extra addresses").Withholds("Hold it to its addresses")
+	page = page.Press("Hold it to its addresses").At(web).Has("web-01 is held to its addresses now.", "Held to its network", "Wide", "10.20.0.0/24").Offers("Extra addresses").Withholds("Hold it to its addresses")
 	s.Lab.Changes()
 	page = b.Open(box).Follow("Hold it to its addresses").Press("Hold it to its addresses").At(box).Has("Held to its own addresses", "10.20.0.12", "from its configuration")
 
@@ -66,7 +66,7 @@ func TestWallsPage(t *testing.T) {
 	// Everybody sees it, and only some may change it.
 	for _, who := range []string{portaltest.Operator, portaltest.Viewer} {
 		b := s.As(who)
-		b.Open(web).Has("What each card may send from", "all that is free of it").Withholds("Block outbound traffic", "Extra addresses")
+		b.Open(web).Has("What each card may send from", "without what others have").Withholds("Block outbound traffic", "Extra addresses")
 		for _, path := range []string{"/walls/hold", "/walls/extra", "/walls/outbound", "/walls/open"} {
 			b.Open(web + path).Is(403)
 			b.Post(web+path, "tenant", "acme", "servers", "machine").Is(403)
@@ -112,11 +112,11 @@ func TestBlockOutboundPage(t *testing.T) {
 	if form := page.Form("Change it"); form.Get("servers") != "typed" || form.Get("outbound.dns") != "9.9.9.9, 149.112.112.112" {
 		t.Errorf("the form is %v", form)
 	}
-	page = page.Press("Change it", to, "", proto, "", ports, "", note, "", "servers", "none", "outbound.dns", "").At(web).Has("No name server", "Nothing else is allowed")
+	page = page.Press("Change it", to, "", proto, "", ports, "", note, "", "servers", "none", "outbound.dns", "").At(web).Has("Name servers None", "Nothing else is allowed")
 
 	// And open again.
 	page = page.Follow("Open outbound traffic").At(web+"/walls/open").Has("Open outbound traffic of web-01?", "What web-01 sends is not blocked any more.")
-	page.Press("Open outbound traffic").At(web).Has("Outbound traffic of web-01 is open again.").Offers("Block outbound traffic")
+	page.Press("Open outbound traffic").At(web).Has("The block on outbound traffic of web-01 is gone.").Offers("Block outbound traffic")
 	if got := s.Lab.WallOptions(100); got["policy_out"] != nil {
 		t.Errorf("the options are %v", got)
 	}
@@ -146,7 +146,7 @@ func TestWallTrouble(t *testing.T) {
 	b.Open(web).Follow("Hold it to its addresses").Press("Hold it to its addresses")
 	s.Lab.Wall(100, entry{"enable": 1, "policy_in": "ACCEPT"})
 	page := b.Open(web).Has("Changed by hand", "Somebody switched off the filter for addresses.")
-	page = page.Follow("Put it right").Has("Put the wall of web-01 right?", "The filter for addresses goes on.").Press("Put it right").At(web).Has("Held to what is free in its network")
+	page = page.Follow("Put it right").Has("Put the wall of web-01 right?", "The filter for addresses goes on.").Press("Put it right").At(web).Has("Held to its network")
 	s.Lab.Firewall(false)
 	b.Open(web).Has("Not all in effect yet", "The firewall of the cluster is off, so nothing is filtered.")
 	s.Lab.Firewall(true)
@@ -162,8 +162,8 @@ func TestWallTrouble(t *testing.T) {
 	s.Lab.Put(103, lab.Guest{Kind: "qemu", Status: "running", Pool: portaltest.Production, Config: map[string]any{"name": "old-01", "smbios1": "uuid=old", "net0": "virtio=BC:24:11:00:01:03,bridge=front,firewall=1"}})
 	s.Lab.GuestSet(103, "ipfilter-net0", "by hand", "10.20.0.9")
 	const old = "/portal/machines/lab/qemu/103"
-	b.Open(old).Has("Somebody made the list ipfilter-net0 by hand.")
-	b.Open(old + "/walls/hold").Press("Hold it to its addresses").Is(409).Has("ipfilter-net0")
+	b.Open(old).Has("Somebody made the list ipfilter-net0 by hand. Only the provider can take it away.")
+	b.Open(old+"/walls/hold").Press("Hold it to its addresses").Is(409).Has("Somebody made a list for a card of this machine by hand", "Only the provider can take it away.")
 
 	// One that is in no managed network has nothing to be held to.
 	s.Exec(`UPDATE vdc_subnets SET ipam_enabled = false WHERE id = 'front'`)

@@ -13,9 +13,9 @@ templ wallPart(m machine, w wall, no *problem) {
 			@no
 		} else {
 			if len(w.Problems) > 0 {
-				@ui.Note{Kind: ui.Care, Title: w.Problems[0]}.With() {
+				@ui.Note{Kind: ui.Care, Title: m.calls(w.Problems[0])}.With() {
 					for _, more := range w.Problems[1:] {
-						<p>{ more }</p>
+						<p>{ m.calls(more) }</p>
 					}
 				}
 			}
@@ -55,11 +55,11 @@ func wallFacts(w wall) ui.Facts {
 	if !w.Outbound.Blocked {
 		return out
 	}
-	servers := templ.Component(ui.Text("No name server"))
+	servers := templ.Component(ui.Text("None"))
 	if len(w.Outbound.Servers) > 0 {
 		servers = ui.Mono(w.Outbound.Servers...)
 	}
-	out = append(out, ui.Fact{Name: "It may ask", Is: servers})
+	out = append(out, ui.Fact{Name: "Name servers", Is: servers})
 	var more []string
 	if len(w.Outbound.Allowed) == 0 {
 		more = append(more, "Nothing else is allowed.")
@@ -109,7 +109,7 @@ templ wallUses(w wall, c wallCard) {
 					if i > 0 {
 						<br/>
 					}
-					<span class="mono whole">{ u.Address }</span>
+					@ui.Mono(u.Address)
 					<span class="quiet">{ strings.TrimSpace(whence[u.Why] + w.note(c.Card, u.Address)) }</span>
 				}
 			</span>
@@ -132,7 +132,7 @@ func wayRows(all []way) (rows []ui.Row) {
 		if what == "" {
 			what = "everything"
 		}
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", a.To, ""), ui.Text(what), ui.Text(a.Note)}})
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", a.To, ""), ui.Text(what), said(a.Note)}})
 	}
 	return rows
 }
@@ -195,12 +195,14 @@ templ wayFields(v *visit, w wall, i int) {
 			hint, ports = "Such as 198.51.100.7 or 198.51.100.0/24", "Such as 443 or 8000:8100"
 		}
 	}}
-	<div class="pair">
-		@v.field(ui.Field{Name: numbered(allowedList, i, "to"), Label: "To", Value: now.To, Mono: true, Hint: hint})
-		@v.field(ui.Field{Name: numbered(allowedList, i, "proto"), Label: "Protocol", Value: now.Proto, Options: []ui.Option{{Value: "", Word: "All"}, {Value: "tcp", Word: "TCP"}, {Value: "udp", Word: "UDP"}, {Value: "icmp", Word: "ICMP, such as ping"}}})
-		@v.field(ui.Field{Name: numbered(allowedList, i, "ports"), Label: "Ports", Value: now.Ports, Hint: ports})
+	@ui.Line{Name: "Destination " + strconv.Itoa(i+1)}.With() {
+		<div class="pair">
+			@v.field(ui.Field{Name: numbered(allowedList, i, "to"), Label: "To", Value: now.To, Mono: true, Hint: hint})
+			@v.field(ui.Field{Name: numbered(allowedList, i, "proto"), Label: "Protocol", Value: now.Proto, Options: []ui.Option{{Value: "", Word: "All"}, {Value: "tcp", Word: "TCP"}, {Value: "udp", Word: "UDP"}, {Value: "icmp", Word: "ICMP, such as ping"}}})
+			@v.field(ui.Field{Name: numbered(allowedList, i, "ports"), Label: "Ports", Value: now.Ports, Hint: ports})
+		</div>
 		@v.field(ui.Field{Name: numbered(allowedList, i, "note"), Label: "Note", Value: now.Note, Longest: 200})
-	</div>
+	}
 }
 
 func serversPick(w wall, no *problem) ui.Pick {
@@ -249,11 +251,13 @@ templ extraFields(v *visit, m machine, w wall, i int) {
 			cards = append(cards, ui.Option{Value: c.Card, Word: c.Card + " (" + v.vdc.network(c.Network) + ")"})
 		}
 	}}
-	<div class="pair">
-		@v.field(ui.Field{Name: numbered(extraList, i, "address"), Label: "Address", Value: now.Address, Mono: true})
-		@v.field(ui.Field{Name: numbered(extraList, i, "card"), Label: "Card", Value: now.Card, Options: cards})
+	@ui.Line{Name: "Address " + strconv.Itoa(i+1)}.With() {
+		<div class="pair">
+			@v.field(ui.Field{Name: numbered(extraList, i, "address"), Label: "Address", Value: now.Address, Mono: true})
+			@v.field(ui.Field{Name: numbered(extraList, i, "card"), Label: "Card", Value: now.Card, Options: cards})
+		</div>
 		@v.field(ui.Field{Name: numbered(extraList, i, "note"), Label: "Note", Value: now.Note, Longest: 200})
-	</div>
+	}
 }
 
 templ wallsPage(v *visit, list ofVDC) {
@@ -279,7 +283,7 @@ func wallRows(v *visit, list ofVDC) (rows []ui.Row) {
 		m := machine{Connection: v.vdc.Connection, Kind: g.Type, ID: strconv.Itoa(g.VMID), Name: g.Name}
 		row := ui.Row{Of: g.Name, Cells: []templ.Component{ui.Name(m.page(), g.Name, ""), addressState(g.Spoofing, g.State), outboundState(g.Spoofing, g.Blocked, g.State), nil}}
 		if len(g.Problems) > 0 {
-			row.Cells[3] = ui.Text(strings.Join(g.Problems, " "))
+			row.Cells[3] = ui.Text(m.calls(strings.Join(g.Problems, " ")))
 		}
 		if g.MayChange && !g.Spoofing {
 			row.Acts = []ui.Button{{Word: "Hold it", To: m.page("walls", "hold"), Asks: true}}

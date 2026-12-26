@@ -48,6 +48,17 @@ func TestAskAboutOutbound(t *testing.T) {
 		t.Fatalf("opened: %d %s", r.status, r.text)
 	}
 
+	// What went out was refused before the wall, and is so again.
+	s.lab.Wall(100, setting{"enable": 1, "policy_in": "ACCEPT", "policy_out": "REJECT"})
+	s.ordered(100, block)
+	if look = s.ask("viewer", "GET", path+"?outbound=open", ""); !slices.Contains(look.Data.Changes, "What goes out gets REJECT again unless a rule says otherwise, as before the wall.") || strings.Contains(look.text, "not blocked any more") {
+		t.Errorf("opening it would do %s", look.text)
+	}
+	s.ordered(100, unlock)
+	if options := s.lab.WallOptions(100); options["policy_out"] != "REJECT" {
+		t.Errorf("the options are %v", options)
+	}
+
 	// Whether anything is filtered at all depends on the firewall of the cluster.
 	is := func(want string) {
 		t.Helper()

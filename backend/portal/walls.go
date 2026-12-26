@@ -1,6 +1,7 @@
 package portal
 
 import (
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -96,18 +97,22 @@ func (v *visit) setWall(m machine, values map[string]any, seen string) (wall, *p
 	return answer.Data, no
 }
 
-// calls puts the name of a machine into a sentence of the route.
+var cardFirst = regexp.MustCompile(`^Net([0-9])`)
+
+// calls puts the name of a machine into a sentence of the route, and writes that of a
+// card as everywhere else.
 func (m machine) calls(text string) string {
-	return strings.NewReplacer("The guest ", m.Name+" ", "the guest ", m.Name+" ", "the guest.", m.Name+".", "The guest's ", m.Name+"'s ").Replace(text)
+	text = cardFirst.ReplaceAllString(text, "net$1")
+	return strings.NewReplacer("The guest ", m.Name+" ", "the guest ", m.Name+" ", "the guest.", m.Name+".", "Take it away in Proxmox first.", "Only the provider can take it away.").Replace(text)
 }
 
 // changes is what a page shows before somebody presses its button.
 func (w wall) changes(m machine) (out ui.Changes) {
 	for _, line := range w.Changes {
-		out = append(out, ui.Change{Is: ui.Text(m.calls(sentence(line)))})
+		out = append(out, ui.Change{Is: ui.Text(m.calls(line))})
 	}
 	for _, line := range w.Wakes {
-		out = append(out, ui.Change{Is: ui.Text(m.calls(sentence(line))), Sign: ui.Wakes})
+		out = append(out, ui.Change{Is: ui.Text(m.calls(line)), Sign: ui.Wakes})
 	}
 	return out
 }
@@ -292,7 +297,7 @@ func openOutbound(v *visit) templ.Component {
 	if no != nil {
 		return v.asksBack(m, m.opens(), no)
 	}
-	return v.done(m.page(), "Outbound traffic of "+m.Name+" is open again.", strings.Join(w.Problems, " "))
+	return v.done(m.page(), "The block on outbound traffic of "+m.Name+" is gone.", strings.Join(w.Problems, " "))
 }
 
 func askExtra(v *visit) templ.Component {
@@ -353,7 +358,7 @@ func addressState(on bool, state string) templ.Component {
 		is   ui.Kind
 		word string
 	}{
-		"held": {ui.On, "Held to its own addresses"}, "wide": {ui.Care, "Held to what is free in its network"},
+		"held": {ui.On, "Held to its own addresses"}, "wide": {ui.Care, "Held to its network"},
 		"waiting": {ui.Busy, "Not all in effect yet"}, "paused": {ui.Care, "Rests since an import"}, "changed": {ui.Wrong, "Changed by hand"},
 	}
 	if s, known := words[state]; on && known {
@@ -365,7 +370,7 @@ func addressState(on bool, state string) templ.Component {
 func outboundState(on, blocked bool, state string) templ.Component {
 	switch {
 	case !blocked:
-		return ui.State(ui.Off, "Open")
+		return ui.State(ui.Off, "Not blocked")
 	case state == "changed" && !on:
 		return ui.State(ui.Wrong, "Changed by hand")
 	case state == "waiting":
@@ -378,7 +383,7 @@ func outboundState(on, blocked bool, state string) templ.Component {
 
 // whence says where an address of a card comes from.
 var whence = map[string]string{
-	"given-out": "given to it", "configuration": "from its configuration", "container": "from its configuration", "network": "all that is free of it",
-	"lease": "to ask for an address", "link-local": "that of the card itself", "person": "an extra one", "public-address": "its public address",
+	"given-out": "given to it", "configuration": "from its configuration", "container": "from its configuration", "network": "without what others have",
+	"lease": "to ask for an address", "link-local": "made by the card itself", "person": "an extra one", "public-address": "its public address",
 	"balancer": "of its load balancer", "until-restart": "until its next start",
 }

@@ -37,7 +37,7 @@ func TestFirewallPage(t *testing.T) {
 	ruled(s)
 	const office, ours, noise = "in ACCEPT 192.0.2.0/24 tcp 22 from the office", "out ACCEPT 10.20.0.2 udp 53 " + wallRule, "off in DROP 203.0.113.7 noise"
 	b := s.As(portaltest.Admin)
-	page := b.Open(web).Has("Firewall rules", "asked from top to bottom", "Let in", "192.0.2.0/24", "TCP 22", "from the office", "HTTPS", "Do not let in", "203.0.113.7", "noise", "ProxCenter needs this rule for the wall of the machine").
+	page := b.Open(web).Has("Firewall rules", "asked from top to bottom", "Let in", "192.0.2.0/24", "TCP 22", "from the office", "HTTPS", "Do not let in", "203.0.113.7", "noise", "By ProxCenter, for its wall").
 		Lacks("[pc-", "The firewall of the whole cluster is off")
 	page.Offers("Add a rule", "What else comes in", "Change of rule 1", "Delete of rule 1", "Up of rule 3").Withholds("Change of rule 2", "Delete of rule 2", "Up of rule 2", "Up of rule 1", "Switch the firewall on")
 
@@ -47,7 +47,7 @@ func TestFirewallPage(t *testing.T) {
 	page.Press("Add the rule", "dport", "80").Is(400).Has("Ports need a protocol that has them")
 	page.Press("Add the rule", "comment", " [pc-wall] mine").Is(400).Has("A comment cannot start with [pc-")
 	rules(s, office, ours, "in ACCEPT", noise)
-	page = page.Press("Add the rule", "type", "out", "action", "REJECT", "dest", "198.51.100.0/24", "proto", "tcp", "dport", "25", "comment", "no mail").At(web).Has("The rule is there.", "Do not let out, and say so", "198.51.100.0/24", "TCP 25", "no mail")
+	page = page.Press("Add the rule", "type", "out", "action", "REJECT", "dest", "198.51.100.0/24", "proto", "tcp", "dport", "25", "comment", "no mail").At(web).Has("The rule “Do not let out, and say so, to 198.51.100.0/24, TCP 25” is there. It is on top, so it is asked first.", "Do not let out, and say so", "198.51.100.0/24", "TCP 25", "no mail")
 	rules(s, "out REJECT 198.51.100.0/24 tcp 25 no mail", office, ours, "in ACCEPT", noise)
 
 	// Only what somebody changed is sent, so the macro stays.
@@ -152,7 +152,7 @@ func TestSwitchFirewallOn(t *testing.T) {
 	page := b.Open(web).Has("Off, so no rule counts", "No rules yet").Follow("Switch the firewall on").At(web+"/firewall").Has("Switch the firewall of web-01 on?", "No rule lets anybody in")
 	s.Lab.Wall(100, entry{"policy_out": "REJECT", "dhcp": 0}, entry{"type": "in", "action": "ACCEPT", "enable": 1, "proto": "tcp", "dport": "22", "comment": "ssh"}, entry{"type": "in", "action": "DROP", "enable": 0, "comment": "sleeps on"})
 	s.Lab.Change(100, func(g *lab.Guest) { g.Config["net1"] = "virtio=BC:24:11:00:09:01,bridge=front" })
-	page = page.Press("Switch the firewall on").Is(409).Has("Somebody changed these rules meanwhile", "The rule “Let in, TCP 22, ssh” takes effect.", "What goes out is refused unless a rule lets it out", "DHCP", "net1 is not filtered").
+	page = page.Press("Switch the firewall on").Is(409).Has("Somebody changed these rules meanwhile", "The rule “Let in, everybody, TCP 22, ssh” takes effect.", "What goes out is refused unless a rule lets it out", "DHCP", "net1 is not filtered").
 		Lacks("sleeps on", "No rule lets anybody in")
 	if got := s.Lab.WallOptions(100); got["enable"] != nil {
 		t.Fatalf("the options are %v", got)
@@ -206,7 +206,7 @@ func TestFirewallWords(t *testing.T) {
 	s.Lab.Wall(100, entry{"enable": 1, "policy_in": "REJECT", "policy_out": "DROP"}, all...)
 	page := s.As(portaltest.Viewer).Open(web)
 	page.Has("Do not let in, and say so", "+dc/partners", "UDP 1000:2000", "from port 53", "Do not let out", "ICMP", "Let out", "2001:db8::/32", "net0", "The rules of webserver", "to 10.20.0.12", "for its public address", "What no rule lets out is refused")
-	if n := strings.Count(page.Text, "ProxCenter needs this rule"); n != 2 {
+	if n := strings.Count(page.Text, "By ProxCenter"); n != 2 {
 		t.Errorf("%d rules are ours: %s", n, page)
 	}
 	b := s.As(portaltest.Admin)

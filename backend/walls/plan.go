@@ -456,7 +456,11 @@ func (w *work) changes(p plan, all bool) []string {
 	}
 	back := w.giveBack(p)
 	if slices.Contains(back, "policy_out") {
-		add("What the guest sends is not blocked any more.")
+		if before := w.row.Switched.Options["policy_out"]; refuses(before) && !slices.Contains(back, "enable") {
+			add("What goes out gets %s again unless a rule says otherwise, as before the wall.", before)
+		} else {
+			add("What the guest sends is not blocked any more.")
+		}
 	}
 	if slices.Contains(back, "enable") {
 		add("The firewall of the guest goes off, as it was before.")

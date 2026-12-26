@@ -87,7 +87,7 @@ func (f firewall) zoned() bool { return slices.ContainsFunc(f.rules, rule.ofZone
 // marks are what the server writes in front of the comments of its own rules, with
 // what each is for.
 var marks = map[string]string{
-	"[pc-wall]": "for the wall of the machine", "[pc-public]": "for its public address", "[pc-balancer]": "for its load balancer",
+	"[pc-wall]": "for its wall", "[pc-public]": "for its public address", "[pc-balancer]": "for its load balancer",
 }
 
 // ours says for what the server made a rule, or "".
@@ -137,13 +137,20 @@ func (r rule) does() string {
 	return cmp.Or(words[r.Type+" "+r.Action], r.Type+" "+r.Action)
 }
 
-// who is where the traffic comes from or goes to.
+// spaced lets a long list of addresses break into lines.
+func spaced(list string) string { return strings.ReplaceAll(list, ",", ", ") }
+
+// who is where the traffic comes from or goes to. A rule that names nobody is about
+// everybody, and says so. One with the rules of a group leaves that to them.
 func (r rule) who() (out []string) {
 	if r.Source != "" {
-		out = append(out, "from "+r.Source)
+		out = append(out, "from "+spaced(r.Source))
 	}
 	if r.Dest != "" {
-		out = append(out, "to "+r.Dest)
+		out = append(out, "to "+spaced(r.Dest))
+	}
+	if len(out) == 0 && r.Type != "group" {
+		out = []string{map[bool]string{true: "everywhere", false: "everybody"}[r.Type == "out"]}
 	}
 	if r.Iface != "" {
 		out = append(out, "on "+r.Iface)
@@ -164,6 +171,9 @@ func (r rule) what() (out []string) {
 	}
 	if r.Sport != "" {
 		out = append(out, "from port "+r.Sport)
+	}
+	if len(out) == 0 && r.Type != "group" {
+		return []string{"everything"}
 	}
 	return out
 }
@@ -321,11 +331,14 @@ func addRule(v *visit) templ.Component {
 	if _, no := ask[none](v, post(m.firewallPath()...).with(values)); no != nil {
 		return v.again(no)
 	}
-	more := "It stands on top, so it is asked first."
+	made := rule{Type: v.typed("type"), Action: v.typed("action")}
+	made.Source, made.Dest, made.Proto = strings.TrimSpace(v.typed("source")), strings.TrimSpace(v.typed("dest")), v.typed("proto")
+	made.Dport, made.Iface = strings.TrimSpace(v.typed("dport")), v.typed("iface")
+	more := "It is on top, so it is asked first."
 	if f, no := v.firewall(m); no == nil && !f.on() {
 		more += " It does not count yet, because the firewall of " + m.Name + " is off."
 	}
-	return v.done(m.page(), "The rule is there.", more)
+	return v.done(m.page(), "The rule “"+made.whole()+"” is there.", more)
 }
 
 // switchedOn is the box that says whether a rule counts.

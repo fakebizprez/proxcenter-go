@@ -78,11 +78,11 @@ func ruleRows(v *visit, m machine, f firewall, may bool) (rows []ui.Row) {
 		if !r.on() {
 			state = ui.State(ui.Off, "Off")
 		}
-		note := ui.Text(r.Comment)
+		note := r.Comment
 		if why := r.ours(); why != "" {
-			note = ui.Text("ProxCenter needs this rule " + why)
+			note = "By ProxCenter, " + why
 		}
-		row := ui.Row{Of: "rule " + strconv.Itoa(i+1), Cells: []templ.Component{ui.Name("", r.does(), ""), ruleWords(r.who(), "everybody"), ruleWords(r.what(), "everything"), note, state}}
+		row := ui.Row{Of: "rule " + strconv.Itoa(i+1), Cells: []templ.Component{ui.Name("", r.does(), ""), said(strings.Join(r.who(), ", ")), said(strings.Join(r.what(), ", ")), said(note), state}}
 		if may && r.ours() == "" {
 			row.Acts = []ui.Button{{Word: "Change", To: m.page("firewall", "rules", place)}}
 			if i > 0 {
@@ -95,11 +95,12 @@ func ruleRows(v *visit, m machine, f firewall, may bool) (rows []ui.Row) {
 	return rows
 }
 
-func ruleWords(all []string, none string) templ.Component {
-	if len(all) == 0 {
-		return ui.Text(none)
+// said is a cell with a text, which is not there on a phone when nobody has written any.
+func said(text string) templ.Component {
+	if text == "" {
+		return nil
 	}
-	return ui.Text(strings.Join(all, ", "))
+	return ui.Text(text)
 }
 
 templ firewallPage(v *visit, m machine, f firewall) {
@@ -189,7 +190,7 @@ templ ruleForm(v *visit, m machine, r rule) {
 		</div>
 		<div class="pair">
 			@v.field(ui.Field{Name: "source", Label: "From", Value: r.Source, Mono: true, Hint: "Such as 192.0.2.10 or 192.0.2.0/24, several with a comma between them. Empty means everybody."})
-			@v.field(ui.Field{Name: "dest", Label: "To", Value: r.Dest, Mono: true, Hint: "For what goes out. Empty means everywhere."})
+			@v.field(ui.Field{Name: "dest", Label: "To", Value: r.Dest, Mono: true, Hint: "Needed only for what goes out. Empty means everywhere."})
 		</div>
 		<div class="pair">
 			@v.field(ui.Field{Name: "proto", Label: "Protocol", Value: r.Proto, Options: protocols(r.Proto)})
