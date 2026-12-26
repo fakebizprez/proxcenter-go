@@ -205,7 +205,7 @@ func (g *Guest) card(name string) (out card) {
 	if g == nil {
 		return out
 	}
-	line, _ := g.Config[name].(string)
+	line, _ := g.now()[name].(string)
 	out.there = line != ""
 	for part := range strings.SplitSeq(line, ",") {
 		key, value, _ := strings.Cut(part, "=")

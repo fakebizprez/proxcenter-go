@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/ipam"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
@@ -154,6 +155,13 @@ func nextFree(c *api.Call) error {
 	taken := map[int]bool{}
 	for _, a := range list {
 		taken[a.number] = true
+	}
+	kept, err := ipam.Kept(c.Context(), c.DB, *n.pool, p.connection, nil)
+	if err != nil {
+		return err
+	}
+	for ip := range kept {
+		taken[int(ip)] = true
 	}
 	if err := w.configured(p, n.PVEName, taken); err != nil {
 		c.Log.Warn("cannot read the addresses guests were given in Proxmox", "vdc", p.vdc, "error", err)

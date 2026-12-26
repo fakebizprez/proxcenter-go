@@ -3,10 +3,13 @@ package provision
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/gpu"
 	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
@@ -16,6 +19,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/quota"
 	s "github.com/fakebizprez/proxcenter-go/backend/settings/schema"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
 type cloneInput struct {
@@ -155,14 +159,20 @@ func (p *progress) clone(c *api.Call) error {
 		}
 	}
 
+	original := g.walled()
+	wall, err := walls.Expect(c.Context(), c.Kit, copied.walled(), source, &original)
+	if err != nil {
+		return err
+	}
 	raw, err := post(c, g.conn, g.path("/clone"), in.form(g.kind, pool))
 	task := taskOf(raw)
 	hold.Settle(c.Kit, g.conn, g.node, task, err)
 	unlock()
 	if err != nil {
+		wall.Failed(c.Context(), err)
 		return err
 	}
-	p.follow(c, g, copied, in, task, managed, policies)
+	p.follow(c, g, copied, in, task, managed, wall, policies)
 
 	details := object{"newVmId": in.vmid}
 	if in.body.Has("name") {
@@ -290,12 +300,16 @@ func managedCards(ctx context.Context, k *api.Kit, connection string, config obj
 	return cards, nil
 }
 
-// follow finishes a copy when its task has ended: its addresses, the limits of
-// its disks and high availability. The copy itself always stays.
-func (p *progress) follow(c *api.Call, from, copied guest, in cloneInput, task string, managed bool, policies map[string]tenant.StoragePolicy) {
+// follow finishes a copy when its task has ended: its addresses, its wall, the
+// limits of its disks and high availability. The copy itself always stays. High
+// availability starts it, so it comes last, and not without the wall.
+func (p *progress) follow(c *api.Call, from, copied guest, in cloneInput, task string, managed bool, wall *walls.New, policies map[string]tenant.StoragePolicy) {
 	var steps []string
 	if managed {
 		steps = append(steps, "ipam")
+	}
+	if wall != nil {
+		steps = append(steps, "walls")
 	}
 	if len(policies) > 0 {
 		steps = append(steps, "qos")
@@ -307,7 +321,7 @@ func (p *progress) follow(c *api.Call, from, copied guest, in cloneInput, task s
 	if len(steps) == 0 {
 		return
 	}
-	k, ctx := c.Kit, context.WithoutCancel(c.Context())
+	k, ctx := c.Kit, audit.Later(c.R).Context()
 	done := func(step string, err error) {
 		if err != nil {
 			k.Log.Error("a copied guest is not finished", "connection", copied.conn.ID, "vmid", copied.vmid, "step", step, "error", err)
@@ -328,6 +342,18 @@ func (p *progress) follow(c *api.Call, from, copied guest, in cloneInput, task s
 			}
 			done("ipam", copied.orRelease(ctx, k, err))
 		}
+		var open error
+		if wall != nil {
+			if open = wait(proxmox.TaskWait{AcceptWarnings: true}); open == nil {
+				open = wall.Protect(ctx)
+			} else if ended := (*proxmox.TaskError)(nil); errors.As(open, &ended) {
+				wall.Failed(ctx, open)
+			}
+			if open != nil {
+				open = errors.New(firewall.Said(open))
+			}
+			done("walls", open)
+		}
 		if len(policies) > 0 {
 			if err := wait(proxmox.TaskWait{}); err != nil {
 				done("qos", taskFailed{err})
@@ -337,6 +363,9 @@ func (p *progress) follow(c *api.Call, from, copied guest, in cloneInput, task s
 		}
 		if in.HA {
 			err := wait(proxmox.TaskWait{AcceptWarnings: true})
+			if err == nil && open != nil {
+				err = errors.New("the copy was not started, because it has no wall")
+			}
 			if err == nil {
 				err = AddHA(ctx, k.Proxmox, copied.conn, copied.kind, copied.vmid, "started")
 			}
@@ -398,7 +427,7 @@ func (g guest) syncAddresses(ctx context.Context, k *api.Kit, name string, confi
 	if name != "" {
 		host = &name
 	}
-	fixes, _, err := ipam.Pool{DB: k.DB, Proxmox: k.Proxmox, Conn: g.conn}.Sync(ctx, vmid, host, nil, config)
+	fixes, _, err := addressPool(k, g.conn).Sync(ctx, vmid, host, nil, config)
 	if err == nil && len(fixes) > 0 {
 		form := proxmox.Form{}
 		for _, key := range sorted(fixes) {

@@ -26,6 +26,7 @@ const (
 // Allowed is what a network card may send from.
 type Allowed struct {
 	How  string
+	Only bool           // to what a feature gave it, so nothing else stays for a while
 	Uses []Use          // for people, with where each comes from
 	List []netip.Prefix // for the IP set, sorted
 	// Refused is what the configuration or a person says and the card does not
@@ -63,6 +64,7 @@ type claim struct {
 	Subnet     string // the managed network it is of, or ""
 	Who        For
 	Net        netip.Prefix // not valid once a feature took it back: nothing is left then
+	Note       string
 }
 
 func (c claim) of(g Guest) bool { return c.VMID == g.VMID && c.Connection == g.Conn.ID }
@@ -88,33 +90,54 @@ func prefixes(texts ...string) (out []netip.Prefix) {
 
 func only(ip netip.Addr) netip.Prefix { return netip.PrefixFrom(ip, ip.BitLen()) }
 
-// Entries writes the list as Proxmox keeps it: a single address has no prefix.
+// Entries writes the list as Proxmox keeps it.
 func (a Allowed) Entries() []string {
 	out := []string{}
 	for _, p := range a.List {
-		if p.IsSingleIP() {
-			out = append(out, p.Addr().String())
-		} else {
-			out = append(out, p.String())
-		}
+		out = append(out, text(p))
 	}
 	return out
+}
+
+// text writes a single address without its prefix.
+func text(p netip.Prefix) string {
+	if p.IsSingleIP() {
+		return p.Addr().String()
+	}
+	return p.String()
+}
+
+// within reports whether one of some networks has all of another one.
+func within(all []netip.Prefix, net netip.Prefix) bool {
+	return slices.ContainsFunc(all, func(p netip.Prefix) bool { return p.Bits() <= net.Bits() && p.Contains(net.Addr()) })
+}
+
+func covers(all []netip.Prefix, ip netip.Addr) bool {
+	return slices.ContainsFunc(all, func(p netip.Prefix) bool { return p.Contains(ip) })
 }
 
 // allowed works out what each card of a guest may use. claims are those of the
 // guest and of everybody else in its networks. on is whether it may use only its
 // own addresses. A card that a feature gave an address is held either way.
 func (g Guest) allowed(ctx context.Context, db authz.Querier, config object, claims []claim, on bool) (map[string]Allowed, error) {
+	nets, err := networksOf(ctx, db, g.Conn.ID, config)
+	return g.cards(config, nets, claims, on), err
+}
+
+// cards is allowed with the networks by the name of their bridge. A feature may
+// need an address before the card is there.
+func (g Guest) cards(config object, nets map[string]*network, claims []claim, on bool) map[string]Allowed {
 	out := map[string]Allowed{}
 	for _, name := range marked.Cards(config) {
 		c := readCard(g.Kind, config, name)
-		n, err := networkOf(ctx, db, g.Conn.ID, c.bridge)
-		if err != nil {
-			return nil, err
-		}
-		out[name] = g.uses(c, n, claims, on)
+		out[name] = g.uses(c, nets[c.bridge], claims, on)
 	}
-	return out, nil
+	for _, o := range claims {
+		if _, there := out[o.Card]; !there && o.of(g) && o.Who.feature() {
+			out[o.Card] = g.uses(card{name: o.Card}, nil, claims, on)
+		}
+	}
+	return out
 }
 
 // uses goes through the table “Which addresses a card may use” of the design,
@@ -140,7 +163,7 @@ func (g Guest) uses(c card, n *network, claims []claim, on bool) Allowed {
 // exactly is a card that a feature gave an address. It has nothing else, not
 // even a link-local address.
 func exactly(mine []claim) Allowed {
-	a := Allowed{How: Held}
+	a := Allowed{How: Held, Only: true}
 	for _, o := range mine {
 		if o.Who.feature() && o.Net.IsValid() {
 			a.add(o.Net.Masked(), o.Who.Kind)
@@ -153,7 +176,7 @@ func exactly(mine []claim) Allowed {
 	return a
 }
 
-func stopped() Allowed { return Allowed{How: Stopped, List: []netip.Prefix{nobody}} }
+func stopped() Allowed { return Allowed{How: Stopped, Only: true, List: []netip.Prefix{nobody}} }
 
 // own is a card on a managed network.
 func (g Guest) own(c card, n *network, mine, claims []claim) Allowed {
@@ -202,7 +225,7 @@ func (g Guest) refusal(n *network, claims []claim, ip netip.Addr, who For) strin
 		return "gateway"
 	case ip.Is4() && !n.fits(ip), !ip.Is4() && (!ip.IsGlobalUnicast() || ip.Is4In6()):
 		return "outside"
-	case slices.ContainsFunc(g.others(n, claims, who), func(p netip.Prefix) bool { return p.Contains(ip) }):
+	case covers(g.others(n, claims, who), ip):
 		return "taken"
 	}
 	return ""
@@ -221,15 +244,15 @@ func (a *Allowed) ask(ip netip.Addr, why, refusal string) {
 }
 
 // tidy sorts the list and leaves out what is in a larger network.
-func (a *Allowed) tidy() {
-	slices.SortFunc(a.List, netip.Prefix.Compare)
-	var out []netip.Prefix
-	for _, p := range a.List {
+func (a *Allowed) tidy() { a.List = tidied(a.List) }
+
+func tidied(all []netip.Prefix) (out []netip.Prefix) {
+	for _, p := range slices.SortedFunc(slices.Values(all), netip.Prefix.Compare) {
 		if last := len(out) - 1; last < 0 || !out[last].Contains(p.Addr()) {
 			out = append(out, p)
 		}
 	}
-	a.List = out
+	return out
 }
 
 // card is what the configuration says about one network card.

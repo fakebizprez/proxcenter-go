@@ -288,6 +288,8 @@ func TestChangesReachProxmox(t *testing.T) {
 	}
 	w.one.Changes()
 
+	// This is about what the tool sends, so the new guest gets no wall.
+	apitest.Exec(t, w.Kit, `INSERT INTO vdc_walls (vdc_id, automatic) VALUES ('own', false)`)
 	// A deployment goes on after its answer. It has the network from above.
 	deployed := try("deploy_blueprint", map[string]any{"connection": "c1", "node": "a", "storage": "disks", "number": 301, "name": "new", "image": "x", "blueprint": "b", "power_on": true, "request_id": "d",
 		"hardware": map[string]any{"cores": 2, "sockets": 1, "memory": 1024, "diskSize": "20G", "networkBridge": name, "networkModel": "e1000", "vlanTag": 7, "scsihw": "virtio-scsi-single", "diskBus": "virtio", "ostype": "l26",
@@ -316,7 +318,7 @@ func TestChangesReachProxmox(t *testing.T) {
 		t.Errorf("the card is %s", card)
 	}
 	if want := map[string]any{"vmid": "301", "name": "new", "cores": "2", "sockets": "1", "memory": "1024", "cpu": "host", "ostype": "l26", "scsihw": "virtio-scsi-single", "agent": "1", "bios": "ovmf", "machine": "q35", "vga": "qxl",
-		"efidisk0": "disks:1,efitype=4m,pre-enrolled-keys=1", "tpmstate0": "disks:1,version=v2.0", "virtio0": "disks:0,import-from=disks:import/x.qcow2", "boot": "order=virtio0", "ide2": "disks:cloudinit", "serial0": "socket",
+		"efidisk0": "disks:1,efitype=4m,pre-enrolled-keys=1", "tpmstate0": "disks:1,version=v2.0", "virtio0": "disks:0,size=20G", "boot": "order=virtio0", "ide2": "disks:cloudinit", "serial0": "socket",
 		"ciuser": "ann", "cipassword": "hunter2", "sshkeys": "ssh-ed25519%20AAAA%20ann", "ipconfig0": "ip=10.42.0.9/24,gw=10.42.0.1", "nameserver": "10.0.0.2", "searchdomain": "example.test", "cicustom": "user=disks:snippets/first.yaml"}; !reflect.DeepEqual(config, want) {
 		t.Errorf("the new guest has %v\nwant %v", config, want)
 	}

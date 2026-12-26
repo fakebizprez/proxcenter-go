@@ -20,6 +20,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/pveform"
 	"github.com/fakebizprez/proxcenter-go/backend/quota"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
 var (
@@ -126,9 +127,17 @@ func create(c *api.Call) error {
 
 	var leases []lease
 	if kind == "qemu" {
-		if leases, err = g.addresses(c, body, vmid); err != nil {
-			return err
-		}
+		leases, err = g.addresses(c, body, vmid)
+	} else {
+		err = walls.CheckBox(c.Context(), c.Kit, g.walled(), nil, body)
+	}
+	if err != nil {
+		return err
+	}
+	wall, err := walls.Expect(c.Context(), c.Kit, g.walled(), body, nil)
+	if err != nil {
+		giveBack(c, leases)
+		return err
 	}
 	raw, err := post(c, conn, nodePath(node, "/"+kind), map[string]any(body))
 	hold.Settle(c.Kit, conn, node, taskOf(raw), err)
@@ -136,8 +145,10 @@ func create(c *api.Call) error {
 		if !proxmox.MaybeDone(err) {
 			giveBack(c, leases)
 		}
+		wall.Failed(c.Context(), err)
 		return err
 	}
+	wall.After(c.R, taskOf(raw))
 	what := "Container"
 	if kind == "qemu" {
 		what = "VM"
@@ -264,7 +275,7 @@ func (g guest) addresses(c *api.Call, body loose.Object, vmid int) (leases []lea
 			giveBack(c, leases)
 		}
 	}()
-	pool := ipam.Pool{DB: c.DB, Proxmox: c.Proxmox, Conn: g.conn}
+	pool := g.pool(c)
 	var dns []string
 	for _, key := range pveform.Keys(body) {
 		if !isCard(key) {

@@ -19,11 +19,51 @@ func (c *Cluster) Pool(name string, vmids ...int) {
 	c.pools[name] = append(c.pools[name], vmids...)
 }
 
+// Pools makes empty pools.
+func (c *Cluster) Pools(names ...string) {
+	for _, name := range names {
+		c.Pool(name)
+	}
+}
+
 // Members returns the numbers in a pool.
 func (c *Cluster) Members(pool string) []int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return slices.Clone(c.pools[pool])
+	return c.members(pool)
+}
+
+// members are the numbers that were put into a pool, and the guests that say that
+// they are in it.
+func (c *Cluster) members(pool string) []int {
+	all := slices.Clone(c.pools[pool])
+	for id, g := range c.guests {
+		if g.Pool == pool {
+			all = append(all, id)
+		}
+	}
+	slices.Sort(all)
+	return slices.Compact(all)
+}
+
+func (c *Cluster) poolOf(vmid int, g *Guest) string {
+	if g.Pool != "" {
+		return g.Pool
+	}
+	for name, all := range c.pools {
+		if slices.Contains(all, vmid) {
+			return name
+		}
+	}
+	return ""
+}
+
+// noPool refuses a pool that is not there.
+func (c *Cluster) noPool(name string) any {
+	if _, there := c.pools[name]; name == "" || there {
+		return nil
+	}
+	return refuse(500, "pool '%s' does not exist", name)
 }
 
 func (c *Cluster) pool(method string, path []string, form url.Values) any {
@@ -38,7 +78,8 @@ func (c *Cluster) pool(method string, path []string, form url.Values) any {
 	if len(path) > 0 {
 		name = path[0]
 	}
-	all, there := c.pools[name]
+	_, there := c.pools[name]
+	all := c.members(name)
 	switch {
 	case method == "POST" && there:
 		return refuse(500, "create pool failed: pool '%s' already exists", name)
@@ -67,6 +108,9 @@ func (c *Cluster) pool(method string, path []string, form url.Values) any {
 				continue
 			}
 			c.pools[name] = slices.DeleteFunc(slices.Clone(c.pools[name]), func(other int) bool { return other == n })
+			if g := c.guests[n]; g != nil && g.Pool == name {
+				g.Pool = ""
+			}
 			if !on(form.Get("delete")) {
 				c.pools[name] = append(c.pools[name], n)
 			}

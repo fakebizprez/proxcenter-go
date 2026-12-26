@@ -20,7 +20,12 @@ type Guest struct {
 }
 
 // For says who needs an address at a card.
-type For struct{ Kind, ID string }
+type For struct {
+	Kind, ID string
+	Agreed   bool // a person has seen what else takes effect
+}
+
+func (f For) is(o For) bool { return f.Kind == o.Kind && f.ID == o.ID }
 
 // Kinds of For.
 const (

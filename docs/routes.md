@@ -28,6 +28,12 @@ These have no route of Node beside them:
 - `auth/password/forgot` and `auth/password/reset`: POST (public), see `docs/invites.md`
 - `auth/password`: POST (signed-in user, own account only, with the old password and a code of the second factor), see `docs/portal.md`
 
+Node has nothing like these:
+
+- `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, see `docs/guest-walls.md`
+- `vdcs/{id}/walls`: GET, the walls of the guests of a virtual datacenter
+- `admin/vdcs/{id}/walls`: GET, PUT, the same for the provider, with the switch for new guests and the go-ahead after an import
+
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
 
 AI agents use `/mcp` with an API token. It is no route of the API either: each of its tools calls one that is, see `docs/mcp.md`. What agents may do with a token is `settings/api-tokens/{id}/mcp` (GET, PUT), for `admin.apitokens` and a signed-in person only.

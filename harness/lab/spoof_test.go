@@ -95,6 +95,10 @@ func TestSpoof(t *testing.T) {
 	t.Run("empty machine", spoofEmptyMachine)
 	t.Run("uptime", spoofUptime)
 	t.Run("copy", spoofCopy)
+	t.Run("backup", spoofBackup)
+	t.Run("new card", spoofNewCard)
+	t.Run("pool", spoofPool)
+	t.Run("other new guests", spoofMade)
 }
 
 // The IP sets of a guest behave as those of the cluster: with a digest, and what
@@ -360,6 +364,9 @@ func spoofEmptyMachine(t *testing.T) {
 	if g := c.Guest(200); g.Status != "stopped" {
 		t.Errorf("it is %s", g.Status)
 	}
+	if fmt.Sprint(asForm([]byte(`{"vmid": 100, "onboot": true, "name": "x", "cores": null}`))) != "map[name:[x] onboot:[1] vmid:[100]]" {
+		t.Error("JSON is not read as Proxmox does")
+	}
 	refuses(t, c, 500, "already exists", "POST", "/nodes/pve1/qemu", form...)
 	refuses(t, c, 500, "pool 'acme' does not exist", "POST", "/nodes/pve1/qemu", "vmid", "203", "pool", "acme")
 	form[1] = "201"
@@ -426,9 +433,22 @@ func spoofCopy(t *testing.T) {
 	c := street(t)
 	c.Change(100, func(g *Guest) { g.Status = "stopped" })
 	c.GuestSet(100, "ipfilter-net0", "[pc-wall]", "10.0.0.10")
+	c.Change(100, func(g *Guest) { g.Config["smbios1"], g.Config["vmgenid"] = "uuid=aaaa,serial=x", "bbbb" })
+	c.Change(101, func(g *Guest) { g.Status = "stopped" })
 	does(t, c, "POST", "/nodes/pve1/qemu/100/clone", "newid", "300")
 	if got := c.Sets(300)["ipfilter-net0 [pc-wall]"]; !slices.Equal(got, []string{"10.0.0.10"}) {
 		t.Errorf("the copy has %q", c.Sets(300))
+	}
+	copied := c.Guest(300).Config
+	other(t, "the card of a copy", copied["net0"], "virtio=", webMAC, ",bridge=vmbr0,firewall=1")
+	if id, _ := copied["smbios1"].(string); !strings.HasPrefix(id, "uuid=") || strings.Contains(id, "aaaa") || !strings.HasSuffix(id, ",serial=x") || copied["vmgenid"] == "bbbb" {
+		t.Errorf("the copy is still the one it was copied from: %v", copied)
+	}
+	does(t, c, "POST", "/nodes/pve1/lxc/101/clone", "newid", "301", "hostname", "db2")
+	box := c.Guest(301).Config
+	other(t, "the card of a copied container", box["net0"], "name=eth0,bridge=vmbr0,firewall=1,hwaddr=", dbMAC, ",ip=10.0.0.11/24,ip6=fd00::11/64")
+	if box["smbios1"] != nil {
+		t.Errorf("a container got an identifier: %v", box)
 	}
 	does(t, c, "POST", "/nodes/pve1/qemu/300/firewall/ipset/ipfilter-net0", "cidr", "10.0.0.30")
 	if got := c.Sets(100)["ipfilter-net0 [pc-wall]"]; len(got) != 1 {
@@ -437,5 +457,137 @@ func spoofCopy(t *testing.T) {
 	c.Drop(300)
 	if got := c.Sets(300); len(got) != 0 {
 		t.Errorf("a deleted guest still has %q", got)
+	}
+}
+
+// other checks that a card is as before, but with another hardware address.
+func other(t *testing.T, what string, card any, before, mac, after string) {
+	t.Helper()
+	line, _ := card.(string)
+	now, isCard := strings.CutPrefix(line, before)
+	now, ends := strings.CutSuffix(now, after)
+	if !isCard || !ends || len(now) != len(mac) || !strings.HasPrefix(now, "BC:24:11:") || now == mac {
+		t.Errorf("%s is %q, want %s<another one>%s", what, line, before, after)
+	}
+}
+
+// A backup has the firewall of its guest too. A restore keeps the hardware
+// addresses and the identifier, unless it is told to make new ones.
+func spoofBackup(t *testing.T) {
+	c := New(t, "pve1", map[string]*Vault{"vault": {}})
+	c.Put(100, Guest{Kind: "qemu", Config: obj{"smbios1": "uuid=aaaa", "scsi0": "disks:vm-100-disk-0,size=4G", "net0": "virtio=" + webMAC + ",bridge=front,firewall=1"}})
+	c.Put(101, Guest{Kind: "lxc", Config: obj{"rootfs": "disks:vm-101-disk-0,size=4G", "net0": "name=eth0,bridge=front,hwaddr=" + dbMAC + ",ip=10.0.0.11/24"}})
+	c.Wall(100, obj{"enable": 1}, obj{"type": "in", "action": "ACCEPT", "enable": 1})
+	c.GuestSet(100, "ipfilter-net0", "[pc-wall]", "10.0.0.10")
+	does(t, c, "POST", "/nodes/pve1/vzdump", "vmid", "100", "storage", "vault")
+	names := map[string]string{"qemu": "vault:" + c.vaults["vault"].Archives()[0].Name, "lxc": c.BackUp(101, "vault")}
+	c.GuestSet(100, "ipfilter-net0", "[pc-wall]", "10.0.0.99")
+	does(t, c, "POST", "/nodes/pve1/qemu", "vmid", "300", "archive", names["qemu"], "storage", "disks")
+	does(t, c, "POST", "/nodes/pve1/qemu", "vmid", "301", "archive", names["qemu"], "storage", "disks", "unique", "1", "start", "1", "force", "0")
+	for _, vmid := range []int{300, 301} {
+		if got := c.Sets(vmid)["ipfilter-net0 [pc-wall]"]; !slices.Equal(got, []string{"10.0.0.10"}) || fmt.Sprint(c.WallOptions(vmid)) != "map[enable:1]" || len(c.Rules(vmid)) != 1 {
+			t.Errorf("guest %d has %q, %v and %q", vmid, c.Sets(vmid), c.WallOptions(vmid), c.Rules(vmid))
+		}
+	}
+	same, fresh := c.Guest(300), c.Guest(301)
+	if same.Config["net0"] != "virtio="+webMAC+",bridge=front,firewall=1" || same.Config["smbios1"] != "uuid=aaaa" || same.Status != "stopped" {
+		t.Errorf("the restored machine is %v", same)
+	}
+	other(t, "a new card", fresh.Config["net0"], "virtio=", webMAC, ",bridge=front,firewall=1")
+	if fresh.Config["smbios1"] == "uuid=aaaa" || fresh.Status != "running" || fresh.Config["start"] != nil || fresh.Config["force"] != nil {
+		t.Errorf("the machine with new addresses is %v", fresh)
+	}
+	does(t, c, "POST", "/nodes/pve1/lxc", "vmid", "302", "ostemplate", names["lxc"], "restore", "1", "storage", "disks", "unique", "1")
+	other(t, "the card of a container", c.Guest(302).Config["net0"], "name=eth0,bridge=front,hwaddr=", dbMAC, ",ip=10.0.0.11/24")
+	if got := c.Sets(302); len(got) != 0 {
+		t.Errorf("a container without a firewall got %q", got)
+	}
+}
+
+// A card without a hardware address gets one, also in a change. A machine that
+// cannot change its cards while it runs has the change after its next start.
+func spoofNewCard(t *testing.T) {
+	c := street(t)
+	does(t, c, "PUT", "/nodes/pve1/qemu/100/config", "net2", "virtio,bridge=front")
+	other(t, "a new card", c.Guest(100).Config["net2"], "virtio=", webMAC, ",bridge=front")
+	does(t, c, "PUT", "/nodes/pve1/lxc/101/config", "net1", "name=eth1,bridge=front")
+	other(t, "a new card of a container", c.Guest(101).Config["net1"], "name=eth1,bridge=front,hwaddr=", dbMAC, "")
+
+	c.GuestSet(100, "ipfilter-net1", "", "10.0.0.10")
+	c.Change(100, func(g *Guest) { g.Fixed = true })
+	const config = "/nodes/pve1/qemu/100/config"
+	does(t, c, "PUT", config, "net1", "virtio=BC:24:11:00:01:01,bridge=vmbr1,firewall=1", "name", "web")
+	now, next := does(t, c, "GET", config, "current", "1").(obj), does(t, c, "GET", config).(obj)
+	if strings.Contains(now["net1"].(string), "firewall") || !strings.Contains(next["net1"].(string), "firewall=1") {
+		t.Errorf("it runs with %v, and then with %v", now["net1"], next["net1"])
+	}
+	foreign := Packet{Card: "net1", From: "10.0.0.66", To: "1.1.1.1", Proto: "tcp", Port: 443}
+	says(t, c, "a card that waits for its filter", All, foreign)
+	does(t, c, "POST", "/nodes/pve1/qemu/100/status/stop")
+	does(t, c, "POST", "/nodes/pve1/qemu/100/status/start")
+	says(t, c, "a card that has its filter", None, foreign)
+	if now := does(t, c, "GET", config, "current", "1").(obj); now["net1"] != next["net1"] {
+		t.Errorf("after the start it runs with %v", now["net1"])
+	}
+}
+
+// Tenants see the guests in the pools of their virtual datacenters.
+func spoofPool(t *testing.T) {
+	c := street(t)
+	c.Pools("acme")
+	does(t, c, "POST", "/nodes/pve1/qemu", "vmid", "200", "pool", "acme")
+	does(t, c, "POST", "/nodes/pve1/qemu/200/clone", "newid", "201", "pool", "acme")
+	c.Change(101, func(g *Guest) { g.Pool = "acme" })
+	members := []string{}
+	for _, m := range does(t, c, "GET", "/pools/acme").(obj)["members"].([]any) {
+		members = append(members, fmt.Sprint(m.(obj)["id"]))
+	}
+	if !slices.Equal(members, []string{"lxc/101", "qemu/200", "qemu/201"}) {
+		t.Errorf("the pool has %q", members)
+	}
+	refuses(t, c, 500, "pool 'beta' does not exist", "GET", "/pools/beta")
+	refuses(t, c, 500, "pool 'beta' does not exist", "POST", "/nodes/pve1/qemu/200/clone", "newid", "202", "pool", "beta")
+	in := map[any]any{}
+	for _, row := range does(t, c, "GET", "/cluster/resources", "type", "vm").([]any) {
+		in[row.(obj)["vmid"]] = row.(obj)["pool"]
+	}
+	if fmt.Sprint(in) != "map[100:<nil> 101:acme 200:acme 201:acme]" {
+		t.Errorf("the pools of the guests are %v", in)
+	}
+}
+
+// A container from a template, and a machine whose disk comes from an image.
+func spoofMade(t *testing.T) {
+	c := street(t)
+	does(t, c, "POST", "/nodes/pve1/lxc", "vmid", "200", "ostemplate", "local:vztmpl/debian-13.tar.zst", "hostname", "new", "rootfs", "disks:8", "net0", "name=eth0,bridge=front,ip=10.0.0.9/28", "start", "1")
+	box := c.Guest(200)
+	other(t, "the card of a new container", box.Config["net0"], "name=eth0,bridge=front,ip=10.0.0.9/28,hwaddr=", dbMAC, "")
+	if box.Kind != "lxc" || box.Status != "running" || box.Config["rootfs"] != "disks:vm-200-disk-0,size=8G" || box.Config["ostemplate"] != nil || box.Config["smbios1"] != nil {
+		t.Errorf("the new container is %v", box)
+	}
+	c.Images("disks:import/x.qcow2")
+	refuses(t, c, 500, "disks:import/y.qcow2", "POST", "/nodes/pve1/qemu", "vmid", "201", "scsi0", "disks:0,import-from=disks:import/y.qcow2")
+	does(t, c, "POST", "/nodes/pve1/qemu", "vmid", "201", "scsi0", "disks:0,import-from=disks:import/x.qcow2")
+	if disk := c.Guest(201).Config["scsi0"]; disk != "disks:vm-201-disk-0,size=4G" {
+		t.Errorf("the disk from an image is %v", disk)
+	}
+	does(t, c, "PUT", "/nodes/pve1/qemu/201/resize", "disk", "scsi0", "size", "20G")
+	if disk := c.Guest(201).Config["scsi0"]; disk != "disks:vm-201-disk-0,size=20G" {
+		t.Errorf("the larger disk is %v", disk)
+	}
+	// High availability starts what it gets.
+	does(t, c, "POST", "/cluster/ha/resources", "sid", "vm:201", "state", "started")
+	if g := c.Guest(201); g.Status != "running" || c.HA("vm:201") != "started" {
+		t.Errorf("under high availability it is %s and %s", g.Status, c.HA("vm:201"))
+	}
+	if shared := does(t, c, "GET", "/storage/disks").(obj)["shared"]; shared != 0.0 {
+		t.Errorf("a local storage is shared: %v", shared)
+	}
+	c.Shared()
+	if shared := does(t, c, "GET", "/storage/disks").(obj)["shared"]; shared != 1.0 {
+		t.Errorf("a shared storage is not: %v", shared)
+	}
+	if rows := does(t, c, "GET", "/nodes/pve1/storage/disks/content").([]any); len(rows) != 1 || rows[0].(obj)["volid"] != "disks:import/x.qcow2" || rows[0].(obj)["content"] != "import" {
+		t.Errorf("the storage has %v", rows)
 	}
 }
