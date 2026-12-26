@@ -173,6 +173,10 @@ func Install(c *api.Call, cluster string, in Request) (run string, err error) {
 	if err != nil {
 		return "", err
 	}
+	// Its addresses and the databases on it are the provider's.
+	if p.Databases != nil && cl.Tenant != authz.DefaultTenant {
+		return "", api.Refuse(http.StatusForbidden, "provider_only")
+	}
 	infra, err := c.Infra()
 	if err != nil {
 		return "", err

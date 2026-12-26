@@ -250,6 +250,19 @@ func (f *fixture) trust() {
 	}
 }
 
+// A tenant cannot install it in a cluster of its own: the addresses are the provider's,
+// and so are the databases.
+func TestDatabasesOfTheProvider(t *testing.T) {
+	f := setUp(t)
+	apitest.Exec(t, f.k, `INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('acme', 'acme', 'Acme', 'msp', now(), now())`, `UPDATE kubernetes_clusters SET tenant_id = 'acme'`,
+		`INSERT INTO user_tenants (user_id, tenant_id, joined_at) VALUES ('root', 'acme', now())`, `INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at) VALUES ('acme', 'root', 'role_super_admin', 'global', 'acme', now())`)
+	c := apitest.Call(t, f.k, `{"brick": "databases", "options": {"range": "10.0.0.64/28", "cidr": "10.0.0.0/24"}}`, "id", "one")
+	c.Caller.Tenant = "acme"
+	if err := install(c); code(err) != "provider_only" || len(f.kube.Changes()) > 0 {
+		t.Errorf("as a tenant: %v", err)
+	}
+}
+
 // What others installed is shown and not touched, and their MetalLB can be used.
 func TestForeignDatabases(t *testing.T) {
 	f := setUp(t)

@@ -34,7 +34,7 @@ Then it installs a new add-on, `databases`, with `backend/k8sbricks`, as a run: 
 - PostgreSQL 17, 18 and 19 come as `standard` images on Debian 13, each with its digest in the program (now 17.12, 18.7 and 19.0), as ghcr.io gave it on 26 December 2026 (`images.go`). The provider chooses which are offered.
 - Uninstalling is refused while the cluster has any database, also one that is not ours. The kinds of the operator stay in the cluster, because deleting them would delete every database.
 
-**What can change later.** Everything but the cluster. While a platform has databases, or the backups of deleted ones, its bucket and its MetalLB pool stay. A kind of choice cannot be switched off while a database uses it, and the shared addresses cannot change while a database lets them in: its filters would still have the old ones. A new range must hold every address that is in use.
+**What can change later.** Everything but the cluster. While a platform has databases, or the backups of deleted ones, its bucket and its MetalLB pool stay. A kind of choice cannot be switched off while a database uses it, and the shared addresses cannot change while a database lets them in: its filters would still have the old ones. A new range must hold every address that is in use. Another storage class is for new databases only.
 
 **Sizes** have a name, processors and memory, and belong to one platform. A database keeps the figures it was made with when its size is changed or removed. What they cost comes from the three prices of `docs/tenant-costs.md`, for processors, memory and storage, which the provider sets on the page “Costs”. So there is one price and not two. Three instances cost three times as much. The form of a tenant asks `showback.Prices` for the three meters. It returns nothing while the tenant does not see costs. A size shows no price when that for processors or for memory is missing, because half a price misleads.
 
@@ -79,7 +79,7 @@ The request checks everything and stores the row and its run in one transaction.
 | Secret `store` | the keys of the bucket |
 | `db-…`: a `Cluster` of the operator | the database. No superuser, no login over the network without TLS (`hostnossl all all all reject`) |
 | `db-…-login`, `db-…-lb` | user and password, and the address. The Service has no port on the nodes, because the filter would not hold there |
-| `db-…` as policy | in: port 5432 from the list, the operator, the other instances. Out: names, the API server, the other instances, the bucket. For names, the API server and a bucket with a name it says only the port: a policy knows no names, the servers of a cluster change, and an instance that cannot reach the API server stops itself |
+| `db-…` as policy | in: port 5432 from the list, the operator, the other instances. Out: names, the API server, the other instances, the bucket. For names, the API server and a bucket with a name it says only the port: a policy knows no names, the servers of a cluster change, and a primary that reaches neither the API server nor another instance is stopped |
 | `db-…` as `ObjectStore` and `ScheduledBackup` | a folder of its own in the bucket, a backup each day at its own minute |
 
 - Everything has the label `app.kubernetes.io/managed-by: proxcenter`, and all of a database has `proxcenter.io/database` with its identifier. Name and identifier are stored before anything is made. The `uid` that Kubernetes gives is stored right after.

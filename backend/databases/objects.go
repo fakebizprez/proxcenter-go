@@ -145,8 +145,9 @@ func (s shape) policy(t *k8stargets.Target) thing {
 	operator := []any{k8s.Object{"namespaceSelector": k8s.Object{"matchLabels": k8s.Object{"kubernetes.io/metadata.name": k8sbricks.OperatorSpace}}, "podSelector": k8s.Object{"matchLabels": k8s.Object{"app.kubernetes.io/name": "cloudnative-pg"}}}}
 	own := []any{port(databasePort, "TCP"), port(managerPort, "TCP")}
 	// The API server is behind an address of the cluster, which some networks translate
-	// before they look at a policy and some after. Its servers change, and an instance
-	// that cannot reach one stops itself. So this names ports and no addresses.
+	// before they look at a policy and some after. Its servers change, and a primary that
+	// reaches neither one of them nor another instance is stopped. So this names ports and
+	// no addresses.
 	api := []any{port(443, "TCP"), port(6443, "TCP")}
 	if u, err := url.Parse(s.Server); err == nil {
 		if n, _ := strconv.Atoi(u.Port()); n > 0 && n != 443 && n != 6443 {
