@@ -198,13 +198,13 @@ var auditActions = map[string]string{
 
 var auditVerbs = map[string]string{
 	"create": "Make", "update": "Change", "delete": "Delete", "start": "Start", "stop": "Switch off", "shutdown": "Shut down", "restart": "Restart", "reboot": "Restart", "reset": "Reset", "suspend": "Pause", "resume": "Go on with",
-	"clone": "Copy", "migrate": "Move", "backup": "Back up", "restore": "Restore", "rollback": "Go back to", "run": "Run", "execute": "Run", "test": "Test", "export": "Export", "import": "Import", "read": "Read", "upload": "Upload",
+	"clone": "Copy", "migrate": "Move", "backup": "Back up", "restore": "Restore", "rollback": "Go back to", "run": "Run", "execute": "Run", "test": "Test", "export": "Export", "import": "Import", "read": "Read", "upload": "Upload", "renew": "Renew", "continue": "Go on with",
 }
 
 var auditThings = map[string]string{
 	"vm": "a machine", "qemu": "a machine", "lxc": "a machine", "guest": "a machine", "snapshot": "a snapshot", "backup": "a backup", "backup_job": "a backup job", "vnet": "a network", "vdc": "a virtual datacenter", "tenant_network": "a network",
 	"api_token": "an API token", "service_account": "a service account", "user": "somebody", "role": "a role", "rbac_role": "a role", "assignment": "a role of somebody", "tenant": "the tenant", "session": "a session", "image": "an image",
-	"dns_zone": "a DNS zone", "dns_record": "a DNS record", "balancer": "a load balancer", "vdc_budget": "a budget",
+	"dns_zone": "a DNS zone", "dns_record": "a DNS record", "balancer": "a load balancer", "balancer_certificate": "a certificate", "vdc_budget": "a budget",
 }
 
 // firewallRule is a rule of a machine. Its row has the place of the rule for an id, which

@@ -47,7 +47,7 @@ func TestAhead(t *testing.T) {
 		t.Errorf("without an order: %s", r.Body)
 	}
 	r := s.want(200, "ann", "GET", order(object{"listeners": []object{secure, door(object{"redirect": true, "targets": nil}), door(object{"port": 25, "protocol": "tcp", "targets": nil, "sources": []string{"192.0.2.7/32", "198.51.100.0/24"}, "check": object{"every": 9}})}}), nil)
-	if got, want := words(r, "order"), `{"network":"The front (10.0.0.0/24)","opens":["port 443 (https) for everybody, to web-105 105 at port 80, 10.0.0.12 at port 81 with the weight 2; with the certificate “shop” for www.example.test, example.test","port 80 (http) for everybody, which sends them to HTTPS","port 25 (tcp) for 192.0.2.7/32, 198.51.100.0/24, which answers nobody; with a check by a connection every 9 seconds, down after 3 and up after 2"],"publicAddress":"a new one of the pool “Main”"}`; got != want {
+	if got, want := words(r, "order"), `{"network":"The front (10.0.0.0/24)","opens":["port 443 (https) for everybody, to web-105 (105) at port 80, 10.0.0.12 at port 81 with the weight 2; with the certificate “shop” for www.example.test, example.test","port 80 (http) for everybody, which sends them to HTTPS","port 25 (tcp) for 192.0.2.7/32, 198.51.100.0/24, which answers nobody; with a check by a connection every 9 seconds, down after 3 and up after 2"],"publicAddress":"a new one of the pool “Main”"}`; got != want {
 		t.Errorf("the order is\n%s\nwant\n%s", got, want)
 	}
 
@@ -91,7 +91,7 @@ func TestAhead(t *testing.T) {
 	b := s.make(asked(pool, object{"machines": 1}))
 	one := mine + "/" + b.text("id")
 	change := func(listeners ...object) string { return one + query(t, object{"listeners": listeners}) }
-	if r := s.want(200, "ann", "GET", change(), nil); words(r, "change") != `{"after":["nothing"],"before":["port 80 (http) for everybody, to web-105 105 at port 8080"]}` {
+	if r := s.want(200, "ann", "GET", change(), nil); words(r, "change") != `{"after":["nothing"],"before":["port 80 (http) for everybody, to web-105 (105) at port 8080"]}` {
 		t.Errorf("a change to nothing is %s", words(r, "change"))
 	}
 	if r := s.want(200, "ann", "GET", one, nil); r.body["change"] != nil {
@@ -106,7 +106,7 @@ func TestAhead(t *testing.T) {
 	// Whoever does not see a guest reads its number and not its name.
 	s.role("balancing", "balancer.view", "balancer.manage")
 	s.user("pooled", "acme", "balancing", "pool", "vdc-acme-shop")
-	if r := s.want(200, "pooled", "GET", change(), nil); !strings.Contains(words(r, "change"), "to 105 at port 8080") || strings.Contains(r.Body.String(), "web-105") {
+	if r := s.want(200, "pooled", "GET", change(), nil); !strings.Contains(words(r, "change"), "to machine 105 at port 8080") || strings.Contains(r.Body.String(), "web-105") {
 		t.Errorf("somebody who does not see the guest reads %s", words(r, "change"))
 	}
 	if got := s.names(`SELECT name FROM balancers`); !slices.Equal(got, []string{"web"}) || len(s.names(`SELECT id FROM k8s_runs`)) != 1 {

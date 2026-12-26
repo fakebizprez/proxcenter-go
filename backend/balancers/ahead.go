@@ -154,7 +154,9 @@ func (l *listener) words(names map[int]string, certificates map[string]string) s
 	for _, t := range l.Targets {
 		who := t.Address.String()
 		if t.VMID != 0 {
-			who = strings.TrimSpace(names[t.VMID] + " " + strconv.Itoa(t.VMID))
+			if who = "machine " + strconv.Itoa(t.VMID); names[t.VMID] != "" {
+				who = fmt.Sprintf("%s (%d)", names[t.VMID], t.VMID)
+			}
 		}
 		who += " at port " + strconv.Itoa(t.Port)
 		if t.Weight != 1 {

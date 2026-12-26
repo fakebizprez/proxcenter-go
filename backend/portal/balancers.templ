@@ -1,0 +1,356 @@
+package portal
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+templ balancersPage(v *visit, all allBalancers) {
+	{{ mayMake := v.may(changeBalancers) && all.noBalancer() == nil }}
+	@ui.Head{Title: toBalancers.Word, Under: []templ.Component{ui.Text(strconv.Itoa(len(all.Balancers)) + " of " + count(all.Limit, "load balancer") + " in " + v.vdc.Name)}, Acts: balancersActs(v, mayMake && len(all.Balancers) > 0)}
+	if !all.Offered {
+		@ui.Note{Kind: ui.Care, Title: "No load balancer can be made here now.", Text: sentence(all.Why)}
+	}
+	if len(all.Balancers) == 0 {
+		@ui.Empty{Title: "There is no load balancer yet", Text: "It has a public address, takes in what comes there, and shares it among your machines. When one of them does not answer, the others get its part.", Do: offer(mayMake, newBalancerButton(v))}
+	} else {
+		@ui.Live{ID: "balancers", Busy: slices.ContainsFunc(all.Balancers, balancer.busy)}.With() {
+			@ui.Table{
+				Columns: []ui.Column{{Name: "Name"}, {Name: "State"}, {Name: "Public address", Mono: true}, {Name: "Ports"}, {Name: "Targets that answer", Number: true}},
+				Rows:    balancerRows(v, all.Balancers),
+			}
+		}
+	}
+}
+
+func newBalancerButton(v *visit) ui.Button {
+	return ui.Button{Word: "New load balancer", Look: ui.Main, To: address("balancers", v.vdc.ID, "new")}
+}
+
+func balancersActs(v *visit, may bool) []ui.Button {
+	return append(only(may, newBalancerButton(v)), ui.Button{Word: "Certificates", To: v.toCertificates().To})
+}
+
+func balancerRows(v *visit, all []balancer) (rows []ui.Row) {
+	for _, b := range all {
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(b.at(v), b.Name, firstLine(b.Note)), b.state(), ui.Text(b.Public.Address), b.numbers(), b.answering()}})
+	}
+	return rows
+}
+
+// firstLine is what a list shows of a longer text.
+func firstLine(text string) string {
+	line, more, _ := strings.Cut(text, "\n")
+	if runes := []rune(line); len(runes) > 80 {
+		return string(runes[:80]) + "…"
+	}
+	if more != "" {
+		line += " …"
+	}
+	return line
+}
+
+templ balancerPage(v *visit, b balancer, papers []certificate, noCheck *problem) {
+	{{ may := v.may(changeBalancers) }}
+	@ui.Live{ID: "balancer", Busy: b.busy()}.With() {
+		@ui.Head{Title: b.Name, Back: toBalancers, Under: []templ.Component{b.state(), ui.Mono(b.Public.Address)}, Acts: b.acts(v, may)}
+		@balancerNotes(v, b, may, noCheck)
+		if !b.Work.over() {
+			@ui.Part{Title: b.Work.title(), Under: workGoesOn(b)}.With() {
+				@b.Work.steps()
+				if may && b.Work.CanContinue {
+					<p class="quiet">It can go on from there. What is done is not done again.</p>
+					<div class="acts">
+						if b.goes() {
+							@ui.Button{Word: "Go on deleting " + b.Name, Look: ui.Danger, Post: v.sends(b.at(v, "continue"))}
+						} else {
+							@ui.Button{Word: "Go on", Look: ui.Main, Post: v.sends(b.at(v, "continue"))}
+						}
+					</div>
+				}
+			}
+		}
+		if len(b.Ports) == 0 {
+			@ui.Part{Title: "Ports"}.With() {
+				<p>None is open, so nobody reaches anything through it.</p>
+			}
+		}
+		for _, p := range b.Ports {
+			@balancerPortPart(v, b, p, papers, may && b.stands())
+		}
+		@ui.Part{Title: "Addresses", Under: "The targets see the private ones, and not that of the client."}.With() {
+			@ui.Facts(b.addressFacts(v))
+			if len(b.Private) > 0 {
+				<p class="quiet">{ "When a target has a firewall, let " + listed(b.Private) + " in there. Two are kept also for a single machine: the next one gets the other." }</p>
+			}
+		}
+		@ui.Part{Title: "Its machines", Under: "They belong to the provider, so you do not see them elsewhere.", Acts: only(may && b.stands(), ui.Button{Word: "Renew them", To: b.at(v, "renew")})}.With() {
+			@ui.Facts(b.machineFacts())
+		}
+		@ui.Part{Title: "Name and note", Acts: only(may && b.stands(), ui.Button{Word: "Change", To: b.at(v, "name")})}.With() {
+			if b.Note == "" {
+				<p class="quiet">Nobody has written a note.</p>
+			} else {
+				<p class="notes">{ b.Note }</p>
+			}
+		}
+		if may && !b.busy() && !(b.goes() && b.Work.CanContinue) {
+			@ui.Part{Title: "Delete"}.With() {
+				<p class="quiet">Its ports close, and nobody reaches the targets through it any more. The targets stay.</p>
+				<p>
+					@ui.Button{Word: "Delete " + b.Name, Look: ui.Danger, To: b.at(v, "delete")}
+				</p>
+			}
+		}
+	}
+}
+
+func (b balancer) acts(v *visit, may bool) (acts []ui.Button) {
+	if !b.stands() {
+		return nil
+	}
+	return append(only(may, ui.Button{Word: "Add a port", To: b.at(v, "ports", "new")}), ui.Button{Word: "Check now", To: b.at(v) + "?check=now"})
+}
+
+func workGoesOn(b balancer) string {
+	if b.Work.Status == "running" {
+		return "It goes on, also when you leave this page."
+	}
+	return ""
+}
+
+templ balancerNotes(v *visit, b balancer, may bool, noCheck *problem) {
+	if b.Problem != "" {
+		@b.trouble()
+	}
+	if noCheck != nil {
+		@noCheck
+	}
+	if b.SameHost {
+		@ui.Note{Kind: ui.Care, Title: "Both machines are on the same host.", Text: "When that one fails, both do. There was no other place. Renew them later, or ask the provider."}
+	}
+	if b.Newer && b.stands() {
+		@ui.Note{Kind: ui.Busy, Title: "A newer version of its machines is there."}.With() {
+			if may {
+				<p>It brings updates for security. <a href={ b.at(v, "renew") }>Renew them</a></p>
+			} else {
+				<p>It brings updates for security. Who may change load balancers can renew them.</p>
+			}
+		}
+	}
+}
+
+func (b balancer) addressFacts(v *visit) ui.Facts {
+	in := templ.Component(ui.Text(b.Network.Name))
+	if v.mayWide("sdn.vnet.view") {
+		in = ui.Name(address("networks", v.vdc.ID, b.Network.ID), b.Network.Name, "")
+	}
+	facts := ui.Facts{{Name: "Public", Is: copied(b.Public.Address, "the public address of "+b.Name)}, {Name: "Private", Is: ui.Text("Not chosen yet")}, {Name: "Network of the targets", Is: withRange(in, b.Network.CIDR)}}
+	if len(b.Private) > 0 {
+		facts[1].Is = ui.Mono(b.Private...)
+	}
+	return facts
+}
+
+templ copied(text, of string) {
+	<span>
+		@ui.Mono(text)
+		@ui.Copy{Text: text, Of: of}
+	</span>
+}
+
+templ withRange(name templ.Component, cidr string) {
+	<span>
+		@name
+		{ " " }
+		@ui.Mono(cidr)
+	</span>
+}
+
+func (b balancer) machineFacts() ui.Facts {
+	serve := ui.Text(strconv.Itoa(b.Serving) + " of " + strconv.Itoa(b.Machines))
+	facts := ui.Facts{{Name: "Size", Is: ui.Text(balancerSizes[b.Size])}, {Name: "That serve", Is: serve}}
+	if b.State == "unknown" {
+		facts[1].Is = ui.Unknown()
+	}
+	if !b.Checked.IsZero() {
+		facts = append(facts, ui.Fact{Name: "Last look", Is: ui.Time(b.Checked)})
+	}
+	return facts
+}
+
+var balancerSizes = map[string]string{"small": "Small", "medium": "Medium", "large": "Large"}
+
+templ balancerPortPart(v *visit, b balancer, p balancerPort, papers []certificate, may bool) {
+	@ui.Part{Title: p.title(), Under: p.kind() + ", for " + p.from() + ".", Acts: portActs(v, b, p, may)}.With() {
+		if p.Redirect {
+			<p>Who comes here is sent to the same address with HTTPS.</p>
+		} else {
+			if len(p.Targets) == 0 {
+				<p>It has no target, so it answers nobody.</p>
+			} else {
+				@ui.Table{Columns: []ui.Column{{Name: "Target"}, {Name: "Address", Mono: true}, {Name: "State"}, {Name: "Weight", Number: true}}, Rows: targetRows(v, p)}
+			}
+			@ui.Facts(p.facts(papers))
+		}
+	}
+}
+
+func portActs(v *visit, b balancer, p balancerPort, may bool) []ui.Button {
+	var acts []ui.Button
+	if may {
+		acts = append(acts, ui.Button{Word: "Change", Of: p.title(), To: b.at(v, "ports", p.ID)}, ui.Button{Word: "Close", Of: p.title(), To: b.at(v, "ports", p.ID, "delete"), Asks: true})
+	}
+	return acts
+}
+
+func (p balancerPort) facts(papers []certificate) (facts ui.Facts) {
+	if p.Protocol == "https" {
+		facts = append(facts, ui.Fact{Name: "Certificate", Is: papersOf(p, papers)})
+	}
+	if len(p.Targets) > 1 {
+		facts = append(facts, ui.Fact{Name: "Shares the load", Is: ui.Text(balancerMethods[p.Method])})
+	}
+	if len(p.Targets) > 0 {
+		facts = append(facts, ui.Fact{Name: "Check of the targets", Is: ui.Text(p.Check.words())})
+	}
+	if more := p.besides(); more != "" {
+		facts = append(facts, ui.Fact{Name: "Besides", Is: ui.Text(more)})
+	}
+	return facts
+}
+
+// papersOf are the certificates of a port with their ends.
+templ papersOf(p balancerPort, papers []certificate) {
+	<span>
+		for i, id := range p.Certificates {
+			if i > 0 {
+				<br/>
+			}
+			if at := slices.IndexFunc(papers, func(c certificate) bool { return c.ID == id }); at >= 0 {
+				{ papers[at].Name + " for " + some(papers[at].Names) + " " }
+				@papers[at].state()
+			} else {
+				@ui.Unknown()
+			}
+		}
+	</span>
+}
+
+func targetRows(v *visit, p balancerPort) (rows []ui.Row) {
+	for _, t := range p.Targets {
+		to := ""
+		if t.VMID != 0 && t.Name != "" { // a target chosen as a machine is never a container
+			to = toMachine(v.vdc.Connection, "qemu", strconv.Itoa(t.VMID))
+		}
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(to, t.name(), ""), ui.Text(t.Address + ":" + strconv.Itoa(t.Port)), targetState(t), ui.Text(strconv.Itoa(t.Weight))}})
+	}
+	return rows
+}
+
+templ targetState(t balancerTarget) {
+	switch t.State {
+		case "up":
+			@ui.State(ui.On, "Answers")
+		case "down":
+			<span>
+				@ui.State(ui.Wrong, "Gets nothing")
+				if t.Why != "" {
+					<br/>
+					<span class="quiet">{ sentence("It " + t.Why) }</span>
+				}
+			</span>
+		default:
+			if t.Why == "" {
+				@ui.Unknown()
+			} else {
+				@ui.State(ui.Off, "Not checked yet")
+			}
+	}
+}
+
+templ balancerNamePage(v *visit, b balancer) {
+	@ui.Head{Title: v.title, Back: b.link(v, b.Name)}
+	@ui.Part{Title: "Name and note", Under: "The machines know neither, so nothing stops."}.With() {
+		@ui.Form{Post: v.sends("", b.seen()), Wrong: v.wrong(), Do: ui.Button{Word: "Keep them"}, Beside: b.link(v, "Leave them as they are")}.With() {
+			@v.field(ui.Field{Name: "name", Label: "Name", Value: b.Name, Required: true, Longest: longestBalancer, Complete: "off"})
+			@v.field(ui.Field{Name: "note", Label: "Note", Value: b.Note, Lines: 4, Longest: 1000})
+		}
+	}
+}
+
+// longestBalancer is the most that the routes take for the name of a load balancer or of a
+// certificate.
+const longestBalancer = 64
+
+// seen is the hidden value of a form that says which version it was made from.
+func (b balancer) seen() ui.Value { return ui.Value{Name: "version", Value: strconv.Itoa(b.Version)} }
+
+templ renewBalancerPage(v *visit, b balancer, all allBalancers) {
+	@ui.Head{Title: "Renew the machines of " + b.Name, Back: b.link(v, b.Name)}
+	@ui.Part{Title: "What happens"}.With() {
+		@ui.Changes{
+			{Is: ui.Text("New machines are made, with the newest version. They get the same ports, and " + b.Public.Address + " stays the address.")},
+			{Is: ui.Text("When they take over, nobody gets an answer for about a second, and open connections break."), Sign: ui.Goes},
+			{Is: ui.Text("The old ones are deleted once the new ones serve."), Sign: ui.Goes},
+		}
+	}
+	@ui.Part{Title: "New machines"}.With() {
+		@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Renew them"}, Beside: b.link(v, "Leave them as they are")}.With() {
+			@v.pick(machinesPick(b.Machines))
+			@v.pick(balancerSizePick(all, b.Size))
+		}
+	}
+}
+
+func machinesPick(now int) ui.Pick {
+	return ui.Pick{Name: "machines", Label: "How many", Required: true, Choices: []ui.Choice{
+		{Value: "2", Word: "Two", Under: "When one fails, the other takes over after a few seconds.", Chosen: now == 2},
+		{Value: "1", Word: "One", Under: "When it fails, nobody gets an answer until somebody renews it.", Chosen: now == 1},
+	}}
+}
+
+func balancerSizePick(all allBalancers, now string) ui.Pick {
+	p := ui.Pick{Name: "size", Label: "Size of each", Required: true}
+	for _, s := range all.Sizes {
+		p.Choices = append(p.Choices, ui.Choice{Value: s.Name, Word: balancerSizes[s.Name], Right: all.Price.of(s, 1), Chosen: s.Name == now,
+			Under: cores(float64(s.Cores)) + ", " + sizeWord(float64(s.MemoryMB)) + ", for about " + grouped(strconv.Itoa(s.Connections)) + " connections at once."})
+	}
+	return p
+}
+
+templ balancerGonePage(v *visit, b balancer) {
+	@ui.Question{
+		Title:    "Delete " + b.Name + "?",
+		Back:     b.link(v, b.Name),
+		Changes:  b.leaves(),
+		Post:     v.sends(""),
+		Wrong:    v.wrong(),
+		Do:       ui.Button{Word: "Delete " + b.Name, Look: ui.Danger},
+		Leave:    b.link(v, "Keep it"),
+		Name:     b.Name,
+		Mistyped: v.mistyped(),
+	}.With()
+}
+
+// leaves is what a deletion takes and what stays.
+func (b balancer) leaves() (out ui.Changes) {
+	var ports []string
+	for _, p := range b.Ports {
+		ports = append(ports, strconv.Itoa(p.Port))
+	}
+	switch len(ports) {
+	case 0:
+	case 1:
+		out = append(out, ui.Change{Is: ui.Text("Port " + ports[0] + " of " + b.Public.Address + " closes, and open connections break."), Sign: ui.Goes})
+	default:
+		out = append(out, ui.Change{Is: ui.Text("The ports " + listed(ports) + " of " + b.Public.Address + " close, and open connections break."), Sign: ui.Goes})
+	}
+	return append(out,
+		ui.Change{Is: ui.Text("Its machines are deleted."), Sign: ui.Goes},
+		ui.Change{Is: ui.Text(b.Public.Address + " goes back to the provider if it was taken for this load balancer. If you had it before, it stays yours.")},
+		ui.Change{Is: ui.Text("The targets and the certificates stay.")})
+}

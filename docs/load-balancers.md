@@ -183,13 +183,25 @@ Everything else is shown with a button: a machine that is off or gone, a file th
    "check": {"type": "http", "path": "/health", "host": "", "every": 5, "fall": 3, "rise": 2}, "targets": [{"id": "…", "vmid": 105, "name": "web-1", "address": "10.0.0.11", "port": 8080, "weight": 1, "state": "down", "why": "answers 503"}]}]}
 ```
 
+## The pages of the portal
+
+They are in `backend/portal/balancers.go` with `balancers_ports.go` and `balancers_certificates.go`, below `/portal/balancers`.
+
+- **A new one** asks for a name, the network, one machine or two, a size, the public address and one port with its targets. All else is as usual, and can be changed at the port later. The address is a new one from a pool, or one that the vDC has and nothing uses. There is none without a public address, because the route wants one. Nobody is chosen for “Who may come in”, so nothing is open to everybody because a field was forgotten.
+- **The second page** has the `order` of the list in words, and the price of a month where the visitor sees costs. Only this page makes the balancer, with the key of the first one. From here one more port can be added.
+- **A port has a form of its own**, with everything it can be. The page sends all ports as GET showed them, with this one changed, and the version that the form was made from. Its second page has only the lines of `before` and `after` that are not in both. A target that is the same machine or address as before keeps its identifier, so its clients stay with it. Closing a port asks once, on top of the page.
+- **“HTTP that goes to HTTPS”** is a choice beside the protocols there, and not a switch: it is `http` with `redirect`, and takes no target.
+- **What is wrong with a port** stands at its field. When it is another port than that of the form, it stands on top with its number.
+- **The page of one** is read again every 15 seconds, and every 3 while work goes on. “Check now” asks the machines (`health`). Steps have longer names than in the log of the provider, see `balancerDeeds`. Work that stopped has a button to go on. Nothing can be changed while work goes on, or before it served for the first time.
+- **A private key** is typed into one field. When one is in another field of the form, all of that field is thrown away before anything is asked or shown. After a refusal it has to be pasted again.
+
 ## Who
 
 - Two permissions in the category `balancer`, checked with `vdc.May`, so a role for this vDC alone counts too. `balancer.view`: Tenant Admin, Tenant Operator and Tenant Viewer. `balancer.manage`: Tenant Admin only, because it opens a guest to the internet. A vDC of another tenant gives 404, and so does one that the provider switched off. The provider can do the same for any vDC.
 - Every balancer, certificate, network, public address and grant of a pool is looked up together with the vDC of the path, both when it is saved and when the configuration is built. One of another vDC gets the answer of one that does not exist. Otherwise a tenant could serve TLS with the key of another one.
 - Every change is in the audit log of the tenant. When the provider makes it, the row has no IP address and no browser, and the log of the provider has a row of its own. A certificate shows there with its names only. The end of a run is there too, in our words, with the step that failed (see the next section). Preparing a template is a run of the provider.
 - API tokens: the scopes `balancers:read` and `balancers:write`. The second one has `vm.view` too, because a target can be a guest. Their entries are in `backend/apitoken/ours_balancers.go`, for the routes under `V` and `C`. A program that renews certificates needs that. MCP gets the tools that `docs/mcp.md` lists, and none for certificates, for renewing and for work that stopped. Making a balancer asks first there, as changing one does, because both can open a guest to the internet. The question has every listener with its networks and targets, in words.
-- **Before somebody agrees**, the two GET routes say in words what an order or a change does. An order in the query of GET `V`, with the fields of the POST, brings `order`: `{"network", "publicAddress", "opens": ["port 443 (https) for everybody, to web-1 105 at port 8080"], "costs"}`. `?listeners=` at GET `V/{balancer}` brings `change`: `{"before", "after"}`. Both need `balancer.manage`, refuse what the order would be refused for, and change nothing. `costs` is there when the tenant sees its costs and the provider has set a price. A guest that the caller does not see has only its number.
+- **Before somebody agrees**, the two GET routes say in words what an order or a change does. An order in the query of GET `V`, with the fields of the POST, brings `order`: `{"network", "publicAddress", "opens": ["port 443 (https) for everybody, to web-1 (105) at port 8080"], "costs"}`. `?listeners=` at GET `V/{balancer}` brings `change`: `{"before", "after"}`. Both need `balancer.manage`, refuse what the order would be refused for, and change nothing. `costs` is there when the tenant sees its costs and the provider has set a price. A guest that the caller does not see is only “machine 105”.
 
 ## Runs that their own package shows
 
@@ -260,7 +272,7 @@ No code of ProxCloud is copied. Its comments and drills taught this: systemd cal
 
 First comes the groundwork of `docs/self-service.md`: the permissions with their roles, the scopes and the second list for tokens, `ourPermissions`, `backend/once`, `vdc.May`, `vdc.Uses`, and runs that their own package shows. `TestOwnKinds` in `backend/k8sruns` is about the last: no route finds such a run, neither for an administrator of the tenant nor for a token under the older names, and its end is one row in the log of its tenant, without the raw words. This feature only adds its entries, rows and kinds there. Then come `backend/walls`, `backend/publicips` and the meters. Tests are in `backend/balancers`, on `apitest` and `harness/lab`, unless a package is named.
 
-**State:** all steps are built, against the stand-in. The files and scripts also with the real HAProxy and keepalived of Ubuntu 24.04 in a sandbox. The pages in the portal and the app are not there yet, and nothing has met a real cluster.
+**State:** all steps are built, against the stand-in. The files and scripts also with the real HAProxy and keepalived of Ubuntu 24.04 in a sandbox. The pages in the portal are built too, with their tests in `backend/portal` (`TestBalancersPage` and those beside it). Those in the app are not there yet, and nothing has met a real cluster.
 
 1. **The file.** `TestConfig` with stored examples of each protocol. `FuzzConfig`: whatever is in a text field, the lines and words stay the same. `TestRealPrograms` gives the examples to `haproxy -c` and `keepalived -t`, and is skipped where they are not installed.
 2. **Targets.** `TestTargets`: a guest of a neighbor, a number nobody has, a used number with another MAC, no card, the gateway, the edges, a balancer's own address, outside, special ranges, an overlap with the public network.
