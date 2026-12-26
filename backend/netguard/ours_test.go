@@ -157,6 +157,13 @@ func TestOnlyOurValue(t *testing.T) {
 			c.Settle()
 			c.Stage("vnets", "v1", row{"tag": 99})
 		}},
+		// The database has this zone too, which must not count while we know better.
+		"another value in the new zone of a vDC": {do: func(t *testing.T, g *Guard, c *lab.Cluster, conn proxmox.Connection) {
+			apitest.Exec(t, g.kit, `INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('acme', 'acme', 'Acme', 'iaas', now(), now())`,
+				`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, sdn_zone_name) VALUES ('v', 'acme', 'c', 'A', 'a', 'a', 'za')`)
+			g.must(t, conn, "POST", zonesPath, "zone=za&type=vxlan&peers=10.0.0.1")
+			c.Stage("zones", "za", row{"peers": "6.6.6.6"})
+		}},
 		"what we compared, and then another value": {do: func(t *testing.T, g *Guard, c *lab.Cluster, conn proxmox.Connection) {
 			c.Stage("zones", "lab", row{"peers": "10.0.0.9"})
 			g.Claim(conn, Zone, "lab", map[string]any{"peers": "10.0.0.9"})
@@ -340,6 +347,15 @@ func TestOursAfterRestart(t *testing.T) {
 	}
 	if by := l.Ours[slices.IndexFunc(l.Ours, func(c Change) bool { return c.ID == "net1" })].Owner; by == nil || *by != (Owner{"vdc", "A"}) {
 		t.Errorf("the owner of a network: %v", by)
+	}
+
+	// ProxCenter writes no other fields, so somebody else added these.
+	for part, add := range map[string][3]string{"zones": {"za", "nodes", "pve1"}, "controllers": {"ec1", "loopback", "lo1"}, "vnets": {"net1", "isolate-ports", "1"}} {
+		c.Stage(part, add[0], row{add[1]: add[2]})
+		if l := g.see(t, conn); len(l.Ours) != 5 || len(l.Waiting) != 1 || l.Waiting[0].ID != add[0] {
+			t.Errorf("%s with %s: ours %q, waiting %q", add[0], add[1], brief(l.Ours), brief(l.Waiting))
+		}
+		c.Stage(part, add[0], row{add[1]: nil})
 	}
 
 	// The same names with other numbers are not what the database has.

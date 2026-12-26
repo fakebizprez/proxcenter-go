@@ -52,7 +52,7 @@ A note goes away when Proxmox refused the write, but not when `proxmox.MaybeDone
 
 Connections with the same address share their notes.
 
-The notes are in memory, as the quota is. Only one server is in charge (`docs/standby.md`). After a restart, an object that waits as new still counts as ours when the database has it on this connection with the same zone and number, bridge or VRF. The zone of a vDC must be of the type `vxlan`, and a controller must be one that we made (`controller_created`). A change or a deletion that was not applied before the restart is on the list, and a person decides.
+The notes are in memory, as the quota is. Only one server is in charge (`docs/standby.md`). After a restart, an object that waits as new still counts as ours when the database has it on this connection with the same zone and number, bridge or VRF. The zone of a vDC must be of the type `vxlan`, and a controller must be one that we made (`controller_created`). The object may have no field that ProxCenter does not write. The database does not have all values, so another value in the peers or the size of a zone is not found then. As long as the guard has its note of the object, the note decides and not the database. A change or a deletion that was not applied before the restart is on the list, and a person decides.
 
 What somebody puts aside on the page "Networks" is not ours, although it went through ProxCenter. It waits for their "Apply", and a tenant must not finish it.
 
@@ -191,6 +191,8 @@ Six scenarios have foreign changes in their stage. In `sdn-zones` and `sdn-token
 - An update of Proxmox may write a value in another form. Then an object can show as changed that nobody touched, and tenants wait until the provider applies once.
 - Proxmox leaves out rows that the token of the connection may not see. So a token with too few rights hides changes from the guard. `SDN.Allocate` on `/sdn`, with propagation, shows them all.
 - How long a look takes on a large cluster.
+
+One case is left that the guard judges wrongly: a deletion has no value to compare. When the answer to an apply got lost, and somebody makes the deleted object again, applies that and deletes it by hand before the guard looks once, that deletion counts as ours.
 
 ## Left out on purpose
 

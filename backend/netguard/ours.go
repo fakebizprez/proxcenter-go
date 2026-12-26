@@ -242,9 +242,10 @@ func (s *site) end(began int, all []Change, err error) (ours, rest []Change) {
 		for _, c := range all {
 			if s.mine(c, began) {
 				ours = append(ours, c)
-			} else {
-				rest = append(rest, c)
+				continue
 			}
+			c.noted = slices.ContainsFunc(s.notes, func(n *note) bool { return n.does == isNew && n.about(c.Kind, c.within(), c.ID) })
+			rest = append(rest, c)
 		}
 		moment := s.tick()
 		for _, n := range s.notes {
@@ -310,10 +311,18 @@ func (s *site) mine(c Change, began int) bool {
 	return true
 }
 
+// makes are the fields that a new object of ours has, by its kind and type.
+var makes = map[string][]string{
+	"zone vxlan": {"type", "peers", "mtu"}, "zone vlan": {"type", "bridge"}, "zone evpn": {"type", "controller", "vrf-vxlan", "mtu", "mac"},
+	"controller evpn": {"type", "asn", "peers"}, "vnet vnet": {"type", "zone", "tag", "alias"},
+}
+
 // known reports whether the database has a new object on this connection. So it
-// is still ours after a restart, when all notes are gone.
+// is still ours after a restart, when all notes are gone. While there is a note,
+// that says more.
 func (g *Guard) known(ctx context.Context, connection string, c Change) (known bool, err error) {
-	if c.State != isNew {
+	what := c.Kind + " " + c.next["type"]
+	if c.State != isNew || c.noted || slices.ContainsFunc(c.Fields, func(f Field) bool { return !slices.Contains(makes[what], f.Name) }) {
 		return false, nil
 	}
 	number := func(key string) int {
@@ -325,7 +334,7 @@ func (g *Guard) known(ctx context.Context, connection string, c Change) (known b
 	find := func(sql string, args ...any) error {
 		return g.kit.DB.QueryRow(ctx, `SELECT EXISTS (SELECT FROM `+sql+`)`, append([]any{connection, c.ID}, args...)...).Scan(&known)
 	}
-	switch c.Kind + " " + c.next["type"] {
+	switch what {
 	case "zone vxlan":
 		err = find(`vdcs WHERE connection_id = $1 AND sdn_zone_name = $2`)
 	case "zone vlan":

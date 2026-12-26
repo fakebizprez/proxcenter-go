@@ -53,7 +53,8 @@ type Change struct {
 	Fields []Field `json:"fields,omitempty"`
 	Diff   string  `json:"diff,omitempty"`
 
-	next map[string]string // the fields once it is applied
+	next  map[string]string // the fields once it is applied
+	noted bool              // we made it, and it is not as we made it
 }
 
 // Field is a value that changes. It is nil where there is none.
