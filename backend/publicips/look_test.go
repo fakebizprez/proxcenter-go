@@ -130,6 +130,26 @@ func TestLookFindsForeign(t *testing.T) {
 		}
 		s.lab.Trouble = nil
 	})
+	t.Run("an address that waits for a restart", func(t *testing.T) {
+		put(107, "qemu", object{"name": "waits", "net1": card("qemu", mac(10), on)})
+		put(108, "qemu", object{"name": "off", "net1": card("qemu", mac(11), on)})
+		s.lab.Change(108, func(g *lab.Guest) { g.Status = "stopped" })
+		s.lab.Trouble = func(_, path string, form url.Values) *lab.Trouble {
+			for vmid, name := range map[int]string{107: "qemu/107", 108: "qemu/108"} {
+				if path == "/nodes/pve2/"+name+"/config" {
+					ip := map[bool]string{true: "203.0.113.16", false: "203.0.113.17"}[form.Get("current") == "1"]
+					s.lab.Change(vmid, func(g *lab.Guest) { g.Config["ipconfig1"] = "ip=" + ip + "/24" })
+				}
+			}
+			return nil
+		}
+		if got := look(); !strings.Contains(got, "16 qemu pve2 107 waits, 17 qemu pve2 107 waits, 17 qemu pve2 108 off") || strings.Contains(got, "16 qemu pve2 108") {
+			t.Errorf("a guest with two addresses: %s", got)
+		}
+		s.lab.Trouble = nil
+		s.lab.Drop(107)
+		s.lab.Drop(108)
+	})
 	t.Run("the network is not alone any more", func(t *testing.T) {
 		s.exec(`INSERT INTO vdc_shared_bridges (id, vdc_id, bridge) VALUES ('x', 'v1', 'vmbr1')`)
 		if got := look(); !strings.Contains(got, `shares "vmbr1"`) {
