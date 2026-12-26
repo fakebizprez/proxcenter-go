@@ -14,7 +14,7 @@ A review of ProxCloud, another portal for Proxmox VE, showed what ProxCenter lac
 | Costs that tenants see | `tenant-costs.md` | `backend/showback` | planned |
 | Public addresses | `public-addresses.md` | `backend/publicips` | planned |
 | Load balancers | `load-balancers.md` | `backend/balancers` | planned |
-| DNS zones | `tenant-dns.md` | `backend/tenantdns` | planned |
+| DNS zones | `tenant-dns.md` | `backend/tenantdns` | the routes are built. Names that follow an address, reverse names, the pages and the tools for agents are not |
 | PostgreSQL databases | `databases.md` | `backend/databases` | planned |
 | The portal for tenants, with templ | `portal.md` | `backend/portal` | planned |
 

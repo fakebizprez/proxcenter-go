@@ -42,8 +42,8 @@ var sections = []section{
 	{"tenants", append(append([]table{{name: "tenants", kept: "id = 'default'"}}, // a trigger forbids to delete the provider
 		plain("vdcs", "vdc_nodes", "vdc_storages", "vdc_iso_libraries", "vdc_quotas", "vdc_shared_bridges", "vdc_vnets", "vnet_firewall_waits", "vdc_vlan_pools", "vdc_storage_policies", "tenant_networks", "tenant_network_members", "vdc_subnets", "vdc_ipam_allocations",
 			"tenant_cost_settings", "vdc_budgets", "meter_prices")...),
-		table{name: "vdc_pbs_namespaces", after: []string{"Connection"}}, table{name: "vdc_pbs_pve_storages"},
-		table{name: "vdc_walls"}, table{name: "guest_walls"}, table{name: "guest_wall_addresses"})},
+		append([]table{{name: "vdc_pbs_namespaces", after: []string{"Connection"}}, {name: "vdc_pbs_pve_storages"}},
+			plain("vdc_walls", "guest_walls", "guest_wall_addresses", "dns_servers", "dns_grants", "dns_zones", "dns_freed")...)...)},
 	{"access", slices.Concat(plain("users", "user_tenants", "user_totp_recovery_codes", "rbac_roles"),
 		[]table{{name: "rbac_role_permissions", imported: knownPermission}, {name: "rbac_user_roles"}, {name: "rbac_user_permissions", imported: knownPermission}},
 		plain("api_tokens", "api_token_mcp", "ldap_config", "oidc_config", "security_policies"))},

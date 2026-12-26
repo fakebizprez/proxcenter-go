@@ -33,14 +33,17 @@ Node has nothing like these:
 - `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, see `docs/guest-walls.md`
 - `vdcs/{id}/walls`: GET, the walls of the guests of a virtual datacenter
 - `admin/vdcs/{id}/walls`: GET, PUT, the same for the provider, with the switch for new guests and the go-ahead after an import
+- `vdcs/{id}/costs` and `vdcs/{id}/costs/export`: GET, with `costs.view` over the whole vDC. The provider needs `admin.settings.view` and `reports.view`. `vdcs/{id}/costs/budget`: PUT, for a tenant with `costs.manage`. See `docs/tenant-costs.md`
+- `admin/showback/tenants`: GET, `admin/showback/tenants/{tenantId}`: PUT, `admin/showback/tenants/{tenantId}/months/{month}/rework`: POST, and `admin/showback/meters`: GET, PUT. The provider with `admin.settings`. See `docs/tenant-costs.md`
+- `admin/dns-servers`: GET, POST, `admin/dns-servers/{id}`: GET, PUT, DELETE, and `admin/dns-servers/{id}/test`: POST. The PowerDNS servers of the provider, with `admin.settings.view` to look and `admin.settings` to change. See `docs/tenant-dns.md`
+- `admin/dns-servers/{id}/grants/{vdcId}`: PUT, DELETE, `admin/dns-servers/{id}/zones`: GET, POST, and `admin/dns-servers/{id}/held/{name}`: DELETE. Who may use a server, a zone on the word of the provider, and the end of a hold, with `admin.settings.vdcs`
+- `vdcs/{id}/dns/zones`: GET, POST, `vdcs/{id}/dns/zones/{zoneId}`: GET, DELETE, with `prove` and `look` (POST) and `file` (GET) below it. With `dns.view` and `dns.manage` over the whole vDC
+- `vdcs/{id}/dns/zones/{zoneId}/records`: GET, and `vdcs/{id}/dns/zones/{zoneId}/records/{type}/{name}`: GET, PUT, DELETE
 
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
 
 AI agents use `/mcp` with an API token. It is no route of the API either: each of its tools calls one that is, see `docs/mcp.md`. What agents may do with a token is `settings/api-tokens/{id}/mcp` (GET, PUT), for `admin.apitokens` and a signed-in person only.
-Node has nothing like these:
 
-- `vdcs/{id}/costs` and `vdcs/{id}/costs/export`: GET, with `costs.view` over the whole vDC. The provider needs `admin.settings.view` and `reports.view`. `vdcs/{id}/costs/budget`: PUT, for a tenant with `costs.manage`. See `docs/tenant-costs.md`
-- `admin/showback/tenants`: GET, `admin/showback/tenants/{tenantId}`: PUT, `admin/showback/tenants/{tenantId}/months/{month}/rework`: POST, and `admin/showback/meters`: GET, PUT. The provider with `admin.settings`. See `docs/tenant-costs.md`
 For the portal, three routes do more than those of Node:
 
 - PUT `connections/{id}/guests/{type}/{node}/{vmid}/config` takes `seen`, the digest of the configuration that somebody saw. If it is another one now, it answers 409 and changes nothing.
@@ -49,8 +52,9 @@ For the portal, three routes do more than those of Node:
 
 ## Requests that can be sent again
 
-These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second guest, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
+These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second guest or zone, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
 
+- `admin/dns-servers`, `admin/dns-servers/{id}/zones` and `vdcs/{id}/dns/zones`
 - `connections/{id}/guests/{type}/{node}`
 - `connections/{id}/guests/{type}/{node}/{vmid}/clone`
 - `connections/{id}/nodes/{node}/restore`

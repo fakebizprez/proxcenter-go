@@ -8,6 +8,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
@@ -84,16 +85,27 @@ func isForbidden(host string) bool {
 	return ip != nil && slices.ContainsFunc(forbidden, func(f string) bool { return net.ParseIP(f).Equal(ip) })
 }
 
+// Dialer connects to a server at an address an administrator gave. It refuses a
+// forbidden address also when a name leads there. also can refuse more, or is
+// nil.
+func Dialer(also func(netip.Addr) error) *net.Dialer {
+	return &net.Dialer{Timeout: 10 * time.Second, Control: func(_, address string, _ syscall.RawConn) error {
+		at, err := netip.ParseAddrPort(address)
+		if err != nil || isForbidden(at.Addr().WithZone("").String()) {
+			return ErrForbidden
+		}
+		if also == nil {
+			return nil
+		}
+		return also(at.Addr().Unmap())
+	}}
+}
+
 // Client calls these servers, never through a proxy. It refuses a forbidden
 // address also when a name or a redirect leads there. It has no time limit of
 // its own.
 var Client = &http.Client{Transport: &http.Transport{
-	DialContext: (&net.Dialer{Timeout: 10 * time.Second, Control: func(_, address string, _ syscall.RawConn) error {
-		if host, _, err := net.SplitHostPort(address); err != nil || isForbidden(host) {
-			return ErrForbidden
-		}
-		return nil
-	}}).DialContext,
+	DialContext:  Dialer(nil).DialContext,
 	MaxIdleConns: 10, IdleConnTimeout: time.Minute, TLSHandshakeTimeout: 10 * time.Second,
 }, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 	if len(via) >= 10 {
