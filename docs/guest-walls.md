@@ -90,7 +90,7 @@ How it behaves:
 - The rules come first, then the policy, so half a change never cuts a guest off from its name servers. Off goes the other way round: first the policy that was there before, then our rules. An ACCEPT that is left behind opens nothing then.
 - Every card gets its firewall, also one that may send from every address. Otherwise its connections would go on. A guest that is only blocked gets no lists and no filter for addresses.
 - Name servers are followed, by a change made here at once and otherwise by the job. A guest that runs still asks its old one, so that stays until the next start, as an old address does. When none can be found any more, it keeps those it had, and the page says so.
-- Rules that people wrote stay, and are asked after ours. What they allow still goes out, and the page counts them as `others`, with the security groups of the guest, which may allow something too.
+- Rules that people wrote stay, and are asked after ours. One that somebody adds later comes on top, as always in Proxmox, and is not moved. What they allow still goes out, and the page counts them as `others`, with the security groups of the guest, which may allow something too.
 - Name servers and allowed destinations belong to the switch, and go with it. Without it they are a 400.
 - Connections that exist go on until they end. DHCP and neighbor discovery go on.
 - The switch is refused with 409 `CLUSTER_FIREWALL_OFF` while the firewall of the cluster is off, because nothing would be blocked.
