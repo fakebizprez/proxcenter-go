@@ -88,8 +88,9 @@ addEventListener("pageshow", (event) => {
 });
 
 // quiet is a request that belongs to no click: the server keeps the line for the
-// next page, and leaves out what takes long.
-const quiet = { headers: { "X-Portal-Live": "1" }, cache: "no-store" };
+// next page, and leaves out what takes long. It is about the virtual datacenter of this
+// page, whatever another tab has opened since.
+const quiet = { headers: { "X-Portal-Live": "1", "X-Portal-In": encodeURIComponent(document.querySelector("main")?.dataset.in ?? "") }, cache: "no-store" };
 const read = async (address) => {
   const answer = await fetch(address, quiet);
   if (!answer.ok || answer.redirected) throw new Error("another page came");

@@ -210,3 +210,49 @@ func TestFormOfAnotherTenant(t *testing.T) {
 	b.Post("/portal/test-stars", "number", "101", "tenant", "beta").Has("It has a star.")
 	stars(2)
 }
+
+// TestTwoTabs has tabs of one browser with different virtual datacenters. The browser
+// remembers one for all of them, but each page stays with the one it was made for.
+func TestTwoTabs(t *testing.T) {
+	s := portaltest.New(t)
+	b := s.As(portaltest.Admin)
+	remembers := func(want string) {
+		t.Helper()
+		if got := b.Cookie("pc_vdc_context"); got != want {
+			t.Errorf("the browser remembers %q, want %q", got, want)
+		}
+	}
+	first, machine, list, form := b.Open("/portal").Has("Production", "3 machines"), b.Open(web), b.Open("/portal/machines").Has("3 in Production"), b.Open("/portal/test-stars").Has("Stars in Production")
+	other := b.Open("/portal").Press("Go", "vdc", portaltest.Staging).Has("1 machine")
+	remembers(portaltest.Staging)
+
+	// What the script reads again is what the page is about, and opens nothing for
+	// the others. The routes of that page hear of it all the same.
+	machine.Refresh().Is(200).Has("web-01", "scsi0")
+	list.Refresh().Is(200).Has("3 in Production", "web-01").Lacks("test-01")
+	first.Refresh().Is(200).Has("3 machines")
+	other.Refresh().Is(200).Has("1 machine")
+	remembers(portaltest.Staging)
+	b.Open("/portal/machines").Has("1 in Staging", "test-01").Lacks("web-01")
+
+	// A form acts where it was made, also when its address names no place.
+	form.Press("Give it a star", "number", "100").Has("It has a star.", "Stars in Production")
+	if n := s.Count(`SELECT count(*) FROM favorites WHERE connection_id = 'lab'`); n != 1 {
+		t.Errorf("%d stars in Production", n)
+	}
+	remembers(portaltest.Production)
+
+	// What it was made for is not there any more, so nothing takes its place.
+	b.Open("/portal").Press("Go", "vdc", portaltest.Staging)
+	s.Exec(`UPDATE vdcs SET enabled = false WHERE id = 'production'`)
+	form.Press("Give it a star", "number", "101").Is(404).Has("This is gone, or it is not yours")
+	list.Refresh().Is(404)
+	first.Refresh().Is(404)
+	b.Post("/portal/test-stars", "tenant", "acme", "in", portaltest.Beta, "number", "101").Is(404)
+	if n := s.Count(`SELECT count(*) FROM favorites`); n != 1 {
+		t.Errorf("%d stars", n)
+	}
+	remembers(portaltest.Staging)
+	// A form that is about no virtual datacenter does not need it.
+	b.Post("/portal/account/look", "tenant", "acme", "in", portaltest.Production, "look", "dark").Is(200)
+}

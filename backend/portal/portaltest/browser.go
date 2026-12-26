@@ -76,6 +76,20 @@ func (b *Browser) Refresh(address string) *Page {
 	return b.follow("GET", address, nil)
 }
 
+// Refresh is that for a page that is open. The script also says which virtual
+// datacenter the page is about.
+func (p *Page) Refresh() *Page {
+	p.b.s.Helper()
+	p.b.header = http.Header{"X-Portal-Live": {"1"}}
+	for n := range p.root.Descendants() {
+		if in := attr(n, "data-in"); n.Data == "main" && in != "" {
+			p.b.header.Set("X-Portal-In", url.PathEscape(in))
+		}
+	}
+	defer func() { p.b.header = nil }()
+	return p.b.follow("GET", p.Address, nil)
+}
+
 // Page is what somebody sees.
 type Page struct {
 	b       *Browser

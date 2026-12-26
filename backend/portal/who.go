@@ -164,7 +164,10 @@ func (v *visit) enter() (instead templ.Component, stop bool) {
 func (v *visit) place() (instead templ.Component, stop bool) {
 	named, onCluster := strings.Contains(v.page.at, "{vdc}"), strings.Contains(v.page.at, "{connection}")
 	wanted := v.param("vdc")
-	if !named {
+	if made := v.madeFor(); !named && made != "" {
+		// Nothing takes the place of one that is gone, except where a form is about none.
+		wanted, named = made, v.form == nil || v.area.in == withVDCs
+	} else if !named {
 		wanted, _ = url.PathUnescape(v.cookie(tenancy.ContextCookie))
 	}
 	i := slices.IndexFunc(v.vdcs, func(d vdc) bool { return d.ID == wanted })
@@ -195,6 +198,20 @@ func (v *visit) place() (instead templ.Component, stop bool) {
 		return v.failed(&problem{status: http.StatusNotFound, say: "This is gone, or it is not yours.", link: v.back()}), true
 	}
 	return nil, false
+}
+
+// madeFor is the virtual datacenter that was open when the form was made that was
+// sent, or the page that the script reads again. Another tab can have opened another
+// one since.
+func (v *visit) madeFor() string {
+	if v.form != nil {
+		return v.form.Get("in")
+	}
+	if !v.live() {
+		return ""
+	}
+	in, _ := url.PathUnescape(v.r.Header.Get("X-Portal-In"))
+	return in
 }
 
 func (v *visit) formOfAnother(id string) templ.Component {

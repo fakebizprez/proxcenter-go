@@ -229,7 +229,7 @@ func replace(v *visit) templ.Component {
 // is no button, and who wants it once more types the name again.
 func (no *problem) replaced(m machine) *problem {
 	return &problem{status: no.status, kind: asPage, say: "Nobody knows whether " + m.Name + " was replaced.",
-		do: "Look at its tasks. With a “Restore” from just now it was, or it still goes on. If you want it once more, start at the backup again. What was written since is lost then." + no.askWith(),
+		do:   "Look at its tasks. With a “Restore” from just now it was, or it still goes on. If you want it once more, start at the backup again. What was written since is lost then." + no.askWith(),
 		link: ui.Link{Word: "Look at " + m.Name + " and its tasks", To: m.page() + "#tasks"}}
 }
 
