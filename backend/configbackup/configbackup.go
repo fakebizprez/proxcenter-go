@@ -13,6 +13,8 @@
 //   - A file with numbers that scrypt cannot take is invalid. Node crashes. So
 //     is one whose key needs more than 256 MiB to make.
 //   - Large numbers keep all their digits.
+//   - The system roles are those of this version. Node takes them from the file,
+//     so permissions that came since are gone until it starts again.
 package configbackup
 
 import (
