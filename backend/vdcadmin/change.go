@@ -132,20 +132,22 @@ func change(c *api.Call) error {
 	}); err != nil {
 		return err
 	}
+	held := false
 	if changed {
 		if err := pve.Apply(); err != nil {
+			held = vdcnet.Waits(err)
 			c.Log.Warn("cannot apply the zone of a vDC", "vdc", v.ID, "error", err)
 		}
 		networks, err := vdcnet.NetworksOf(ctx, c.Kit, v.ID)
 		if err != nil {
 			c.Log.Warn("cannot sync the networks of a vDC", "vdc", v.ID, "error", err)
 		}
-		vdcnet.Resync(ctx, c.Kit, networks)
+		held = vdcnet.Resync(ctx, c.Kit, networks) || held
 	}
 	if v, err = find(c); err != nil {
 		return err
 	}
-	return c.JSON(http.StatusOK, data{v})
+	return c.JSON(http.StatusOK, done{v, held})
 }
 
 // sameBridges reports whether a list changes nothing. The settings page sends
@@ -301,6 +303,9 @@ func moveZone(pve vdcnet.Cluster, v vdc.Details, next vdc.Transport) (undo func(
 	}
 	if old, want = old.With(others), want.With(others); old.Equal(want) {
 		return undo, false, nil
+	}
+	if err := pve.Clear(); err != nil {
+		return undo, false, err
 	}
 	if err := pve.UpdateZone(*v.Zone, want); err != nil {
 		return undo, false, err

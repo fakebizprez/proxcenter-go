@@ -413,10 +413,10 @@ func join(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	return c.JSON(http.StatusCreated, data{struct {
+	return c.JSON(http.StatusCreated, w.changed(struct {
 		membership
 		Network stretched `json:"network"`
-	}{m, n}})
+	}{m, n}))
 }
 
 // noted writes the audit row of a change to the members of a network.
@@ -450,7 +450,7 @@ func leave(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	return c.JSON(http.StatusOK, data{synced{zones, n}})
+	return c.JSON(http.StatusOK, w.changed(synced{zones, n}))
 }
 
 func syncZones(c *api.Call) error {
@@ -458,7 +458,7 @@ func syncZones(c *api.Call) error {
 	if _, err := stretchedNetwork(w, c.DB, c.Param("id")); err != nil {
 		return err
 	}
-	zones, err := w.syncZones(c.Param("id"))
+	zones, err := w.syncZones(c.Param("id"), true)
 	if err != nil {
 		return err
 	}
@@ -466,5 +466,5 @@ func syncZones(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	return c.JSON(http.StatusOK, data{synced{zones, n}})
+	return c.JSON(http.StatusOK, w.changed(synced{zones, n}))
 }

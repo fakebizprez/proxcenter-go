@@ -20,6 +20,8 @@ const (
 	csConn = "/api/v1/connections/{{conn}}"
 	csSDN  = csConn + "/sdn"
 
+	csFirst = "Go looks at what waits before it applies, so it asks a cluster that is down for that and sends no apply. The answer is the same."
+
 	csTask = "UPID:pve1:00001234:00ABCDEF:65000000:reloadnetworkall::root@pam!harness:"
 	csPerl = " at /usr/share/perl5/PVE/API2/Network/SDN/Zones.pm line 247.\n"
 )
@@ -104,6 +106,8 @@ var csSDNAnswers = csAnswers(map[string]any{
 	"DELETE /cluster/sdn/vnets/vn1/subnets/z1-10.1.0.0-24": nil,
 	"PUT /cluster/sdn":                                     csTask,
 })
+
+var csSettled = ngSettled("GET /cluster/sdn/zones", "GET /cluster/sdn/vnets", "GET /cluster/sdn/vnets/vn1/subnets")
 
 var csSubnets = list{
 	obj{"id": "z1-10.1.0.0-24", "subnet": "z1-10.1.0.0-24", "cidr": "10.1.0.0/24", "gateway": "10.1.0.1", "snat": 1, "dhcp-range": list{"start-address=10.1.0.10,end-address=10.1.0.20", obj{"start-address": "10.1.0.30", "end-address": "10.1.0.40"}, "odd", obj{}}, "dnszoneprefix": "lab"},
@@ -238,12 +242,12 @@ func csSDNZones() []Step {
 		remove("delete a wrong name", "a%2F..%2Fb", 400),
 		remove("delete a zone in use", "zvlan", 400).tnBefore(tnAnswer("DELETE /cluster/sdn/zones/zvlan", PVERefusal{500, "delete sdn zone object failed: zone zvlan is used by vnet vn2" + csPerl})),
 		tnSend("add on an unknown connection", "admin", "POST", "/api/v1/connections/nope/sdn/zones", obj{"zone": "lab5", "type": "simple"}, 502),
-		tnSend("apply", "admin", "POST", csSDN+"/apply", nil, 200),
+		looked(tnSend("apply", "admin", "POST", csSDN+"/apply", nil, 200).tnBefore(csSettled)),
 		tnSend("apply on an unknown connection", "admin", "POST", "/api/v1/connections/nope/sdn/apply", nil, 502),
-		tnSend("apply that Proxmox refuses", "admin", "POST", csSDN+"/apply", nil, 502).tnBefore(tnAnswer("PUT /cluster/sdn", PVERefusal{500, "cfs-lock 'domain-sdn' error: got lock request timeout\n"})),
+		looked(tnSend("apply that Proxmox refuses", "admin", "POST", csSDN+"/apply", nil, 502).tnBefore(tnAnswer("PUT /cluster/sdn", PVERefusal{500, "cfs-lock 'domain-sdn' error: got lock request timeout\n"}))),
 		post("add while Proxmox is down", obj{"zone": "lab6", "type": "simple"}, 502).tnBefore(breakPVE(Down)),
 		remove("delete while Proxmox is down", "z1", 502),
-		tnSend("apply while Proxmox is down", "admin", "POST", csSDN+"/apply", nil, 502),
+		tnSend("apply while Proxmox is down", "admin", "POST", csSDN+"/apply", nil, 502).tnBut("proxmox", csFirst),
 	)
 }
 
@@ -358,8 +362,8 @@ func csSDNTokens() []Step {
 	}
 	const apply = csSDN + "/apply"
 	return append(tnStage(),
-		send("apply", "writer", "POST", apply, 200).tnBefore(ndDo(csSDNAnswers, tnTokens("writer: network:write", "narrow: network:write", "reader: vdcs:read"), tnSQL(tnSecondConnection))),
-		send("apply on the connection of the token", "narrow", "POST", apply, 200),
+		looked(send("apply", "writer", "POST", apply, 200).tnBefore(ndDo(csSDNAnswers, csSettled, tnTokens("writer: network:write", "narrow: network:write", "reader: vdcs:read"), tnSQL(tnSecondConnection)))),
+		looked(send("apply on the connection of the token", "narrow", "POST", apply, 200)),
 		send("apply where the token does not reach", "narrow", "POST", strings.ReplaceAll(apply, "{{conn}}", "c-two"), 403),
 		send("apply with a token that reads", "reader", "POST", apply, 403),
 		send("apply on an unknown connection", "writer", "POST", strings.ReplaceAll(apply, "{{conn}}", "nope"), 403),

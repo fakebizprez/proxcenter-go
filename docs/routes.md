@@ -20,6 +20,7 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 - `servers`: `ha/*`, with a server that stands by instead of a cluster of three, see `docs/standby.md`
 - `cluster-runs` with the kind `backup-server`, and `cluster-runs/backup-server`: `pbs/{id}/update` and `pbs/{id}/update/preflight`, see `docs/updates.md`
 - `zones` and what is below it: `firewall/microseg/{connectionId}/*` and `connections/{id}/log-collection` with all below it, see `docs/zones.md`
+- `connections/{id}/sdn/waiting`: new. It lists what an apply would take. `connections/{id}/sdn/apply` refuses with 409 until it gets the digest of that list, when somebody else put something aside. Routes that change a network answer 409 while the cluster is paused, 503 while it does not say what waits, or `notApplied` beside their data, see `docs/network-guard.md`
 
 These have no route of Node beside them:
 
@@ -301,6 +302,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/sdn/vnets/{vnet}/firewall/rules`: GET
 - `connections/{id}/sdn/vnets/{vnet}/subnets`: GET, POST
 - `connections/{id}/sdn/vnets/{vnet}/subnets/{subnet}`: PUT, DELETE
+- `connections/{id}/sdn/waiting`: GET, our own
 - `connections/{id}/sdn/zone-options`: GET
 - `connections/{id}/sdn/zones`: GET, POST
 - `connections/{id}/sdn/zones/{zone}`: PUT, DELETE

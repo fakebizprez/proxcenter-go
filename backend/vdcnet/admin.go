@@ -11,6 +11,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/netguard"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
@@ -78,7 +79,7 @@ type Cluster struct {
 // Open loads a cluster for the server itself. What the caller may do must be
 // decided before.
 func Open(ctx context.Context, k *api.Kit, connection string) (Cluster, error) {
-	in, err := networks{k, ctx}.cluster(connection)
+	in, err := working(ctx, k).cluster(connection)
 	return Cluster{in, in.conn}, err
 }
 
@@ -86,7 +87,7 @@ func Open(ctx context.Context, k *api.Kit, connection string) (Cluster, error) {
 // nest. Never call it inside a transaction: whoever is in f may wait for the lock of
 // that transaction, and PostgreSQL cannot end such a wait, because it does not know
 // the mutex here. Begin the transaction in f.
-func Alone(ctx context.Context, k *api.Kit, f func() error) error { return networks{k, ctx}.alone(f) }
+func Alone(ctx context.Context, k *api.Kit, f func() error) error { return working(ctx, k).alone(f) }
 
 // Words returns the text of an error that a caller may see: one of Proxmox, or
 // one of this package.
@@ -167,6 +168,26 @@ func (p Cluster) DeleteZone(name string) error {
 // fine.
 func (p Cluster) DeleteNetwork(name string) error { return p.in.deleteVNet(name) }
 
+// Clear looks before the first write of a change. It refuses when somebody else
+// is changing the network of the cluster.
+func (p Cluster) Clear() error { return p.in.clear() }
+
+// Compared counts the peers and the MTU that wait in a zone as ours, when they are
+// what the database wants, or are about to be written over. drop takes that back.
+func (p Cluster) Compared(zone string, z *LiveZone) (drop func()) {
+	seen := map[string]any{}
+	for _, name := range []string{"peers", "mtu"} {
+		if z != nil && z.Pending[name] != nil {
+			seen[name] = z.Pending[name]
+		}
+	}
+	return netguard.Of(p.in.Kit).Claim(p.Conn, netguard.Zone, zone, seen)
+}
+
+// Waits reports whether an error of Apply says that the change waits, because
+// somebody else is changing the network of the cluster or nobody can tell.
+func Waits(err error) bool { return netguard.Refused(err) }
+
 // Apply makes the cluster use the pending changes.
 func (p Cluster) Apply() error { return p.in.apply() }
 
@@ -181,12 +202,14 @@ func NetworksOf(ctx context.Context, k *api.Kit, vdcID string) ([]string, error)
 }
 
 // Resync gives the zones of all vDCs that carry these networks their peers. A
-// failure is only logged: the provider can sync a network again.
-func Resync(ctx context.Context, k *api.Kit, ids []string) {
-	w := networks{k, ctx}
+// failure is only logged: the provider can sync a network again. held says that
+// one of the clusters is paused.
+func Resync(ctx context.Context, k *api.Kit, ids []string) (held bool) {
+	w := working(ctx, k)
 	for _, id := range slices.Compact(slices.Sorted(slices.Values(ids))) {
-		if _, err := w.syncZones(id); err != nil {
+		if _, err := w.syncZones(id, false); err != nil {
 			w.Log.Warn("cannot sync the zones of a tenant network", "network", id, "error", err)
 		}
 	}
+	return w.late.Load()
 }

@@ -60,7 +60,10 @@ type Rewrite struct {
 	// command left out, or all but the first of the same commands.
 	With       string
 	Drop, Once bool
-	Why        string
+	// More says that Go makes each of these calls that Node made, and others beside
+	// them, which are left out. Place is then the name of a stand-in.
+	More bool
+	Why  string
 
 	used bool
 }
@@ -79,6 +82,28 @@ func (r *Rewrite) apply(v any, place string) {
 			v[name] = r.rewrite(l)
 		}
 	}
+}
+
+// beyond leaves the calls out of got that match and that want does not have.
+func (r *Rewrite) beyond(want, got obj) {
+	made, _ := want[r.Place].(list)
+	calls, _ := got[r.Place].(list)
+	left := map[string]int{}
+	for _, c := range made {
+		left[encode(c)]++
+	}
+	out := calls[:0:0]
+	for _, c := range calls {
+		text := encode(c)
+		if left[text] > 0 {
+			left[text]--
+		} else if r.Match.MatchString(text) {
+			r.used = true
+			continue
+		}
+		out = append(out, c)
+	}
+	got[r.Place] = out
 }
 
 func (r *Rewrite) rewrite(commands list) list {
@@ -194,9 +219,12 @@ func Compare(t testing.TB, name string, steps []Step, seen []obj, port bool) []D
 		if port {
 			narrow(step, want, seen[i], used)
 			for _, r := range step.Rewrites {
+				if rules[r] = true; r.More {
+					r.beyond(want, seen[i])
+					continue
+				}
 				r.apply(want, r.Place)
 				r.apply(seen[i], r.Place)
-				rules[r] = true
 			}
 		}
 		for _, d := range differences(step.Name, "", want, seen[i]) {
