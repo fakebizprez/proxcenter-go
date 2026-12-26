@@ -487,6 +487,17 @@ func TestGrants(t *testing.T) {
 	}
 }
 
+// A project that is being made is waited for, and then keeps the platform away.
+func TestPlatformWaitsForProjects(t *testing.T) {
+	f := setUp(t)
+	err := apitest.Behind(t, f.k, []string{`INSERT INTO k8s_projects (id, tenant_id, cluster_id, name, created_at, updated_at) VALUES ('p1', 'default', 'one', 'web', now(), now())`}, func() error {
+		return pgx.BeginFunc(t.Context(), f.k.DB, func(tx pgx.Tx) error { return (&platform{Cluster: "one"}).alone(t.Context(), tx) })
+	})
+	if said(err) != "409 HAS_PROJECTS" {
+		t.Errorf("a project that was made meanwhile: %v", err)
+	}
+}
+
 // A database that is being made is waited for, and then keeps its grant and platform.
 func TestRemoveWaits(t *testing.T) {
 	f := setUp(t)

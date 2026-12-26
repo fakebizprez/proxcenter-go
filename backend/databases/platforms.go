@@ -175,11 +175,16 @@ func taken(err error) error {
 // alone locks the cluster of a platform and makes sure that nobody else is in it. A
 // project that is being made waits for this, or this for it.
 func (p *platform) alone(ctx context.Context, tx pgx.Tx) error {
+	tag, err := tx.Exec(ctx, `SELECT FROM kubernetes_clusters WHERE id = $1 AND tenant_id = $2 FOR UPDATE`, p.Cluster, authz.DefaultTenant)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return k8s.ErrNoCluster
+	}
+	// Only a statement of its own sees what was stored while the first one waited.
 	var projects []string
-	if err := tx.QueryRow(ctx, `SELECT ARRAY(SELECT name FROM k8s_projects WHERE cluster_id = c.id ORDER BY name) FROM (SELECT id FROM kubernetes_clusters WHERE id = $1 AND tenant_id = $2 FOR UPDATE) c`, p.Cluster, authz.DefaultTenant).Scan(&projects); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return k8s.ErrNoCluster
-		}
+	if err := tx.QueryRow(ctx, `SELECT ARRAY(SELECT name FROM k8s_projects WHERE cluster_id = $1 ORDER BY name)`, p.Cluster).Scan(&projects); err != nil {
 		return err
 	}
 	if len(projects) > 0 {
