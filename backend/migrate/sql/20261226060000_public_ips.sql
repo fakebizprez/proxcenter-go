@@ -5,8 +5,8 @@
 -- what is behind that: the bridge of the nodes, the VLAN there (0 for none), and
 -- the VNets on this bridge with the VLAN of each. looked_at is the last look at the
 -- cluster that saw everything. missing_on are the nodes without the network, found
--- the addresses that the look saw where they did not come from here, and problem
--- why the last look failed.
+-- the addresses that the look saw where they did not come from here, strays the cards
+-- that did not either, and problem why the last look failed.
 CREATE TABLE "public_ip_pools" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -26,6 +26,7 @@ CREATE TABLE "public_ip_pools" (
     "looked_at" TIMESTAMP(3),
     "missing_on" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
     "found" JSONB NOT NULL DEFAULT '[]',
+    "strays" JSONB NOT NULL DEFAULT '[]',
     "problem" TEXT NOT NULL DEFAULT '',
     "created_by" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL,
@@ -96,7 +97,8 @@ CREATE INDEX "public_ips_pool_id_idx" ON "public_ips"("pool_id");
 -- surely gone. node is where the guest was last. took is what was taken from the guest
 -- for it, such as the gateway of its private card. effects are what its tenant still
 -- has to know since plugged_at, and also_open the rules of others that let something in
--- by this card. owned says that the address has an owner, whose machines may share it.
+-- by this card. alerts are what does not fit, as the job saw it last. owned says that
+-- the address has an owner, whose machines may share it.
 -- holder and beat are of the server that works on it now.
 CREATE TABLE "public_ip_cards" (
     "id" TEXT NOT NULL,
@@ -117,6 +119,7 @@ CREATE TABLE "public_ip_cards" (
     "also_open" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
     "plugged_at" TIMESTAMP(3),
     "problem" TEXT NOT NULL DEFAULT '',
+    "alerts" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
     "seen_at" TIMESTAMP(3),
     "missing_since" TIMESTAMP(3),
     "holder" TEXT NOT NULL DEFAULT '',
@@ -133,6 +136,26 @@ CREATE UNIQUE INDEX "public_ip_cards_connection_id_vmid_key" ON "public_ip_cards
 CREATE UNIQUE INDEX "public_ip_cards_ip_id_key" ON "public_ip_cards"("ip_id") WHERE NOT "owned";
 
 CREATE INDEX "public_ip_cards_ip_id_idx" ON "public_ip_cards"("ip_id");
+
+-- What people should know about a copy or a restored guest that could not be finished,
+-- until it is put right. about says what: a public card that is still there, a way out
+-- that is missing, or a start that was left out.
+CREATE TABLE "public_ip_notes" (
+    "connection_id" TEXT NOT NULL,
+    "vmid" INTEGER NOT NULL,
+    "about" TEXT NOT NULL,
+    "kind" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "tenant_id" TEXT NOT NULL,
+    "message" TEXT NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "public_ip_notes_pkey" PRIMARY KEY ("connection_id", "vmid", "about")
+);
+
+ALTER TABLE "public_ip_notes" ADD CONSTRAINT "public_ip_notes_connection_id_fkey" FOREIGN KEY ("connection_id") REFERENCES "Connection"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "public_ip_notes" ADD CONSTRAINT "public_ip_notes_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "tenants"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "public_ip_pools" ADD CONSTRAINT "public_ip_pools_connection_id_fkey" FOREIGN KEY ("connection_id") REFERENCES "provider_connections"("connection_id") ON DELETE CASCADE ON UPDATE CASCADE;
 

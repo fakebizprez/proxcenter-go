@@ -6,6 +6,9 @@ import (
 	"fmt"
 	"net/netip"
 	"slices"
+	"strings"
+
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
@@ -180,6 +183,28 @@ func Given(ctx context.Context, db authz.Querier, g Guest, who For) (is bool, er
 	return is, nil
 }
 
+// Broken says what is wrong with the wall at the cards of a guest that somebody needs an
+// address at, or "". It goes by what the job saw last, and asks no cluster.
+func Broken(ctx context.Context, db authz.Querier, g Guest, who For) (string, error) {
+	r, err := rowOf(ctx, db, g)
+	if err != nil {
+		return "", err
+	}
+	claims, err := claimsOf(ctx, db, g, nil)
+	if err != nil {
+		return "", err
+	}
+	switch {
+	case r == nil || r.Gone != nil || !slices.ContainsFunc(claims, func(c claim) bool { return c.of(g) && c.Who.is(who) && c.Net.IsValid() }):
+		return "The guest has no wall.", nil
+	case r.Shown != nil && r.Shown.State == "changed":
+		return strings.Join(r.Shown.Problems, " "), nil
+	case r.State == waiting:
+		return r.Problem, nil // empty while the job has only not come to it yet
+	}
+	return "", nil
+}
+
 // Revoke takes back what somebody needed at the cards of a guest. A card of a
 // feature may send nothing from then on. Called again when the card is gone, it also
 // takes its list away, and the firewall if nobody else needs it. It can be called
@@ -223,4 +248,18 @@ func Revoke(ctx context.Context, k *api.Kit, g Guest, who For) error {
 	}
 	// When nothing needs lists any more, the filter goes off before they go.
 	return w.put(ctx, !w.has().Spoofing && !w.featured())
+}
+
+// Abandon is Revoke for a guest that nobody can reach. Its card may send nothing any more,
+// should it come back, and Revoke clears up then.
+func Abandon(ctx context.Context, db execer, g Guest, who For) error {
+	if _, err := db.Exec(ctx, `UPDATE guest_wall_addresses SET address = NULL WHERE connection_id = $1 AND vmid = $2 AND who_kind = $3 AND who_id = $4`, g.Conn.ID, g.VMID, who.Kind, who.ID); err != nil {
+		return fmt.Errorf("take an address back from a guest that cannot be reached: %w", err)
+	}
+	return nil
+}
+
+// execer is the pool or a transaction.
+type execer interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }

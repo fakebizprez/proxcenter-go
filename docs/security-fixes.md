@@ -208,6 +208,19 @@ The original let every guest of a virtual datacenter send with any address of it
 | Zones and the firewall pages could switch off what a wall needs. | In `backend/zones` and `backend/firewall`. |
 | A copy or a restored backup of a machine whose outbound traffic was blocked would have been open. | In `backend/walls`: it is read from the firewall that came with it. |
 
+## Public addresses
+
+The original has none. These are the ways in which one tenant could get at the address of another one, or shed what protects its guest. `docs/public-addresses.md` closes them, for a tenant and for the provider:
+
+| Way | Closed |
+|---|---|
+| A clone, a backup or a snapshot brings the public card of a guest along, with its address and its rules. The address may belong to somebody else by now. | In `backend/provision`: the card is taken out before the guest starts, and a start is left out when that fails. In `backend/guests`: such a rollback is refused. |
+| Somebody puts a card on the public network in Proxmox. | A guest of a virtual datacenter does not start with it (`backend/guests`). With a wall it can send nothing there (`backend/walls`). The hourly look tells the provider. |
+| Who may change the cards or the firewall of a guest changes the public card, or deletes the rule that closes it. | Both are refused in `backend/provision` and `backend/firewall`, also in a draft and for the provider. |
+| A backup that is restored over its own guest brings back ports that were closed since. | In `backend/provision`: the guest does not start before its rules are those of today. |
+| A guest is in no list for a moment, or its number belongs to a new guest, and its address goes to somebody else while it still has it. | `backend/publicips/proof.go` frees an address only when it is proven that the card is gone. |
+| The provider settles an address by mistake while a guest that nobody can reach still has it. | It types the address, and is refused while the guest surely has the card. A guest that comes back can send nothing there (`walls.Abandon`). |
+
 ## Phase 3
 
 These routes are replaced by our own designs. The new designs must not repeat these gaps.

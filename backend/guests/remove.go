@@ -11,6 +11,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
 
@@ -75,6 +76,9 @@ func (i *inventory) remove(c *api.Call) error {
 	i.forget(g)
 
 	answer := map[string]any{"success": true, "data": task, "message": "VM " + g.vmid + " deleted"}
+	if public != nil {
+		held.Deleting(c.Kit)
+	}
 	if public != nil && public.Owner == "" {
 		answer["publicAddress"] = public.Address
 		answer["notice"] = "The virtual datacenter keeps the public address " + public.Address + ", and it still costs. Take it off and give it back when nobody needs it."

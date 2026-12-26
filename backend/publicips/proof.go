@@ -1,6 +1,7 @@
 package publicips
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -8,31 +9,64 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
+// What does not fit at a card that is attached. Each is an alert, see alerts.go, and
+// nothing of it is put right without a person.
+const (
+	cardGone  = "missing" // the guest does not have the card any more
+	rulesGone = "rules"   // the rule that closes the card is not there, or an opening
+	wallGone  = "wall"
+	guestLeft = "left" // it is not in the virtual datacenter any more
+)
+
+const (
+	errUnknown = notYet("Nobody can tell whether this is still the same guest, because it has lost what it was known by. Only the provider can settle that.")
+	noClosing  = "The rule that closes the card "
+	lostCard   = "The guest lost its card, such as by going back to a snapshot. Put the address on it again."
+)
+
 // review looks at a card on which nobody works any more: a server stopped in the middle
-// of it, a step failed, or the guest could not lose the card while it ran. It changes our
-// row and never the configuration of a guest. An address that a person takes off is
-// finished once the card is gone: our rules and our list go too, because they would stop
-// the next card with this name.
+// of it, a step failed, the guest could not lose the card while it ran, or nothing was
+// wrong at all. It changes our row and never the configuration of a guest. An address that
+// a person takes off is finished once the card is gone: our rules and our list go too,
+// because they would stop the next card with this name.
 func (w *work) review(ctx context.Context) error {
 	waits := func() error { return w.store(ctx, `holder = '', beat = NULL`) }
 	err := w.see(ctx)
 	switch off := w.State == detaching; {
-	case errors.Is(err, errGone) && off:
+	case errors.Is(err, errGone):
 		return w.buried(ctx)
 	case err != nil:
 		return errors.Join(err, waits())
-	case !w.known() && off && w.foreign():
+	case !w.known() && w.foreign():
 		return w.over(ctx, "", false)
-	case !w.known() || field(w.next, "lock") != "":
+	case !w.known():
+		return errUnknown
+	case field(w.next, "lock") != "":
 		return waits()
 	case off && !w.there() && w.done(w.unplugging):
 		return w.clear(ctx, "")
+	}
+	none, err := w.untouched(ctx)
+	if err != nil {
+		return errors.Join(err, waits())
+	}
+	if w.State == attached {
+		if none {
+			return w.over(ctx, lostCard, false)
+		}
+		seen, err := w.judge(ctx)
+		if err != nil {
+			return errors.Join(err, waits())
+		}
+		return w.store(ctx, `identity = $4, name = $5, node = $6, also_open = $7, problem = $8, alerts = $9, seen_at = $10, missing_since = NULL, holder = '', beat = NULL`,
+			seen.Identity, seen.Name, w.Node, seen.AlsoOpen, seen.Problem, seen.Alerts, now())
 	}
 	all, err := w.complete(ctx)
 	if err != nil {
@@ -41,11 +75,73 @@ func (w *work) review(ctx context.Context) error {
 	if all {
 		return w.settle(ctx)
 	}
-	none, err := w.untouched(ctx)
-	if err != nil || !none {
-		return errors.Join(err, waits())
+	if !none {
+		return waits()
 	}
 	return w.over(ctx, strings.TrimSuffix(w.Problem, goOn), false)
+}
+
+// silent reports whether nobody can ask the node of a guest.
+func silent(err error) bool {
+	var lost *proxmox.ConnError
+	var no *proxmox.StatusError
+	return errors.As(err, &lost) || errors.As(err, &no) && no.Status >= 595 && no.Status <= 599
+}
+
+// verdict is how a card is that should be at its guest.
+type verdict struct {
+	Identity, Name, Problem string
+	AlsoOpen, Alerts        []string
+}
+
+// judge says what does not fit at a card. The guest was read before, and is the one that
+// got the card.
+func (w *work) judge(ctx context.Context) (v verdict, err error) {
+	v = verdict{Identity: cmp.Or(marked.Identity(w.next), w.Identity), Name: nameOf(w.Kind, w.next), AlsoOpen: []string{}, Alerts: []string{}}
+	add := func(alert, problem string) {
+		if v.Alerts = append(v.Alerts, alert); v.Problem == "" {
+			v.Problem = problem
+		}
+	}
+	row, err := w.listed(ctx, w.conn, w.Kind, w.VMID)
+	if err != nil {
+		return v, err
+	}
+	if !w.Owned && row != nil && word(row["pool"]) != w.Home {
+		add(guestLeft, "") // the page says it by itself
+	}
+	const again = " Put the address on the guest again, or take it off."
+	if !w.ours(w.next) {
+		add(cardGone, "The guest does not have the card "+w.Card+" any more, such as after going back to a snapshot."+again)
+		return v, nil
+	}
+	rules, err := w.rules(ctx)
+	if err != nil {
+		return v, err
+	}
+	v.AlsoOpen = w.alsoOpen(rules)
+	switch {
+	case w.closedAt(rules) < 0:
+		add(rulesGone, noClosing+w.Card+" is missing in the firewall of the guest."+again)
+	case !w.Owned && w.nextRule(rules, w.Open, false) != nil: // the openings of an owner are not stored
+		add(rulesGone, "The firewall of the guest does not have the openings of the address as they are here."+again)
+	}
+	why, err := walls.Broken(ctx, w.DB, w.guest(), w.who(false))
+	if err != nil {
+		return v, err
+	}
+	if why == "" && !firewall.HasFilter(loose.Text(w.next[w.Card])) {
+		why = "The firewall of " + w.Card + " is off."
+	}
+	if why != "" {
+		add(wallGone, "Nothing holds the card "+w.Card+" to its address: "+why+again)
+	}
+	return v, nil
+}
+
+// isAs reports whether a card is stored as it was seen now.
+func (p plug) isAs(v verdict) bool {
+	return p.Identity == v.Identity && p.Name == v.Name && p.Problem == v.Problem && p.Missing == nil && slices.Equal(p.Alerts, v.Alerts) && slices.Equal(p.AlsoOpen, v.AlsoOpen)
 }
 
 // complete reports whether nothing of an attachment is left to do.

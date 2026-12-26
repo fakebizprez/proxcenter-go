@@ -41,6 +41,7 @@ type plug struct {
 	Took                            took
 	Effects                         []string
 	Problem                         string
+	Alerts, AlsoOpen                []string // what does not fit, see proof.go, and what else is open
 	Missing                         *time.Time
 	Open                            []Opening
 	Home                            string // the pool of the virtual datacenter
@@ -66,14 +67,14 @@ type wayOut struct {
 // plugs reads the cards that what follows the tables in a query leaves. $1 is a time: a
 // server that has shown no sign since then works no more.
 func plugs(ctx context.Context, db authz.Querier, rest string, args ...any) ([]plug, error) {
-	rows, err := db.Query(ctx, `SELECT c.id, c.ip_id, i.address, i.vdc_id, i.vdc_name, i.tenant_id, i.pool_id, c.connection_id, c.kind, c.vmid, c.name, c.node, c.identity, c.card, c.mac, c.state, c.way, c.owned, c.took, c.effects, c.problem, c.missing_since, i.open, coalesce(v.pve_pool_name, ''), c.holder, c.holder <> '' AND c.beat >= $1
+	rows, err := db.Query(ctx, `SELECT c.id, c.ip_id, i.address, i.vdc_id, i.vdc_name, i.tenant_id, i.pool_id, c.connection_id, c.kind, c.vmid, c.name, c.node, c.identity, c.card, c.mac, c.state, c.way, c.owned, c.took, c.effects, c.problem, c.alerts, c.also_open, c.missing_since, i.open, coalesce(v.pve_pool_name, ''), c.holder, c.holder <> '' AND c.beat >= $1
 		FROM public_ip_cards c JOIN public_ips i ON i.id = c.ip_id LEFT JOIN vdcs v ON v.id = i.vdc_id `+rest, append([]any{now().Add(-lease.Stale)}, args...)...)
 	if err != nil {
 		return nil, fmt.Errorf("read the cards with public addresses: %w", err)
 	}
 	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (p plug, err error) {
 		var address string
-		if err := row.Scan(&p.ID, &p.IP, &address, &p.VDC, &p.VDCName, &p.Tenant, &p.Pool, &p.Connection, &p.Kind, &p.VMID, &p.Name, &p.Node, &p.Identity, &p.Card, &p.MAC, &p.State, &p.Way, &p.Owned, &p.Took, &p.Effects, &p.Problem, &p.Missing, &p.Open, &p.Home, &p.Holder, &p.Busy); err != nil {
+		if err := row.Scan(&p.ID, &p.IP, &address, &p.VDC, &p.VDCName, &p.Tenant, &p.Pool, &p.Connection, &p.Kind, &p.VMID, &p.Name, &p.Node, &p.Identity, &p.Card, &p.MAC, &p.State, &p.Way, &p.Owned, &p.Took, &p.Effects, &p.Problem, &p.Alerts, &p.AlsoOpen, &p.Missing, &p.Open, &p.Home, &p.Holder, &p.Busy); err != nil {
 			return p, err
 		}
 		p.Address, err = netip.ParseAddr(address)

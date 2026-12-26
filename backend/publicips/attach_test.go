@@ -16,7 +16,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	settling, walls.Settling, taking = time.Millisecond, time.Millisecond, 50*time.Millisecond
+	Settling, walls.Settling, Taking = time.Millisecond, time.Millisecond, 50*time.Millisecond
 	os.Exit(m.Run())
 }
 
@@ -343,7 +343,7 @@ func TestClosedFirst(t *testing.T) {
 				return
 			}
 			seen++
-			if strings.Contains(call, "/config") && !strings.Contains(line, "link_down=1") && time.Since(last) < taking {
+			if strings.Contains(call, "/config") && !strings.Contains(line, "link_down=1") && time.Since(last) < Taking {
 				t.Errorf("%d: the cable goes in %s after the last change of the firewall, too early for the nodes", vmid, time.Since(last))
 			}
 			for _, port := range []int{22, 80} {

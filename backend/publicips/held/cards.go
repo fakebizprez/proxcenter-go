@@ -105,9 +105,11 @@ func Foreign(ctx context.Context, db authz.Querier, connection, pool string, vmi
 
 func line(config map[string]any, key string) string { s, _ := config[key].(string); return s }
 
+// MACOf reads the hardware address of a card in capitals, or "".
+func MACOf(card any) string { s, _ := card.(string); return macOf(s) }
+
 var macForm = regexp.MustCompile(`(?i)(?:^|[,=])((?:[0-9a-f]{2}:){5}[0-9a-f]{2})(?:,|$)`)
 
-// macOf reads the hardware address of a card in capitals, or "".
 func macOf(card string) string {
 	if m := macForm.FindStringSubmatch(card); m != nil {
 		return strings.ToUpper(m[1])

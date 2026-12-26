@@ -15,8 +15,11 @@
 //   - attach.go puts an address on a guest and takes it off, with the steps of engine.go:
 //     the wall, the rules of rules.go, and then the card of wires.go. guest.go reads the
 //     guest, and cards.go our row of its card
-//   - proof.go says what is certain about a card on which nobody works any more
-//   - history.go says who had an address, and job.go looks every hour
+//   - proof.go says what is certain about a card on which nobody works, settle.go lets the
+//     provider decide where nothing is, and alerts.go tells people what does not fit
+//   - copies.go takes a public card out of a clone or an old backup, and notes.go remembers
+//     what people should know about these guests
+//   - history.go says who had an address, and job.go looks every five minutes
 //
 // The package held tells others what belongs to public addresses.
 package publicips
@@ -30,6 +33,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/fakebizprez/proxcenter-go/backend/alerts"
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
@@ -82,6 +86,7 @@ func Register(k *api.Kit) {
 		"DELETE": {Do: provider(changesPools, removeGrant), Audit: row("public_ip_pool", "id")},
 	})
 	k.Path(one+"/addresses", map[string]api.Route{"GET": {Do: provider(seesPools, whoHadIt)}})
+	k.Path(one+"/addresses/{ipId}/settle", map[string]api.Route{"POST": {Do: provider(changesPools, e.settleAddress), Audit: row("public_ip", "ipId")}})
 	k.Path(mine, map[string]api.Route{
 		"GET": {Do: at(view, e.list)},
 		"POST": {Do: at(manage, takeAddress), Audit: row("public_ip", ""),
@@ -95,6 +100,7 @@ func Register(k *api.Kit) {
 	k.Path(mine+"/{ipId}/plan", map[string]api.Route{"GET": {Do: at(manage, e.foresee)}})
 	k.Path(mine+"/{ipId}/attach", map[string]api.Route{"POST": {Do: at(manage, e.putOn), Audit: row("public_ip", "ipId")}})
 	k.Path(mine+"/{ipId}/detach", map[string]api.Route{"POST": {Do: at(manage, e.takeOff), Audit: row("public_ip", "ipId")}})
+	alerts.Also(k, "public-addresses", findings(k))
 	k.Background(e.watch)
 	k.Background(newJob(k).run)
 }

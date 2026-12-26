@@ -231,8 +231,9 @@ func (e *engine) today(ctx context.Context, v vdc.Place, all []address) {
 			a.Problems = append(a.Problems, asLastSeen)
 			continue
 		}
-		if a.AlsoOpen = w.alsoOpen(rules); w.closedAt(rules) < 0 {
-			a.Problems = append(a.Problems, "The rule that closes the card "+a.On.Card+" is missing in the firewall of the guest. Put the address on the guest "+strconv.Itoa(a.On.VMID)+" again.")
+		known := slices.ContainsFunc(a.Problems, func(text string) bool { return strings.HasPrefix(text, noClosing) })
+		if a.AlsoOpen = w.alsoOpen(rules); w.closedAt(rules) < 0 && !known {
+			a.Problems = append(a.Problems, noClosing+a.On.Card+" is missing in the firewall of the guest. Put the address on the guest "+strconv.Itoa(a.On.VMID)+" again.")
 		}
 	}
 }

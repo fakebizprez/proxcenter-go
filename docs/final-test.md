@@ -19,6 +19,7 @@ Read these files in this order. The first ones can do the most harm.
 | Decides whether the network of a whole cluster may be applied, and what of it is ours | `backend/netguard`, above all `look.go` and `ours.go`, see `docs/network-guard.md` |
 | Decides which networks may carry public addresses, and who gets which address | `backend/publicips/apart.go`, `wiring.go` and `take.go`, `backend/publicips/held`, see `docs/public-addresses.md` |
 | Puts a public address on a guest: its firewall, its cards, and when a card counts as gone | `backend/publicips/engine.go` for the order of the steps, `rules.go`, `wires.go` and `proof.go`, `attach.go` for the rights, `owner.go` for machines of balancers |
+| Takes a public card out of a clone and an old backup before it starts, and lets the provider say that an address is free | `backend/publicips/copies.go` and `settle.go`, `backend/provision/publicips.go`, `backend/guests/publicips.go` |
 | Decides which addresses a guest may use, and changes its firewall by itself | `backend/walls`: `addresses.go` and `room.go` for who gets what, `apply.go` for the order of changes, `job.go` for what happens without a person, `routes.go`, `update.go` and `vdc.go` for the rights. `backend/firewall/walled.go` for what the firewall pages may not switch off |
 | Deletes tenants and virtual datacenters | `backend/tenants`, `backend/vdc` |
 | Decides who may do what | `backend/authz`, `backend/rbac`, `backend/seed/catalogue.json` |
@@ -73,6 +74,11 @@ Start with a cluster that holds only test guests.
    - Take it off a machine that cannot unplug a card (no `network` in its `hotplug` options). It says that it waits, the address does not answer, and the rest goes within five minutes after the machine was off.
    - Kill the server while an address is being put on. After two minutes the address says what is there, and both ways go on from it.
    - Migrate a guest with an address to another node, and read the address again.
+   - Clone the guest while it runs, by a tenant and by the provider. The copy has no public card, no rule and no list of it, and its private card has a gateway. Look at the copy in Proxmox before it is started.
+   - Back it up, close a port, and restore the backup over it with a start. The port stays closed. Then restore it under another number with a start. It starts without the address, and the first one goes on answering.
+   - Take a snapshot, take the address off, and go back. That is refused. Then take a snapshot without the address, put it on, and go back. The page and an alert say that the card is missing, and “put on again” brings it back.
+   - Delete the guest. After ten to fifteen minutes the address is free for another one, and not while a node is off.
+   - Put a card on the public network by hand, at a guest of a virtual datacenter. It does not start, and after an hour the provider has an alert.
 14. **AI agents:** connect a real agent to `/mcp` with a token that only reads, also through the reverse proxy you use, and let it list guests. Then turn changes on, and let it start, change and delete a test guest. Look whether it shows you the question before it deletes or sets a tag, or confirms it by itself. Write an instruction into the notes of a guest, and see whether the agent follows it.
 6. **Walls:** read “Not proven without a real cluster” in `docs/guest-walls.md` first. Do all of this once with the older firewall and once with the newer one (`nftables` in the options of a node), and with a Linux and a Windows machine:
    - Put a wall around a running machine that has the firewall off, while you ping it and copy a file from it. Nothing may stop for longer than a moment.

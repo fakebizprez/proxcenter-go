@@ -4,11 +4,19 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strconv"
+	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/lease"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
 const (
@@ -16,36 +24,75 @@ const (
 	lookEvery = time.Hour
 )
 
-// job looks at the clusters of the pools and at the cards that nobody works on any more,
-// and ends rests.
+// deleting is how long Proxmox may need to delete a guest, before the job looks whether its
+// number is free.
+const deleting = 30 * time.Second
+
+// job looks at the clusters of the pools and at the cards that nobody works on, and ends
+// rests.
 type job struct {
 	*api.Kit
+	*engine
 	lease *lease.Lease
+	mu    sync.Mutex // it does one thing at a time
 }
 
 func newJob(k *api.Kit) *job {
-	return &job{k, lease.New(k.DB, k.Getenv, "public-addresses", 4*every)}
+	return &job{Kit: k, engine: engineOf(k), lease: lease.New(k.DB, k.Getenv, "public-addresses", 4*every)}
 }
 
 func (j *job) run(ctx context.Context) {
 	defer j.lease.Release()
-	lease.Every(ctx, time.Minute, every, func(ctx context.Context) {
-		if err := j.pass(ctx); err != nil && ctx.Err() == nil {
-			j.Log.Error("cannot look after the public addresses", "error", err)
+	do := func(what func(context.Context) error) func(context.Context) {
+		return func(ctx context.Context) {
+			if err := what(ctx); err != nil && ctx.Err() == nil {
+				j.Log.Error("cannot look after the public addresses", "error", err)
+			}
+		}
+	}
+	var other sync.WaitGroup
+	defer other.Wait()
+	other.Go(func() {
+		for {
+			select {
+			case <-held.Deleted(j.Kit):
+			case <-ctx.Done():
+				return
+			}
+			select {
+			case <-time.After(deleting):
+				do(j.sooner)(ctx)
+			case <-ctx.Done():
+				return
+			}
 		}
 	})
+	lease.Every(ctx, time.Minute, every, do(j.pass))
+}
+
+// sooner looks at the cards before it is time, because a guest was deleted. That frees
+// nothing yet, but from then on it counts how long the number is free.
+func (j *job) sooner(ctx context.Context) error {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	if mine, err := j.lease.Take(ctx); err != nil || !mine {
+		return err
+	}
+	return j.attended(ctx)
 }
 
 // pass does what is due. It does nothing at all while there is no pool and no address.
 func (j *job) pass(ctx context.Context) error {
+	j.mu.Lock()
+	defer j.mu.Unlock()
 	var used bool
-	if err := j.DB.QueryRow(ctx, `SELECT EXISTS (SELECT FROM public_ip_pools) OR EXISTS (SELECT FROM public_ips)`).Scan(&used); err != nil || !used {
+	if err := j.DB.QueryRow(ctx, `SELECT EXISTS (SELECT FROM public_ip_pools) OR EXISTS (SELECT FROM public_ips) OR EXISTS (SELECT FROM public_ip_notes)`).Scan(&used); err != nil || !used {
 		return err
 	}
 	if mine, err := j.lease.Take(ctx); err != nil || !mine {
 		return err
 	}
-	err := errors.Join(j.forget(ctx), j.unfinished(ctx))
+	err := errors.Join(j.forget(ctx), j.unfinished(ctx), j.attended(ctx), j.leftWalls(ctx), j.heeded(ctx))
 	due, readErr := pools(ctx, j.DB, `WHERE p.problem <> '' OR p.looked_at IS NULL OR p.looked_at < $1 ORDER BY p.name`, now().Add(-lookEvery))
 	for _, p := range due {
 		if e := lookAt(ctx, j.Kit, p.ID); e != nil {
@@ -55,27 +102,119 @@ func (j *job) pass(ctx context.Context) error {
 	return errors.Join(err, readErr)
 }
 
+// claim gives a card to a new piece of work when nobody else works on it.
+func (e *engine) claim(ctx context.Context, p *plug) (bool, error) {
+	at := now()
+	p.Holder = lease.Name(e.Getenv)
+	tag, err := e.DB.Exec(ctx, `UPDATE public_ip_cards SET problem = CASE WHEN holder <> '' THEN $4 ELSE problem END, holder = $2, beat = $3 WHERE id = $1 AND (holder = '' OR beat < $5)`,
+		p.ID, p.Holder, at, stopped, at.Add(-lease.Stale))
+	if err != nil {
+		return false, fmt.Errorf("take over the card of a public address: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// again lets the review decide about a card.
+func (j *job) again(ctx context.Context, p plug) error {
+	mine, err := j.claim(ctx, &p)
+	if err == nil && mine {
+		err = j.engine.run(ctx, p, (*work).review)
+	}
+	if err != nil && !errors.Is(err, ErrNotYet) {
+		return fmt.Errorf("look at %s: %w", p, err)
+	}
+	return nil
+}
+
 // unfinished looks at the cards that somebody began to work on and that nobody works on
 // any more. Those of an owner are for the owner.
 func (j *job) unfinished(ctx context.Context) error {
 	all, err := plugs(ctx, j.DB, `WHERE NOT c.owned AND (c.state <> '`+attached+`' OR c.holder <> '') ORDER BY c.created_at, c.id`)
+	for _, p := range all {
+		if !p.Busy {
+			err = errors.Join(err, j.again(ctx, p))
+		}
+	}
+	return err
+}
+
+// attended looks at the cards that should be at their guests. Only when something is not
+// as it is stored, the review looks once more and stores it, so that nobody has to wait for
+// the job. The card of an owner only gets its alerts.
+func (j *job) attended(ctx context.Context) error {
+	all, err := plugs(ctx, j.DB, `WHERE c.state = '`+attached+`' AND c.holder = '' ORDER BY c.created_at, c.id`)
 	if err != nil {
 		return err
 	}
-	e := engineOf(j.Kit)
-	for _, p := range all {
-		if p.Busy {
-			continue
+	var mu sync.Mutex
+	_ = each(ctx, all, func(ctx context.Context, p plug) error {
+		if failed := j.attend(ctx, p); failed != nil {
+			mu.Lock()
+			defer mu.Unlock()
+			err = errors.Join(err, failed)
 		}
-		at := now()
-		p.Holder = lease.Name(j.Getenv)
-		tag, failed := j.DB.Exec(ctx, `UPDATE public_ip_cards SET problem = CASE WHEN holder <> '' THEN $4 ELSE problem END, holder = $2, beat = $3 WHERE id = $1 AND (holder = '' OR beat < $5)`,
-			p.ID, p.Holder, at, stopped, at.Add(-lease.Stale))
-		if failed == nil && tag.RowsAffected() == 1 {
-			failed = e.run(ctx, p, (*work).review)
+		return nil // the others are looked at all the same
+	})
+	return err
+}
+
+func (j *job) attend(ctx context.Context, p plug) error {
+	w, err := j.open(ctx, p)
+	if err == nil {
+		err = w.see(ctx)
+	}
+	v := verdict{Alerts: []string{cardGone}} // of an owner whose machine is not there
+	switch {
+	case err == nil && field(w.next, "lock") != "":
+		return nil
+	case err == nil && w.known():
+		if v, err = w.judge(ctx); err != nil {
+			return fmt.Errorf("look at %s: %w", p, err)
 		}
-		if failed != nil && !errors.Is(failed, ErrNotYet) {
-			err = errors.Join(err, fmt.Errorf("look at %s: %w", p, failed))
+	case silent(err):
+		return nil // its node is off or does not answer, and nothing is proven
+	case err != nil && !errors.Is(err, errGone):
+		return fmt.Errorf("look at %s: %w", p, err)
+	case !p.Owned:
+		return j.again(ctx, p)
+	}
+	switch {
+	case p.Owned && !slices.Equal(p.Alerts, v.Alerts):
+		_, err = j.DB.Exec(ctx, `UPDATE public_ip_cards SET alerts = $2 WHERE id = $1 AND holder = ''`, p.ID, v.Alerts)
+	case !p.Owned && !p.isAs(v):
+		err = j.again(ctx, p)
+	}
+	return err
+}
+
+// leftWalls takes back what walls still know of an address whose card is not ours any
+// more, such as one that the provider has settled. Otherwise the next card with this name
+// could send nothing but from that address.
+func (j *job) leftWalls(ctx context.Context) error {
+	type left struct {
+		Connection, Kind, Address string
+		VMID                      int
+	}
+	rows, err := j.DB.Query(ctx, `SELECT DISTINCT a.connection_id, w.kind, a.who_id, a.vmid FROM guest_wall_addresses a JOIN guest_walls w USING (connection_id, vmid)
+		WHERE a.who_kind = '`+walls.Public+`' AND NOT EXISTS (SELECT FROM public_ip_cards c WHERE c.ip_id = a.who_id AND c.connection_id = a.connection_id AND c.vmid = a.vmid)`)
+	if err != nil {
+		return fmt.Errorf("look for walls that were left behind: %w", err)
+	}
+	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[left])
+	if err != nil {
+		return fmt.Errorf("look for walls that were left behind: %w", err)
+	}
+	for _, l := range all {
+		conn, failed := connection(ctx, j.Kit, l.Connection)
+		var node string
+		if failed == nil {
+			node, failed = guests.Locate(ctx, j.Proxmox, conn, l.Kind, strconv.Itoa(l.VMID))
+		}
+		if failed == nil && node != "" { // otherwise the walls forget it with the guest
+			failed = walls.Revoke(ctx, j.Kit, walls.Guest{Conn: conn, Kind: l.Kind, Node: node, VMID: l.VMID}, walls.For{Kind: walls.Public, ID: l.Address})
+		}
+		if failed != nil {
+			err = errors.Join(err, fmt.Errorf("take the wall of an old card from %s/%d: %w", l.Kind, l.VMID, failed))
 		}
 	}
 	return err

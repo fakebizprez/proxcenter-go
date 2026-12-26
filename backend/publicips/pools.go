@@ -121,11 +121,12 @@ type pool struct {
 	LookedAt  *time.Time
 	MissingOn []string
 	Found     []finding
+	Strays    []finding // cards on its network that did not come from here
 	Problem   string
 	Updated   time.Time
 }
 
-const poolColumns = `p.id, p.name, p.connection_id, p.network, p.vlan, p.bridge, p.tag, p.vnets, p.cidr, p.gateway, p.first, p.last, p.reserved, p.dns, p.rest_hours, p.looked_at, p.missing_on, p.found, p.problem, p.updated_at`
+const poolColumns = `p.id, p.name, p.connection_id, p.network, p.vlan, p.bridge, p.tag, p.vnets, p.cidr, p.gateway, p.first, p.last, p.reserved, p.dns, p.rest_hours, p.looked_at, p.missing_on, p.found, p.strays, p.problem, p.updated_at`
 
 // pools reads the pools that what follows the table in a query leaves.
 func pools(ctx context.Context, db authz.Querier, rest string, args ...any) ([]pool, error) {
@@ -136,7 +137,7 @@ func pools(ctx context.Context, db authz.Querier, rest string, args ...any) ([]p
 	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (p pool, err error) {
 		var cidr, gateway, first, last string
 		var reserved, dns []string
-		if err := row.Scan(&p.ID, &p.Name, &p.Connection, &p.Network, &p.VLAN, &p.Behind.Bridge, &p.Behind.VLAN, &p.Behind.VNets, &cidr, &gateway, &first, &last, &reserved, &dns, &p.RestHours, &p.LookedAt, &p.MissingOn, &p.Found, &p.Problem, &p.Updated); err != nil {
+		if err := row.Scan(&p.ID, &p.Name, &p.Connection, &p.Network, &p.VLAN, &p.Behind.Bridge, &p.Behind.VLAN, &p.Behind.VNets, &cidr, &gateway, &first, &last, &reserved, &dns, &p.RestHours, &p.LookedAt, &p.MissingOn, &p.Found, &p.Strays, &p.Problem, &p.Updated); err != nil {
 			return p, err
 		}
 		p.Behind.Pool, p.Behind.Name = p.Name, p.Network

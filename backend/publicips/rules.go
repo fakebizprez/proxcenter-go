@@ -186,7 +186,7 @@ func (w *work) changeRules(ctx context.Context, next func([]object) *firewall.Wr
 			firewall.Changed(w.Kit, w.conn, w.Kind, strconv.Itoa(w.VMID))
 		}
 	}()
-	return firewall.Change(ctx, w.Proxmox, w.conn, settling, func(ctx context.Context) (*firewall.Write, error) {
+	return firewall.Change(ctx, w.Proxmox, w.conn, Settling, func(ctx context.Context) (*firewall.Write, error) {
 		all, err := w.rules(ctx)
 		if err != nil {
 			return nil, err

@@ -21,6 +21,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/vdcnet"
 )
 
@@ -34,6 +35,8 @@ type finding struct {
 	Name    string     `json:"name,omitempty"`
 	Card    string     `json:"card,omitempty"`
 	mac     string
+	plugged object // the lines of a card that is on the network, whatever address it has
+	pool    string // the resource pool of the guest
 }
 
 // place finds out what is behind the network of a pool.
@@ -83,8 +86,8 @@ func lookAt(ctx context.Context, k *api.Kit, id string) error {
 	}
 	// Not when somebody changed the pool meanwhile, because that change looks for itself, and
 	// not over a look that began later.
-	_, err = k.DB.Exec(ctx, `UPDATE public_ip_pools SET bridge = $3, tag = $4, vnets = $5, missing_on = $6, found = $7, looked_at = $8, problem = '' WHERE id = $1 AND updated_at = $2 AND (looked_at IS NULL OR looked_at <= $8)`,
-		p.ID, p.Updated, p.Behind.Bridge, p.Behind.VLAN, p.Behind.VNets, p.MissingOn, p.Found, at)
+	_, err = k.DB.Exec(ctx, `UPDATE public_ip_pools SET bridge = $3, tag = $4, vnets = $5, missing_on = $6, found = $7, strays = $9, looked_at = $8, problem = '' WHERE id = $1 AND updated_at = $2 AND (looked_at IS NULL OR looked_at <= $8)`,
+		p.ID, p.Updated, p.Behind.Bridge, p.Behind.VLAN, p.Behind.VNets, p.MissingOn, p.Found, at, p.Strays)
 	return err
 }
 
@@ -136,7 +139,7 @@ func (p *pool) look(ctx context.Context, k *api.Kit) error {
 	if err != nil {
 		return err
 	}
-	p.Found = []finding{}
+	p.Found, p.Strays = []finding{}, []finding{}
 	for _, n := range w.nodes {
 		for _, all := range n.own {
 			for _, a := range all {
@@ -147,6 +150,16 @@ func (p *pool) look(ctx context.Context, k *api.Kit) error {
 		}
 	}
 	for _, f := range found {
+		if f.plugged != nil {
+			stray, err := p.isStray(ctx, k, f, before, after)
+			if err != nil {
+				return err
+			}
+			if stray {
+				p.Strays = append(p.Strays, finding{Kind: f.Kind, Node: f.Node, VMID: f.VMID, Name: f.Name, Card: f.Card})
+			}
+			continue
+		}
 		if key := (gift{f.VMID, f.Address.String(), f.mac}); !before[key] && !after[key] {
 			p.Found = append(p.Found, f)
 		}
@@ -154,8 +167,26 @@ func (p *pool) look(ctx context.Context, k *api.Kit) error {
 	slices.SortFunc(p.Found, func(a, b finding) int {
 		return cmp.Or(a.Address.Compare(b.Address), cmp.Compare(a.Node, b.Node), cmp.Compare(a.VMID, b.VMID), cmp.Compare(a.Card, b.Card), cmp.Compare(a.mac, b.mac))
 	})
-	p.Found = slices.CompactFunc(p.Found, func(a, b finding) bool { return a == b })
+	p.Found = slices.CompactFunc(p.Found, func(a, b finding) bool {
+		return a.Address == b.Address && a.Node == b.Node && a.VMID == b.VMID && a.Card == b.Card && a.mac == b.mac
+	})
+	slices.SortFunc(p.Strays, func(a, b finding) int { return cmp.Or(cmp.Compare(a.VMID, b.VMID), cmp.Compare(a.Card, b.Card)) })
+	p.Strays = slices.CompactFunc(p.Strays, func(a, b finding) bool { return a.VMID == b.VMID && a.Card == b.Card })
 	return nil
+}
+
+// isStray reports whether a card on the network should not be there: it is not from here,
+// and is at a guest of a virtual datacenter or has something that came from here.
+func (p *pool) isStray(ctx context.Context, k *api.Kit, f finding, before, after map[gift]bool) (bool, error) {
+	for _, all := range []map[gift]bool{before, after} {
+		for g := range all {
+			if g.VMID == f.VMID && g.MAC == f.mac {
+				return false, nil
+			}
+		}
+	}
+	cards, err := held.Foreign(ctx, k.DB, p.Connection, f.pool, f.VMID, f.plugged)
+	return len(cards) > 0, err
 }
 
 // usesElsewhere looks once more for a guest that is not where the cluster said a moment
@@ -209,7 +240,7 @@ func (p *pool) uses(ctx context.Context, k *api.Kit, conn proxmox.Connection, g 
 			a, err = one.Addr(), nil
 		}
 		if err == nil && p.has(a) {
-			out = append(out, finding{a, g.kind, g.node, g.vmid, g.name, card, mac})
+			out = append(out, finding{Address: a, Kind: g.kind, Node: g.node, VMID: g.vmid, Name: g.name, Card: card, mac: mac})
 		}
 	}
 	cards := map[string]string{} // with their MAC
@@ -232,9 +263,13 @@ func (p *pool) uses(ctx context.Context, k *api.Kit, conn proxmox.Connection, g 
 			}
 			mac := macOf(g.kind, line)
 			cards[card] = mac
+			plugged := object{card: line}
 			if g.kind == "qemu" {
-				line = loose.Text(config["ipconfig"+strings.TrimPrefix(card, "net")])
+				key := "ipconfig" + strings.TrimPrefix(card, "net")
+				line = loose.Text(config[key])
+				plugged[key] = line
 			}
+			out = append(out, finding{Kind: g.kind, Node: g.node, VMID: g.vmid, Name: g.name, Card: card, mac: mac, plugged: plugged, pool: g.pool})
 			add(card, mac, ipam.StaticIP(line))
 		}
 	}
