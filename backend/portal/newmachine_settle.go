@@ -201,17 +201,6 @@ func (b blueprint) says(key string) string {
 	return strings.TrimSpace(text)
 }
 
-// gigabytes reads a size such as 20G or 1T. It is 0 for one that is not a whole
-// number of GiB.
-func gigabytes(size string) int {
-	if number, isT := strings.CutSuffix(size, "T"); isT {
-		n, _ := strconv.Atoi(number)
-		return n * gib
-	}
-	n, _ := strconv.Atoi(strings.TrimSuffix(size, "G"))
-	return n
-}
-
 // offers is what a new machine can start with.
 type offers struct {
 	from       string

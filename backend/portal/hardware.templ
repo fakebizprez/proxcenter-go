@@ -16,7 +16,7 @@ templ sizePage(v *visit, m machine) {
 					@v.field(ui.Field{Name: "sockets", Label: "Processors", Value: figure(sockets), Digits: true})
 					@v.field(ui.Field{Name: "cores", Label: "Cores of each", Value: figure(cores), Digits: true})
 				} else {
-					@v.field(ui.Field{Name: "cores", Label: "Cores", Value: figure(cores), Digits: true})
+					@v.field(coresField(cores))
 				}
 				@v.field(ui.Field{Name: "memory", Label: "Memory in GiB", Value: strconv.FormatFloat(m.memory()/1024, 'f', -1, 64)})
 			</div>
@@ -25,6 +25,13 @@ templ sizePage(v *visit, m machine) {
 			}
 		}
 	}
+}
+
+func coresField(n float64) ui.Field {
+	if n == 0 {
+		return ui.Field{Name: "cores", Label: "Cores", Digits: true, Hint: "Empty means all of the host."}
+	}
+	return ui.Field{Name: "cores", Label: "Cores", Value: figure(n), Digits: true}
 }
 
 templ newDiskPage(v *visit, m machine) {
@@ -48,8 +55,8 @@ func diskPlaces(v *visit) []ui.Option {
 templ growPage(v *visit, m machine, d disk) {
 	@ui.Head{Title: v.title, Back: m.link(m.Name)}
 	@ui.Part{Title: d.Key, Under: "A disk can grow, but never shrink."}.With() {
-		@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Make it larger"}, Beside: m.link("Leave it as it is")}.With() {
-			@v.field(ui.Field{Name: "size", Label: "New size in GiB", Value: strconv.Itoa(d.gigabytes()), Digits: true, Hint: "Of the whole disk, not what is added."})
+		@ui.Form{Post: v.sends("", m.is()), Wrong: v.wrong(), Do: ui.Button{Word: "Make it larger"}, Beside: m.link("Leave it as it is")}.With() {
+			@v.field(ui.Field{Name: "size", Label: "New size in GiB", Value: d.gigabytes(), Digits: true, Hint: "Of the whole disk, not what is added."})
 		}
 	}
 }

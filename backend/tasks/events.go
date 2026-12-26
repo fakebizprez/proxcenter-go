@@ -140,15 +140,21 @@ func events(c *api.Call) error {
 	if len(conns) == 0 {
 		return c.JSON(http.StatusOK, map[string]any{"data": []any{}})
 	}
-	read := make([][]event, len(conns))
+	read, unread := make([][]event, len(conns)), make([][]silent, len(conns))
 	fleet.Each(conns, func(i int, conn fleet.Connection) {
 		open, err := fleet.Open(c.Context(), c.Kit, conn.ID)
 		if err != nil {
 			c.Log.Warn("cannot list the events of a cluster", "connection", conn.ID, "error", err)
+			unread[i] = w.missing(conn, []string{""})
 			return
 		}
 		if withTasks {
-			all, known := w.clusterTasks(open), w.guests(c.Context(), open)
+			all, nodes := w.clusterTasks(open)
+			known, told := w.guests(c.Context(), open)
+			if !told {
+				nodes = []string{""}
+			}
+			unread[i] = w.missing(conn, nodes)
 			all = slices.DeleteFunc(all, func(t task) bool { return !w.sees(conn.ID, t, known) })
 			slices.SortStableFunc(all, func(a, b task) int { return cmp.Compare(b.start, a.start) })
 			for _, t := range newest(all, limit, func(t task) bool { return t.end == 0 }) {
@@ -203,7 +209,7 @@ func events(c *api.Call) error {
 		}
 		out[i] = e.shown
 	}
-	return c.JSON(http.StatusOK, map[string]any{"data": out, "meta": map[string]int{"total": total, "returned": len(out), "connections": len(conns)}})
+	return c.JSON(http.StatusOK, map[string]any{"data": out, "meta": withMissing(map[string]any{"total": total, "returned": len(out), "connections": len(conns)}, unread...)})
 }
 
 // hiddenHosts are the names of nodes to take out of what Proxmox wrote.

@@ -25,6 +25,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -80,10 +81,13 @@ type Stage struct {
 	// Staging. Each machine is in the pool of its virtual datacenter. Racks belongs
 	// to the tenant of that name.
 	Lab, Far, Racks *lab.Cluster
-	// Vaults has the backups of each virtual datacenter: a namespace of the Backup
-	// Server "backups", which its cluster has as the storage "vault-production" and so
-	// on.
-	Vaults map[string]*lab.Vault
+	// Backups is the Backup Server, with the connection "backups". Vaults has the
+	// backups of each virtual datacenter: a namespace there, which its cluster has as
+	// the storage "vault-production" and so on.
+	Backups *lab.BackupServer
+	Vaults  map[string]*lab.Vault
+
+	log *journal
 }
 
 // New starts a server. Settings are names and values, in turns. The jobs in the
@@ -100,9 +104,9 @@ func New(t *testing.T, settings ...string) *Stage {
 	if err := seed.Run(t.Context(), db); err != nil {
 		t.Fatal(err)
 	}
-	log := &journal{t: t, to: slog.NewTextHandler(t.Output(), nil)}
-	t.Cleanup(log.end)
-	srv, err := server.New(server.Config{Getenv: func(name string) string { return env[name] }, Version: "test"}, db, slog.New(log))
+	s.log = &journal{t: t, to: slog.NewTextHandler(t.Output(), nil)}
+	t.Cleanup(s.log.end)
+	srv, err := server.New(server.Config{Getenv: func(name string) string { return env[name] }, Version: "test"}, db, slog.New(s.log))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,8 +156,8 @@ func (s *Stage) Count(sql string) (n int) {
 
 func (s *Stage) fill() {
 	s.Helper()
-	backups := lab.NewBackupServer(s.T, "main")
-	s.Vaults = map[string]*lab.Vault{Production: backups.Vault(Production), Staging: backups.Vault(Staging), Beta: backups.Vault(Beta)}
+	s.Backups = lab.NewBackupServer(s.T, "main")
+	s.Vaults = map[string]*lab.Vault{Production: s.Backups.Vault(Production), Staging: s.Backups.Vault(Staging), Beta: s.Backups.Vault(Beta)}
 	s.Lab = lab.New(s.T, "pve1", map[string]*lab.Vault{"vault-production": s.Vaults[Production], "vault-beta": s.Vaults[Beta]})
 	s.Far, s.Racks = lab.New(s.T, "far1", map[string]*lab.Vault{"vault-staging": s.Vaults[Staging]}), lab.New(s.T, "rack1", nil)
 	put := func(c *lab.Cluster, id int, pool, name, status string) {
@@ -169,6 +173,13 @@ func (s *Stage) fill() {
 		"hostname": "cache-01", "cores": 1, "memory": 512, "swap": 512, "ostype": "debian", "rootfs": "disks:vm-102-disk-0,size=4G", "net0": "name=eth0,bridge=front,hwaddr=BC:24:11:00:01:02,ip=10.20.0.12/24,gw=10.20.0.1,firewall=1"}})
 	put(s.Lab, 200, Beta, "secret-01", "running")
 	put(s.Far, 110, Staging, "test-01", "stopped")
+	for i, vnet := range []string{"front", "back", "hidden"} {
+		c, zone := []*lab.Cluster{s.Lab, s.Far, s.Lab}[i], []string{"zprod", "zstag", "zbeta"}[i]
+		c.Stage("zones", zone, map[string]any{"type": "vxlan", "peers": "10.0.0.2"})
+		c.Stage("vnets", vnet, map[string]any{"zone": zone, "tag": 101 + i})
+		c.Stage("subnets", fmt.Sprintf("%s-10.20.%d.0-24", zone, i), map[string]any{"vnet": vnet, "type": "subnet", "gateway": fmt.Sprintf("10.20.%d.1", i)})
+		c.Settle()
+	}
 	s.Exec(`UPDATE security_policies SET login_max_failed_attempts = 5, login_ip_max_failed_attempts = 50, login_lockout_duration_minutes = 15, login_trusted_proxies = 1`,
 		`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES
 			('acme', 'acme', 'Acme GmbH', 'iaas', now(), now()), ('beta', 'beta', 'Beta AG', 'iaas', now(), now()), ('racks', 'racks', 'Racks Ltd', 'msp', now(), now())`)
@@ -183,7 +194,7 @@ func (s *Stage) fill() {
 		s.Fatal(err)
 	}
 	s.Exec(`INSERT INTO "Connection" (id, name, type, "baseUrl", "insecureTLS", "apiTokenEnc", tenant_id, "updatedAt") VALUES ('racks', 'racks', 'pve', '`+s.Racks.URL+`', true, '`+sealed+`', 'racks', now()),
-			('backups', 'backups', 'pbs', '`+backups.URL+`', true, '`+key+`', 'default', now())`,
+			('backups', 'backups', 'pbs', '`+s.Backups.URL+`', true, '`+key+`', 'default', now())`,
 		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, sdn_zone_name, primary_storage, enabled) VALUES
 			('production', 'acme', 'lab', 'Production', 'production', 'production', 'zprod', 'disks', true),
 			('staging', 'acme', 'far', 'Staging', 'staging', 'staging', 'zstag', 'disks', true),
@@ -239,13 +250,26 @@ func (s *Stage) Give(id, tenant, role, scope, target string) {
 	}
 }
 
+// Logged counts the lines in the log of the server that have all of these texts.
+func (s *Stage) Logged(texts ...string) (n int) {
+	s.log.mu.Lock()
+	defer s.log.mu.Unlock()
+	for _, line := range s.log.lines {
+		if !slices.ContainsFunc(texts, func(text string) bool { return !strings.Contains(line, text) }) {
+			n++
+		}
+	}
+	return n
+}
+
 // journal shows the log of the server in the test, and fails it for a mistake of a
 // page.
 type journal struct {
-	mu   sync.Mutex
-	t    *testing.T
-	over bool
-	to   slog.Handler
+	mu    sync.Mutex
+	t     *testing.T
+	over  bool
+	to    slog.Handler
+	lines []string
 }
 
 // end is for work that still logs after the test, when testing would panic.
@@ -265,9 +289,10 @@ func (j *journal) Handle(ctx context.Context, r slog.Record) error {
 	if j.over || r.Level < slog.LevelInfo {
 		return nil
 	}
+	all := r.Message
+	r.Attrs(func(a slog.Attr) bool { all += ", " + a.String(); return true })
+	j.lines = append(j.lines, all)
 	if strings.HasPrefix(r.Message, "a page of the portal") {
-		all := r.Message
-		r.Attrs(func(a slog.Attr) bool { all += ", " + a.String(); return true })
 		j.t.Error(all)
 	}
 	return j.to.Handle(ctx, r)

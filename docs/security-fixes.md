@@ -207,6 +207,7 @@ The original let every guest of a virtual datacenter send with any address of it
 | An address of a balancer that could not be taken from another guest was given to its machine later, although the caller was told that it failed. | In `backend/walls`: nothing is left of such an attempt, and the job takes an address from others before it gives it to a card. |
 | Zones and the firewall pages could switch off what a wall needs. | In `backend/zones` and `backend/firewall`. |
 | A copy or a restored backup of a machine whose outbound traffic was blocked would have been open. | In `backend/walls`: it is read from the firewall that came with it. |
+| The audit log had only the id of a network, backup job or service account, so nobody could tell later what was deleted. | Closed in `backend/audit` with `Called` and `Made`: the route gives the name that it has read itself, never one from the request. |
 
 ## Phase 3
 
@@ -224,3 +225,21 @@ These routes are replaced by our own designs. The new designs must not repeat th
 - DRS recommendations, migrations and snapshots without a connection are shown to every tenant (`app/api/v1/orchestrator/drs/recommendations/route.ts:24`).
 - Report ownership is checked only inside the orchestrator, so our version must check it (`app/api/v1/orchestrator/reports/[id]/route.ts:10`).
 - Kubernetes provisioning status and logs left the tenant check to the orchestrator. Closed in `backend/k8sruns`: a run is looked up by its tenant, and then its own rights are checked.
+
+## The portal for tenants
+
+Its pages are our own, so no recording shows a difference. It has no rights of its own: each page asks the routes with the cookie of its visitor. `docs/portal.md` has the design.
+
+| Danger | What stands in its way |
+|---|---|
+| Another site sends a form of the portal, or shows a page of it in a frame. | The server refuses writes from other sites, as for every route. Cookies are `SameSite=Lax`, and `frame-ancestors` is `'none'`. |
+| The name, the notes or a tag of a machine bring a script into a page. | templ escapes all text, and a test finds every way around that. The policy of a page allows no script and no style inside of it, and none from another site. |
+| A form acts in another tenant or virtual datacenter than its page said, because another tab has opened that one. | Each form names both. With another tenant nothing is sent. The virtual datacenter of the form is opened again, and a page that only reads itself again opens none for the other tabs. |
+| A number belongs to another machine since the form was made. | Every form that destroys something, switches off at once or makes a disk larger has the identifier of the machine. A snapshot or a backup is named with its moment, and a disk with its volume. |
+| After a lost answer, somebody presses again and gets a second machine, or replaces one twice and loses what was written since. | Forms that make something have a key, see `docs/safe-retries.md`. For a replacement there is no button to do it again: that starts at the backup, and takes the name. |
+| Somebody takes a machine off a network, reads that it is done, and it is still connected. | A page says what has come of a change: done, still going on, or waiting for the next start. Until then the card stays in its table. |
+| A page has a password or a secret that the browser keeps. | No page and no cookie has what was typed as a secret. A form that can be sent once more is sealed, for one person and 30 minutes. Recovery codes come once, and no page may be stored. |
+| An address leads from the sign-in to another site. | Only addresses below `/portal` count. |
+| Errors name hosts of the provider. | They go into the log with a number, and the page has the number. |
+| Somebody else opens the screen of a machine with the address in a page. | It works once, for half a minute, and only in the session that asked for it. |
+| The lock after wrong passwords and the audit log see the server itself instead of the visitor. | The address of the visitor goes along with each request inside the program. |

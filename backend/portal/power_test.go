@@ -53,6 +53,24 @@ func TestPower(t *testing.T) {
 		b.Open(box).Offers("Restart", "Switch it off at once").Withholds("Pause it", "Reset it")
 	})
 
+	s.Run("another machine with the number", func(s *portaltest.Stage) {
+		b := s.As(portaltest.Operator)
+		stop, reset, grow := b.Open(web+"/stop"), b.Open(web+"/reset"), b.Open(web+"/disks/scsi0/grow")
+		old := s.Lab.Guest(100)
+		s.Lab.Change(100, func(g *lab.Guest) {
+			g.Config["smbios1"], g.Config["name"] = "uuid=11111111-0000-4000-8000-000000000001", "other-01"
+		})
+		for _, page := range []*portaltest.Page{stop.Press("Switch it off at once"), reset.Press("Reset it"), grow.Press("Make it larger", "size", "30")} {
+			page.Is(409).Has("Another machine has this number now", "Nothing was changed.")
+		}
+		b.Post(web+"/stop", "tenant", "acme").Is(409)
+		did(s)
+		s.Lab.Put(100, *old)
+		stop.Press("Switch it off at once").At(web).Has("web-01 is being switched off.")
+		b.Open(web).Press("Start")
+		did(s, "POST /nodes/pve1/qemu/100/status/stop", "POST /nodes/pve1/qemu/100/status/start")
+	})
+
 	s.Run("who may not", func(s *portaltest.Stage) {
 		b := s.As(portaltest.Viewer)
 		b.Open(web).Withholds("Restart", "Shut down", "Pause it", "Switch it off at once", "Reset it")

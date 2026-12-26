@@ -6,11 +6,11 @@ import (
 )
 
 func init() {
-	scenarios["vdc-networks"] = vdcNetworks()
-	scenarios["vdc-network-changes"] = vdcNetworkChanges()
+	scenarios["vdc-networks"] = oursNames(vdcNetworks(), nil, "add a network", "add a network without a firewall", "add a network where zones are known", "add a VLAN network", "add a VLAN network with a tag")
+	scenarios["vdc-network-changes"] = oursNames(vdcNetworkChanges(), []string{"change a network", "the provider changes a network", "the provider turns the firewall on", "the name servers of a network without a subnet", "a network of the provider", "change nothing", "delete a network in use", "delete a network of the provider", "delete a network", "Proxmox does not delete a network"}, "choose a VNI", "skip the VNIs of others")
 	scenarios["vdc-network-addresses"] = vdcNetworkAddresses()
 	scenarios["vdc-network-tokens"], licensed["vdc-network-tokens"] = vdcNetworkTokens(), true
-	scenarios["vdc-evpn-networks"] = vdcEVPNNetworks()
+	scenarios["vdc-evpn-networks"] = oursNames(vdcEVPNNetworks(), []string{"carry on two vDCs", "change the name servers of a shared network", "carry on one vDC", "carry on no vDC", "carry on a vDC outside the zone", "carry on a vDC of another tenant", "the guests of a vDC still use the network", "delete a shared network in use", "delete a shared network from one vDC", "delete a shared network from its last vDC"}, "add a network", "add a network with a subnet")
 }
 
 const tnApplyTask = "UPID:pve1:00001234:00ABCDEF:65000000:reloadnetworkall::root@pam!proxcenter:"
@@ -225,7 +225,7 @@ func vdcNetworkAddresses() []Step {
 		tnGet("the next free address for another vDC", "admin", path+"/front"+next+"?targetVdcId=v-other", 404).tnBefore(tnSQL(`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v-other', 'globex', 'c-two', 'Other', 'other', 'other')`)),
 		tnGet("the next free address for an unknown vDC", "admin", path+"/front"+next+"?targetVdcId=nope", 404),
 		tnGet("a tenant asks for a vDC of a tenant", "acme", path+"/front"+next+"?targetVdcId=v-acme", 403),
-		tnGet("addresses while Proxmox is down", "acme", path+"/front/ipam", 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
+		tnGet("addresses while Proxmox is down", "acme", path+"/front/ipam", 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated, "body.data.guestsUnread", ivMissing),
 		tnLost("addresses without a database", "admin", path+"/front/ipam").tnBut("body.error", tnHidden),
 		tnLost("the next free address without a database", "admin", path+"/front"+next).tnBut("body.error", tnHidden),
 	)

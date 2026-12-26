@@ -70,18 +70,24 @@ func running(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	read := make([][]runningTask, len(conns))
+	read, unread := make([][]runningTask, len(conns)), make([][]silent, len(conns))
 	fleet.Each(conns, func(i int, conn fleet.Connection) {
 		open, err := fleet.Open(c.Context(), c.Kit, conn.ID)
 		if err != nil {
 			c.Log.Warn("cannot list the tasks of a cluster", "connection", conn.ID, "error", err)
+			unread[i] = w.missing(conn, []string{""})
 			return
 		}
-		all := slices.DeleteFunc(w.clusterTasks(open), func(t task) bool { return t.end != 0 || t.status != "" })
+		all, nodes := w.clusterTasks(open)
+		all = slices.DeleteFunc(all, func(t task) bool { return t.end != 0 || t.status != "" })
 		var known guests
 		if len(all) > 0 && w.needsGuests() {
-			known = w.guests(c.Context(), open)
+			told := false
+			if known, told = w.guests(c.Context(), open); !told {
+				nodes = []string{""}
+			}
 		}
+		unread[i] = w.missing(conn, nodes)
 		for _, t := range all {
 			if !w.sees(conn.ID, t, known) {
 				continue
@@ -94,5 +100,9 @@ func running(c *api.Call) error {
 	})
 	out := append([]runningTask{}, slices.Concat(read...)...)
 	slices.SortStableFunc(out, func(a, b runningTask) int { return b.Start.Compare(a.Start.Time) })
-	return c.JSON(http.StatusOK, map[string]any{"data": out, "count": len(out)})
+	answer := map[string]any{"data": out, "count": len(out)}
+	if meta := withMissing(map[string]any{}, unread...); len(meta) > 0 {
+		answer["meta"] = meta
+	}
+	return c.JSON(http.StatusOK, answer)
 }

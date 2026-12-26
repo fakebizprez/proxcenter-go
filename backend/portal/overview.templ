@@ -33,6 +33,9 @@ templ overviewPage(v *visit, n news, more templ.Component) {
 					<p class="quiet">Nothing is being done.</p>
 				} else {
 					@ui.Table{Columns: []ui.Column{{Name: "Machine"}, {Name: "What"}, {Name: "State"}, {Name: "Started"}}, Rows: n.rows()}
+					if n.partWork {
+						@moreMayRun()
+					}
 				}
 			}
 		}
@@ -43,6 +46,9 @@ templ overviewPage(v *visit, n news, more templ.Component) {
 				@n.noBare
 			} else {
 				@ui.Note{Kind: ui.Care, Title: "No backup job covers " + count(len(n.bare), "machine"), Text: "Nothing backs up " + some(n.bare) + " by itself."}
+				if v.may("backup.view") {
+					@ui.Button{Word: "Look at the backups", To: address("backups")}
+				}
 			}
 		}
 	}
@@ -75,6 +81,11 @@ func otherVDCs(v *visit) (rows []ui.Row) {
 		rows = append(rows, row)
 	}
 	return rows
+}
+
+// moreMayRun stands below a list of work when a cluster did not tell all of it.
+templ moreMayRun() {
+	<p class="quiet">More may run than this. A part could not be read.</p>
 }
 
 templ providerPage(v *visit) {

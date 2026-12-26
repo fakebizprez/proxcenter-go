@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/portal/portaltest"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
@@ -49,6 +50,17 @@ func TestOverview(t *testing.T) {
 		b.Open("/portal").Lacks("No backup job")
 	})
 
+	s.Run("work that nobody can read", func(s *portaltest.Stage) {
+		s.Lab.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
+			if strings.HasSuffix(path, "/tasks") {
+				return &lab.Trouble{Status: 500, Message: "pve1 is on fire"}
+			}
+			return nil
+		}
+		defer func() { s.Lab.Trouble = nil }()
+		b.Open("/portal").Is(200).Has("What runs could not be read.").Lacks("Nothing is being done.", "on fire", "pve1")
+	})
+
 	s.Run("a cluster that does not answer", func(s *portaltest.Stage) {
 		s.Lab.Trouble = func(string, string, url.Values) *lab.Trouble {
 			return &lab.Trouble{Status: 500, Message: "pve1 is on fire"}
@@ -60,4 +72,25 @@ func TestOverview(t *testing.T) {
 		s.Exec(`DELETE FROM vdc_usage_cache`)
 		b.Open("/portal").Is(200).Has("Processors not known").Lacks(" 0 of 32", "0 machines")
 	})
+}
+
+// TestBetweenTheAreas follows the links from one area to what it is about in another.
+func TestBetweenTheAreas(t *testing.T) {
+	s := portaltest.New(t)
+	s.Exec(`INSERT INTO vdc_ipam_allocations (id, subnet_id, vnet_id, connection_id, vdc_id, ip, ip_int, mac, vmid, hostname, created_at) VALUES
+		('one', 'front', 'front', 'lab', 'production', '10.20.0.11', 169082891, 'BC:24:11:00:00:00', 100, 'web-01', now())`)
+	back(s, portaltest.Production, 100, "web-01", time.Hour, lab.Archive{})
+	back(s, portaltest.Production, 300, "gone-01", time.Hour, lab.Archive{})
+	b := s.As(portaltest.Viewer)
+	b.Open("/portal").Follow("Look at the backups").At("/portal/backups").Follow("web-01").At(web)
+	b.Open(web).Follow("Front").At("/portal/networks/production/front").Follow("web-01").At(web)
+	b.Open(stored + "vm/100").Follow("Open web-01").At(web)
+	b.Open(stored + "vm/300").Has("gone-01").Lacks("Open ")
+	// Both areas say the same of a backup that cannot be read any more.
+	back(s, portaltest.Production, 101, "db-01", time.Hour, lab.Archive{Check: "failed"})
+	b.Open(db).Has("Damaged").Lacks("Not checked")
+	s.Lab.Ran("qmstart", 100, time.Minute, time.Second, "OK", "")
+	b.Open("/portal/activity").Follow("web-01").At(web)
+	// Who sees no networks gets no link that ends in a refusal.
+	s.As(portaltest.OneVDC).Open(web).Has("Front").Withholds("Front")
 }
