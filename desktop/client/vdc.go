@@ -196,6 +196,17 @@ func (c *Client) SharedStorages(ctx context.Context, cluster string) ([]string, 
 	return storages, err
 }
 
+// providerBridges names the networks of a cluster that belong to no datacenter.
+func (c *Client) providerBridges(ctx context.Context, cluster, scope string) (names []string, err error) {
+	found, err := read[[]struct {
+		Name string `json:"iface"`
+	}](ctx, c, onCluster(cluster, "/provider-bridges"+scope))
+	for _, b := range found {
+		names = append(names, b.Name)
+	}
+	return names, err
+}
+
 // GroundOf reads what a cluster can give. vdc is the datacenter that is changed,
 // whose own storage counts too.
 func (c *Client) GroundOf(ctx context.Context, cluster, vdc string) (o Ground, err error) {
@@ -203,14 +214,8 @@ func (c *Client) GroundOf(ctx context.Context, cluster, vdc string) (o Ground, e
 		return o, err
 	}
 	for scope, to := range map[string]*[]string{"": &o.Bridges, "?scope=vlan-pool": &o.Trunks} {
-		found, err := read[[]struct {
-			Name string `json:"iface"`
-		}](ctx, c, onCluster(cluster, "/provider-bridges"+scope))
-		if err != nil {
+		if *to, err = c.providerBridges(ctx, cluster, scope); err != nil {
 			return o, err
-		}
-		for _, b := range found {
-			*to = append(*to, b.Name)
 		}
 	}
 	if o.Policies, err = c.Policies(ctx, cluster); err != nil {
