@@ -2,10 +2,13 @@ package app
 
 import (
 	"net/http"
+	"net/url"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
@@ -168,15 +171,7 @@ func TestBalancerPlatformsPage(t *testing.T) {
 	}
 	until := func(what string, fits func(client.TenantBalancer) bool) client.TenantBalancer {
 		t.Helper()
-		for end := time.Now().Add(time.Minute); ; time.Sleep(20 * time.Millisecond) {
-			all, err := c.TenantBalancers(ctx)
-			if err != nil || len(all) != 1 || time.Now().After(end) {
-				t.Fatalf("%+v %v, want one that %s", all, err, what)
-			}
-			if fits(all[0]) {
-				return all[0]
-			}
-		}
+		return balancerOnce(t, c, what, fits)
 	}
 	serves := func(b client.TenantBalancer) bool { return b.State == "serving" }
 	b := until("serves", serves)
@@ -198,9 +193,7 @@ func TestBalancerPlatformsPage(t *testing.T) {
 	// One of its machines is off, and another file was changed by hand.
 	s.Lab.Change(b.Guests[0].VMID, func(g *lab.Guest) { g.Status = "stopped" })
 	s.Lab.Open(b.Guests[1].VMID, func(in *lab.Inside) { in.Files["/etc/haproxy/haproxy.cfg"] += "# mine\n" })
-	if _, err := client.Get[struct{}](ctx, ann.app.client, "/api/v1/vdcs/v1/balancers/"+b.ID+"/health"); err != nil {
-		t.Fatal(err)
-	}
+	looksAt(t, s, c, b)
 	until("lacks a machine", func(b client.TenantBalancer) bool { return b.State == "degraded" && b.Guests[0].How == "off" })
 	w.click("Refresh")
 	w.until("serves partly", true)
@@ -269,39 +262,216 @@ func TestBalancerPlatformsPage(t *testing.T) {
 	ann.until("Only the provider of this server sees this page.", true)
 }
 
-// Who only looks after the settings sees all of it, and changes nothing.
-func TestBalancersOnlySeen(t *testing.T) {
+// balancing is a window of the provider with the load balancer “web” of Acme, which serves.
+func balancing(t *testing.T) (*servertest.Balancing, *window, client.TenantBalancer) {
+	t.Helper()
 	s := servertest.StartBalancing(t)
+	s.Offers(t)
 	ctx := t.Context()
-	c, _ := connected(t, s.Server)
+	c, fingerprint := connected(t, s.Server)
 	if err := c.Setup(ctx, servertest.SetupToken, "Ada", "ada@example.test", password); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := c.SignIn(ctx, "ada@example.test", password, ""); err != nil {
 		t.Fatal(err)
 	}
-	for _, sql := range []string{
-		`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('looks', 'Looks', false, now(), now())`,
-		`INSERT INTO rbac_role_permissions (role_id, permission_id) VALUES ('looks', 'admin.settings.view'), ('looks', 'vm.view'), ('looks', 'connection.view')`,
-		`INSERT INTO balancer_platforms (connection_id, offered, nodes, storage, images, snippets, pool, first_number, most, network, paused, created_at, updated_at) VALUES ('lab', true, '{pve1}', 'disks', 'local', 'local', 'pxc-balancers', 9000, 3, '{"bridge": "vmbr0"}', true, now(), now())`,
-	} {
-		if _, err := s.DB.Exec(ctx, sql); err != nil {
-			t.Fatal(err)
+	if _, err := client.Send[struct{}](ctx, c, http.MethodPost, "/api/v1/vdcs/v1/balancers", s.Order("web", 2)); err != nil {
+		t.Fatal(err)
+	}
+	return s, windowOf(t, c, fingerprint), balancerOnce(t, c, "serves", func(b client.TenantBalancer) bool { return b.State == "serving" })
+}
+
+// balancerOnce waits until the only load balancer there is fits.
+func balancerOnce(t *testing.T, c *client.Client, what string, fits func(client.TenantBalancer) bool) client.TenantBalancer {
+	t.Helper()
+	for end := time.Now().Add(time.Minute); ; time.Sleep(20 * time.Millisecond) {
+		all, err := c.TenantBalancers(t.Context())
+		if err != nil || len(all) != 1 || time.Now().After(end) {
+			t.Fatalf("%+v %v, want one that %s", all, err, what)
+		}
+		if fits(all[0]) {
+			return all[0]
 		}
 	}
-	w := customer(t, c, client.Tenant{ID: client.Provider}, "lena@example.test", "looks")
+}
+
+// looksAt asks the machines of a load balancer how they are, although somebody just did.
+func looksAt(t *testing.T, s *servertest.Balancing, c *client.Client, b client.TenantBalancer) {
+	t.Helper()
+	if _, err := s.DB.Exec(t.Context(), `UPDATE balancers SET checked_at = checked_at - interval '1 minute', asked_at = asked_at - interval '1 minute'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Get[struct{}](t.Context(), c, "/api/v1/vdcs/v1/balancers/"+b.ID+"/health"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// What stops half way is said, and goes on from the page. And each finding of a comparison
+// has its name.
+func TestBalancersInTrouble(t *testing.T) {
+	s, w, b := balancing(t)
+	c := w.app.client
+	s.Bare(t, "bare")
+
+	// A cluster without a storage for the image and for snippets.
 	w.click("Load balancers")
-	w.until("Rests since an import", true)
+	w.exactly("bare")
+	w.click("bare")
+	w.click("Set it up")
+	w.until("No storage of this cluster takes images to import.", true)
+	w.until("No storage of this cluster takes snippets.", true)
+	w.until("No storage of this cluster takes disks.", false)
+	w.picture("balancers-bare")
+	w.click("Cancel")
+
+	// Both machines are off, and one of them cannot start.
+	stuck := b.Guests[1].VMID
+	for _, g := range b.Guests {
+		s.Lab.Change(g.VMID, func(g *lab.Guest) { g.Status = "stopped" })
+	}
+	looksAt(t, s, c, b)
+	balancerOnce(t, c, "is down", func(b client.TenantBalancer) bool { return b.State == "down" })
+	trouble := func(method, end, says string) {
+		s.Lab.Trouble = func(m, path string, _ url.Values) *lab.Trouble {
+			if m == method && strings.HasSuffix(path, end) {
+				return &lab.Trouble{Status: 500, Message: says}
+			}
+			return nil
+		}
+	}
+	trouble("POST", "/"+itoa(stuck)+"/status/start", "no memory is left")
+	w.click("Those of all tenants")
+	w.until("does not serve", true)
+	w.exactly("web")
+	w.click("web")
+	w.click("Start its machines")
+	w.click("Go on")
+	w.until("The machine "+itoa(stuck), true)
+	w.until("no memory is left", true)
+	w.until("The machines of “web” have started", false)
+	w.picture("balancers-not-started")
+	if on := s.Lab.Guest(b.Guests[0].VMID).Status; on != "running" {
+		t.Errorf("the other machine is %s", on)
+	}
+	s.Lab.Trouble = nil
+	w.click("Refresh")
+	w.click("web")
+	w.click("Start its machines")
+	w.click("Go on")
+	w.until("The machines of “web” have started", true)
+
+	// A renewal stops, and goes on from the page of one.
+	balancerOnce(t, c, "serves again", func(b client.TenantBalancer) bool { return b.State == "serving" })
+	w.click("Refresh")
+	trouble("POST", "/clone", "the storage is full")
+	w.click("Renew its machines")
+	w.click("Go on")
+	balancerOnce(t, c, "has work that stopped", func(b client.TenantBalancer) bool { return b.Work != nil && b.Work.Status == "failed" })
+	s.Lab.Trouble = nil
+	w.click("Refresh")
+	w.click("Details")
+	w.until("the storage is full", true)
+	w.picture("balancers-stopped")
+	w.click("Go on with the work")
+	w.until("The work goes on", true)
+	b = balancerOnce(t, c, "is renewed", func(b client.TenantBalancer) bool {
+		return b.State == "serving" && b.Work != nil && b.Work.Status == "done"
+	})
+	w.until("Renew the balancer: done", true)
+	w.until("Go on with the work", false)
+	w.click("Close")
+
+	// Everything that a comparison can find.
+	w.click("Clusters")
+	w.exactly("lab")
 	w.click("lab")
 	w.click("Details")
 	w.click("After an import")
 	w.until("All machines are as they are stored.", true)
+	finds := func(name, text string) {
+		t.Helper()
+		w.click("Compare again")
+		w.exactly(name)
+		w.until(text, true)
+	}
+	s.Lab.Put(9100, lab.Guest{Kind: "qemu", Node: "pve1", Pool: "pxc-balancers", Config: map[string]any{"name": "newer", "description": marked.Mark{Kind: marked.Balancer, Plan: "newer", Run: "newer"}.Notes("x", "")}})
+	finds("Not stored", "has our mark, and nothing is stored of it")
+	s.Lab.Change(b.Guests[0].VMID, func(g *lab.Guest) { g.Silent = true })
+	finds("Cannot be read", "It will get what is stored once it answers")
+	s.Lab.Drop(b.Guests[1].VMID)
+	finds("No machine", "Nobody has this number")
+	exec := func(sql string) {
+		t.Helper()
+		if _, err := s.DB.Exec(t.Context(), sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`DELETE FROM vdc_ipam_allocations WHERE ip = '` + b.Private[0] + `'`)
+	finds("Address", b.Private[0]+", an address of the load balancer")
+	exec(`UPDATE public_ips SET owner_id = 'another'`)
+	finds("Cannot be built", "The public address does not belong to this balancer")
+	w.picture("balancers-findings")
+}
+
+// Who only looks after the settings sees all of it, and changes nothing.
+func TestBalancersOnlySeen(t *testing.T) {
+	s, ada, b := balancing(t)
+	ctx := t.Context()
+	s.Lab.Change(b.Guests[0].VMID, func(g *lab.Guest) { g.Status = "stopped" })
+	exec := func(statements ...string) {
+		t.Helper()
+		for _, sql := range statements {
+			if _, err := s.DB.Exec(ctx, sql); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	exec(`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('looks', 'Looks', false, now(), now())`,
+		`INSERT INTO rbac_role_permissions (role_id, permission_id) VALUES ('looks', 'admin.settings.view'), ('looks', 'vm.view'), ('looks', 'connection.view')`,
+		`INSERT INTO balancer_limits (vdc_id, most, updated_at) VALUES ('v1', 7, now())`)
+	looksAt(t, s, ada.app.client, b)
+	balancerOnce(t, ada.app.client, "lacks a machine", func(b client.TenantBalancer) bool { return b.Guests[0].How == "off" })
+	exec(`UPDATE k8s_runs SET status = 'failed'`) // as if its making had stopped
+
+	// The same page for who may, and for who may only look.
+	lena := customer(t, ada.app.client, client.Tenant{ID: client.Provider}, "lena@example.test", "looks")
+	for w, may := range map[*window]bool{ada: true, lena: false} {
+		w.click("Load balancers")
+		w.until("Ready", true)
+		w.click("lab")
+		w.can(may, "Set it up")
+		w.click("Details")
+		w.until("Where the machines stand", true)
+		w.can(may, "Set it up")
+		w.click("Template")
+		w.can(may, "Make the template")
+		w.click("Limits")
+		w.can(may, "Set a limit")
+		w.click("Shop")
+		w.can(may, "Change", "Take the limit away")
+		w.click("Back")
+		w.click("Those of all tenants")
+		w.exactly("web")
+		w.click("web")
+		w.can(may, "Start its machines", "Renew its machines")
+		w.click("Details")
+		w.until("Its last work", true)
+		w.until("Go on with the work", may)
+		w.click("Close")
+	}
+	w := lena
+	w.click("Start its machines") // is off
+	w.until("Start the machines of", false)
+
+	exec(`UPDATE balancer_platforms SET paused = true`)
+	w.click("Clusters")
+	w.until("Rests since an import", true)
+	w.click("lab")
+	w.click("Details")
+	w.click("After an import")
+	w.until("Compare again", true)
+	w.until("Reading…", false)
+	w.can(false, "Let them go on")
 	w.click("Let them go on") // is off
 	w.until("Both would change the same machines.", false)
-	w.click("Limits")
-	w.click("Set a limit")
-	w.until("Load balancers it may have", false)
-	w.click("Template")
-	w.click("Make the template")
-	w.until("Then the templates that it made before are deleted.", false)
 }

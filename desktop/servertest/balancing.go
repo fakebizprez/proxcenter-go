@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s/k8stest"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
@@ -28,6 +29,8 @@ type Balancing struct {
 	Lab *lab.Cluster
 	// Offline says that new machines do not reach the internet, so they get no packages.
 	Offline atomic.Bool
+
+	kit *api.Kit
 }
 
 // StartBalancing starts one.
@@ -35,7 +38,7 @@ func StartBalancing(t *testing.T) *Balancing {
 	t.Helper()
 	marked.Every, publicips.Taking = time.Millisecond, time.Millisecond
 	out, k := startKit(t, nil)
-	b := &Balancing{Server: out, DB: k.DB, Lab: lab.New(t, "pve1", nil)}
+	b := &Balancing{Server: out, DB: k.DB, Lab: lab.New(t, "pve1", nil), kit: k}
 	nodes := []string{"pve1", "pve2"}
 	b.Lab.AddNode("pve2")
 	b.Lab.Firewall(true)
@@ -60,6 +63,26 @@ func StartBalancing(t *testing.T) *Balancing {
 		`INSERT INTO public_ip_pools (id, name, connection_id, network, bridge, tag, cidr, gateway, first, last, rest_hours, looked_at, created_at, updated_at) VALUES ('main', 'Main', 'lab', 'vmbr1', 'vmbr1', 200, '203.0.113.0/24', '203.0.113.1', '203.0.113.10', '203.0.113.30', 24, now() AT TIME ZONE 'UTC', now(), now())`,
 		`INSERT INTO public_ip_grants (pool_id, vdc_id, most, created_at, updated_at) VALUES ('main', 'v1', 4, now(), now())`)
 	return b
+}
+
+// Offers does what a person does first on the page: it sets the cluster and makes a template
+// for each node.
+func (b *Balancing) Offers(t *testing.T) {
+	t.Helper()
+	b.Lab.Pools("vdc-acme-shop", "pxc-balancers")
+	apitest.Exec(t, b.kit, `INSERT INTO balancer_platforms (connection_id, offered, nodes, storage, images, snippets, pool, first_number, most, network, created_at, updated_at) VALUES ('lab', true, '{pve1,pve2}', 'disks', 'local', 'local', 'pxc-balancers', 9000, 3, '{"bridge": "vmbr0"}', now(), now())`)
+	for i, node := range []string{"pve1", "pve2"} {
+		vmid := 9000 + i
+		b.Lab.Put(vmid, lab.Guest{Kind: "qemu", Node: node, Pool: "pxc-balancers", Inside: &lab.Inside{Sealed: true}, Config: map[string]any{"name": "pxc-balancer-template", "template": 1, "smbios1": fmt.Sprint("uuid=t", vmid), "agent": "enabled=1",
+			"scsi0": fmt.Sprintf("disks:base-%d-disk-0,size=8G", vmid), "ide2": fmt.Sprintf("disks:vm-%d-cloudinit,media=cdrom", vmid)}})
+		apitest.Exec(t, b.kit, fmt.Sprintf(`INSERT INTO balancer_templates (id, connection_id, node, vmid, name, ours, uuid, state, made_at, created_at) VALUES ('%[1]s', 'lab', '%[1]s', %[2]d, 'pxc-balancer-template', true, 't%[2]d', 'ready', now(), now())`, node, vmid))
+	}
+}
+
+// Bare connects one more cluster, which has a storage for disks and nothing else.
+func (b *Balancing) Bare(t *testing.T, name string) {
+	t.Helper()
+	apitest.Connect(t, b.kit, name, lab.New(t, "bare1", nil).URL, lab.Token)
 }
 
 // snippets plays the folder for snippets on the nodes. A new machine gets the packages
