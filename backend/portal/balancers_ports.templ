@@ -68,7 +68,7 @@ func addressPick(n newBalancer) ui.Pick {
 		}
 		switch {
 		case o.Used >= o.Most:
-			c.Under = "You have all " + count(o.Most, "address", "addresses") + " that you may have. One that you gave back counts for a while."
+			c.Under = "You have as many as you may have, which is " + strconv.Itoa(o.Most) + ". One that you gave back counts for a while."
 		case !o.Free:
 			c.Under = "None can be taken at the moment."
 		case !chosen:

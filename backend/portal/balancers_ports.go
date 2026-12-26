@@ -451,8 +451,12 @@ func orderBalancer(v *visit) templ.Component {
 	return v.done(made.Data.at(v), o.Name+" is being made.", "It takes a few minutes. This page follows the work, which goes on when you leave.")
 }
 
-// publicly puts what is wrong with the public address at its field.
+// publicly puts what is wrong with the public address at its field. Of all that an order
+// names, only that or its pool is not found. Anything else is refused at its own field.
 func (no *problem) publicly() *problem {
+	if no.status == http.StatusNotFound {
+		return wrongField("address", "This address cannot be used any more. Choose another one.")
+	}
 	if text, wrong := no.fields["publicPool"]; wrong {
 		delete(no.fields, "publicPool")
 		no.fields["address"] = text

@@ -83,7 +83,7 @@ func servesDatabases(s *portaltest.Stage) {
 	o.lets(portaltest.Production, 8)
 	s.Exec(`INSERT INTO meter_prices (meter, vdc_id, price, monthly, updated_at) VALUES ('database-vcpu', '', 0.0123, false, now()), ('database-ram', '', 0.00217, false, now()), ('database-storage', '', 0.0973, true, now())`,
 		`UPDATE database_grants SET vcpus = 100, memory_mb = 524288`, `UPDATE database_platforms SET lets_addresses = true`,
-		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, busy) VALUES ('way-out', '203.0.113.10', 'pool', 'Pool', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:01', 'the way out of the shop', now(), true)`)
+		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, busy) VALUES ('way-out', '203.0.113.29', 'main', 'Main', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:01', 'the way out of the shop', now(), true)`)
 	b := s.As(portaltest.Admin)
 	o.made(b, portaltest.Production, "shop", "allowed", "network:front")
 	for i := range 3 {
@@ -140,7 +140,7 @@ func servesCosts(s *portaltest.Stage) {
 func servesBalancers(s *portaltest.Stage) {
 	openBalancers(s)
 	s.Exec(`INSERT INTO meter_prices (meter, vdc_id, price, monthly, updated_at) VALUES ('balancer', '', 0.01, false, now()), ('public-ip', '', 0.002, false, now())`,
-		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, busy) VALUES ('kept', '203.0.113.30', 'main', 'Main', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:01', 'for the old shop', now(), true)`)
+		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, busy) VALUES ('kept', '203.0.113.30', 'main', 'Main', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:02', 'for the old shop', now(), true)`)
 	b := s.As(portaltest.Admin)
 	for name, until := range map[string]time.Time{"shop": time.Now().AddDate(0, 6, 0), "old-shop": time.Now().AddDate(0, 0, 12), "spare": time.Now().AddDate(1, 0, 0)} {
 		cert, key := paper(s.T, until, "www."+name+".example.test", name+".example.test")

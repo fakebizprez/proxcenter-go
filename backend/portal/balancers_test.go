@@ -471,3 +471,26 @@ func TestBalancerCosts(t *testing.T) {
 	b.Open(newOne).Has("€7.30 a month", "€29.20 a month", "€1.46 a month").
 		Press("Review it", append([]string{"name", "web", "size", "medium"}, asked...)...).Has("€29.20 a month, and €1.46 for the public address, from the moment it serves.")
 }
+
+// TestBalancerAtHeldAddress takes an address that the virtual datacenter has already. It is
+// chosen by itself when nothing is left of the pool, and stays theirs after a deletion.
+func TestBalancerAtHeldAddress(t *testing.T) {
+	s := portaltest.New(t)
+	openBalancers(s)
+	s.Exec(`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, busy) VALUES ('kept', '203.0.113.30', 'main', 'Main', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:01', 'for the old shop', now(), true)`)
+	b := s.As(portaltest.Admin)
+	b.Open(newOne).Has("203.0.113.30", "Its note: for the old shop.")
+	s.Exec(`UPDATE public_ip_grants SET most = 1`)
+	b.Open(newOne).Has("You have as many as you may have, which is 1.").Press("Review it", append([]string{"name", "web"}, asked...)...).Is(200).Has("203.0.113.30, which the virtual datacenter has already")
+	at := makeBalancer(s, b, "web")
+	b.Open(at).Has("203.0.113.30").Follow("Delete web").Press("Delete web", "name", "web").At(balancers)
+	k8sruns.Of(s.Kit).Wait()
+	b.Open(newOne).Has("203.0.113.30")
+	makeBalancer(s, b, "again")
+
+	// The provider took its pool away meanwhile.
+	s.Exec(`UPDATE public_ips SET owner_kind = '', owner_id = '', pool_id = 'gone' WHERE id = 'kept'`, `DELETE FROM balancers`)
+	if got := b.Open(newOne).Press("Review it", append([]string{"name", "third", "address", "address kept"}, asked...)...).Has("This address cannot be used any more.").Form("Review it"); got.Get("name") != "third" {
+		s.Errorf("the form is lost: %v", got)
+	}
+}
