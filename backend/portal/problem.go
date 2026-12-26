@@ -124,6 +124,10 @@ var proxmox = []struct {
 	{regexp.MustCompile(`(?i)error pruning backups`), words{}, "Old backups could not be cleaned up."},
 }
 
+// fromProxmox finds words of Proxmox in the sentence of a route. Some routes give them a
+// status that fits, so that alone does not say whose they are.
+var fromProxmox = regexp.MustCompile(`\b(PVE|PBS) (\d{3} /|invalid JSON)`)
+
 // fill puts the parts of a match into a sentence.
 func fill(sentence string, match []string) string {
 	for i, part := range match {
@@ -172,6 +176,8 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 	case a.Status == http.StatusForbidden && isRight:
 		no.kind, no.sure = asPage, true
 		no.say, no.do = "Your role does not allow this.", v.whoGives(denied)
+	case fromProxmox.MatchString(said.Error):
+		v.failure(no, q, a.Status, said.Error)
 	case a.Status == http.StatusForbidden:
 		no.kind, no.sure = asPage, true
 		no.say, no.do = "You may not do this.", sentence(said.Error)

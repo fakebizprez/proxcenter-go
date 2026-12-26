@@ -238,6 +238,8 @@ func TestActivityPage(t *testing.T) {
 		b.Open(log+"?category=vms&q=web-01").Has("web-01", "the number").Lacks("pve7", "10.0.0.17")
 		s.Exec(`UPDATE audit_logs SET details = '{"httpStatus": 409, "route": "/x"}', error_message = 'The name is in use' WHERE id = '7'`)
 		b.Open(log + "?category=vms&q=web-01").Has("The name is in use.").Lacks("the number")
+		s.Exec(`UPDATE audit_logs SET error_message = 'Failed to create the network: PVE 500 /nodes/pve7/network: it already exists' WHERE id = '7'`)
+		b.Open(log+"?category=vms&q=web-01").Has("the number").Lacks("pve7", "PVE")
 		s.Exec(`UPDATE audit_logs SET details = '{"httpStatus": 500, "route": "/x"}', error_message = 'unable to reach pve7: no space left on device' WHERE id = '7'`)
 		b.Open(log+"?category=vms&q=web-01").Has("There was no space left.").Lacks("pve7", "the number")
 		s.Exec(`DELETE FROM audit_logs WHERE id = '7'`)

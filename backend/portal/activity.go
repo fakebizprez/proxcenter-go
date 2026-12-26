@@ -312,7 +312,7 @@ func plain(name string) string {
 // why is what a row says about a failure. A route that refuses says so in a sentence for
 // people, and so does the sign-in. Anything else can come from Proxmox.
 func (l logged) why(v *visit) string {
-	if status := l.call().Status; l.Error != "" && (status >= 400 && status < 500 || status == 0 && l.Action == "login_failed") {
+	if status := l.call().Status; l.Error != "" && !fromProxmox.MatchString(l.Error) && (status >= 400 && status < 500 || status == 0 && l.Action == "login_failed") {
 		return sentence(l.Error)
 	}
 	return v.whyFailed(l.RowID, l.Error)
