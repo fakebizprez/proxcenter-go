@@ -1019,7 +1019,7 @@ func (b balancer) leaves(v *visit) (out ui.Changes) {
 		out = append(out, ui.Change{Is: ui.Text("The ports " + listed(ports) + " of " + b.Public.Address + " close, and open connections break."), Sign: ui.Goes})
 	}
 	if slices.Contains(v.vdc.Offers, "dns") {
-		out = append(out, ui.Change{Is: ui.Text("DNS records here that follow it go by themselves."), Sign: ui.Goes})
+		out = append(out, ui.Change{Is: ui.Text("DNS records that follow it are taken out as soon as the DNS server takes it. Those that somebody changed by hand stay."), Sign: ui.Goes})
 	}
 	return append(out,
 		ui.Change{Is: ui.Text("Its machines are deleted."), Sign: ui.Goes},

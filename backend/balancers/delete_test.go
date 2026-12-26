@@ -1,6 +1,7 @@
 package balancers
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"net/url"
@@ -337,4 +338,28 @@ func TestRecordFollowsBalancer(t *testing.T) {
 	if r := s.want(200, "ann", "GET", record, nil); r.body["follows"].(object)["state"] != "due" || r.body["follows"].(object)["address"] != "" {
 		t.Errorf("after the balancer is gone: %s", r.Body)
 	}
+
+	// Another one, while the job runs: it hears of the deletion at once. What is due from
+	// before goes first, so only that call can wake it for the second.
+	ctx, stop := context.WithCancel(t.Context())
+	over := make(chan struct{})
+	go func() { defer close(over); s.Kit.Run(ctx) }()
+	defer func() { stop(); <-over }()
+	goes := func() {
+		t.Helper()
+		for range 200 {
+			if dns.Contents("shop.cust.net", "www.shop.cust.net", "A") == nil {
+				return
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		t.Fatal("the record is still there after ten seconds")
+	}
+	goes()
+	b = s.make(asked("", object{"publicPool": nil, "publicAddressId": held["id"]}))
+	if r := follow(b.text("id")); r.Code != 200 {
+		t.Fatalf("%d %s", r.Code, r.Body)
+	}
+	s.away(b.text("id"), "web")
+	goes()
 }

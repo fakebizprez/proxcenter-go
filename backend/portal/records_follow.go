@@ -47,12 +47,16 @@ func (f followed) what() string {
 
 // trouble says what is wrong with it, or "".
 func (f followed) trouble() string {
-	switch f.State {
-	case "due":
+	switch {
+	case f.State == "due" && f.Address == "":
+		return "They can still lead to its address. They are taken out as soon as the DNS server takes it."
+	case f.State == "due":
 		return "It is not written yet. That is done as soon as the DNS server takes it."
-	case "changed":
+	case f.State == "changed" && f.Address == "":
+		return "Somebody changed these records elsewhere, so they stay, and can still lead to its address. Let go, then change or delete them."
+	case f.State == "changed":
 		return "Somebody changed these records elsewhere, so nothing keeps them right now. Let go, or choose it again."
-	case "gone":
+	case f.State == "gone":
 		return "What they follow is gone. Let go of it, then change or delete them."
 	}
 	return ""

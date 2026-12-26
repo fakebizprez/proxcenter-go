@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/portal/portaltest"
@@ -75,8 +76,13 @@ func TestFollowPages(t *testing.T) {
 	s.As(portaltest.Neighbor).Open(page + "/follow").Is(404)
 
 	// It goes with the address.
-	b.Open(ip+"/give-back").Has("Records here that follow it go by themselves").Press("Give 203.0.113.10 back", "name", "203.0.113.10").Is(200)
-	b.Open(page).Has("It is not written yet.")
+	b.Open(page+"/follow").Press("Follow it", "name", "hand", "address", ip[len(ours)+1:]).At(page)
+	b.Open(ip+"/give-back").Has("are taken out as soon as the DNS server takes it", "Those that somebody changed by hand stay.").Press("Give 203.0.113.10 back", "name", "203.0.113.10").Is(200)
+	b.Open(page).Has("They can still lead to its address. They are taken out as soon as the DNS server takes it.").Lacks("not written yet")
+	// One that was changed by hand stays, and nobody can choose that address again.
+	d.Change(zone, "hand."+zone, "A", "203.0.113.10", "198.51.100.9")
+	s.Exec(`UPDATE dns_links SET done = asked WHERE name = 'hand.` + zone + `'`)
+	b.Open(page).Has("Somebody changed these records elsewhere, so they stay, and can still lead to its address.").Withholds("Follow again of hand A")
 }
 
 // A load balancer is offered by its name, for who may see it.
@@ -110,7 +116,7 @@ func TestFollowBalancer(t *testing.T) {
 		Press("Follow it").Is(200).At(page)
 	is("www", "["+ip+"]")
 	b.Open(page+"/records/A/www/let-go").Has("Let go of the load balancer front?", "Nothing changes them any more when the load balancer goes.").Press("Let go").Is(200)
-	b.Open(at + "/delete").Has("DNS records here that follow it go by themselves.")
+	b.Open(at + "/delete").Has("DNS records that follow it are taken out as soon as the DNS server takes it.")
 
 	// Who may see only one of the two is offered only that, and nothing takes the other.
 	for id, rights := range map[string][2]string{"names": {"balancer.view", ip + " (load balancer"}, "doors": {"publicip.view", "Load balancer front"}} {
@@ -131,7 +137,7 @@ func TestFollowBalancer(t *testing.T) {
 	b.Open(at+"/delete").Press("Delete front", "name", "front").Is(200)
 	k8sruns.Of(s.Kit).Wait()
 	b.Open(page + "/follow").Lacks("Load balancer front")
-	b.Open(page).Has("It is not written yet.")
+	b.Open(page).Has("Follows a load balancer that is gone.", "They can still lead to its address.")
 }
 
 func TestReverseNamePages(t *testing.T) {
@@ -172,6 +178,19 @@ func TestReverseNamePages(t *testing.T) {
 	d.Down(true)
 	b.Open(ip).Is(200).Has("The DNS server does not answer now.").Withholds("Change the name")
 	d.Down(false)
+	// A server that hangs does not hold up the page for long, and not at all what refreshes it.
+	d.Silent(true)
+	begun := time.Now()
+	page := b.Open(ip).Is(200).Has("The DNS server does not answer now.").Offers("Put it on a machine")
+	if took := time.Since(begun); took > 8*time.Second {
+		t.Errorf("the page took %s", took)
+	}
+	begun = time.Now()
+	page.Refresh().Is(200).Lacks("Reverse name")
+	if took := time.Since(begun); took > 1500*time.Millisecond {
+		t.Errorf("what keeps the page fresh took %s", took)
+	}
+	d.Silent(false)
 	b.Open(ip).Follow("Delete the name").At(name + "/delete").Has("mail.shop.org goes").Press("Delete it").Is(200).At(ip).Has("It has none.")
 	b.Open(name + "/delete").Is(404)
 

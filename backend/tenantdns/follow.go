@@ -18,8 +18,8 @@ import (
 
 // A set of records can follow something with an address: it changes with it, and goes when
 // that goes. The wish is stored before anything is written, so the job finishes what was
-// interrupted. Only what we wrote is changed or taken out, and only while the set still is
-// exactly that. Otherwise a person decides.
+// interrupted. Only what we wrote, or were about to write, is changed or taken out, and
+// only while the set still is exactly that. Otherwise a person decides.
 
 // PublicIP is the kind of a public address.
 const PublicIP = "public-ip"
@@ -76,13 +76,14 @@ type link struct {
 	Target  string  `db:"target"`
 	Content string  `db:"content"` // in the place of the address
 	TTL     int     `db:"ttl"`
-	Seen    string  `db:"seen"` // the set that may be changed
+	Seen    string  `db:"seen"`    // the set that may be changed
+	Writing string  `db:"writing"` // and the one that was about to take its place, until that is sure
 	Asked   int     `db:"asked"`
 	Done    int     `db:"done"`
 }
 
 func links(ctx context.Context, db authz.Querier, where string, args ...any) ([]link, error) {
-	rows, err := db.Query(ctx, `SELECT id, server_id, zone_id, reverse_zone, vdc_id, name, type, kind, target, content, ttl, seen, asked, done FROM dns_links WHERE `+where+` ORDER BY name, type, id`, args...)
+	rows, err := db.Query(ctx, `SELECT id, server_id, zone_id, reverse_zone, vdc_id, name, type, kind, target, content, ttl, seen, writing, asked, done FROM dns_links WHERE `+where+` ORDER BY name, type, id`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read what the DNS records follow: %w", err)
 	}
@@ -94,6 +95,13 @@ func links(ctx context.Context, db authz.Querier, where string, args ...any) ([]
 }
 
 func (l link) isDue() bool { return l.Asked > l.Done }
+
+// isOurs reports whether a set may be changed: it is as it was before our last write, or as
+// that left it.
+func (l link) isOurs(now rrset) bool {
+	is := now.seen()
+	return is == l.Seen || is == l.Writing
+}
 
 // target returns the address of what is followed, or nil when that is gone.
 func (l link) target(ctx context.Context, k *api.Kit, db authz.Querier) (*netip.Addr, string, error) {
@@ -127,7 +135,7 @@ func (l link) state(now rrset, there bool) string {
 	switch {
 	case l.isDue():
 		return isDue
-	case now.seen() != l.Seen:
+	case !l.isOurs(now):
 		return isByHand
 	case !there:
 		return isGone
@@ -167,7 +175,10 @@ func (d desk) follow(z zone, seen string, ttl int, kind, id string) error {
 		}
 	}
 	l := link{ID: ids.UUID(), Server: z.Server, Zone: &z.ID, VDC: z.VDC, Name: canon(e.before.Name), Type: e.before.Type, Kind: kind, Target: id, Seen: e.before.seen()}
-	var want rrset
+	var (
+		want    rrset
+		earlier *link
+	)
 	if err := d.Tx(func(tx pgx.Tx) error {
 		at, _, err := l.target(d.Context(), d.Kit, tx)
 		if err != nil {
@@ -180,11 +191,12 @@ func (d desk) follow(z zone, seen string, ttl int, kind, id string) error {
 			return err
 		}
 		l.TTL = want.TTL
-		return l.wish(d.Context(), tx)
+		earlier, err = l.wish(d.Context(), tx, want)
+		return err
 	}); err != nil {
 		return err
 	}
-	now, err := l.write(d.Context(), e.pen, e.before, want, e.link)
+	now, err := l.write(d.Context(), e.pen, e.before, want, earlier)
 	if err != nil {
 		return err
 	}
@@ -196,19 +208,28 @@ func (d desk) follow(z zone, seen string, ttl int, kind, id string) error {
 	return d.JSON(http.StatusOK, shown)
 }
 
-// wish stores a link before its set is written, in the place of an earlier one.
-func (l *link) wish(ctx context.Context, tx pgx.Tx) error {
-	place := `("zone_id", "name", "type")`
+// wish stores a link before its set is written, and returns the one whose place it took, or
+// nil. Only who has the turn may call it, so nobody else replaces that meanwhile.
+func (l *link) wish(ctx context.Context, tx pgx.Tx, want rrset) (earlier *link, err error) {
+	l.Writing = want.seen()
+	place, where, args := `("zone_id", "name", "type")`, `zone_id = $1 AND name = $2 AND type = $3`, []any{l.Zone, l.Name, l.Type}
 	if l.Zone == nil {
-		place = `("name") WHERE "zone_id" IS NULL`
+		place, where, args = `("name") WHERE "zone_id" IS NULL`, `zone_id IS NULL AND name = $1`, []any{l.Name}
 	}
-	err := tx.QueryRow(ctx, `INSERT INTO dns_links AS l (id, server_id, zone_id, reverse_zone, vdc_id, name, type, kind, target, content, ttl, seen, asked, done, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 1, 0, $13)
-		ON CONFLICT `+place+` DO UPDATE SET server_id = excluded.server_id, reverse_zone = excluded.reverse_zone, vdc_id = excluded.vdc_id, kind = excluded.kind, target = excluded.target, content = excluded.content, ttl = excluded.ttl, seen = excluded.seen, asked = l.asked + 1 RETURNING l.id, l.asked`,
-		l.ID, l.Server, l.Zone, l.Reverse, l.VDC, l.Name, l.Type, l.Kind, l.Target, l.Content, l.TTL, l.Seen, now()).Scan(&l.ID, &l.Asked)
+	before, err := links(ctx, tx, where, args...)
 	if err != nil {
-		return fmt.Errorf("store what a DNS record follows: %w", err)
+		return nil, err
 	}
-	return nil
+	if len(before) > 0 {
+		earlier = &before[0]
+	}
+	err = tx.QueryRow(ctx, `INSERT INTO dns_links AS l (id, server_id, zone_id, reverse_zone, vdc_id, name, type, kind, target, content, ttl, seen, writing, asked, done, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 1, 0, $14)
+		ON CONFLICT `+place+` DO UPDATE SET server_id = excluded.server_id, reverse_zone = excluded.reverse_zone, vdc_id = excluded.vdc_id, kind = excluded.kind, target = excluded.target, content = excluded.content, ttl = excluded.ttl, seen = excluded.seen, writing = excluded.writing, asked = l.asked + 1 RETURNING l.id, l.asked`,
+		l.ID, l.Server, l.Zone, l.Reverse, l.VDC, l.Name, l.Type, l.Kind, l.Target, l.Content, l.TTL, l.Seen, l.Writing, now()).Scan(&l.ID, &l.Asked)
+	if err != nil {
+		return nil, fmt.Errorf("store what a DNS record follows: %w", err)
+	}
+	return earlier, nil
 }
 
 // write writes the set of a link that was just stored. When it surely was not written, the
@@ -233,8 +254,8 @@ func (l link) takeBack(ctx context.Context, k *api.Kit, earlier *link) (err erro
 		_, err = k.DB.Exec(ctx, `DELETE FROM dns_links WHERE id = $1`, l.ID)
 	} else {
 		// What it follows may have changed meanwhile, so the job looks.
-		_, err = k.DB.Exec(ctx, `UPDATE dns_links SET server_id = $2, reverse_zone = $3, vdc_id = $4, kind = $5, target = $6, content = $7, ttl = $8, seen = $9, asked = asked + 1 WHERE id = $1`,
-			l.ID, earlier.Server, earlier.Reverse, earlier.VDC, earlier.Kind, earlier.Target, earlier.Content, earlier.TTL, earlier.Seen)
+		_, err = k.DB.Exec(ctx, `UPDATE dns_links SET server_id = $2, reverse_zone = $3, vdc_id = $4, kind = $5, target = $6, content = $7, ttl = $8, seen = $9, writing = $10, asked = asked + 1 WHERE id = $1`,
+			l.ID, earlier.Server, earlier.Reverse, earlier.VDC, earlier.Kind, earlier.Target, earlier.Content, earlier.TTL, earlier.Seen, earlier.Writing)
 	}
 	if err != nil {
 		return fmt.Errorf("take back what a DNS record follows: %w", err)
@@ -245,7 +266,7 @@ func (l link) takeBack(ctx context.Context, k *api.Kit, earlier *link) (err erro
 // finish writes down how far a link has followed, and forgets it when nothing is left to
 // follow. What was asked meanwhile stays due.
 func (l link) finish(ctx context.Context, k *api.Kit, now rrset, gone bool) error {
-	sql, args := `UPDATE dns_links SET seen = $3, done = $2 WHERE id = $1`, []any{l.ID, l.Asked, now.seen()}
+	sql, args := `UPDATE dns_links SET seen = $3, writing = '', done = $2 WHERE id = $1`, []any{l.ID, l.Asked, now.seen()}
 	if gone {
 		sql, args = `DELETE FROM dns_links WHERE id = $1 AND asked = $2`, args[:2]
 	}
@@ -292,22 +313,44 @@ func (l link) wanted(before rrset, at *netip.Addr) rrset {
 
 // follows writes the sets of a server that are due, unless it is paused.
 func follows(ctx context.Context, k *api.Kit, s server) error {
-	due, err := links(ctx, k.DB, `server_id = $1 AND asked > done`, s.ID)
-	if err != nil || s.Paused || len(due) == 0 {
+	if s.Paused {
+		return nil
+	}
+	if err := s.findLeft(ctx, k); err != nil {
 		return err
 	}
-	c, err := s.client(k)
+	due, err := links(ctx, k.DB, `server_id = $1 AND asked > done`, s.ID)
 	if err != nil {
 		return err
 	}
 	for _, l := range due {
-		if err := l.tend(ctx, k, c, s); err == errAway {
+		if err := l.tend(ctx, k); err == errAway || err == errPaused {
 			return nil // nor are the others written
 		} else if err != nil {
 			k.Log.Warn("a DNS record cannot follow", "name", l.Name, "type", l.Type, "kind", l.Kind, "error", err)
 		}
 	}
 	return nil
+}
+
+// findLeft makes the names due whose address nobody has any more though nobody said so, as
+// after an import. For a record that follows an address a person decides then. Here there is
+// none: the holder before does not see the address, and the next one did not set the name.
+func (s server) findLeft(ctx context.Context, k *api.Kit) error {
+	names, err := links(ctx, k.DB, `server_id = $1 AND zone_id IS NULL AND asked = done`, s.ID)
+	if err != nil || len(names) == 0 {
+		return err
+	}
+	targets := []string{}
+	for _, l := range names {
+		targets = append(targets, l.Target)
+	}
+	gone, err := held.Gone(ctx, k.DB, targets)
+	if err != nil || len(gone) == 0 {
+		return err
+	}
+	_, err = k.DB.Exec(ctx, `UPDATE dns_links SET asked = asked + 1 WHERE zone_id IS NULL AND kind = $1 AND target = ANY($2) AND asked = done`, PublicIP, gone)
+	return err
 }
 
 // turnOf is whose turn a change of the set waits for.
@@ -318,9 +361,21 @@ func (l link) turnOf() string {
 	return "reverse " + l.Reverse
 }
 
-func (l link) tend(ctx context.Context, k *api.Kit, c *client, s server) error {
+func (l link) tend(ctx context.Context, k *api.Kit) error {
 	w := workshopOf(k)
 	defer w.turn(l.turnOf())()
+	// The provider may have paused or changed the server since the round began.
+	s, err := serverByID(ctx, k.DB, l.Server)
+	if err != nil {
+		return err
+	}
+	if s.Paused {
+		return errPaused
+	}
+	c, err := s.client(k)
+	if err != nil {
+		return err
+	}
 	p := pen{k, s, c, l.Reverse, l.turnOf() + " " + l.Name}
 	if w.isUnsure(p.place) {
 		return nil
@@ -343,8 +398,11 @@ func (l link) tend(ctx context.Context, k *api.Kit, c *client, s server) error {
 	}
 	want, after := l.wanted(before, at), before
 	if want.seen() != before.seen() {
-		if before.seen() != l.Seen {
+		if !l.isOurs(before) {
 			return l.leave(ctx, k, at == nil)
+		}
+		if tag, err := k.DB.Exec(ctx, `UPDATE dns_links SET seen = $2, writing = $3 WHERE id = $1`, l.ID, before.seen(), want.seen()); err != nil || tag.RowsAffected() == 0 {
+			return err
 		}
 		if after, err = p.put(ctx, before, want); err != nil {
 			return err
