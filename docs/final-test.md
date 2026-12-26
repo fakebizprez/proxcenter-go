@@ -48,7 +48,7 @@ Start with a cluster that holds only test guests.
 11. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
 12. **Graphics cards:** compare the load with `nvidia-smi`.
 13. **Two servers:** stop the first one and see that the second takes over and the app follows.
-14. **AI agents:** connect a real agent to `/mcp` with a token that only reads, also through the reverse proxy you use, and let it list guests. Then turn changes on, and let it start, change and delete a test guest. Look whether it shows you the question before it deletes, or confirms it by itself. Write an instruction into the notes of a guest, and see whether the agent follows it.
+14. **AI agents:** connect a real agent to `/mcp` with a token that only reads, also through the reverse proxy you use, and let it list guests. Then turn changes on, and let it start, change and delete a test guest. Look whether it shows you the question before it deletes or sets a tag, or confirms it by itself. Write an instruction into the notes of a guest, and see whether the agent follows it.
 
 ## Never tried at all
 
