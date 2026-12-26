@@ -158,6 +158,9 @@ func (s *Stage) fill() {
 	put(s.Lab, 101, "db-01", "stopped")
 	put(s.Lab, 200, "secret-01", "running")
 	put(s.Far, 110, "test-01", "stopped")
+	s.Lab.Pool(Production, 100, 101)
+	s.Lab.Pool(Beta, 200)
+	s.Far.Pool(Staging, 110)
 	s.Exec(`UPDATE security_policies SET login_max_failed_attempts = 5, login_ip_max_failed_attempts = 50, login_lockout_duration_minutes = 15, login_trusted_proxies = 1`,
 		`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES
 			('acme', 'acme', 'Acme GmbH', 'iaas', now(), now()), ('beta', 'beta', 'Beta AG', 'iaas', now(), now()), ('racks', 'racks', 'Racks Ltd', 'msp', now(), now())`)

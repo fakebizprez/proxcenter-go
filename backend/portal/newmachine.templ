@@ -1,0 +1,291 @@
+package portal
+
+import (
+	"strconv"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+// newMachinePage is the first page: what somebody has to decide, with an answer for
+// all but the name and the way in.
+templ newMachinePage(v *visit, o offers) {
+	@ui.Head{Title: "New machine", Back: toMachines, Under: []templ.Component{ui.Text("In " + v.vdc.Name), ui.Text(o.beginning())}, Acts: o.others(v)}
+	if v.vdc.full() {
+		@ui.Note{Kind: ui.Care, Title: "You have all " + counted(*v.vdc.Quota.MaxVMs, "machine") + " you may have.", Text: "Delete one first, or ask the provider for more."}
+	}
+	if o.nothing() {
+		@ui.Part{Title: "Nothing to start with"}.With() {
+			@ui.Empty{Title: "There is no " + o.from + " for you yet", Text: "The provider chooses which ones " + v.tenant.Name + " can use."}
+		}
+	} else {
+		@ui.Form{Long: true, Post: v.sends(address("machines", "new", v.vdc.ID, o.from)), Wrong: v.wrong(), Do: ui.Button{Word: "Review it"}}.With() {
+			@ui.Part{Title: "Name"}.With() {
+				@v.field(ui.Field{Name: "name", Label: "Name of the machine", Hint: "Letters, digits and dashes, such as web-01.", Required: true, Longest: 63, Complete: "off"})
+			}
+			switch o.from {
+				case withImage:
+					@ui.Part{Title: "System"}.With() {
+						@v.pick(ui.Pick{Name: "image", Label: "Image", Required: true, Choices: imageChoices(o.images), Few: o.first(), Rest: "More images"})
+					}
+				case withBlueprint:
+					@ui.Part{Title: "System"}.With() {
+						@v.pick(ui.Pick{Name: "blueprint", Label: "Blueprint", Required: true, Choices: blueprintChoices(o), Few: 8, Rest: "More blueprints"})
+					}
+				default:
+					@ui.Part{Title: "System", Under: "The machine starts with an empty disk. You install its system yourself, on its screen."}.With() {
+						@v.field(ui.Field{Name: "disc", Label: "Disc to install from", Options: discOptions(o.discs)})
+						if o.unread {
+							@ui.Note{Kind: ui.Care, Title: "Not all discs could be read.", Text: "Load this page again if yours is missing."}
+						}
+						@v.pick(ui.Pick{Name: "windows", Many: true, Choices: []ui.Choice{{Value: "yes", Word: "It gets Windows", Under: "Then it has UEFI, a TPM, and a disk and a network card that Windows knows."}}})
+					}
+			}
+			@ui.Part{Title: "Size", Under: v.vdc.left()}.With() {
+				@v.pick(ui.Pick{Name: "size", Label: "Processors and memory", Required: true, Choices: sizeChoices(v, o)})
+				@v.field(diskField(o))
+				if all := v.vdc.places(); len(all) > 1 {
+					@v.pick(ui.Pick{Name: "storage", Label: "Where its disk goes", Required: true, Choices: storageChoices(all)})
+				}
+			}
+			@ui.Part{Title: "Network"}.With() {
+				@v.pick(ui.Pick{Name: "network", Label: "Network of the machine", Required: true, Choices: networkChoices(v.vdc.networks(), o.from == withNothing)})
+			}
+			if o.from != withNothing {
+				@ui.Part{Title: "Signing in", Under: signInHint(o.from)}.With() {
+					@v.field(ui.Field{Name: "keys", Label: "Public SSH keys", Lines: 4, Mono: true, Longest: longestKeys, Hint: "One in each line, from files that end in .pub."})
+					@v.field(ui.Field{Name: "user", Label: "User", Longest: 32, Complete: "off", Hint: "Empty is the one of the " + o.from + ", such as ubuntu or debian."})
+					@v.field(ui.Field{Name: "password", Label: "Password", Secret: true, Complete: "new-password", Hint: "Only if you want to sign in on the screen of the machine. Most images take no password over SSH."})
+				}
+			}
+		}
+	}
+}
+
+func signInHint(from string) string {
+	if from == withBlueprint {
+		return "Leave out what the blueprint has already."
+	}
+	return "Give a key or a password, otherwise nobody gets in."
+}
+
+func (o offers) beginning() string {
+	switch o.from {
+	case withImage:
+		return "from an image"
+	case withBlueprint:
+		return "from a blueprint"
+	}
+	return "without an image"
+}
+
+func (o offers) nothing() bool {
+	return o.from == withImage && len(o.images) == 0 || o.from == withBlueprint && len(o.blueprints) == 0
+}
+
+// others are the other ways to start.
+func (o offers) others(v *visit) (acts []ui.Button) {
+	if o.from != withImage {
+		acts = append(acts, ui.Button{Word: "From an image", To: address("machines", "new", v.vdc.ID, withImage)})
+	}
+	if o.from == withImage && len(o.blueprints) > 0 {
+		acts = append(acts, ui.Button{Word: "From a blueprint", To: address("machines", "new", v.vdc.ID, withBlueprint)})
+	}
+	if o.from != withNothing && v.vdc.AllowBlankVMs {
+		acts = append(acts, ui.Button{Word: "Without an image", To: address("machines", "new", v.vdc.ID, withNothing)})
+	}
+	return acts
+}
+
+func imageChoices(images []systemImage) (out []ui.Choice) {
+	for i, m := range images {
+		c := ui.Choice{Value: m.Slug, Word: m.Name, Right: machineSize(max(m.Cores, 1), max(m.Memory, 512)), Chosen: i == 0}
+		switch {
+		case m.disc():
+			c.Under = "A disc. You install the system yourself, on the screen of the machine."
+		case m.Own:
+			c.Under = "Your own image."
+		case m.IsCustom:
+			c.Under = "From your provider."
+		}
+		for _, tag := range m.Tags {
+			if tag == "eol-soon" {
+				c.Under = "Its support ends soon."
+			}
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+func blueprintChoices(o offers) (out []ui.Choice) {
+	for i, b := range o.blueprints {
+		under := b.Description
+		if user := b.says("ciuser"); user != "" {
+			under = join(under, "It has the user "+user+".")
+		}
+		if _, keys, _ := publicKeys(b.says("sshKeys")); len(keys) > 0 {
+			under = join(under, "It has "+counted(float64(len(keys)), "key")+".")
+		}
+		out = append(out, ui.Choice{Value: b.ID, Word: b.Name, Under: under, Right: machineSize(b.cores(), b.memory()), Chosen: i == 0})
+	}
+	return out
+}
+
+func join(a, b string) string {
+	if a == "" {
+		return b
+	}
+	return sentence(a) + " " + b
+}
+
+func discOptions(discs []string) []ui.Option {
+	out := []ui.Option{{Value: "", Word: "None"}}
+	for _, d := range discs {
+		out = append(out, ui.Option{Value: d, Word: fileName(d)})
+	}
+	return out
+}
+
+func sizeChoices(v *visit, o offers) (out []ui.Choice) {
+	if o.from != withNothing {
+		out = append(out, ui.Choice{Value: asRecommended, Word: "As the " + o.from + " recommends", Under: "It stands beside each one above.", Chosen: true})
+	}
+	for _, s := range sizes {
+		c := ui.Choice{Value: s.value, Word: s.word, Right: machineSize(s.cores, s.memory), Chosen: o.from == withNothing && s.value == "medium"}
+		if !v.vdc.fits(float64(s.cores), float64(s.memory)) {
+			c.Under = "More than you have left."
+		}
+		out = append(out, c)
+	}
+	return append(out, ui.Choice{Value: ownSize, Word: "Another size", With: anotherSize(v)})
+}
+
+templ anotherSize(v *visit) {
+	<div class="pair">
+		@v.field(ui.Field{Name: "cores", Label: "Cores", Digits: true})
+		@v.field(ui.Field{Name: "memory", Label: "Memory in GiB"})
+	</div>
+}
+
+func diskField(o offers) ui.Field {
+	f := ui.Field{Name: "disk", Label: "Disk in GiB", Digits: true}
+	if o.from == withNothing {
+		f.Value = "32"
+	} else {
+		f.Hint = "Empty is what the " + o.from + " recommends."
+	}
+	return f
+}
+
+func storageChoices(all []place) (out []ui.Choice) {
+	for i, p := range all {
+		c := ui.Choice{Value: p.id, Word: p.name, Chosen: i == 0}
+		if p.left != nil {
+			c.Right = sizeWord(*p.left) + " left"
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+func networkChoices(all []vnet, none bool) (out []ui.Choice) {
+	for i, n := range all {
+		c := ui.Choice{Value: n.PVEName, Word: n.DisplayName, Under: "The machine asks there for an address.", Chosen: i == 0}
+		if n.managed() {
+			c.Under = "The machine gets a free address."
+		}
+		if n.Subnet != nil {
+			c.Right = n.Subnet.CIDR
+		}
+		out = append(out, c)
+	}
+	if none {
+		out = append(out, ui.Choice{Value: "", Word: "No network", Chosen: len(all) == 0})
+	}
+	return out
+}
+
+templ noNetworkPage(v *visit) {
+	@ui.Head{Title: "New machine", Back: toMachines, Under: []templ.Component{ui.Text("In " + v.vdc.Name)}}
+	if v.mayWide("sdn.vnet.create") {
+		@ui.Empty{Title: "There is no network in " + v.vdc.Name + " yet", Text: "A machine needs one, or nobody reaches it. Make a network first.", Do: ui.Button{Word: "Make a network", To: address("networks")}}
+	} else {
+		@ui.Empty{Title: "There is no network in " + v.vdc.Name + " yet", Text: "A machine needs one, or nobody reaches it. An administrator of " + v.tenant.Name + " can make it."}
+	}
+}
+
+// reviewPage is the second page. It says all that is sent, but no host.
+templ reviewPage(v *visit, o order) {
+	@ui.Head{Title: "Make " + o.name + "?", Back: ui.Link{Word: "New machine", To: address("machines", "new", v.vdc.ID, v.param("from"))},
+		Under: []templ.Component{ui.Text("In " + v.vdc.Name), ui.Text("number " + strconv.Itoa(o.plan.Number))}}
+	if wrong := v.wrong(); wrong != "" {
+		@ui.Note{Kind: ui.Wrong, Title: wrong, New: true}
+	}
+	for _, note := range o.notes {
+		@note
+	}
+	@ui.Part{Title: "The machine", Acts: []ui.Button{{Word: "Change something", Post: v.changeIt()}}}.With() {
+		@o.facts
+	}
+	@ui.Part{Title: "Your limits", Under: "With this machine."}.With() {
+		@v.vdc.with(o).limits()
+	}
+	@ui.Part{Title: "Make it"}.With() {
+		@ui.Form{Post: v.makeIt(o), Do: ui.Button{Word: "Make " + o.name}, Beside: ui.Link{Word: "Make nothing", To: toMachines.To}}.With()
+	}
+}
+
+// madePage follows a machine that is copied from an image.
+templ madePage(v *visit, m making) {
+	@ui.Head{Title: m.heading(), Back: toMachines, Under: []templ.Component{ui.Text("number " + strconv.Itoa(m.Number))}, Acts: m.acts(v)}
+	if m.address != "" {
+		@ui.Part{Title: "Reach it"}.With() {
+			@ui.Facts{{Name: "Address", Is: ui.Mono(m.address)}, {Name: "Sign in", Is: signInLine(m)}}
+			<p class="quiet">Its first start takes a minute or two.</p>
+		}
+	}
+	@ui.Part{Title: "Work", Under: m.under()}.With() {
+		<div
+			if m.runs() {
+				data-live="3"
+			}
+		>
+			@m.steps()
+		</div>
+		if m.Status == "failed" {
+			<p>{ m.after() }</p>
+		}
+		if m.runs() {
+			<p><a href={ v.here() }>Look again</a></p>
+		}
+	}
+}
+
+func (m making) under() string {
+	if m.runs() {
+		return "It goes on, also when you leave this page."
+	}
+	return ""
+}
+
+func (m making) acts(v *visit) []ui.Button {
+	switch m.Status {
+	case "completed":
+		return []ui.Button{{Word: "Open " + m.Name, Look: ui.Main, To: address("machines", m.Connection, "qemu", strconv.Itoa(m.Number))}}
+	case "failed":
+		return []ui.Button{{Word: "Make another one", To: address("machines", "new")}}
+	}
+	return nil
+}
+
+templ signInLine(m making) {
+	if m.user == "" {
+		With the user of the image
+	} else {
+		{{ line := "ssh " + m.user + "@" + m.address }}
+		<span>
+			@ui.Mono(line)
+			@ui.Copy{Text: line, Of: "the command"}
+		</span>
+	}
+}

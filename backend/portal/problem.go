@@ -111,6 +111,7 @@ var proxmox = []struct {
 	{regexp.MustCompile(`can't lock file`), words{say: "Something else is being done with this machine.", do: "Wait until that has ended, then try again."}},
 	{regexp.MustCompile(`already running`), words{say: "This machine runs already."}},
 	{regexp.MustCompile(`not running`), words{say: "This machine does not run.", do: "Start it first."}},
+	{regexp.MustCompile(`VM \d+ already exists`), words{say: numberTaken, do: "It has another one now. Look at it once more."}},
 }
 
 // thing is what a request with a key was about.

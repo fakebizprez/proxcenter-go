@@ -69,7 +69,11 @@ type vdc struct {
 	Nodes      []string
 	Enabled    bool
 	Quota      struct{ MaxVCPUs, MaxRAMMB, MaxStorageMB, MaxVMs *float64 }
-	Usage      *struct{ UsedVCPUs, UsedRAMMB, UsedStorageMB, UsedVMs float64 }
+	Usage      *struct {
+		UsedVCPUs, UsedRAMMB, UsedStorageMB, UsedVMs float64
+		UsedStorageByStorage                         map[string]float64
+	}
+	room // for new machines
 }
 
 // cookie is the value of the cookie from which the routes know the open one.
