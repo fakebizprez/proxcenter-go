@@ -175,6 +175,20 @@ func TestServers(t *testing.T) {
 			s.env[setting] = before
 		}
 	})
+	t.Run("the address of ProxCenter has letters of another alphabet", func(t *testing.T) {
+		for _, setting := range []string{"APP_URL", "NEXTAUTH_URL"} {
+			before := s.env[setting]
+			s.env[setting] = "https://panel.München.org."
+			for _, parent := range []string{"münchen.org", "xn--mnchen-3ya.org", "customers.münchen.org"} {
+				body := s.settings()
+				body["name"], body["parents"] = "Letters", []string{parent}
+				if r := s.want(400, "root", "POST", all, body); !strings.Contains(r.text("error"), "cookies") {
+					t.Errorf("%s: %s", parent, r.Body)
+				}
+			}
+			s.env[setting] = before
+		}
+	})
 	t.Run("a second request with one key", func(t *testing.T) {
 		body := s.settings()
 		body["name"] = "Fourth"

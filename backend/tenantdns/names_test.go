@@ -126,6 +126,16 @@ func TestBook(t *testing.T) {
 			t.Errorf("%s: %q, want %q", name, got, want)
 		}
 	}
+	for host, own := range map[string]string{"panel.münchen.org": "xn--mnchen-3ya.org", "PANEL.xn--mnchen-3ya.org.": "xn--mnchen-3ya.org", "panel_1.company.org": "company.org", "50.0.0.1": "", "[::1]": "", "localhost": ""} {
+		s.env["APP_URL"], s.env["NEXTAUTH_URL"] = "https://"+host+":8443/x", ""
+		if got := strings.Join(ownDomains(s.Kit), " "); got != own {
+			t.Errorf("%s is in %q, want %q", host, got, own)
+		}
+	}
+	s.env["APP_URL"] = "https://panel.münchen.org"
+	if b, err := readBook(t.Context(), s.Kit, s.DB); err != nil || b.refuse(claim{name: "xn--mnchen-3ya.org", tenant: "acme"}) == "" {
+		t.Errorf("a tenant can have the domain of ProxCenter, %v", err)
+	}
 	for name, free := range map[string]bool{"held.cust.net": false, "over.cust.net": true, "intra.cust.net": false} {
 		if got := b.refuse(claim{name: name, parent: "cust.net", tenant: "acme"}); (got == "") != free {
 			t.Errorf("%s: %q", name, got)

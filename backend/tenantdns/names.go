@@ -83,6 +83,9 @@ func ownDomains(k *api.Kit) (out []string) {
 		if _, err := netip.ParseAddr(host); err == nil || !strings.Contains(host, ".") {
 			continue
 		}
+		if clean, err := ascii(host); err == nil {
+			host = clean // all other names have this form too
+		}
 		out = append(out, registered(host))
 	}
 	return out
