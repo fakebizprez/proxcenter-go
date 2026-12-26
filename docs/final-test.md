@@ -99,6 +99,7 @@ Start with a cluster that holds only test guests.
    - Restore a backup from before the wall over such a machine, with a start. It must not run before its wall is there again.
    - Make a machine without a card, start it, and put a card on the network. Right after that it must not pass for the gateway.
    - Look with `pve-firewall compile` or `nft list ruleset` whether “everything” is written as the design says, and whether the renamed list counts at once.
+   - Do some of this from the app. What its question lists must be what Proxmox shows afterwards, and nothing else.
    - Restore the configuration of ProxCenter on a test server. The walls must rest until you let them go on.
    - In the portal, block the outbound traffic of a machine that runs, with one allowed destination, and see that names are found, that destination answers and nothing else does. Then take an extra address away that the machine uses: the page asks first, and the address stops.
    - Sign in as a Tenant Admin. Add a rule whose note starts with spaces and `[pc-wall]`, and one with a line break in it, by hand with `curl`: both must be refused. Then add, move and delete a rule of your own on the page of a machine with a wall, while somebody else changes the list in Proxmox: one of the two is refused, and no rule of the wall is hit.
@@ -121,7 +122,7 @@ Start with a cluster that holds only test guests.
 20. **DNS:** add your PowerDNS server, which should not be the one that serves your own domains, and press the test. Prove a domain that is registered for this, make its records, enter your name servers at the registrar, and ask for it from outside. Then try to get a domain that somebody else has, and one that points to your name servers without a zone. Change a record by hand in PowerDNS and look at what the page says. Only PowerDNS 4.8.3 with SQLite was ever tried, so repeat this with the version and the database you have.
 13. **Databases for tenants:** make one with one instance and one with three. Connect from a machine that is on the list and from one of another tenant, before and after a change of the list. Fill the disk and grow it. Restore to a time, and to one after the last change. Switch off the node of a primary and connect again. Delete one and look for volumes that stay. Delete the object of another one in the cluster, make a new database, which gets its address, and let the provider take the lost one over from a restore of etcd or Velero. Switch off all nodes for ten minutes and read the alert as provider and as tenant. Everything about CloudNativePG, MetalLB and network policies was read in their source and never ran.
 14. **Graphics cards:** compare the load with `nvidia-smi`.
-15. **Two servers:** stop the first one and see that the second takes over and the app follows.
+15. **Two servers:** stop the first one and see that the second takes over and the app follows. Do it once more in the moment in which the app makes a guest. There must be one guest, and the app must find that out by itself or name the guest to look for.
 16. **Copied roles:** on an installation from before, look for roles that were copied from a built-in one, and add the new rights as "New rights" in `docs/install.md` says. Then let an administrator with such a role add a user as Tenant Viewer.
 17. **Invitations and passwords:** invite a mailbox outside of your own mail server, and ask it for a new password. Look whether the letters arrive or are taken for spam, and whether the date and the link in them are right. Then the same for an address that a tenant's identity provider knows. Its link leads to the portal. Open the links from the mail program itself, in Safari and Firefox too: the part after `#` must be gone from the address bar at once.
 18. **AI agents:** connect a real agent to `/mcp` with a token that only reads, also through the reverse proxy you use, and let it list guests. Then turn changes on, and let it start, change and delete a test guest. Look whether it shows you the question before it deletes or sets a tag, or confirms it by itself. Write an instruction into the notes of a guest, and see whether the agent follows it.
@@ -131,7 +132,7 @@ Start with a cluster that holds only test guests.
 
 ## Never tried at all
 
-- The app in a real window: the keychain, the file dialogs, the window for single sign-on and the terminal window. All its pages were tested without a window.
+- The app in a real window: the keychain, the file dialogs, the window for single sign-on, the terminal window, copying a link or an address, and "Forgot password?", which opens the browser. All its pages were tested without a window.
 - A real mail server, directory, identity provider or certificate authority.
 - The portal with a real identity provider: the way there from the link, the way back, and the sign-out, where the header `Refresh` leads on.
 - The portal with a screen reader, in Firefox and in Safari, and with many people at once: each open page asks four to ten routes every 15 seconds.

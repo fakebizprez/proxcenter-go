@@ -46,12 +46,7 @@ func (a *App) workIn(tenant string, failed func()) {
 			failed()
 			return
 		}
-		a.Close()
-		a.host.CloseWindows()
-		a.inventory.Set(nil)
-		a.search.Set("")
-		a.opened.Set([2]string{})
-		a.page.Set("overview")
+		a.clear()
 		a.enter(*u)
 	})
 }

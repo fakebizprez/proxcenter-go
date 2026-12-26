@@ -258,7 +258,7 @@ The counts live in memory, as those of the API do. A tool keeps its place until 
 
 Each step starts with the test that fails. The first two belong to the groundwork that is built before all features. `backend/once`, `vdc.May` and the new permissions are built there too, so nothing below waits for another feature.
 
-**State:** steps 1 to 14 are built, and of step 15 the documents. The part in the app comes with the other pages of the app, which is stage 5 of `docs/self-service.md`. Until then the setting is changed through its route. Step 16 comes with each feature: costs, walls, DNS, databases, public addresses and load balancers have theirs.
+**State:** steps 1 to 15 are built. Step 16 comes with each feature: costs, walls, DNS, databases, public addresses and load balancers have theirs.
 
 1. Groundwork: `TestOwnEntries` in `backend/apitoken`: the second lists with all our scopes, `add`, and `TestScopes` counting both. An entry with `otherPermissions` refuses a maker who lost that right. Node's three tests stay green, and the steps of `api-tokens` get their explained difference.
 2. Groundwork: `TestAskKeepsTheCaller` in `backend/api`: what `Kit.Ask` passes on, with the cookie and with a token, and never both. Two changes asked from one request leave two audit rows, with their mark. A crash, a reading whose `ctx` ends, and a change that goes on. The assistant then uses it, and its tests stay green. **Built**, with `TestAskGoesThroughEveryCheck` and `TestAskEnds` beside it.
@@ -274,5 +274,5 @@ Each step starts with the test that fails. The first two belong to the groundwor
 12. `TestALostAnswerIsNotRepeated`: the lab drops the answer to a deletion, and MCP sends nothing again. `TestAChangeGoesOn` when the client leaves, and `TestAChangeKeepsItsPlace` with `TestATenantLeavesRoom` for the limits. `TestADiskGrowsOnce`.
 13. `TestTheSameRequestMakesOneGuest`: the answer to a clone is lost, and the same call with the same `request_id` gets the first answer, also with "Every change". Then `TestMakersTakeTheKey` for every tool that makes something.
 14. `TestEveryToolHasItsRoute` in `backend/server`: every row reaches a route that is registered, and is offered to a token with every scope. Each tool that reads is used once on stand-ins, so that its list is where the row says. `TestChangesReachProxmox` in `backend/mcp` does it for those that change something.
-15. The part "AI agents" in the app, with a test on `desktop/servertest`. Then `docs/routes.md`.
+15. The part "AI agents" in the app: `TestAgents` in `desktop/client` and `TestAgentsPage` in `desktop/app`. It opens from the list of tokens of a program. Turning changes on is a question first. Then `docs/routes.md`.
 16. For each new feature, once its routes are there: its two files. `TestOwnEntries` checks its entries by itself, and its rows get their tests in `TestRows`. `TestQuestionsAboutAChange` for a target that is read together with the change. `TestWallTools` with `TestWallsSayWhatWakes`, `TestDNSTools`, and `TestDatabaseTools`.

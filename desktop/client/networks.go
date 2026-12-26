@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -311,3 +312,41 @@ func (c *Client) ApplyNetworks(ctx context.Context, cluster, digest string) erro
 	}
 	return err
 }
+
+// Blocked is why the network of a cluster was not changed, or why a change is not
+// in use there: somebody else is changing it, or the cluster does not say so.
+type Blocked struct {
+	NetworkChanges        // what waits there, or nothing when the cluster does not say
+	Code           string `json:"code"`
+	Cluster        string `json:"connectionId"`
+	Reason         string `json:"reason"` // what the cluster said instead of a list
+}
+
+// What became of a change that was blocked.
+const (
+	BlockedAll  = "NETWORK_PAUSED"
+	BlockedSome = "NETWORK_PARTLY_CHANGED" // some datacenters have it, and others do not
+	BlockedUse  = "NETWORK_CHANGE_WAITS"   // it is written down
+	BlockedDark = "NETWORK_UNKNOWN"        // like BlockedAll, because the cluster does not say what waits
+)
+
+// Made reports whether something was changed all the same.
+func (v *Blocked) Made() bool { return v.Code == BlockedSome || v.Code == BlockedUse }
+
+// BlockedBy reads this from an error. It returns nil for any other error, and
+// when the user may not see what waits on the cluster.
+func BlockedBy(err error) *Blocked {
+	var no *Error
+	if !errors.As(err, &no) || !slices.Contains([]string{BlockedAll, BlockedSome, BlockedUse, BlockedDark}, no.Code) {
+		return nil
+	}
+	v := &Blocked{}
+	if json.Unmarshal(no.Body, v) != nil || v.Cluster == "" {
+		return nil
+	}
+	return v
+}
+
+// ErrNotApplied says that a change is made, but that a cluster does not use it
+// yet. It is the only error after which a change is done.
+var ErrNotApplied = errors.New("the change is written down, but a cluster does not use it yet, because somebody else is changing its network")

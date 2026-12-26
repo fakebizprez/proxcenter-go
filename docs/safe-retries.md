@@ -132,11 +132,16 @@ The client chooses the number of a guest, usually the next free one. A retry tha
 
 ## The desktop app
 
-Today `Create` and `Clone` in `desktop/client/create.go` ask for the next number at each call, and the dialog behind `Deploy` does so each time somebody presses the button. Then:
-
-- `SendOnce` in `desktop/client/client.go` sends a body with a key. After a lost answer it sends the same bytes again, and after `ONCE_RUNNING` it waits as told. It gives up after three minutes and names what to look for. It returns every other refusal at once.
-- `Create`, `Clone` and `Deploy` choose number and key once, and then call `SendOnce`. When several guests are made at once, each has its own key.
-- `elsewhere` in `charge.go` may send a request with a key to the other server also after a lost answer. Without a key it does so only for a GET, as now.
+- `Once` in `desktop/client/once.go` is one thing to make: its key, for guests their numbers, and the turn of who wants it. A dialog takes one with `Client.Once` when it opens. A click closes the dialog, so nobody can press twice. If the action ran twice all the same, the key would make nothing new either. The form for a database platform stays open until its cluster fits. Its buttons are off while the server works, and a refusal that says what the cluster lacks leaves the key free.
+- `SendOnce` sends a body with a key. After a lost answer it sends the same bytes again, and after `ONCE_RUNNING` and `ONCE_NOT_STORED` it waits as told. Three more things count as a lost answer: an error of 500 and more without an `error`, because the server itself always says why, so a proxy got no answer; an error whose end is missing; and one with `Idempotency-Replayed` that is no JSON. It gives up after three minutes. It returns every other refusal at once, also when no server is there and nothing was sent.
+- When the thing may be there all the same, the error is an `Unsure`, which names what to look for. That is so after the three minutes, for `ONCE_UNKNOWN`, after a success that cannot be read, such as the page of a hotel, and for a refusal after a lost answer that does not come from the route: one without `Idempotency-Replayed`, such as 401, and 403, because the right may be gone. After any other error the thing is not there.
+- An error of the server that did not look at the key (500 and more without `Idempotency-Replayed`) ends nothing once an answer got lost. A server that starts, or one that stands by, answers that way.
+- **A turn** is the time in which one user is signed in and works in one tenant. A key belongs to both, so for the next user the server would not know it, and would make the thing anew in their name. `EndTurn` ends it before the cookies or the tenant change: signing in, signing out, a session that is over, and going to another tenant. What is asked again stops then with an `Unsure`, and a request that was not sent yet is not sent. Moving to the other server is no new turn.
+- `Create`, `Clone` and `Deploy` choose the numbers once, and then call `SendOnce`. When several guests are made at once, each has its own key. They stop at the first that is not made.
+- `elsewhere` in `charge.go` may send a request with a key to the other server also after a lost answer. Without a key it does so only for a GET.
+- The app says when it asks again, because that can take minutes and somebody would open the dialog anew. What an `Unsure` says stays until somebody has closed it, or until somebody else signs in, and the list behind the dialog is read again.
+- The app makes guests, copies, guests from images, backup jobs, DNS servers, vouched domains and database platforms with a key. It has no dialog that restores a guest from a backup, so it does not use that route.
+- `SendOnce` is only for routes that know keys. Any other would make a second one.
 
 ## The portal and MCP
 
@@ -169,6 +174,7 @@ A job in `backend/upkeep` (lease `once`) deletes rows after `expires_at` every h
 - The row and what the route stores are two transactions. A server that stops between them leaves `unknown`, although the thing is there.
 - Only a deployment looks at the numbers of other deployments. A creation, a clone or a restore that was offered a number before a deployment began still gets it, and then the deployment fails: nothing is made twice, and its record says that nothing was made.
 - A deployment that was at work when the server stopped keeps its last step today, and a repeated answer leads to that record. Fixing this belongs to `backend/templates`.
+- The app does not hear when the same user goes to another tenant in another window or in the portal. The tenant is stored with the user and not with the session. If that happens within the three minutes in which the app asks again, the request runs in the other tenant. It needs a right there on the same cluster, and otherwise ends as `Unsure`.
 
 Left out on purpose: a list of keys, a route to free one, and a server that waits until the first request has ended. These have no key:
 
@@ -180,7 +186,7 @@ Left out on purpose: a list of keys, a route to free one, and a server that wait
 
 All of this is groundwork, and is built before the features, as are `Kit.Ask`, `May` of `backend/vdc` and the own kinds of `backend/k8sruns` (`docs/self-service.md`). A feature finds `Once` in `api.Route`. It sets it on its routes, adds them to the list of step 9, and tests them in its own package.
 
-**State:** steps 1 to 9 are built, except that `CLAUDE.md` does not mention any of it yet: it lacks `backend/once`, `Route.Once`, `Kit.Ask` and `proxmox.OnChange`, and still says that the assistant uses `Kit.Answer`. Step 10 comes with the app. For step 11, only the scenarios of the areas that were changed have run so far. All of them run in the check at the end (`docs/self-service.md`).
+**State:** steps 1 to 10 are built. For step 11, only the scenarios of the areas that were changed have run so far. All of them run in the check at the end (`docs/self-service.md`).
 
 No recording changes, and no step needs `Step.Intended`: the harness sends no such header.
 
@@ -193,5 +199,5 @@ No recording changes, and no step needs `Step.Intended`: the harness sends no su
 7. Deployment. `TestDeployOnce`, with `-race`: two at the same time leave one record and one guest.
 8. Cleaning up. `TestOnceRows` in `backend/upkeep`: only what has run out goes, and only with the lease.
 9. `TestOnceRoutes` in `backend/server` compares all routes that have `Once` with a list, so that a new one is added there together with its test. It starts with the four of the table above. Then `docs/routes.md` and `CLAUDE.md`.
-10. The app. `TestSendOnce` in `desktop/client`, behind a proxy that loses the first answer: one guest, one number. `TestTheServerInChargeChanges` gets a creation whose answer is lost while the other server takes over.
+10. The app. `TestSendOnce` in `desktop/client`, behind a proxy that loses the first answers: one guest, one number. `TestSendOnceAnswers` has what the client does with each answer, and `TestSendOnceForOne` what it does when somebody else signs in or the tenant changes while it asks. `TestTheServerInChargeChanges` gets a creation whose answer is lost while the other server takes over. `TestDialogsMakeOnce` in `desktop/app` opens each dialog that makes guests, and the one for backup jobs. `TestNextOneSeesNothing` signs out in the middle.
 11. `go test ./harness -run 'TestHarness/go_matches'` must pass without a change.
