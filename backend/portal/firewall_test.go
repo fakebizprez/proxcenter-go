@@ -45,7 +45,7 @@ func TestFirewallPage(t *testing.T) {
 	page = page.Follow("Add a rule").At(web + "/firewall/rules/new")
 	page.Press("Add the rule", "source", "10.20.0.300").Is(400).Has("“10.20.0.300” is no address")
 	page.Press("Add the rule", "dport", "80").Is(400).Has("Ports need a protocol that has them")
-	page.Press("Add the rule", "comment", " [pc-wall] mine").Is(400).Has("A comment cannot start with [pc-")
+	page.Press("Add the rule", "proto", "tcp", "dport", "80", "comment", " [pc-wall] mine").Is(400).Has("A comment cannot start with [pc-")
 	rules(s, office, ours, "in ACCEPT", noise)
 	page = page.Press("Add the rule", "type", "out", "action", "REJECT", "dest", "198.51.100.0/24", "proto", "tcp", "dport", "25", "comment", "no mail").At(web).Has("The rule “Do not let out, and say so, to 198.51.100.0/24, TCP 25” is there. It is on top, so it is asked first.", "Do not let out, and say so", "198.51.100.0/24", "TCP 25", "no mail")
 	rules(s, "out REJECT 198.51.100.0/24 tcp 25 no mail", office, ours, "in ACCEPT", noise)
@@ -142,6 +142,262 @@ func TestFirewallChangedMeanwhile(t *testing.T) {
 		page.Press("Change it").At(web).Has("The rule is changed.")
 		rules(s, "in ACCEPT [pc-public] tcp 443", "in ACCEPT 192.0.2.0/24 tcp 22 the office", ours, "in ACCEPT", noise)
 	})
+}
+
+// gets checks what the nodes do with a connection from the internet.
+func gets(s *portaltest.Stage, card string, port int, want string) {
+	s.Helper()
+	if got, _ := s.Lab.Verdict(lab.Packet{VMID: 100, Card: card, From: "203.0.113.99", Proto: "tcp", Port: port}); got != want {
+		s.Errorf("port %d of %s: %s, want %s", port, card, got, want)
+	}
+}
+
+// A form that is sent as it is, or with a note only, would open the whole machine. It
+// asks first, also when a change of a rule comes to the same.
+func TestOpenToEverybody(t *testing.T) {
+	s := portaltest.New(t)
+	s.Lab.Firewall(true)
+	const office, all = "in ACCEPT 10.20.0.0/24 tcp 22", "Everybody reaches every port of web-01"
+	b := s.As(portaltest.Admin)
+	reset := func() {
+		s.Lab.Wall(100, entry{"enable": 1, "policy_in": "DROP"}, entry{"type": "in", "action": "ACCEPT", "enable": 1, "source": "10.20.0.0/24", "proto": "tcp", "dport": "22"})
+		s.Lab.Changes()
+	}
+	for name, tt := range map[string]struct {
+		typed []string
+		asks  string // or nothing
+		rule  string
+	}{
+		"as it is":                {nil, all + ".", "in ACCEPT"},
+		"only a note":             {[]string{"comment", "database"}, all + ".", "in ACCEPT database"},
+		"a protocol":              {[]string{"proto", "tcp"}, "Everybody reaches every port of TCP of web-01.", "in ACCEPT tcp"},
+		"one card":                {[]string{"iface", "net0"}, all + " on net0.", "in ACCEPT"},
+		"everybody, written down": {[]string{"source", "0.0.0.0/0"}, all + ".", "in ACCEPT 0.0.0.0/0"},
+		"from somewhere":          {[]string{"source", "192.0.2.0/24"}, "", "in ACCEPT 192.0.2.0/24"},
+		"one port":                {[]string{"proto", "tcp", "dport", "443"}, "", "in ACCEPT tcp 443"},
+		"a ping":                  {[]string{"proto", "icmp"}, "", "in ACCEPT icmp"},
+		"nobody":                  {[]string{"action", "DROP"}, "", "in DROP"},
+		"what goes out":           {[]string{"type", "out"}, "", "out ACCEPT"},
+		"one that does not count": {[]string{"enable", ""}, "", "off in ACCEPT"},
+	} {
+		s.Run(name, func(s *portaltest.Stage) {
+			reset()
+			page := b.Open(web+"/firewall/rules/new").Press("Add the rule", tt.typed...)
+			if tt.asks != "" {
+				page.Is(409).Has("Let everybody in to web-01?", tt.asks, "Nothing was changed.").Offers("Limit the rule")
+				quiet(s)
+				gets(s, "net0", 3306, "DROP")
+				page = page.Press("Let everybody in")
+			}
+			page.At(web).Has("is there. It is on top, so it is asked first.")
+			rules(s, tt.rule, office)
+		})
+	}
+
+	reset()
+	page := b.Open(web + "/firewall/rules/0")
+	asked := page.Press("Change it", "source", "", "proto", "", "dport", "").Is(409).Has("Let everybody in to web-01?", all, "Nothing was changed.")
+	quiet(s)
+	// The answer is one about the rules as they were.
+	s.Lab.Edit("guest/100", func(all []entry) []entry { return append(all, entry{"type": "in", "action": "DROP", "enable": 1}) })
+	asked.Press("Let everybody in").Is(409).Has("Let everybody in to web-01?").Press("Let everybody in").At(web).Has("The rule is changed.")
+	rules(s, "in ACCEPT", "in DROP")
+	b.Open(web+"/firewall/rules/0").Press("Change it", "comment", "for all").At(web) // it was open before
+}
+
+// A rule for the own network stands below those of a public address, where it opens
+// nothing on that card. Nobody moves it above them, or writes one there, without being
+// asked.
+func TestAboveOurRules(t *testing.T) {
+	s := portaltest.New(t)
+	s.Lab.Firewall(true)
+	s.Lab.Change(100, func(g *lab.Guest) { g.Config["net1"] = "virtio=BC:24:11:00:09:01,bridge=wan,firewall=1" })
+	const ours, last, ssh = "in ACCEPT tcp 443 [pc-public] tcp 443", "in DROP [pc-public] the rest", "in ACCEPT tcp 22 ssh"
+	reset := func() {
+		s.Lab.Wall(100, entry{"enable": 1, "policy_in": "DROP"},
+			entry{"type": "in", "action": "ACCEPT", "enable": 1, "iface": "net1", "proto": "tcp", "dport": "443", "comment": "[pc-public] tcp 443"},
+			entry{"type": "in", "action": "DROP", "enable": 1, "iface": "net1", "comment": "[pc-public] the rest"},
+			entry{"type": "in", "action": "ACCEPT", "enable": 1, "proto": "tcp", "dport": "22", "comment": "ssh"},
+			entry{"type": "in", "action": "DROP", "enable": 1, "comment": "noise"})
+		s.Lab.Changes()
+	}
+	b := s.As(portaltest.Admin)
+	const there = "Everybody reaches TCP 22 of web-01 on net1 then."
+	reset()
+	page := b.Open(web).Press("Up of rule 3").Is(409).Has("Let this in on net1 too?", "The rule is asked before the one that ProxCenter has for its public address, which refuses the rest on net1.", there, "Nothing was changed.")
+	quiet(s)
+	gets(s, "net1", 22, "DROP")
+
+	// It can be limited first. Then there is nothing to ask.
+	page.Follow("Limit the rule").At(web+"/firewall/rules/2").Has("“All cards” includes net1, where ProxCenter refuses the rest for its public address.").Press("Change it", "iface", "net0").At(web).Press("Up of rule 3").At(web)
+	rules(s, ssh, ours, last, "in DROP noise")
+	gets(s, "net1", 22, "DROP")
+	gets(s, "net0", 22, "ACCEPT")
+
+	// Now it is above, and what makes it wider asks as well. A note does not.
+	page = b.Open(web+"/firewall/rules/0").Press("Change it", "comment", "for us").At(web).Follow("Change of rule 1")
+	page.Press("Change it", "iface", "").Is(409).Has("Let this in on net1 too?", there)
+	page.Press("Change it", "source", "10.20.0.0/24").At(web)
+	gets(s, "net1", 22, "DROP")
+
+	// Who says yes gets it.
+	reset()
+	b.Open(web).Press("Up of rule 3").Press("Let it in there too").At(web).Has("The rule is one further up.")
+	rules(s, ssh, ours, last, "in DROP noise")
+	gets(s, "net1", 22, "ACCEPT")
+	reset()
+	b.Open(web).Press("Up of rule 4").At(web) // it passes only the other one
+	b.Open(web).Press("Up of rule 3").At(web) // and refuses
+	rules(s, "in DROP noise", ours, last, ssh)
+
+	// A new rule comes on top of them.
+	reset()
+	page = b.Open(web + "/firewall/rules/new").Has("“All cards” includes net1")
+	page.Press("Add the rule", "proto", "tcp", "dport", "8080", "source", "192.0.2.0/24").Is(409).Has("Let this in on net1 too?", "Whoever comes from 192.0.2.0/24 reaches TCP 8080 of web-01 on net1 then.")
+	page.Press("Add the rule").Is(409).Has("Let everybody in to web-01?", "which refuses the rest on net1")
+	quiet(s)
+	page.Press("Add the rule", "proto", "tcp", "dport", "8080", "iface", "net0").At(web)
+	rules(s, "in ACCEPT tcp 8080", ours, last, ssh, "in DROP noise")
+	gets(s, "net1", 8080, "DROP")
+
+	// One that is switched on counts from then on.
+	s.Lab.Edit("guest/100", func(all []entry) []entry {
+		all[0] = entry{"type": "group", "action": "webserver", "enable": 0}
+		return all
+	})
+	b.Open(web+"/firewall/rules/0").Press("Change it", "enable", "1").Is(409).Has("The rules of webserver decide who reaches web-01 on net1 then.")
+}
+
+// A form that is sent twice does no more than one, also without script and after going
+// back.
+func TestFirewallSentTwice(t *testing.T) {
+	s := portaltest.New(t)
+	s.Lab.Firewall(true)
+	b := s.As(portaltest.Admin)
+	has := func(names ...string) {
+		var all []entry
+		for _, name := range names {
+			all = append(all, entry{"type": "in", "action": "DROP", "enable": 1, "comment": name})
+		}
+		s.Lab.Wall(100, entry{"enable": 1, "policy_in": "DROP"}, all...)
+	}
+	are := func(names ...string) {
+		t.Helper()
+		var all []string
+		for _, name := range names {
+			all = append(all, "in DROP "+name)
+		}
+		rules(s, all...)
+	}
+	has("a", "b", "c")
+	page := b.Open(web)
+	for range 2 {
+		page.Press("Up of rule 3").At(web).Has("The rule is one further up.")
+		are("a", "c", "b")
+	}
+	// Somebody added another one in between. It still passes b, and only once.
+	has("a", "b", "c")
+	page = b.Open(web)
+	s.Lab.Edit("guest/100", func(all []entry) []entry {
+		return append([]entry{{"type": "in", "action": "DROP", "enable": 1, "comment": "new"}}, all...)
+	})
+	for range 2 {
+		page.Press("Up of rule 3").At(web)
+		are("new", "a", "c", "b")
+	}
+	// Of two that are alike nobody can tell which one it has passed.
+	has("a", "a", "c")
+	page = b.Open(web)
+	page.Press("Up of rule 3").At(web)
+	page.Press("Up of rule 3").Is(409).Has("This rule was changed or deleted meanwhile", "Nothing was changed.")
+	are("a", "c", "a")
+
+	// A new rule, which is there once.
+	has("a")
+	const made = "The rule “Let in, everybody, TCP 22” is there. It is on top, so it is asked first."
+	page = b.Open(web + "/firewall/rules/new")
+	for range 2 {
+		page.Press("Add the rule", "proto", "tcp", "dport", "22").At(web).Has(made)
+		rules(s, "in ACCEPT tcp 22", "in DROP a")
+	}
+	b.Open(web+"/firewall/rules/new").Press("Add the rule", "proto", "tcp", "dport", "22").Is(422).Has("There is such a rule already, as rule 1.", "Move that one up")
+	// Also after a question, whose answer is sent twice.
+	page = b.Open(web+"/firewall/rules/new").Press("Add the rule", "comment", "all").Is(409)
+	for range 2 {
+		page.Press("Let everybody in").At(web)
+		rules(s, "in ACCEPT all", "in ACCEPT tcp 22", "in DROP a")
+	}
+
+	// An answer that gets lost. The page says where to look, and the form can be sent again.
+	has("a")
+	page = b.Open(web + "/firewall/rules/new")
+	s.Lab.Trouble = func(method, _ string, _ url.Values) *lab.Trouble {
+		if method == "POST" {
+			s.Lab.Trouble = nil
+			return &lab.Trouble{Lost: true}
+		}
+		return nil
+	}
+	page.Press("Add the rule", "proto", "tcp", "dport", "22").Has("Nobody knows whether this was done", "Look at the rules before you try again.").Lacks("the tasks")
+	page.Press("Add the rule", "proto", "tcp", "dport", "22").At(web).Has(made)
+	rules(s, "in ACCEPT tcp 22", "in DROP a")
+
+	// Two that are alike, made by hand: one goes, and the page says that the other is left.
+	has("a", "a", "b")
+	s.Lab.Edit("guest/100", func(all []entry) []entry { all[1]["log"] = "info"; return all })
+	b.Open(web + "/firewall/rules/0/delete").Press("Delete the rule").At(web).Has("The rule is deleted. Rule 1 does the same, and is still there.")
+	has("a", "b", "a")
+	page = b.Open(web + "/firewall/rules/2/delete")
+	page.Press("Delete the rule").At(web).Has("Rule 1 does the same, and is still there.")
+	page.Press("Delete the rule").Is(409).Has("This rule was changed or deleted meanwhile", "Nothing was changed.")
+	are("a", "b")
+	// A note makes no difference, and what a rule does makes one.
+	b.Open(web + "/firewall/rules/0/delete").Press("Delete the rule").At(web).Has("Rule 1 does the same")
+	has("a", "b")
+	s.Lab.Edit("guest/100", func(all []entry) []entry { all[1]["enable"] = 0; return all })
+	b.Open(web + "/firewall/rules/0/delete").Press("Delete the rule").At(web).Lacks("does the same")
+}
+
+// Lists are shown with spaces, so they can be typed that way.
+func TestListsWithSpaces(t *testing.T) {
+	s := portaltest.New(t)
+	s.Lab.Firewall(true)
+	b := s.As(portaltest.Admin)
+	b.Open(web+"/firewall/rules/new").Press("Add the rule", "source", " 192.0.2.1, 192.0.2.2 ", "proto", "tcp", "dport", "80, 443").At(web).Has("from 192.0.2.1, 192.0.2.2")
+	rules(s, "in ACCEPT 192.0.2.1,192.0.2.2 tcp 80,443")
+	page := b.Open(web + "/firewall/rules/0")
+	page.Press("Change it", "source", "192.0.2.1, 192.0.2.2", "dport", "80, 443").Is(422).Has("This is how it is already.")
+	page.Press("Change it", "dport", "80, 443, 8080").At(web)
+	rules(s, "in ACCEPT 192.0.2.1,192.0.2.2 tcp 80,443,8080")
+}
+
+// A filter for addresses that sleeps takes effect with the firewall, and a card without
+// a list can send nothing then.
+func TestFilterWakesUp(t *testing.T) {
+	s := walled(t)
+	b := s.As(portaltest.Admin)
+	const web1 = "The filter for addresses takes effect. That was set before, and net0 has no list of addresses. So web-01 can send nothing there any more. Hold it to its addresses first."
+	leaves := func(want lab.Firewalls) {
+		t.Helper()
+		if got := s.Lab.Leaves(lab.Packet{VMID: 100, From: "10.20.0.77", To: "192.0.2.1", Proto: "tcp", Port: 443}); got != want {
+			t.Errorf("it leaves through %s, want %s", got, want)
+		}
+	}
+	b.Open(web + "/firewall").Lacks("The filter for addresses")
+	s.Lab.Wall(100, entry{"ipfilter": 1})
+	leaves(lab.All)
+	page := b.Open(web+"/firewall").Has(web1, "Only the provider can switch it off again. You can let everything in instead.")
+	page.Press("Switch the firewall on", "policy_in", "ACCEPT").At(web)
+	leaves(lab.None)
+
+	// With its lists there is nothing to say.
+	b.Open(web).Follow("Hold it to its addresses").Press("Hold it to its addresses").At(web)
+	optioned(s, 100, func(o entry) { o["enable"] = 0 })
+	b.Open(web + "/firewall").Lacks("has no list of addresses").Has("Only the provider can switch it off again.")
+
+	// A container always has the address in its configuration.
+	s.Lab.Wall(102, entry{"ipfilter": 1})
+	b.Open(box + "/firewall").Has("So cache-01 can send nothing but what comes from the address in its configuration there any more.")
 }
 
 func TestSwitchFirewallOn(t *testing.T) {

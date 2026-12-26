@@ -72,6 +72,7 @@ func firewallFacts(f firewall) ui.Facts {
 }
 
 func ruleRows(v *visit, m machine, f firewall, may bool) (rows []ui.Row) {
+	list := f.mark()
 	for i, r := range f.rules {
 		place := strconv.Itoa(i)
 		state := ui.State(ui.On, "Counts")
@@ -86,7 +87,7 @@ func ruleRows(v *visit, m machine, f firewall, may bool) (rows []ui.Row) {
 		if may && r.ours() == "" {
 			row.Acts = []ui.Button{{Word: "Change", To: m.page("firewall", "rules", place)}}
 			if i > 0 {
-				row.Acts = append(row.Acts, ui.Button{Word: "Up", Post: v.sends(m.page("firewall", "rules", place, "up"), r.about())})
+				row.Acts = append(row.Acts, ui.Button{Word: "Up", Post: v.sends(m.page("firewall", "rules", place, "up"), f.raises(i, list)...)})
 			}
 			row.Acts = append(row.Acts, ui.Button{Word: "Delete", To: m.page("firewall", "rules", place, "delete"), Asks: true})
 		}
@@ -103,7 +104,7 @@ func said(text string) templ.Component {
 	return ui.Text(text)
 }
 
-templ firewallPage(v *visit, m machine, f firewall) {
+templ firewallPage(v *visit, m machine, f firewall, stopped []string) {
 	{{ post := v.sends("", ui.Value{Name: "was", Value: f.mark()}) }}
 	if f.on() {
 		@ui.Head{Title: "What else comes in to " + m.Name, Back: m.link(m.Name)}
@@ -119,7 +120,7 @@ templ firewallPage(v *visit, m machine, f firewall) {
 		@ui.Question{
 			Title:   "Switch the firewall of " + m.Name + " on?",
 			Back:    m.link(m.Name),
-			Changes: f.wakesUp(m),
+			Changes: f.wakesUp(m, stopped),
 			Answer:  "Everything else",
 			Under:   "What comes in and fits none of the rules.",
 			Post:    post,
@@ -153,20 +154,20 @@ templ newRulePage(v *visit, m machine, f firewall) {
 		if !f.on() {
 			@ui.Note{Kind: ui.Care, Title: "The firewall of " + m.Name + " is off.", Text: "The rule counts only after you have switched it on."}
 		}
-		@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Add the rule"}, Beside: m.link("Leave it as it is")}.With() {
-			@ruleForm(v, m, rule{Type: "in", Action: "ACCEPT", Enable: 1})
+		@ui.Form{Post: v.sends("", ui.Value{Name: "list", Value: f.mark()}), Wrong: v.wrong(), Do: ui.Button{Word: "Add the rule"}, Beside: m.link("Leave it as it is")}.With() {
+			@ruleForm(v, m, f, rule{Type: "in", Action: "ACCEPT", Enable: 1})
 		}
 	}
 }
 
-templ rulePage(v *visit, m machine, r rule) {
+templ rulePage(v *visit, m machine, f firewall, r rule) {
 	@ui.Head{Title: v.title, Back: m.link(m.Name)}
 	@ui.Part{Title: "Rule " + strconv.Itoa(r.Pos+1), Under: r.whole()}.With() {
 		@ui.Form{Post: v.sends("", r.about()), Wrong: v.wrong(), Do: ui.Button{Word: "Change it"}, Beside: m.link("Leave it as it is")}.With() {
 			if more := r.besides(); more != "" {
 				@ui.Note{Kind: ui.Busy, Title: "This rule also has " + more + ".", Text: "That stays, because this page cannot change it."}
 			}
-			@ruleForm(v, m, r)
+			@ruleForm(v, m, f, r)
 		}
 	}
 }
@@ -182,7 +183,7 @@ func (r rule) besides() string {
 	return strings.Join(out, " and ")
 }
 
-templ ruleForm(v *visit, m machine, r rule) {
+templ ruleForm(v *visit, m machine, f firewall, r rule) {
 	if r.Type != "group" {
 		<div class="pair">
 			@v.field(ui.Field{Name: "type", Label: "Which traffic", Value: r.Type, Options: []ui.Option{{Value: "in", Word: "What comes in"}, {Value: "out", Word: "What goes out"}}})
@@ -195,7 +196,7 @@ templ ruleForm(v *visit, m machine, r rule) {
 		<div class="pair">
 			@v.field(ui.Field{Name: "proto", Label: "Protocol", Value: r.Proto, Options: protocols(r.Proto)})
 			@v.field(ui.Field{Name: "dport", Label: "Ports", Value: r.Dport, Hint: "Such as 443 or 80,8000:8100. Empty means all."})
-			@v.field(ui.Field{Name: "iface", Label: "Card", Value: r.Iface, Options: cardOptions(v, m, r.Iface)})
+			@v.field(ui.Field{Name: "iface", Label: "Card", Value: r.Iface, Options: cardOptions(v, m, r.Iface), Hint: f.apart()})
 		</div>
 	}
 	@v.field(ui.Field{Name: "comment", Label: "Note", Value: r.Comment, Longest: 200, Hint: "What it is for."})

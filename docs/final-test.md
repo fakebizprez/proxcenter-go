@@ -76,6 +76,8 @@ Start with a cluster that holds only test guests.
    - Measure how long a round of the job takes with all guests: it reads about eight paths for each, every five minutes.
    - In the portal, block the outbound traffic of a machine that runs, with one allowed destination, and see that names are found, that destination answers and nothing else does. Then take an extra address away that the machine uses: the page asks first, and the address stops.
    - Sign in as a Tenant Admin. Add a rule whose note starts with spaces and `[pc-wall]`, and one with a line break in it, by hand with `curl`: both must be refused. Then add, move and delete a rule of your own on the page of a machine with a wall, while somebody else changes the list in Proxmox: one of the two is refused, and no rule of the wall is hit.
+   - Switch script off in the browser, and press “Add the rule” and “Up” twice, as fast as you can. There is one rule, and it has moved once. Then write a rule with a list of addresses, a range, a macro and ports by name, and compare what Proxmox stored: the stand-in checks none of these.
+   - Take the filter, the policy for what goes out and a list away in Proxmox, one after another. The page of the machine must say each time what does not hold any more.
    - Measure how long a round of the job takes with all guests: it reads about ten paths for each, every five minutes. Then measure a creation in a network where many guests ask for a lease, because each of them loses the new address first.
 7. **Backups:** open the files of a backup, put one back through the agent and one over SSH, and let a restore drill run.
 8. **Ceph:** set it up from the app, then remove and add a disk, a monitor and a filesystem.
@@ -106,6 +108,8 @@ These came over from the original as they were:
 - A storage that a Backup Server binding makes works only with port 8007.
 - The version check asks GitHub about the original project.
 - One Prometheus for several clusters mixes namespaces of the same name when it has no label for the cluster.
+
+This one is ours: a Tenant Admin may change every firewall rule of the own guests that has no mark of ours, also one that you wrote by hand. `docs/install.md` tells providers where a rule belongs that has to stay. If that is not enough, the rules that are there at the update could get a mark, or `vm.firewall` could go out of the built-in role.
 
 ## Known limits
 

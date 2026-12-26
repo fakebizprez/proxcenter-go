@@ -181,6 +181,7 @@ func firewallFacts(f firewall) ui.Facts {
 }
 
 func ruleRows(v *visit, m machine, f firewall, may bool) (rows []ui.Row) {
+	list := f.mark()
 	for i, r := range f.rules {
 		place := strconv.Itoa(i)
 		state := ui.State(ui.On, "Counts")
@@ -195,7 +196,7 @@ func ruleRows(v *visit, m machine, f firewall, may bool) (rows []ui.Row) {
 		if may && r.ours() == "" {
 			row.Acts = []ui.Button{{Word: "Change", To: m.page("firewall", "rules", place)}}
 			if i > 0 {
-				row.Acts = append(row.Acts, ui.Button{Word: "Up", Post: v.sends(m.page("firewall", "rules", place, "up"), r.about())})
+				row.Acts = append(row.Acts, ui.Button{Word: "Up", Post: v.sends(m.page("firewall", "rules", place, "up"), f.raises(i, list)...)})
 			}
 			row.Acts = append(row.Acts, ui.Button{Word: "Delete", To: m.page("firewall", "rules", place, "delete"), Asks: true})
 		}
@@ -212,7 +213,7 @@ func said(text string) templ.Component {
 	return ui.Text(text)
 }
 
-func firewallPage(v *visit, m machine, f firewall) templ.Component {
+func firewallPage(v *visit, m machine, f firewall, stopped []string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -317,7 +318,7 @@ func firewallPage(v *visit, m machine, f firewall) templ.Component {
 			templ_7745c5c3_Err = ui.Question{
 				Title:   "Switch the firewall of " + m.Name + " on?",
 				Back:    m.link(m.Name),
-				Changes: f.wakesUp(m),
+				Changes: f.wakesUp(m, stopped),
 				Answer:  "Everything else",
 				Under:   "What comes in and fits none of the rules.",
 				Post:    post,
@@ -400,13 +401,13 @@ func newRulePage(v *visit, m machine, f firewall) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = ruleForm(v, m, rule{Type: "in", Action: "ACCEPT", Enable: 1}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ruleForm(v, m, f, rule{Type: "in", Action: "ACCEPT", Enable: 1}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Add the rule"}, Beside: m.link("Leave it as it is")}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Form{Post: v.sends("", ui.Value{Name: "list", Value: f.mark()}), Wrong: v.wrong(), Do: ui.Button{Word: "Add the rule"}, Beside: m.link("Leave it as it is")}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -420,7 +421,7 @@ func newRulePage(v *visit, m machine, f firewall) templ.Component {
 	})
 }
 
-func rulePage(v *visit, m machine, r rule) templ.Component {
+func rulePage(v *visit, m machine, f firewall, r rule) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -475,7 +476,7 @@ func rulePage(v *visit, m machine, r rule) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = ruleForm(v, m, r).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ruleForm(v, m, f, r).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -506,7 +507,7 @@ func (r rule) besides() string {
 	return strings.Join(out, " and ")
 }
 
-func ruleForm(v *visit, m machine, r rule) templ.Component {
+func ruleForm(v *visit, m machine, f firewall, r rule) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -560,7 +561,7 @@ func ruleForm(v *visit, m machine, r rule) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = v.field(ui.Field{Name: "iface", Label: "Card", Value: r.Iface, Options: cardOptions(v, m, r.Iface)}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = v.field(ui.Field{Name: "iface", Label: "Card", Value: r.Iface, Options: cardOptions(v, m, r.Iface), Hint: f.apart()}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

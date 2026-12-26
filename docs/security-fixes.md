@@ -207,7 +207,13 @@ The original let every guest of a virtual datacenter send with any address of it
 | An address of a balancer that could not be taken from another guest was given to its machine later, although the caller was told that it failed. | In `backend/walls`: nothing is left of such an attempt, and the job takes an address from others before it gives it to a card. |
 | Zones and the firewall pages could switch off what a wall needs. | In `backend/zones` and `backend/firewall`. |
 | A copy or a restored backup of a machine whose outbound traffic was blocked would have been open. | In `backend/walls`: it is read from the firewall that came with it. |
+| The page of a machine called its outbound traffic blocked, and a card held, although somebody had taken that away in Proxmox. | In `backend/walls` and `backend/portal`: each protection and each card says for itself whether it is in effect. |
+| The untouched form for a new rule opened the whole machine. A rule for the private network opened its port on the public address when it was moved up. | In `backend/portal/firewall.go`: both ask first, and name who reaches what. |
+| A form for a new rule that was sent twice made two. Whoever deleted one of them believed that the port was closed. | In `backend/firewall/tenant.go`: a rule that says what another one says is refused, also when both come at once. |
+| A tenant could fill the file with the rules of a guest, which all nodes share, without end. | In `backend/firewall/tenant.go`: at most 200 rules. |
 | A tenant who may write rules could have written one that passes for ours, or have hit one of ours because the list had changed. | In `backend/firewall/tenant.go`: marks are refused, and every change is bound to the list that its caller saw. |
+
+This one stays, and the provider has to know it: a rule without a mark of ours counts as one of the tenant, also when the provider wrote it by hand. `docs/install.md` says before the update where such a rule belongs.
 
 ## Phase 3
 
