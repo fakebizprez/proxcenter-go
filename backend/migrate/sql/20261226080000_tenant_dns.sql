@@ -1,5 +1,6 @@
 -- Domains of tenants on the provider's PowerDNS servers. See docs/tenant-dns.md.
--- All times are in UTC. Records are not here: PowerDNS has them.
+-- All times are in UTC. Records are not here: PowerDNS has them. "found" is what
+-- did not fit when the zones of the server were last compared with "dns_zones".
 CREATE TABLE "dns_servers" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -17,6 +18,7 @@ CREATE TABLE "dns_servers" (
     "paused" BOOLEAN NOT NULL DEFAULT false,
     "looked_at" TIMESTAMP(3),
     "problem" TEXT NOT NULL DEFAULT '',
+    "found" JSONB NOT NULL DEFAULT '[]',
     "created_at" TIMESTAMP(3) NOT NULL,
     "updated_at" TIMESTAMP(3) NOT NULL,
 

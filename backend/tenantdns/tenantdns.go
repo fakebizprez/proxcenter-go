@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/fakebizprez/proxcenter-go/backend/alerts"
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
@@ -51,6 +52,7 @@ func Register(k *api.Kit) {
 		"DELETE": {Do: provider(changeVDCs, removeGrant), Audit: logged("dns_grant", "vdcId", "")},
 	})
 
+	k.Path(servers+"/{id}/zones", map[string]api.Route{"GET": {Do: provider(seeSettings, listOnServer)}})
 	k.Path(servers+"/{id}/held/{name}", map[string]api.Route{"DELETE": {Do: provider(changeVDCs, endHold), Audit: &audit.Route{Category: "dns", ResourceType: "dns_zone", ResourceParam: "name", Action: "release"}}})
 
 	const zones = "/api/v1/vdcs/{id}/dns/zones"
@@ -72,6 +74,9 @@ func Register(k *api.Kit) {
 		"PUT":    {Do: on(manage, setRecords), Token: "dns-record-set", Audit: logged("dns_record", "zoneId", "")},
 		"DELETE": {Do: on(manage, removeRecords), Token: "dns-record-delete", Audit: logged("dns_record", "zoneId", "")},
 	})
+
+	k.Background(watch(k))
+	alerts.Also(k, "dns", findingsOf(k))
 }
 
 // makes tells what a request with a key is about.

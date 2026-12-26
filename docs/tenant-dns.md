@@ -152,7 +152,7 @@ Migration `20261226080000_tenant_dns.sql`, all times in UTC:
 
 | Table | Holds |
 |---|---|
-| `dns_servers` | the settings above, `api_key_enc`, paused, last look, problem |
+| `dns_servers` | the settings above, `api_key_enc`, paused, last look, problem, and what the last comparison found |
 | `dns_grants` | vDC (one server each), server, limit, parents |
 | `dns_zones` | server, vDC, name, mark, state, basis, proof value and its end, last look, when the request went out, problem, made by whom |
 | `dns_links` | zone or reverse zone, name, type, kind and id of what it follows, what we wrote, whether it is due, problem |
@@ -163,8 +163,8 @@ Zones and grants go with their vDC. A server can be deleted while there are only
 ## When something goes wrong
 
 - **No answer from PowerDNS.** A refused connection and a 4xx changed nothing. After anything else the server looks. A zone with our mark is made. A set that is as asked is written. Otherwise the answer is 502 `DNS_NOT_SURE`, and because the request may still arrive, that name cannot be changed for two minutes. For a record, the server only has that in memory. A second creation is safe: PowerDNS says 409, and the mark says whether it is ours.
-- **The server stops halfway.** A job (lease `tenant-dns`) looks each minute at rows that are `making` or `removing` for longer than a minute. It only finds out and writes down the result. It never creates or deletes a zone by itself. It also writes the records that are due.
-- **Each hour** the job reads the list of each server once and compares. What it finds is shown, and the provider gets an alert (`alerts.Also`):
+- **The server stops halfway.** A job (lease `tenant-dns`) looks each minute at rows that are `making` or `removing` for longer than a minute. It only finds out and writes down the result: a zone that is not there two minutes after the request went out goes back to `waiting`, and one that is still there back to `active`, each with its problem. It never creates or deletes a zone by itself. With the step for following it also writes the records that are due. It touches nothing, not even its lease, while there is no DNS server.
+- **Each hour** the job reads the list of each server once and compares, also of one that is paused. After a list it could not read it tries again each minute, and what it found before still counts. What it finds is shown, and the provider gets an alert (`alerts.Also`), also when a server does not answer:
 
 | Found | Then |
 |---|---|
@@ -172,7 +172,7 @@ Zones and grants go with their vDC. A server can be deleted while there are only
 | The zone is gone | `DNS_ZONE_MISSING`. Nothing is written. Deleting takes only our row away |
 | The zone has another mark | `DNS_ZONE_FOREIGN`. It is neither changed nor deleted |
 | A zone with our mark and no row | The provider sees it, and can give it to a vDC |
-| A zone above or below one of a tenant | The provider sees both |
+| A zone above or below one of a tenant, or a variant of it | The provider sees both. The zone of the provider above a parent domain does not count |
 
 - **Deleting a zone** needs its name typed, or the answer is `DNS_NAME_DIFFERS`. One with another mark stays, and a tenant keeps the entry. When the provider deletes it here, only our row goes. It takes the domain off the net, mail too, so the page says that and offers the file first. For a name below a parent domain, the transaction that takes our row away also writes the hold, also when the provider had vouched for the name.
 - **Deleting a vDC** is refused while it has a zone that is not `waiting`, with the names. A tenant cannot be deleted while it has a vDC, so no zone is ever left without an owner. This package adds a query for these zones to the list in `backend/vdc/uses.go`. `remove` in `backend/vdcadmin` asks that list with `vdc.Uses` before anything else, because `checkEmpty` can already change the pool in Proxmox, and again in the last transaction. Held names keep no vDC from going. A grant or a server cannot be deleted either while zones use it, and a lower limit takes nothing away.
