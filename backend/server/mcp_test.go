@@ -31,7 +31,7 @@ func (b bearer) RoundTrip(r *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(r)
 }
 
-// backupServer stands in for a Proxmox Backup Server with one backup.
+// backupServer stands in for a Proxmox Backup Server with three backups.
 func backupServer(t *testing.T) string {
 	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		answer := any([]any{})
@@ -39,7 +39,8 @@ func backupServer(t *testing.T) string {
 		case strings.HasSuffix(r.URL.Path, "/admin/datastore"):
 			answer = []any{map[string]any{"store": "main"}}
 		case strings.HasSuffix(r.URL.Path, "/snapshots"):
-			answer = []any{map[string]any{"backup-type": "vm", "backup-id": "100", "backup-time": 1765756800, "size": 5}}
+			answer = []any{map[string]any{"backup-type": "vm", "backup-id": "100", "backup-time": 1765756800, "size": 5},
+				map[string]any{"backup-type": "vm", "backup-id": "101", "backup-time": 1765756700, "size": 5}, map[string]any{"backup-type": "vm", "backup-id": "102", "backup-time": 1765756600, "size": 5}}
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": answer})
 	}))
@@ -155,6 +156,11 @@ func TestEveryToolHasItsRoute(t *testing.T) {
 		if _, isList := properties["limit"]; isList != (answer["total"] != nil) || slices.Contains(filled, name) && answer["total"] == 0.0 {
 			t.Errorf("%s: its list is not where the row says: %.500s", name, text)
 		}
+	}
+	// The route of the backups cuts the list itself.
+	text, second := use("list_backups", map[string]any{"server": "pbs", "start": 1, "limit": 1})
+	if second["total"] != 3.0 || second["next"] != 2.0 || !strings.Contains(text, `"backupId":"101"`) || strings.Contains(text, `"backupId":"100"`) || strings.Contains(text, `"backupId":"102"`) || strings.Contains(text, "pagination") {
+		t.Errorf("the second backup: %s", text)
 	}
 	if text, _ := use("get_inventory", nil); strings.Contains(text, `"guests"`) {
 		t.Errorf("get_inventory has the guests: %s", text)

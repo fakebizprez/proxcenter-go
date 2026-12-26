@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"cmp"
 	"context"
 	"crypto/hkdf"
 	"crypto/hmac"
@@ -288,12 +289,15 @@ func (q *asks) fill(t *tool, g given, target any, hide []string) string {
 		name := strings.Trim(m, "{}")
 		if arg, ok := strings.CutPrefix(name, "args."); ok {
 			v, there := g.args[arg]
-			if !there {
-				return t.missing(arg)
+			if missing := t.missing(arg); !there || v == "" && missing != "" {
+				return cmp.Or(missing, "not given")
 			}
 			return plain(v, hide)
 		}
 		for path := range strings.SplitSeq(name, "|") {
+			if !strings.HasPrefix(path, "data.") {
+				return path
+			}
 			if v := valueAt(target, path); v != nil && v != "" {
 				if s, ok := v.(string); ok {
 					v = cut(s, longestName)
@@ -305,13 +309,14 @@ func (q *asks) fill(t *tool, g given, target any, hide []string) string {
 	})
 }
 
+// missing is what a question says of an argument that is not given.
 func (t *tool) missing(name string) string {
 	for _, a := range t.args {
-		if a.name == name && a.missing != "" {
+		if a.name == name {
 			return a.missing
 		}
 	}
-	return "not given"
+	return ""
 }
 
 // plain writes a value into a question so that it cannot pass for the text

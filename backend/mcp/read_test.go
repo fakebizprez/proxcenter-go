@@ -11,6 +11,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/cluster"
 	"github.com/fakebizprez/proxcenter-go/backend/firewall"
@@ -34,10 +35,10 @@ type world struct {
 	one, two *lab.Cluster
 }
 
-func newWorld(t *testing.T) *world {
+func newWorld(t *testing.T, more ...func(*api.Kit)) *world {
 	t.Helper()
 	w := &world{one: lab.New(t, "a", map[string]*lab.Vault{"vault": {}}), two: lab.New(t, "b", nil)}
-	w.stand = newStand(t, guests.Register, provision.Register, cluster.Register, firewall.Register, fleet.Register, inventory.Register, tasks.Register, nodes.Register, vdc.Register)
+	w.stand = newStand(t, append(more, guests.Register, provision.Register, cluster.Register, firewall.Register, fleet.Register, inventory.Register, tasks.Register, nodes.Register, vdc.Register)...)
 	if err := seed.Run(t.Context(), w.DB); err != nil {
 		t.Fatal(err)
 	}

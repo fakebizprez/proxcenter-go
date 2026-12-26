@@ -27,7 +27,7 @@ import (
 // super admin called root.
 func New(t *testing.T) *api.Kit {
 	t.Helper()
-	k := serve(t, pgtest.New(t))
+	k := On(t, pgtest.New(t))
 	Exec(t, k,
 		`INSERT INTO tenants (id, slug, name, created_at, updated_at) VALUES ('default', 'default', 'Provider', now(), now()) ON CONFLICT DO NOTHING`,
 		`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('role_super_admin', 'Super Admin', true, now(), now()) ON CONFLICT DO NOTHING`,
@@ -40,14 +40,15 @@ func New(t *testing.T) *api.Kit {
 // Restart returns a server on the same database that remembers nothing.
 func Restart(t *testing.T, k *api.Kit) *api.Kit {
 	t.Helper()
-	next := serve(t, k.DB)
+	next := On(t, k.DB)
 	if err := next.Keys.Refresh(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	return next
 }
 
-func serve(t *testing.T, db *pgxpool.Pool) *api.Kit {
+// On returns one more server on a database.
+func On(t *testing.T, db *pgxpool.Pool) *api.Kit {
 	t.Helper()
 	log := slog.New(slog.DiscardHandler)
 	getenv := func(name string) string { return map[string]string{"APP_SECRET": "unit-secret"}[name] }

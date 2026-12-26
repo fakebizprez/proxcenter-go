@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"io"
 	"maps"
+	"net/http"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -195,6 +197,54 @@ func TestConfirm(t *testing.T) {
 	}
 }
 
+// TestConfirmOnTwoServers uses one confirmation on two servers with one database,
+// which is what happens while one takes over from the other.
+func TestConfirmOnTwoServers(t *testing.T) {
+	var deleted atomic.Int32
+	both := make(chan struct{}, 2) // so that they begin together
+	routes := func(k *api.Kit) {
+		k.Path("/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/config", map[string]api.Route{"GET": {Token: guestEntry, Do: func(c *api.Call) error {
+			return c.JSON(http.StatusOK, map[string]any{"data": map[string]any{"hostname": "box", "digest": "d"}})
+		}}})
+		k.Path("/api/v1/connections/{id}/guests/{type}/{node}/{vmid}", map[string]api.Route{"DELETE": {Token: "vm-delete", NoAudit: "a test", Do: func(c *api.Call) error {
+			deleted.Add(1)
+			return c.JSON(http.StatusOK, map[string]any{"success": true})
+		}}})
+	}
+	one := newStand(t, routes)
+	two := standOf(t, apitest.On(t, one.DB), routes)
+	apitest.Connect(t, one.Kit, "c1", "https://c1.example.test:8006", "x")
+	id, secret := one.token("default", "root", nil, "vms:read", "vms:delete")
+	one.open(id, askDangerous)
+	a, b := one.agent(secret), two.agent(secret)
+	for round := range 10 {
+		args := map[string]any{"guest": box}
+		args["confirm"] = question(t, one.use(a, "delete_guest", args)).Confirm
+		answers := make(chan string, 2)
+		for _, agent := range []*sdk.ClientSession{a, b} {
+			go func() {
+				both <- struct{}{}
+				for len(both) < 2 {
+					time.Sleep(time.Millisecond)
+				}
+				r, err := agent.CallTool(context.Background(), call("delete_guest", args))
+				if err != nil {
+					answers <- err.Error()
+					return
+				}
+				answers <- textOf(r)
+			}()
+		}
+		got := []string{<-answers, <-answers}
+		<-both
+		<-both
+		slices.Sort(got)
+		if !strings.Contains(got[0], "used before") || got[1] != `{"success":true}` || deleted.Load() != int32(round+1) {
+			t.Fatalf("round %d: %q, and %d deletions", round, got, deleted.Load())
+		}
+	}
+}
+
 // TestConfirmEnds lets a confirmation become too old.
 func TestConfirmEnds(t *testing.T) {
 	w := newWorld(t)
@@ -229,8 +279,8 @@ func TestEveryChangeAsks(t *testing.T) {
 	if want := `Use start_guest on "box" (` + box + `).`; q.Will != want {
 		t.Errorf("asks %q, want %q", q.Will, want)
 	}
-	q2 := question(t, w.use(a, "change_guest", map[string]any{"guest": box, "cores": 4, "tags": "a\"b\u200b\n"}))
-	if want := `Use change_guest on "box" (` + box + `), with tags = a'b\u200b\u000a, cores = 4.`; q2.Will != want {
+	q2 := question(t, w.use(a, "change_guest", map[string]any{"guest": box, "cores": 4, "hostname": "a\"b\u200b\n"}))
+	if want := `Use change_guest on "box" (` + box + `), with hostname = a'b\u200b\u000a, cores = 4.`; q2.Will != want {
 		t.Errorf("asks %q, want %q", q2.Will, want)
 	}
 	// The scope for backups does not open the configuration, so there is no name.

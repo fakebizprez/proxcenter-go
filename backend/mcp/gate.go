@@ -26,6 +26,7 @@ type visit struct {
 	secret  string
 	caller  principal.Principal
 	setting setting // once offered has read it
+	place   *place  // once the tool has one
 }
 
 type visitKey struct{}
@@ -72,6 +73,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		web.Fail(w, http.StatusBadRequest, "Send one call in each request")
 		return
 	}
+	if body, err = oneCall(body); err != nil {
+		web.Fail(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	audit.SetActor(r.Context(), audit.Actor{TokenID: caller.TokenID, Tenant: caller.Tenant})
 	secret, _ := apitoken.SecretOf(r)
 	v := &visit{r: r, secret: secret, caller: caller}
@@ -116,9 +121,10 @@ func (s *server) only(next sdk.MethodHandler) sdk.MethodHandler {
 				}
 			}
 		}()
+		if offers[method] == nil {
+			return nil, &jsonrpc.Error{Code: jsonrpc.CodeMethodNotFound, Message: fmt.Sprintf("%q is not supported: this server has only tools", method)}
+		}
 		switch method {
-		case "initialize", "server/discover", "ping", "notifications/initialized", "notifications/cancelled", "notifications/progress", "notifications/roots/list_changed":
-			return next(ctx, method, r)
 		case "tools/list":
 			offered, err := s.offered(ctx, visitOf(ctx))
 			if err != nil {
@@ -144,9 +150,8 @@ func (s *server) only(next sdk.MethodHandler) sdk.MethodHandler {
 				// As for a name that is nowhere.
 				return nil, &jsonrpc.Error{Code: jsonrpc.CodeInvalidParams, Message: fmt.Sprintf("unknown tool %q", name)}
 			}
-			return next(ctx, method, r)
 		}
-		return nil, &jsonrpc.Error{Code: jsonrpc.CodeMethodNotFound, Message: fmt.Sprintf("%q is not supported: this server has only tools", method)}
+		return next(ctx, method, r)
 	}
 }
 

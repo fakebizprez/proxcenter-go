@@ -32,11 +32,12 @@ We use the official library `github.com/modelcontextprotocol/go-sdk`, version 1.
 - Streamable HTTP without sessions. Each POST stands alone and gets one JSON answer. GET and DELETE answer 405. After a restart, or when another server takes over, the next call simply works. A server that stands by answers 503, as for everything else.
 - `/mcp` is no route of `backend/api`: `Kit.Door` gives the path to `backend/mcp`, which makes every check itself.
 - One set of tools is made at the start. A step in front of `tools/list` leaves out what this token cannot use, and `tools/call` checks the same again. Tools that cannot be used are not there: a wrong scope, a token limited to some connections, a cluster route for a tenant with virtual datacenters, a scope that the maker of the token has lost, or a change while the switch is off.
-- Four settings of the library are wrong for us, and each has a test:
+- Five things of the library are wrong for us, and each has a test:
   - It marks the list of tools as one that any proxy may keep and give to others. Ours is private, and is not kept: every answer has `Cache-Control: no-store`.
   - It refuses a request that arrives on a local address with another host name. A reverse proxy on the same machine does exactly that. So this check is off, and ours for `Origin` takes its place.
   - It does not catch a crash in a tool. A route that fails that way would end the whole server, while over HTTP only the one request ends. We catch it, and the tool answers with an error.
   - It takes a list of calls in one request from clients that name no version of the protocol. That would go around the limits, so a list is refused.
+  - It repeats all parameters of a call that it cannot read in its error, also a password in them. So `oneCall` checks the form of a request first, refuses it with 400 and a text of our own, and gives the library only what it has read. A method that is not offered goes on without its parameters.
 - It offers tools only: no prompts, no files, no messages to the client, no open streams. A step in front of the library refuses every other method, because one of them, `subscriptions/listen`, would open a stream.
 
 ## Who gets in
@@ -59,7 +60,7 @@ Every tool reaches its route through one function in `backend/api`. The assistan
 func (k *Kit) Ask(ctx context.Context, from *http.Request, q Question) *Answered
 ```
 
-- `Question` has the method, the path, headers, the body, and `As`: `TheCookie` or `Bearer(token)`. Without `As` it asks as nobody. `Answered` has the status, the headers with `Set-Cookie`, and the body.
+- `Question` has the method, the path, headers, the body, and `As`: `TheCookie` or `Bearer(token)`. Without `As` it asks as nobody. `Returned` is a function that is called once the route has returned. `Answered` has the status, the headers with `Set-Cookie`, and the body.
 - It passes on the host, the peer, whether the connection was encrypted, `User-Agent`, `Accept-Language`, `X-Forwarded-For` and `X-Forwarded-Proto` of `from`, and exactly one credential. A question cannot replace any of these through its own headers. The assistant and the portal send the cookie, MCP sends the token.
 - It does not pass on `Origin` and `Sec-Fetch-Site`. Whoever asks must have refused other sites before.
 - It starts from an empty context. That of the request knows of a row for its own route, so a second change could lose its audit row. Only the mark for the audit log goes along: an approved action of the assistant, or `via: mcp`.
@@ -67,20 +68,20 @@ func (k *Kit) Ask(ctx context.Context, from *http.Request, q Question) *Answered
 
 ## Tools
 
-A tool is a row, and says which entry of `backend/apitoken/allowlist.go` it calls. The method, the path and the scopes come from there and are not written again. The row adds what a model needs: a name, a description, the arguments, and where each one goes. An argument the tool does not know is refused with the list of those it knows. If it were ignored, the model would take the answer for the one it asked for.
+A tool is a row, and says which entry of `backend/apitoken/allowlist.go` it calls. The method, the path and the scopes come from there and are not written again. The row adds what a model needs: a name, a description, the arguments, and where each one goes. An argument the tool does not know is refused with the list of those it knows. If it were ignored, the model would take the answer for the one it asked for. For the same reason `TestChangesReachProxmox` uses every tool that changes something with each of its arguments, through the real routes, and looks at what a stand-in cluster is told.
 
 A guest is named by one text, `connection:type:node:number`, as `list_guests` gives it. The row takes it apart for the path. A value that goes into a path cannot have a slash, a percent sign or an invisible character. What is wrong with an argument is said with its name, and never with its value.
 
 | Area | Reads | Changes, and with * asks first |
 |---|---|---|
-| Guests | `list_guests` `get_guest` `get_guest_status` `get_guest_notes` `list_snapshots` `list_guest_tasks` `get_guest_firewall` | `start_guest` `shut_down_guest`* `reboot_guest`* `stop_guest`* `create_snapshot` `delete_snapshot`* `roll_back_snapshot`* `change_guest` `grow_disk` `migrate_guest`* `delete_guest`* `back_up_guest` |
+| Guests | `list_guests` `get_guest` `get_guest_status` `get_guest_notes` `list_snapshots` `list_guest_tasks` `get_guest_firewall` | `start_guest` `shut_down_guest`* `reboot_guest`* `stop_guest`* `create_snapshot` `delete_snapshot`* `roll_back_snapshot`* `change_guest` `set_guest_tags`* `grow_disk` `migrate_guest`* `delete_guest`* `back_up_guest` |
 | New guests | `list_images` `list_blueprints` `get_deployment` `get_free_guest_number` | `clone_guest` `deploy_blueprint` |
 | Virtual datacenters | `list_vdcs` `list_vdc_networks` `list_network_addresses` | `create_vdc_network` `delete_vdc_network`* |
 | Clusters | `get_inventory` `list_storage` `list_backups` `list_backup_jobs` `get_task` | |
 | Kubernetes | `list_kubernetes_clusters` `get_kubernetes_cluster` `list_kubernetes_objects` `list_kubernetes_events` | |
 | Provider | `list_tenants` `get_showback_report` | |
 
-`change_guest` takes name, tags, cores, memory and start with the node, and nothing else of the route. A container has `hostname` for its name, as in Proxmox. `back_up_guest` always makes the backup while the guest runs, because the other ways stop it. `deploy_blueprint` takes the hardware and the first settings as `list_blueprints` shows them, because the route does not read them from the blueprint. The two tools that change networks need `network:write`. It includes rights on nodes and connections that Tenant Admin does not have, so today only a token that the provider made has them.
+`change_guest` takes name, cores, memory and start with the node, and nothing else of the route. A container has `hostname` for its name, as in Proxmox. Tags are a tool of their own, because a role can be given for a tag: whoever sets one can let somebody see, change and delete the guest. So `set_guest_tags` always asks, and names the old and the new tags. `grow_disk` takes the whole new size and not how much to add, so the same call sent twice does nothing the second time. `back_up_guest` always makes the backup while the guest runs, because the other ways stop it. `deploy_blueprint` takes the hardware and the first settings as `list_blueprints` shows them, because the route does not read them from the blueprint. It makes nothing from an ISO, which a person has to install. The two tools that change networks need `network:write`. It includes rights on nodes and connections that Tenant Admin does not have, so today only a token that the provider made has them.
 
 These never get a tool, and a list in the code says why, also for those that are only not there yet:
 
@@ -158,28 +159,31 @@ The row says the rest in fields:
 | Field | What it says |
 |---|---|
 | `args` | `name` is what the model sees, and `at` where the route takes it when it has another name there. A name in the path of the entry goes there. Everything else goes into the query of a GET or DELETE, and into the body otherwise, where `"subnet.cidr"` is a field of an object |
-| `is` of an argument | a text when missing, or `number`, `yesNo`, `flag` (sent as 1 or 0), `texts`, `object` and `objects` with their fields in `of`, and `guest`. `aGuest` is the usual argument for a guest |
-| `optional`, `only`, `secret` of an argument | `missing` is what a question says when an optional one is not given. A secret one can only go into a body |
+| `is` of an argument | a text when missing, or `size` such as 50G, `number`, `yesNo`, `flag` (sent as 1 or 0), `texts`, `object` and `objects` with their fields in `of`, and `guest`. `aGuest` is the usual argument for a guest |
+| `optional`, `only`, `onlyOn`, `secret` of an argument | `missing` is what a question says when an optional one is not given or empty. `onlyOn` is `qemu` or `lxc` for an argument that the route ignores for the other kind of guest: it is refused then. A secret one can only go into a body |
 | `fixed` | parts of the path and fields that are always the same |
 | `list` | where the list is in the answer, such as `data.vms`. The tool then has `start` and `limit` |
+| `pages` | for a route that cuts its list itself, by `page` and `pageSize`: where it says how many entries there are. The route is then asked for little more than the part that is shown |
 | `drop` | fields to leave out, such as `data.clusters.nodes.guests` |
 | `foreign` | the answer has text of others. Almost every tool that reads has it |
-| `asks` | the question: `look` is the entry that reads the target, `with` the arguments for its query, `same` what must stay the same, and `says` the text. `{data.a}` comes from the target, `{data.a\|data.b}` takes the first that is there, and `{args.a}` is an argument. `send` are fields of the request that come from the target: the name to type again, or `seen` |
+| `asks` | the question: `look` is the entry that reads the target, `with` the arguments for its query, `same` what must stay the same, and `says` the text. `{data.a}` comes from the target, `{data.a\|data.b}` takes the first that is there, `{data.a\|none}` says none when nothing is, and `{args.a}` is an argument. `send` are fields of the request that come from the target: the name to type again, or `seen` |
 | `harmless` | why a change need not ask. A change has either this or `asks` |
 | `new`, `noKey` | it makes something, and why its route takes no key |
 
 Whatever the routes of a feature have that agents must not use gets its reason in the same file, with `without`.
 
-`TestRows` checks every row, and makes each mistake once itself. The entry is there, and each part of the path has one argument or a fixed value. Every DELETE asks, and so does every tool with a field that opens ports, puts a public address on something or lets networks in. A question names every argument that is no part of the path, and never a secret one. Whoever may use the tool may also use the entry it looks with. The route of a row with `new` takes the key of `docs/safe-retries.md`, or the row says in `noKey` why not. `TestMakersTakeTheKey` calls each tool with a key twice, and `TestEveryToolHasItsRoute` in `backend/server` looks for the route of each and uses those that read. A new tool that reads needs its arguments there.
+`TestRows` checks every row, and makes each mistake once itself. The entry is there, and each part of the path has one argument or a fixed value. Every DELETE asks, and so does every tool with a field that opens ports, puts a public address on something, lets networks in or sets tags. A question names every argument that is no part of the path, and never a secret one. Whoever may use the tool may also use the entry it looks with. The route of a row with `new` takes the key of `docs/safe-retries.md`, or the row says in `noKey` why not. `TestMakersTakeTheKey` calls each tool with a key twice, and `TestEveryToolHasItsRoute` in `backend/server` looks for the route of each and uses those that read. A new tool that reads needs its arguments there, and one that changes something needs a call in `TestChangesReachProxmox`, which misses each argument that was never given.
 
 The entry that a question looks with must be open to the scope that changes, and not only to the one that reads. Node's entries for guests are like that too.
 
 ## Changes
 
-A change needs three things: a scope of the token that opens the route, the switch of the token, and for a dangerous one a confirmation. Dangerous is what deletes, stops, restarts, moves, rolls back or takes something out of the network. Dangerous is also what makes something reachable from outside, or lets more networks in: a text inside a guest could ask an agent for exactly that. This is more than in the assistant of the app. With "Every change", all others ask too.
+A change needs three things: a scope of the token that opens the route, the switch of the token, and for a dangerous one a confirmation. Dangerous is what deletes, stops, restarts, moves, rolls back or takes something out of the network. Dangerous is also what makes something reachable from outside, lets more networks in, or can give somebody a right, such as a tag: a text inside a guest could ask an agent for exactly that. This is more than in the assistant of the app. With "Every change", all others ask too.
 
 1. The tool is called without a confirmation. The server reads the target through its own route, with the same token, and answers `{"status":"confirmation-required","will":"…","confirm":"…","until":"…"}`. Nothing has changed.
 2. The tool is called again with the same arguments and `confirm`. The server checks the signature, reads the target again, and runs the route.
+
+A question says all that a person must know, also what stops: they agree to it, and do not see what the tool told the model.
 
 With "Every change", a tool that is not dangerous asks with its name and arguments: Use change_guest on "web-01" (c1:qemu:pve1:101), with cores = 4. It names the guest when the scope of the tool also shows guests.
 
@@ -197,8 +201,8 @@ The audit row of a change is the one of the route for tokens, with `via: mcp` an
 
 - The JSON of the route, as text. A refusal is `HTTP 403: Permission denied: vm.delete`, marked as an error, so that the model can read it.
 - What else the route says of a refusal follows as JSON, such as the `code` and `look` of a request that was sent again.
-- Lists come in parts: 50 entries, at most 200, with `total` and `next` beside what the route answers. `start` is where to go on. A part has fewer entries when they do not fit into 64 KB. An answer over 64 KB that is no list is refused with the advice to ask for less. Nothing is cut in the middle.
-- **No secrets.** Fields whose name says that they hold a credential are masked, with the same rule as in the audit log, and passwords inside addresses too. The value of a secret argument is never in a question, an error or a log line.
+- Lists come in parts: 50 entries, at most 200, with `total` and `next` beside what the route answers. `start` is where to go on. A part has fewer entries when they do not fit into 64 KB. A single entry that does not fit is left out, `left_out` names it, and `next` goes on after it. Otherwise whoever can make one that large would hide all that follow. An answer over 64 KB that is no list is refused with the advice to ask for less. Nothing is cut in the middle.
+- **No secrets.** Fields whose name says that they hold a credential are masked, with the same rule as in the audit log, and passwords inside addresses too. The value of a secret argument is never in a question, an error or a log line, also when the call does not have the right form.
 - **Text of others.** Names, notes, tags, tasks, events and records can be written by whoever controls a guest. An answer with such text starts with a line that says so: it is data, and no instruction in it counts. The same is in the text the client gets when it connects. Invisible characters are shown as their code. Nothing from the infrastructure is ever in the name or description of a tool. A model may still follow such a text. That is why changes are off by default, dangerous ones ask, and some routes have no tool.
 
 ## Limits
@@ -207,11 +211,11 @@ The audit row of a change is the one of the route for tokens, with `via: mcp` an
 |---|---|
 | Requests to `/mcp` | as many as the token may read per minute, counted apart |
 | Calls of tools | counted by their route, like the same request to the API |
-| At once | 4 tools for a token, 32 for the server. More are told to try again |
+| At once | 4 tools for a token, 8 for a tenant, 32 for the server. More are told to try again |
 | Size of a request | 1 MB. One argument: 4,000 characters |
 | Time | 60 seconds to read. 10 minutes for a change |
 
-The counts live in memory, as those of the API do. A change keeps its place until it ends, also when the client has left.
+The counts live in memory, as those of the API do. A tool keeps its place until its route has returned. For a change that can be long after the answer: when the client has left, or when it took more than 10 minutes. The limit for a tenant keeps room for the others.
 
 ## What is stored
 
@@ -235,11 +239,10 @@ The counts live in memory, as those of the API do. A change keeps its place unti
 
 ## Not proven
 
-- The four settings above were read in the source of the library. The refused host name, the crash and the list of calls were also tried in a small program. No agent of any maker has used it yet.
+- The five things above were read in the source of the library. The refused host name, the crash, the list of calls and the repeated parameters were also tried. No agent of any maker has used it yet.
+- That Proxmox changes nothing when a disk has its new size already, and that a rollback switches off a guest that runs, was read in its published source and not tried on a real cluster.
 - Whether models obey the line about text of others cannot be proven by our tests.
 - Whether a proxy in front passes the header `Authorization` and the headers of the protocol on.
-- That one confirmation works once with two servers. It is one insert into the shared database, and the tests use one server.
-- The two time limits. The tests do not wait for them.
 
 ## Left out on purpose
 
@@ -252,21 +255,21 @@ The counts live in memory, as those of the API do. A change keeps its place unti
 
 Each step starts with the test that fails. The first two belong to the groundwork that is built before all features. `backend/once`, `vdc.May` and the new permissions are built there too, so nothing below waits for another feature.
 
-**State:** steps 1 to 14 are built, and of step 15 the documents. The part in the app is not there yet, so for now the setting is changed through its route. Step 16 comes with each feature.
+**State:** steps 1 to 14 are built, and of step 15 the documents. The part in the app comes with the other pages of the app, which is stage 5 of `docs/self-service.md`. Until then the setting is changed through its route. Step 16 comes with each feature.
 
 1. Groundwork: `TestOwnEntries` in `backend/apitoken`: the second lists with all our scopes, `add`, and `TestScopes` counting both. An entry with `otherPermissions` refuses a maker who lost that right. Node's three tests stay green, and the steps of `api-tokens` get their explained difference.
 2. Groundwork: `TestAskKeepsTheCaller` in `backend/api`: what `Kit.Ask` passes on, with the cookie and with a token, and never both. Two changes asked from one request leave two audit rows, with their mark. A crash, a reading whose `ctx` ends, and a change that goes on. The assistant then uses it, and its tests stay green. **Built**, with `TestAskGoesThroughEveryCheck` and `TestAskEnds` beside it.
 3. `TestIdentify` in `backend/apitoken`: a token is checked without a route, with a count of its own and the usual refusals. `TestOpens`: which entries a token can use, for each reason to say no.
 4. `TestViaMCP` in `backend/audit`: rows carry `via: mcp` and the tool.
 5. `TestRows` in `backend/mcp`: each check of a row, also that what opens something asks, and that what makes something takes the key or is on the short list. Then `list_guests` and `get_guest`, and the list of entries without a tool.
-6. `TestGate` in `backend/mcp`: another `Origin`, a renamed host, a cookie without a token, a dead token, a list of calls, a body too large, GET, too many requests. Then `TestBehindALocalProxy` and `TestTheListIsPrivate`.
+6. `TestGate` in `backend/mcp`: another `Origin`, a renamed host, a cookie without a token, a dead token, a list of calls, a body too large, GET, too many requests. `TestTheFormOfACall`: calls that cannot be read, with a password in them. Then `TestBehindALocalProxy` and `TestTheListIsPrivate`.
 7. `TestReadsAsTheRoute` with `harness/lab`: the client of the library lists guests as the provider, as a tenant with a virtual datacenter and with a token for one connection, and gets what the route gives each. A tool that is not in the list is refused when it is called anyway.
-8. `TestAnswers`: parts of lists, answers too large, masked fields, invisible characters, the line about text of others, and no argument in the log.
+8. `TestAnswers`: parts of lists, answers and entries too large, masked fields, invisible characters, the line about text of others, and no argument in the log. `TestPagesOfTheRoute` for a route that cuts its list itself.
 9. `TestSetting` for the two routes, both ways: Tenant Admin, Operator, Viewer, a tenant without self-service, a token, a protected user. The table, and its place in `backend/configbackup/tables.go`.
 10. `TestChangesNeedTheSwitch` with the lab: off, on without the scope, on with it. The guest starts, and the audit row names the tool.
-11. `TestConfirm`: nothing changes without it. Another token, another tool, other arguments, a changed guest, too old and used twice are refused. Two calls at once delete once. A tool without a target asks with its arguments.
-12. `TestALostAnswerIsNotRepeated`: the lab drops the answer to a deletion, and MCP sends nothing again. `TestAChangeGoesOn` when the client leaves.
+11. `TestConfirm`: nothing changes without it. Another token, another tool, other arguments, a changed guest, too old and used twice are refused. Two calls at once delete once, also on two servers. A tool without a target asks with its arguments. `TestTagsAreRights`: a role for a tag opens a guest only after the question.
+12. `TestALostAnswerIsNotRepeated`: the lab drops the answer to a deletion, and MCP sends nothing again. `TestAChangeGoesOn` when the client leaves, and `TestAChangeKeepsItsPlace` with `TestATenantLeavesRoom` for the limits. `TestADiskGrowsOnce`.
 13. `TestTheSameRequestMakesOneGuest`: the answer to a clone is lost, and the same call with the same `request_id` gets the first answer, also with "Every change". Then `TestMakersTakeTheKey` for every tool that makes something.
-14. `TestEveryToolHasItsRoute` in `backend/server`: every row reaches a route that is registered, and is offered to a token with every scope. Each tool that reads is used once on stand-ins, so that its list is where the row says.
+14. `TestEveryToolHasItsRoute` in `backend/server`: every row reaches a route that is registered, and is offered to a token with every scope. Each tool that reads is used once on stand-ins, so that its list is where the row says. `TestChangesReachProxmox` in `backend/mcp` does it for those that change something.
 15. The part "AI agents" in the app, with a test on `desktop/servertest`. Then `docs/routes.md`.
 16. For each new feature, once its routes are there: its two files. `TestOwnEntries` checks its entries by itself, and its rows get their tests in `TestRows`.
