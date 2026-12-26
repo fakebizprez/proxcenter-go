@@ -1,25 +1,32 @@
 package netguard
 
 import (
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 )
 
-// writers may call the software defined network of a cluster by a path of their
-// own. Only the page "Networks" writes there, for a person who applies later.
+// Only the page "Networks" writes below /cluster/sdn without a note, for a person who
+// applies later. backend/vdcnet writes with cluster.send, which calls the guard.
 var writers = map[string]bool{"netguard": true, "sdn": true}
+
+// readers are the other files that name a path below /cluster/sdn. They only read,
+// so before you add one, see that it does. A write there without a note would pause
+// everybody: use netguard.Guard.Send, or a function of backend/vdcnet.
+var readers = []string{"clusters/choices.go", "clusters/networks.go", "clusters/placement.go", "guests/segments.go", "k8s/k8stest/pve.go", "providerconns/cluster.go"}
 
 // A package that applies by itself, or that changes the network without a note,
 // would finish the work of others or pause everybody with its own.
 func TestOnlyTheGuardApplies(t *testing.T) {
-	const apply = "/cluster/sdn"
-	seen, sends := 0, 0
+	seen, applies := 0, 0
+	named := map[string]bool{}
 	err := filepath.WalkDir("..", func(path string, f fs.DirEntry, err error) error {
 		if err != nil || f.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return err
@@ -29,31 +36,103 @@ func TestOnlyTheGuardApplies(t *testing.T) {
 			return err
 		}
 		seen++
-		area := strings.Split(filepath.ToSlash(path), "/")[1]
-		ast.Inspect(file, func(n ast.Node) bool {
-			switch n := n.(type) {
-			case *ast.BasicLit:
-				text, _ := strconv.Unquote(n.Value)
-				if n.Kind == token.STRING && (text == apply || text == apply+"/") {
-					if area != "netguard" {
-						t.Errorf("%s applies the network of a cluster: use netguard.Guard.Apply", path)
-					}
-					sends++
-				}
-			case *ast.CompositeLit:
-				if !writers[area] && writes(n) {
-					t.Errorf("%s changes the network of a cluster: use netguard.Guard.Send", path)
-				}
-			}
-			return true
-		})
+		found := judge(filepath.ToSlash(path)[len("../"):], file)
+		for _, problem := range found.problems {
+			t.Errorf("%s %s", path, problem)
+		}
+		applies += found.applies
+		if found.reads {
+			named[filepath.ToSlash(path)[len("../"):]] = true
+		}
 		return nil
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if seen < 100 || sends != 1 {
-		t.Errorf("%d files were read, and %d apply", seen, sends)
+	if seen < 100 || applies != 1 {
+		t.Errorf("%d files were read, and %d apply", seen, applies)
+	}
+	for _, path := range readers {
+		if !named[path] {
+			t.Errorf("%s names no path below /cluster/sdn any more, so take it off the list", path)
+		}
+	}
+}
+
+type verdict struct {
+	problems []string
+	applies  int
+	reads    bool // it is on the list of readers, and names a path
+}
+
+func judge(path string, file *ast.File) (out verdict) {
+	const apply = "/cluster/sdn"
+	area, _, _ := strings.Cut(path, "/")
+	ast.Inspect(file, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.BasicLit:
+			text, _ := strconv.Unquote(n.Value)
+			if n.Kind != token.STRING || !strings.Contains(text, apply[1:]) {
+				break
+			}
+			if text == apply || text == apply+"/" {
+				if area != "netguard" {
+					out.problems = append(out.problems, "applies the network of a cluster: use netguard.Guard.Apply")
+				}
+				out.applies++
+			}
+			switch {
+			case writers[area], area == "vdcnet":
+			case slices.Contains(readers, path):
+				out.reads = true
+			default:
+				out.problems = append(out.problems, "names "+text+", see readers in backend/netguard/only_test.go")
+			}
+		case *ast.CompositeLit:
+			if !writers[area] && writes(n) {
+				out.problems = append(out.problems, "changes the network of a cluster: use netguard.Guard.Send")
+			}
+		case *ast.KeyValueExpr:
+			// No request of vdcnet has a method of its own: they would pass by the guard.
+			if key, ok := n.Key.(*ast.Ident); ok && area == "vdcnet" && key.Name == "Method" {
+				out.problems = append(out.problems, "sends a request by itself: use cluster.send")
+			}
+		}
+		return true
+	})
+	return out
+}
+
+// The test above finds what it is for.
+func TestJudge(t *testing.T) {
+	const helper = `package x
+		func send(method, path string) { pve(proxmox.Request{Method: method, Path: path}) }
+		func f() { send("DELETE", %q) }`
+	for _, tt := range []struct {
+		path, source string
+		problems     int
+	}{
+		{"loadlog/x.go", fmt.Sprintf(helper, "/cluster/sdn/vnets/web"), 1}, // through a helper
+		{"loadlog/x.go", fmt.Sprintf(helper, "/cluster/resources"), 0},
+		{"loadlog/x.go", `package x; var p = "/cluster/sdn"`, 2},
+		{"loadlog/x.go", `package x; var p = base + "/cluster/sdn/zones/" + name`, 1},
+		{"clusters/choices.go", `package x; func f() { rows("/cluster/sdn/vnets") }`, 0},
+		{"clusters/choices.go", `package x; var r = proxmox.Request{Method: "POST", Path: "/cluster/sdn/vnets"}`, 1},
+		{"loadlog/x.go", `package x; var p = "cluster/sdn/zones"`, 1},
+		{"clusters/other.go", `package x; func f() { rows("/cluster/sdn/vnets") }`, 1},
+		{"vdcnet/x.go", `package x; func f() { p.send("POST", "/cluster/sdn/vnets", form) }`, 0},
+		{"vdcnet/x.go", fmt.Sprintf(helper, "/cluster/sdn/vnets/web"), 1},
+		{"sdn/x.go", fmt.Sprintf(helper, "/cluster/sdn/vnets/web"), 0},
+		{"sdn/x.go", `package x; var p = "/cluster/sdn"`, 1},
+		{"netguard/x.go", `package x; var r = proxmox.Request{Method: "PUT", Path: "/cluster/sdn"}`, 0},
+	} {
+		file, err := parser.ParseFile(token.NewFileSet(), tt.path, tt.source, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := judge(tt.path, file).problems; len(got) != tt.problems {
+			t.Errorf("%s: %s: %q", tt.path, tt.source, got)
+		}
 	}
 }
 
