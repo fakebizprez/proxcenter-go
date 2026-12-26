@@ -26,15 +26,18 @@ func TestOnceRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{
+		"POST /api/v1/admin/database-platforms",                           // TestPlatformOnce in backend/databases
 		"POST /api/v1/admin/dns-servers",                                  // TestServers in backend/tenantdns
 		"POST /api/v1/admin/dns-servers/{id}/zones",                       // TestVouch
 		"POST /api/v1/admin/public-ip-pools",                              // TestPools in backend/publicips
+		"POST /api/v1/connections/{id}/backup-jobs",                       // TestCreateOnce in backend/backupjobs
 		"POST /api/v1/connections/{id}/guests/{type}/{node}",              // TestCreateOnce in backend/provision
 		"POST /api/v1/connections/{id}/guests/{type}/{node}/{vmid}/clone", // TestCloneOnce
 		"POST /api/v1/connections/{id}/nodes/{node}/restore",              // TestRestoreOnce
 		"POST /api/v1/templates/deploy",                                   // TestDeployOnce in backend/templates
 		"POST /api/v1/vdcs/{id}/balancer-certificates",                    // TestCertificates in backend/balancers
 		"POST /api/v1/vdcs/{id}/balancers",                                // TestLastPlace in backend/balancers
+		"POST /api/v1/vdcs/{id}/databases",                                // TestDatabaseOnce in backend/databases
 		"POST /api/v1/vdcs/{id}/dns/zones",                                // TestMakeOnce in backend/tenantdns
 		"POST /api/v1/vdcs/{id}/public-ips",                               // TestTakeOne in backend/publicips
 	}

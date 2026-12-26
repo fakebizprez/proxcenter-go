@@ -186,8 +186,8 @@ func differences(t *testing.T, reference, ours string) (found []string) {
 }
 
 // more is what ours may have besides: what the reference had no need for, because
-// it leads nowhere and sends nothing.
-var more = []string{"action", "method", "name", "value", "type", "id", "aria-describedby", "selected", "autocomplete"}
+// it leads nowhere and sends nothing, and no script reads it again.
+var more = []string{"data-in", "action", "method", "name", "value", "type", "id", "aria-describedby", "selected", "autocomplete"}
 
 func attributes(a, b *html.Node) (found []string) {
 	for _, want := range a.Attr {

@@ -9,6 +9,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/firewall"
@@ -44,7 +46,12 @@ func Expect(ctx context.Context, k *api.Kit, g Guest, config map[string]any, fro
 		if source, err = rowOf(ctx, k.DB, *from); err != nil {
 			return nil, err
 		}
-		wanted = source != nil && (source.Spoofing || source.Blocked)
+		claims, err := claimsOf(ctx, k.DB, *from, nil)
+		if err != nil {
+			return nil, err
+		}
+		// A copy brings the lists of its source, also those for a card of a feature.
+		wanted = source != nil && (source.any() || slices.ContainsFunc(claims, func(c claim) bool { return c.Who.feature() }))
 	}
 	if config == nil {
 		// A backup brings the firewall of its guest, also of one that is long gone.
@@ -214,26 +221,30 @@ func (d *desk) protect(ctx context.Context, g Guest, byJob bool) (held bool, err
 // protect is Protect for a guest that is open.
 func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 	identity := marked.Identity(w.Config)
-	if w.row != nil && w.row.another(w.g.Kind, identity) {
-		if err := w.forget(ctx); err != nil {
+	replaces := w.row != nil && w.row.another(w.g.Kind, identity)
+	if replaces {
+		if err := w.replace(ctx); err != nil {
 			return false, err
 		}
 	}
 	_, automatic := w.managed(w.Config)
 	known := w.row != nil && w.row.made()
 	want := w.has()
-	// A copy or a restored guest that still has lists was held, unless they are only
-	// for a card of a feature.
-	want.Spoofing = want.Spoofing || automatic || len(w.listed()) > 0 && w.foreign() == "" && !w.featured()
+	want.Spoofing = want.Spoofing || automatic || w.wasHeld()
 	was, found, is := w.isBlocked()
 	if is && !want.Blocked {
 		want.Blocked, want.DNS, want.Allowed = true, was.DNS, was.Allowed
 	}
 	if !want.any() && !w.featured() {
-		if w.byJob && !known && w.row != nil && w.row.Created.After(now().Add(-late)) {
+		if w.byJob && !known && !replaces && w.row != nil && w.row.Created.After(now().Add(-late)) {
 			return false, nil
 		}
 		if w.row != nil && (!w.row.made() || w.row.State == expects) { // nobody has to look after it any more
+			if w.marked() && w.foreign() == "" {
+				// What a card of a feature needed at the source. The card is gone here.
+				free()
+				return false, w.lower(ctx)
+			}
 			return false, w.forget(ctx)
 		}
 		return false, nil
@@ -273,6 +284,23 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 	return true, w.note(ctx, "walls.protect", changes)
 }
 
+// wasHeld reports whether a copy or a restored guest brought a list that holds one of its
+// cards. A list that lets everything through does not, and one for a card of a feature
+// says nothing about the others.
+func (w *work) wasHeld() bool {
+	if w.foreign() != "" || w.featured() {
+		return false
+	}
+	return slices.ContainsFunc(marked.Cards(w.Config), func(card string) bool {
+		n, one := w.nets.of(w.Config, card), w.Sets[setOf(card)]
+		if one == nil || n != nil && n.Public {
+			return false
+		}
+		missing, extra := one.differs(everything, true)
+		return len(missing)+len(extra) > 0
+	})
+}
+
 func except(all, some []string) []string {
 	return slices.DeleteFunc(slices.Clone(all), func(s string) bool { return slices.Contains(some, s) })
 }
@@ -303,6 +331,22 @@ func (w *work) forget(ctx context.Context) error {
 	return w.stored(ctx)
 }
 
+// replace puts the guest in the place of another one that had its number, as one that
+// was just made. It does so in one step: the job looks only for guests that have a row.
+func (w *work) replace(ctx context.Context) error {
+	err := pgx.BeginFunc(ctx, w.k.DB, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM guest_walls WHERE connection_id = $1 AND vmid = $2`, w.g.Conn.ID, w.g.VMID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO guest_walls (connection_id, vmid, kind, spoofing, state, created_at, updated_at) VALUES ($1, $2, $3, false, '`+waiting+`', $4, $4)`, w.g.Conn.ID, w.g.VMID, w.g.Kind, now())
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("store that a guest has the number of another one: %w", err)
+	}
+	return w.stored(ctx)
+}
+
 // note writes the audit row of what was done without a person asking for it. The
 // tenant of the network sees what the job did.
 func (w *work) note(ctx context.Context, action string, changes []string) error {
@@ -311,7 +355,7 @@ func (w *work) note(ctx context.Context, action string, changes []string) error 
 	}
 	tenant := ""
 	for _, card := range marked.Cards(w.Config) {
-		if n := w.nets[bridgeOf(w.Config, card)]; n != nil && w.byJob {
+		if n := w.nets.of(w.Config, card); n != nil && w.byJob {
 			tenant = n.Tenant
 		}
 	}
@@ -356,7 +400,7 @@ func CheckBox(ctx context.Context, k *api.Kit, g Guest, now, next map[string]any
 	}
 	for _, name := range marked.Cards(next) {
 		c := readCard("lxc", next, name)
-		n := nets[c.bridge]
+		n := nets.of(next, name)
 		if n == nil || n.Public || !c.ip.IsValid() || !n.Automatic && (r == nil || !r.Spoofing) {
 			continue
 		}

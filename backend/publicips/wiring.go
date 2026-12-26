@@ -59,6 +59,7 @@ type (
 	}
 	guest struct {
 		kind, node, name string
+		pool             string
 		vmid             int
 		runs             bool
 	}
@@ -122,7 +123,7 @@ func wired(ctx context.Context, k *api.Kit, conn proxmox.Connection) (w wiring, 
 		case kind == "node":
 			w.nodes = append(w.nodes, node{name: word(r["node"]), bridges: map[string]bool{}, own: map[string][]netip.Addr{}})
 		case isGuest && (kind == "qemu" || kind == "lxc"):
-			w.guests = append(w.guests, guest{kind, word(r["node"]), word(r["name"]), vmid, r["status"] != "stopped"})
+			w.guests = append(w.guests, guest{kind, word(r["node"]), word(r["name"]), word(r["pool"]), vmid, r["status"] != "stopped"})
 		}
 	}
 	if len(w.nodes) == 0 {

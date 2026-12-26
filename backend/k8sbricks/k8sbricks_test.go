@@ -391,7 +391,9 @@ func TestKyverno(t *testing.T) {
 
 // The charts are the ones this program was tested with, and make what it expects.
 func TestCharts(t *testing.T) {
-	for name, a := range addOns {
+	all := maps.Clone(addOns)
+	all["plugin"] = barman
+	for name, a := range all {
 		chart, err := a.Chart()
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)

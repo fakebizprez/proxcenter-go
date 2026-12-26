@@ -130,7 +130,7 @@ func answerPool(c *api.Call, status int, id string) error {
 	if out["grants"], err = grantsOf(c.Context(), c.DB, p.ID); err != nil {
 		return err
 	}
-	out["found"] = p.Found
+	out["found"], out["strays"] = p.Found, p.Strays
 	return c.JSON(status, data{out})
 }
 

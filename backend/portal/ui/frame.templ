@@ -30,7 +30,7 @@ type Link struct{ Word, To string }
 type Places struct {
 	Post Post
 	List []Option
-	Here string // the value of the one that is open
+	Here string // the value of the one that is open. The script reads the page again for it.
 }
 
 templ (f Frame) With() {
@@ -69,7 +69,12 @@ templ (f Frame) With() {
 					</ul>
 				}
 			</nav>
-			<main id="main">
+			<main
+				id="main"
+				if f.Places.Here != "" {
+					data-in={ f.Places.Here }
+				}
+			>
 				{ children... }
 			</main>
 		</div>

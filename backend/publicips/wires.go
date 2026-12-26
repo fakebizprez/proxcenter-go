@@ -22,7 +22,7 @@ import (
 // other cards give up for it. What is still to be written is worked out from what the
 // guest has, so work that stopped anywhere goes on from there.
 
-// Tests make these shorter.
+// Tests make these shorter, also those of who uses this package.
 var (
 	Settling = firewall.Settling
 	// Taking is how long the nodes may need to take over a changed firewall. They look

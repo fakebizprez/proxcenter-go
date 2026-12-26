@@ -15,10 +15,12 @@ Read these files in this order. The first ones can do the most harm.
 | Installs updates over SSH and restarts nodes and Backup Servers | `backend/updates` |
 | Destroys monitors, disks, pools and filesystems of Ceph | `backend/ceph` |
 | Builds and destroys Kubernetes clusters, and restores their database | `backend/k8sbuild`, `backend/k8sclusters/remove.go`, `backend/k8sbricks/run.go` |
+| Makes and deletes the databases of tenants with their disks and backups, decides who gets through to them, and shows their passwords | `backend/databases`, above all `delete.go`, `allowed.go`, `objects.go`, `password.go` and `settle.go`, and `backend/k8stargets/clear.go`, see `docs/databases.md` |
 | Changes the firewall of many guests | `backend/zones/steps.go`, `rules.go`, `plan.go`, `addresses.go` |
 | Decides whether the network of a whole cluster may be applied, and what of it is ours | `backend/netguard`, above all `look.go` and `ours.go`, see `docs/network-guard.md` |
 | Decides which networks may carry public addresses, and who gets which address | `backend/publicips/apart.go`, `wiring.go` and `take.go`, `backend/publicips/held`, see `docs/public-addresses.md` |
 | Puts a public address on a guest: its firewall, its cards, and when a card counts as gone | `backend/publicips/engine.go` for the order of the steps, `rules.go`, `wires.go` and `proof.go`, `attach.go` for the rights, `owner.go` for machines of balancers |
+| Takes a public card out of a clone and an old backup before it starts, and lets the provider say that an address is free | `backend/publicips/copies.go` and `settle.go`, `backend/provision/publicips.go`, `backend/guests/publicips.go` |
 | Decides which addresses a guest may use, and changes its firewall by itself | `backend/walls`: `addresses.go` and `room.go` for who gets what, `apply.go` for the order of changes, `job.go` for what happens without a person, `routes.go`, `update.go` and `vdc.go` for the rights. `backend/firewall/walled.go` for what the firewall pages may not switch off |
 | Makes and deletes the machines of load balancers, runs commands in them as root, and decides what a tenant may reach through them | `backend/balancers`: `scripts.go`, `prepare.go`, `make.go` with the rules of their firewall, `change.go`, `targets.go`, `words.go`, and `certificates.go` for the keys, see `docs/load-balancers.md` |
 | Deletes tenants and virtual datacenters | `backend/tenants`, `backend/vdc` |
@@ -39,6 +41,7 @@ Read these files in this order. The first ones can do the most harm.
 | Deletes machines and disks from the portal, replaces a machine with a backup, and goes back to a snapshot | `backend/portal/remove.go`, `copies.go`, `disks.go`, `snapshots.go` |
 | Decides which tenant gets which DNS name, and deletes zones from the name servers of the provider | `backend/tenantdns`, above all `names.go`, `proof.go`, `zones.go` and `remove.go`, see `docs/tenant-dns.md` |
 | Settles a new machine of a tenant, with its password and keys sealed in the page | `backend/portal/newmachine_settle.go`, `newmachine.go` |
+| Shows the secret of a new API token once, and deletes tokens, service accounts, networks, backup jobs and backups for a tenant | `backend/portal/accesskeys.go`, `networks.go`, `backups.go` |
 
 The rules of the comparison itself changed too: the log of `harness/` shows each change, and every `Intended` in a scenario gives a reason to check.
 
@@ -50,6 +53,7 @@ Start with a cluster that holds only test guests.
 2. **Guests:** make, start, copy, move, snapshot, back up, restore and delete a machine and a container. Send a creation and a copy with the header `Idempotency-Key`, break the connection to Proxmox in the middle, and send the same again. There must be one guest, and the answer must not say that nothing was done when it is there. Try it also with a proxy in front of Proxmox: which status it sends then decides this. Then make machines in the portal as a tenant: from an image, a blueprint and a disc, with a key and with a password. Sign in with the command that the last page names, and look whether the user is right for each vendor.
 3. **Screens:** open the screen of a machine, a shell on a node and one in a container, and leave each open for an hour.
    In the portal, open the screen of a graphical system and of a text console, on a fast and on a bad line, in Chrome, Firefox and Safari. Paste a text with capital letters and symbols. Resize the window, use the full screen, and leave a machine without a mouse pointer to see the dot.
+   Take `network` and `disk` out of the option `hotplug` of a machine that runs, and take off a card and a disk in the portal. Until its next start it must say that both are still in use.
 4. **SSH:** test it on every node, as root and with sudo. Compare what `systemctl list-units` shows for running guests (`GuestsCommand` in `backend/nodessh/commands.go`) with the guests of the node, because an update relies on it.
 5. **Firewall and zones:** watch a zone first, then enforce it, and try each connection that must and must not work. A zone filters only what comes in. How Proxmox orders the rules was read from its source and never tried.
 6. **Backups:** open the files of a backup, put one back through the agent and one over SSH, and let a restore drill run.
@@ -58,6 +62,7 @@ Start with a cluster that holds only test guests.
 9. **Replication and recovery:** rehearse, move and move back. Then switch the first cluster off and do an emergency start. Check that no guest ever runs twice.
 10. **Migrations:** one machine from each platform you have, offline and warm. Cancel one in the middle.
 11. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
+12. **Databases for tenants:** make one with one instance and one with three. Connect from a machine that is on the list and from one of another tenant, before and after a change of the list. Fill the disk and grow it. Restore to a time, and to one after the last change. Switch off the node of a primary and connect again. Delete one and look for volumes that stay. Delete the object of another one in the cluster, make a new database, which gets its address, and let the provider take the lost one over from a restore of etcd or Velero. Switch off all nodes for ten minutes and read the alert as provider and as tenant. Everything about CloudNativePG, MetalLB and network policies was read in their source and never ran.
 12. **Graphics cards:** compare the load with `nvidia-smi`.
 13. **Two servers:** stop the first one and see that the second takes over and the app follows.
 13. **Load balancers:** set a cluster and make its template, once with a way into the internet, once without one and once with a proxy for apt. Look into the template by mounting its disk: no account in `/etc/shadow` has a password, no `authorized_keys` and no SSH host key is there, and `ssh`, `apt-daily` and `apt-daily-upgrade` are masked. Make it a second time and see that the first one goes and nothing else. Then make a balancer with two machines as a tenant, and look at both in Proxmox: firewall on with DROP both ways, two cards, and no way out from a shell in the one without the public address. Reach it from the internet, also with HTTPS, and look with `tcpdump` whether VRRP passes in both directions. Switch the node of one machine off, change a listener, switch it on again, and see that the change arrives within two minutes. Restart both machines and see that their cards come back.
@@ -75,6 +80,11 @@ Start with a cluster that holds only test guests.
    - Take it off a machine that cannot unplug a card (no `network` in its `hotplug` options). It says that it waits, the address does not answer, and the rest goes within five minutes after the machine was off.
    - Kill the server while an address is being put on. After two minutes the address says what is there, and both ways go on from it.
    - Migrate a guest with an address to another node, and read the address again.
+   - Clone the guest while it runs, by a tenant and by the provider. The copy has no public card, no rule and no list of it, and its private card has a gateway. Look at the copy in Proxmox before it is started.
+   - Back it up, close a port, and restore the backup over it with a start. The port stays closed. Then restore it under another number with a start. It starts without the address, and the first one goes on answering.
+   - Take a snapshot, take the address off, and go back. That is refused. Then take a snapshot without the address, put it on, and go back. The page and an alert say that the card is missing, and “put on again” brings it back.
+   - Delete the guest. After ten to fifteen minutes the address is free for another one, and not while a node is off.
+   - Put a card on the public network by hand, at a guest of a virtual datacenter. It does not start, and after an hour the provider has an alert.
 14. **AI agents:** connect a real agent to `/mcp` with a token that only reads, also through the reverse proxy you use, and let it list guests. Then turn changes on, and let it start, change and delete a test guest. Look whether it shows you the question before it deletes or sets a tag, or confirms it by itself. Write an instruction into the notes of a guest, and see whether the agent follows it.
 6. **Walls:** read “Not proven without a real cluster” in `docs/guest-walls.md` first. Do all of this once with the older firewall and once with the newer one (`nftables` in the options of a node), and with a Linux and a Windows machine:
    - Put a wall around a running machine that has the firewall off, while you ping it and copy a file from it. Nothing may stop for longer than a moment.
@@ -108,6 +118,8 @@ Start with a cluster that holds only test guests.
 - The app in a real window: the keychain, the file dialogs, the window for single sign-on and the terminal window. All its pages were tested without a window.
 - A real mail server, directory, identity provider or certificate authority.
 - The portal with a real identity provider: the way there from the link, the way back, and the sign-out, where the header `Refresh` leads on.
+- The portal with a screen reader, in Firefox and in Safari, and with many people at once: each open page asks four to ten routes every 15 seconds.
+- The portal's pages for networks, backups and activity with a real cluster and a real Backup Server. Make a network there and a backup job for a virtual datacenter, let the job run at its time, and compare the runs, the check of the backups and the history of tasks with Proxmox.
 - Debian's full list of weaknesses.
 - Updates of the app itself. They need a signing key, and other Macs open the app without a warning only with an Apple Developer ID.
 

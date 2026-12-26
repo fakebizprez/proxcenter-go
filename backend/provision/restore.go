@@ -20,6 +20,8 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/pveform"
 	"github.com/fakebizprez/proxcenter-go/backend/quota"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
@@ -86,6 +88,9 @@ func restore(c *api.Call) error {
 	if err := r.checkIdentity(c); err != nil {
 		return err
 	}
+	if err := r.expectPublic(c); err != nil {
+		return err
+	}
 	var hold quota.Hold
 	defer hold.Release()
 	unlock, err := r.reserve(c, &hold)
@@ -150,6 +155,9 @@ type restoration struct {
 	differs  bool   // the backup is of another guest than the one it replaces
 	saved    object // the configuration in the backup, once read
 	wall     *walls.New
+	pool     string             // the resource pool of the guest that is replaced
+	brought  *publicips.Brought // the public card that the guest does not have now, or nil
+	public   *held.Card         // the one it has, or nil
 }
 
 func (r *restoration) dropsTags() bool { return r.body["restoreTags"] == false }
@@ -169,7 +177,7 @@ func (r *restoration) mayReplace(c *api.Call) error {
 	if err := c.Can("vm.delete", authz.VM(old.conn.ID, old.node, old.kind, old.vmid)); err != nil {
 		return err
 	}
-	r.replaced = &old
+	r.replaced, r.pool = &old, text(rows[at]["pool"])
 	return old.inside(c, false)
 }
 
@@ -445,7 +453,7 @@ func (r *restoration) form() proxmox.Form {
 	set("storage", r.storage)
 	set("bwlimit", r.body["bwlimit"])
 	flag("unique", loose.Truthy(r.body["unique"]))
-	flag("start", loose.Truthy(r.body["start"]) && !r.wall.Keeps())
+	flag("start", loose.Truthy(r.body["start"]) && !r.waits())
 	flag("live-restore", loose.Truthy(r.body["live"]) && r.kind != "lxc")
 	flag("force", loose.Truthy(r.body["force"]))
 	flag("allow-identity-mismatch", r.differs) // older versions do not know it
@@ -472,14 +480,20 @@ func (r *restoration) finish(ctx context.Context, k *api.Kit, task string) {
 	}
 	err := k.Proxmox.WaitForTask(ctx, r.conn, r.node, task, proxmox.TaskWait{})
 	failed("task", err)
+	var ended *proxmox.TaskError
+	warned := errors.As(err, &ended) && strings.HasPrefix(ended.Exit, "WARNINGS")
+	var public error
+	if r.brought != nil && (err == nil || warned) {
+		public = publicips.TakeOut(ctx, k, r.walled(), r.brought)
+		failed("public card", public)
+	}
 	if r.dropsTags() {
 		failed("tags", r.clearTags(ctx, k)) // the guest may be there in spite of a warning
 	}
-	var ended *proxmox.TaskError
-	if errors.As(err, &ended) && !strings.HasPrefix(ended.Exit, "WARNINGS") {
+	if ended != nil && !warned {
 		r.wall.Failed(ctx, err)
 	}
-	if err != nil {
+	if err != nil && !(warned && (r.brought != nil || r.public != nil)) {
 		return // the job looks after the wall of a guest that is there all the same
 	}
 	if r.vdc != nil {
@@ -488,10 +502,12 @@ func (r *restoration) finish(ctx context.Context, k *api.Kit, task string) {
 	// It goes by the addresses of the guest, so it comes after them.
 	defer func() {
 		err := r.wall.Protect(ctx)
-		if failed("walls", err); err == nil && r.wall.Keeps() && loose.Truthy(r.body["start"]) {
-			_, err := k.Proxmox.PVE(ctx, r.conn, proxmox.Request{Method: http.MethodPost, Path: r.path("/status/start")})
-			failed("start", err)
+		failed("walls", err)
+		if err == nil && r.public != nil {
+			err = publicips.Restored(ctx, k, r.walled())
+			failed("public address", err)
 		}
+		failed("start", r.begin(ctx, k, errors.Join(public, err)))
 	}()
 	if r.kind == "lxc" {
 		return

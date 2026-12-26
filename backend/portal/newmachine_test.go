@@ -426,7 +426,7 @@ func TestNewMachine(t *testing.T) {
 		// Another tab may open another virtual datacenter meanwhile.
 		page := admin.Open(newMachine)
 		admin.Open("/portal").Press("Go", "vdc", portaltest.Staging)
-		page.Press("Review it", "image", "custom-shop", "name", "x", "keys", annsKey).Is(200).Has("Make x?", "Front").Lacks("Back")
+		page.Press("Review it", "image", "custom-shop", "name", "x", "keys", annsKey).Is(200).Has("Make x?", "Front, with").Lacks("Back,", "10.20.1.0")
 	})
 
 	s.Run("nothing to put it on", func(s *portaltest.Stage) {

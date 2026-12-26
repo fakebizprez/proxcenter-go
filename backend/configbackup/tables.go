@@ -50,7 +50,13 @@ var sections = []section{
 		plain("vdcs", "vdc_nodes", "vdc_storages", "vdc_iso_libraries", "vdc_quotas", "vdc_shared_bridges", "vdc_vnets", "vnet_firewall_waits", "vdc_vlan_pools", "vdc_storage_policies", "tenant_networks", "tenant_network_members", "vdc_subnets", "vdc_ipam_allocations",
 			"tenant_cost_settings", "vdc_budgets", "meter_prices")...),
 		append([]table{{name: "vdc_pbs_namespaces", after: []string{"Connection"}}, {name: "vdc_pbs_pve_storages"},
-			{name: "vdc_walls"}, {name: "guest_walls", beside: newerGuest}, {name: "guest_wall_addresses", beside: newerGuest}},
+			{name: "vdc_walls"}, {name: "guest_walls", beside: newerGuest}, {name: "guest_wall_addresses", beside: newerGuest},
+			// Neither the clusters nor the buckets are in a file, and a platform that has
+			// databases stays whatever the file says.
+			{name: "database_platforms", kept: "id IN (SELECT platform_id FROM databases)", imported: `cluster_id IN (SELECT id FROM kubernetes_clusters) AND target_id IN (SELECT id FROM backup_targets)
+			AND NOT EXISTS (SELECT 1 FROM database_platforms p WHERE p.id <> r.id AND (p.cluster_id = r.cluster_id OR p.name = r.name))`},
+			{name: "database_sizes", kept: "platform_id IN (SELECT platform_id FROM databases)", imported: "platform_id IN (SELECT id FROM database_platforms)"},
+			{name: "database_grants", imported: "platform_id IN (SELECT id FROM database_platforms)"}},
 			append(append(plain("dns_servers", "dns_grants", "dns_zones", "dns_freed"),
 				table{name: "public_ip_pools"}, table{name: "public_ip_grants"}, table{name: "public_ips", exported: "busy"}, table{name: "public_ip_cards"}),
 				plain("balancer_limits", "balancers", "balancer_machines", "balancer_certificates")...)...)...)},

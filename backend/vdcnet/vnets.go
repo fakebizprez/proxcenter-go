@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
@@ -299,6 +300,7 @@ func addVNet(c *api.Call) error {
 	if err != nil {
 		return mapped(err, addStatus)
 	}
+	audit.Made(c.Context(), "vnet", n.ID, n.Name)
 	return c.JSON(http.StatusCreated, w.changed(n.full()))
 }
 
@@ -391,6 +393,11 @@ func (w networks) add(at place, in wishes) (*vnet, error) {
 // create makes a network in Proxmox and in the database, when the vDC may have
 // one more.
 func (w networks) create(v target, in wishes, vni *int) (id, name string, pve cluster, err error) {
+	if in.subnet != nil {
+		if err := w.apart(v.tenant, in.subnet.cidr); err != nil {
+			return "", "", pve, err
+		}
+	}
 	var exists bool
 	if err := w.DB.QueryRow(w.ctx, `SELECT EXISTS (SELECT FROM vdc_vnets WHERE vdc_id = $1 AND $2 IN (display_name, pve_name))`, v.id, in.name).Scan(&exists); err != nil {
 		return "", "", pve, err
@@ -455,7 +462,7 @@ func (w networks) create(v target, in wishes, vni *int) (id, name string, pve cl
 			return err
 		}
 		_, err = tx.Exec(w.ctx, `INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway, dns_servers, ipam_enabled, created_at) VALUES ($1, $2, $3, $4, $5, $6, now())`,
-			ids.UUID(), id, in.subnet.cidr, in.subnet.gateway, in.subnet.nameServers, !in.external)
+			ids.UUID(), id, clean(in.subnet.cidr), in.subnet.gateway, in.subnet.nameServers, !in.external)
 		return err
 	})
 	if err != nil {
@@ -474,6 +481,9 @@ func (w networks) changeable(at place, ref string) (target, *vnet, error) {
 	n, err := w.find(v.id, ref)
 	if err == nil && n == nil {
 		err = problemf(`VNet "%s" not found`, ref)
+	}
+	if n != nil {
+		audit.Called(w.ctx, n.Name)
 	}
 	if err == nil && n.network != nil && !n.network.Shared {
 		err = problemf(`VNet "%s" belongs to tenant network "%s" and is managed by the provider.`, ref, n.network.Name)

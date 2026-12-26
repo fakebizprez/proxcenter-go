@@ -6,6 +6,7 @@ package held
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -36,6 +37,19 @@ func Networks(ctx context.Context, db authz.Querier, connection string) ([]Netwo
 		return nil, fmt.Errorf("look up the pools of a cluster: %w", err)
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Network])
+}
+
+// MissingOn returns the nodes that lack the network of an address that somebody has, as
+// far as the last look knows.
+func MissingOn(ctx context.Context, db authz.Querier, address string) (nodes []string, err error) {
+	err = db.QueryRow(ctx, `SELECT p.missing_on FROM public_ips i JOIN public_ip_pools p ON p.id = i.pool_id WHERE i.address = $1 AND i.busy`, address).Scan(&nodes)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("look up the nodes without a public network: %w", err)
+	}
+	return nodes, nil
 }
 
 // Under reports whether the network can be reached by whoever may use a bridge or a

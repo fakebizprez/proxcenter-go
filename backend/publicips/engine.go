@@ -235,7 +235,7 @@ func (w *work) settle(ctx context.Context) error {
 		effects = append(effects, needsRestart)
 	}
 	at := now()
-	return w.store(ctx, `state = $4, identity = $5, name = $6, node = $7, effects = $8, also_open = $9, plugged_at = CASE WHEN $11 OR plugged_at IS NULL THEN $10 ELSE plugged_at END, seen_at = $10, missing_since = NULL, problem = '', holder = '', beat = NULL`,
+	return w.store(ctx, `state = $4, identity = $5, name = $6, node = $7, effects = $8, also_open = $9, plugged_at = CASE WHEN $11 OR plugged_at IS NULL THEN $10 ELSE plugged_at END, seen_at = $10, missing_since = NULL, problem = '', alerts = '{}', holder = '', beat = NULL`,
 		attached, marked.Identity(w.next), nameOf(w.Kind, w.next), w.Node, append([]string{}, effects...), w.alsoOpen(rules), at, w.wrote)
 }
 

@@ -31,7 +31,7 @@ type work struct {
 	g   Guest
 	row *row // nil when nothing is stored
 	*sight
-	nets    map[string]*network // by bridge
+	nets    places
 	claims  []claim
 	nodes   []netip.Addr   // name servers of its node, when they matter
 	next    object         // a configuration that is about to be written, if there is one
@@ -169,7 +169,7 @@ func (w *work) plan(config, now object, want settings) plan {
 				continue
 			}
 			// What it may use in its next network may belong to somebody in this one.
-			if n := w.nets[bridgeOf(now, name)]; n != nil && bridgeOf(now, name) != bridgeOf(config, name) && !next.Only && next.How != Open {
+			if n := w.nets.of(now, name); n != nil && bridgeOf(now, name) != bridgeOf(config, name) && !next.Only && next.How != Open {
 				var left []netip.Prefix
 				for _, one := range next.List {
 					left = append(left, minus(one, append(w.g.others(n, w.claims, For{}), only(n.Gateway)))...)
@@ -185,7 +185,7 @@ func (w *work) plan(config, now object, want settings) plan {
 	for name, a := range p.Allowed {
 		bridge := bridgeOf(from[name], name)
 		l := list{Bridge: bridge, How: a.How, Entries: a.List}
-		n := w.nets[bridge]
+		n := w.nets.of(from[name], name)
 		if n != nil {
 			l.Subnet = n.Subnet
 		}
@@ -233,7 +233,7 @@ func (w *work) leaving(card string, a Allowed, at time.Time) (out []old) {
 		return nil
 	}
 	holes, subnet := slices.Clone(w.dropped), ""
-	if n := w.nets[bridgeOf(w.Runs, card)]; n != nil {
+	if n := w.nets.of(w.Runs, card); n != nil {
 		holes, subnet = append(append(holes, w.g.others(n, w.claims, For{})...), only(n.Gateway)), n.Subnet
 	}
 	for _, e := range s.Entries {

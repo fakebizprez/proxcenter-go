@@ -124,13 +124,13 @@ func (g Guest) allowed(ctx context.Context, db authz.Querier, config object, cla
 	return g.cards(config, nets, claims, on), err
 }
 
-// cards is allowed with the networks by the name of their bridge. A feature may
+// cards is allowed with the networks of the cards. A feature may
 // need an address before the card is there.
-func (g Guest) cards(config object, nets map[string]*network, claims []claim, on bool) map[string]Allowed {
+func (g Guest) cards(config object, nets places, claims []claim, on bool) map[string]Allowed {
 	out := map[string]Allowed{}
 	for _, name := range marked.Cards(config) {
 		c := readCard(g.Kind, config, name)
-		out[name] = g.uses(c, nets[c.bridge], claims, on)
+		out[name] = g.uses(c, nets.of(config, name), claims, on)
 	}
 	for _, o := range claims {
 		if _, there := out[o.Card]; !there && o.of(g) && o.Who.feature() {

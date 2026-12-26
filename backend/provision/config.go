@@ -1,6 +1,7 @@
 package provision
 
 import (
+	"context"
 	"net/http"
 	"reflect"
 	"regexp"
@@ -15,6 +16,8 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/pveform"
 	"github.com/fakebizprez/proxcenter-go/backend/quota"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
@@ -23,6 +26,8 @@ import (
 
 // show answers GET config. The configuration has what the guest will use after
 // its next start, and "pending" the part of it that it does not use yet.
+// "pendingDelete" is what the configuration has no more and the guest uses until
+// then, such as a card that is still connected.
 func (p *progress) show(c *api.Call) error {
 	if err := tenant.CheckGuestPath(c.Param("type"), c.Param("node"), c.Param("vmid")); err != nil {
 		return err
@@ -79,9 +84,18 @@ func (p *progress) show(c *api.Call) error {
 			pending[key] = v
 		}
 	}
+	goes := object{}
+	for key, v := range running {
+		if _, stays := config[key]; !stays && key != "digest" && key != "pending" {
+			goes[key] = v
+		}
+	}
 	delete(out, "pending")
 	if len(pending) > 0 {
 		out["pending"] = pending
+	}
+	if len(goes) > 0 {
+		out["pendingDelete"] = goes
 	}
 	return c.JSON(http.StatusOK, struct {
 		Data  object  `json:"data"`
@@ -156,6 +170,9 @@ func change(c *api.Call) error {
 	if err := e.allowed(c); err != nil {
 		return err
 	}
+	if err := e.keepAddress(c); err != nil {
+		return err
+	}
 	if err := e.keepWall(c); err != nil {
 		return err
 	}
@@ -198,6 +215,10 @@ func change(c *api.Call) error {
 			return err
 		}
 	}
+	if err := e.keepWay(form); err != nil {
+		undo()
+		return err
+	}
 	var wall *walls.Change
 	if e.changesNetwork() {
 		wall, err = walls.Begin(c.Context(), c.Kit, g.walled(), e.after(form))
@@ -217,6 +238,11 @@ func change(c *api.Call) error {
 		undo()
 	}
 	wall.End(c.Context(), running, err)
+	if err == nil && !running && e.public != nil && e.changesNetwork() {
+		if err := publicips.Changed(context.WithoutCancel(c.Context()), c.Kit, e.walled()); err != nil {
+			c.Log.Warn("the public address of a guest could not follow a change", "connection", g.conn.ID, "vmid", g.vmid, "error", err) // the job does
+		}
+	}
 	if err != nil {
 		if e.tags != nil && checksum.MatchString(err.Error()) || e.seen != "" && otherByNow.MatchString(err.Error()) {
 			return errChanged
@@ -293,6 +319,7 @@ func (e *edit) after(form proxmox.Form) object {
 type edit struct {
 	guest
 	hasWall      bool
+	public       *held.Card // that of its public address, or nil
 	body         loose.Object
 	now          object // the configuration to change
 	runs         object // the one the guest runs with, read only for a revert
@@ -688,6 +715,10 @@ func (e *edit) addresses(c *api.Call, form *proxmox.Form) (undo func(), err erro
 	fixes, undo, err := e.pool(c).Sync(c.Context(), vmid, host, e.now, after)
 	if err != nil {
 		return nil, unavailable(err)
+	}
+	if err := e.oneWay(c.Context(), c.Kit, e.now, fixes); err != nil {
+		undo()
+		return nil, err
 	}
 	for _, key := range sorted(fixes) {
 		pveform.Set(form, key, fixes[key])

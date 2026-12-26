@@ -45,6 +45,8 @@ const (
 
 // outlook is what an attachment would do besides putting the address there.
 type outlook struct {
+	Address string   `json:"address"`
+	Guest   string   `json:"guest"` // its name
 	Effects []string `json:"effects"`
 	Wakes   []string `json:"wakes"`
 	Seen    string   `json:"seen"`
@@ -67,7 +69,7 @@ func (w *work) outlook(ctx context.Context) (o outlook, err error) {
 	if err != nil {
 		return o, unfitting(err.Error() + ".")
 	}
-	o = outlook{Effects: w.effects(), Wakes: append([]string{}, wakes...)}
+	o = outlook{Address: w.Address.String(), Guest: w.Name, Effects: w.effects(), Wakes: append([]string{}, wakes...)}
 	if !firewall.IsOn(options) {
 		o.Effects = append(o.Effects, firewallOn)
 	}

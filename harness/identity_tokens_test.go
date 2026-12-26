@@ -3,8 +3,12 @@ package harness
 import "testing"
 
 func init() {
+	accounts := oursNames(serviceAccounts(), []string{"change to a name in use", "change enabled to text", "change", "change nothing", "change a protected account as super admin", "delete", "delete in the own tenant"})
+	oursRow(accounts, "add", "resource_id", "resource_name") // Node writes it with the spaces around it
+	oursRow(accounts, "the provider adds one in a tenant", "resource_id")
+	oursRow(accounts, "add in the own tenant", "resource_id")
 	for name, steps := range map[string][]Step{
-		"service-accounts": serviceAccounts(), "service-account-tokens": serviceAccountTokens(), "api-tokens": apiTokens(),
+		"service-accounts": accounts, "service-account-tokens": serviceAccountTokens(), "api-tokens": apiTokens(),
 	} {
 		scenarios[name] = steps
 		licensed[name] = true

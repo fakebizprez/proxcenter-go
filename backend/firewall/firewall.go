@@ -115,8 +115,8 @@ func Register(k *api.Kit) {
 		"POST": {Do: ofOwnGuest(manage, w.after(w.rules, addRule(rulesOf(guestPath)))), Token: "fw-vm-rule-create", Audit: ofGuest},
 	})
 	k.Path(guest+"/rules/{pos}", routes{
-		"PUT":    {Do: atPosition(ofOwnGuest(manage, w.after(w.rules, changeRule(rulesOf(guestPath), updated)), position)), Token: "fw-vm-rule-update", Audit: row("rule", "pos")},
-		"DELETE": {Do: atPosition(ofOwnGuest(manage, w.after(w.rules, removeRule(rulesOf(guestPath), deleted)), position)), Token: "fw-vm-rule-delete", Audit: row("rule", "pos")},
+		"PUT":    {Do: atPosition(ofOwnGuest(manage, w.after(w.rules, keepOurs(changeRule(rulesOf(guestPath), updated))), position)), Token: "fw-vm-rule-update", Audit: row("rule", "pos")},
+		"DELETE": {Do: atPosition(ofOwnGuest(manage, w.after(w.rules, keepOurs(removeRule(rulesOf(guestPath), deleted))), position)), Token: "fw-vm-rule-delete", Audit: row("rule", "pos")},
 	})
 	k.Path(guest+"/nic-firewall", routes{"PUT": {Do: ofOwnGuest(manage, w.setCards), Token: "fw-vm-nic-firewall-update", Audit: ofGuest}})
 	k.Path(guest+"/log", routes{"GET": {Do: ofOwnGuest(view, guestLog)}})
@@ -135,7 +135,8 @@ func Register(k *api.Kit) {
 // request is a call about a connection the caller may use.
 type request struct {
 	*api.Call
-	conn proxmox.Connection
+	conn   proxmox.Connection
+	digest string // of the rules that were looked at, when a change depends on them
 }
 
 func bad(message string) error { return api.Refuse(http.StatusBadRequest, message) }

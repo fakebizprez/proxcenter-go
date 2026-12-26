@@ -536,3 +536,46 @@ func TestWhoHadIt(t *testing.T) {
 		s.want(403, "looks", "POST", adminPools+"/"+id+"/look", nil)
 	}
 }
+
+// A database that lets an address in keeps it from being given back, also until the filters
+// in front of it are known to be new. Its next holder would get through.
+func TestAddressInUse(t *testing.T) {
+	s := newStage(t)
+	pool := s.pool(nil)
+	id, other := s.take(pool, "203.0.113.10"), s.take(pool, "203.0.113.11")
+	s.exec(`INSERT INTO databases (id, vdc_id, tenant_id, platform_id, cluster_id, namespace, name, object, image, size, vcpus, memory_mb, storage_gb, storage_class, instances, created_at)
+		VALUES ('d', 'v1', 'acme', 'p', 'k', 'pxc-db-x', 'shop', 'db-x', 'x', 'small', 1, 1024, 10, 'x', 1, now())`)
+	refused := func(what string) {
+		t.Helper()
+		if r := s.ask("ann", "DELETE", mine+"/"+id, nil); r.Code != 409 || r.text("code") != "IN_USE" || !r.says("in use by shop") {
+			t.Errorf("%s: %d %s", what, r.Code, r.Body)
+		}
+	}
+	for what, sql := range map[string]string{
+		"on the list": `UPDATE databases SET allowed_addresses = '{` + id + `}', leaving_addresses = '{}'`,
+		"leaving it":  `UPDATE databases SET allowed_addresses = '{}', leaving_addresses = '{` + id + `}'`,
+	} {
+		s.exec(sql)
+		refused(what)
+	}
+	// A balancer that chose the address by itself keeps it too.
+	s.exec(`UPDATE public_ips SET owner_kind = 'balancer', owner_id = 'b1', picked = true WHERE id = '` + id + `'`)
+	if err := s.release(id, front); code(err) != "IN_USE" {
+		t.Errorf("its owner gave it back: %v", err)
+	}
+	s.exec(`UPDATE public_ips SET owner_kind = '', owner_id = '', picked = false`)
+	s.want(200, "ann", "DELETE", mine+"/"+other, nil) // one that is on no list
+
+	// One is let in while somebody gives it back.
+	s.exec(`UPDATE databases SET leaving_addresses = '{}'`)
+	var r reply
+	if err := apitest.Behind(t, s.Kit, []string{`SELECT FROM public_ips WHERE id = '` + id + `' FOR SHARE`, `UPDATE databases SET allowed_addresses = '{` + id + `}'`}, func() error {
+		r = s.ask("ann", "DELETE", mine+"/"+id, nil)
+		return nil
+	}); err != nil || r.Code != 409 || r.text("code") != "IN_USE" {
+		t.Errorf("let in meanwhile: %d %s, %v", r.Code, r.Body, err)
+	}
+	// The backups of a deleted one hold only the virtual datacenter.
+	s.exec(`UPDATE databases SET kept_until = now()`)
+	s.want(200, "ann", "DELETE", mine+"/"+id, nil)
+}

@@ -110,7 +110,7 @@ func showNamespace(c *api.Call) error {
 	if err != nil {
 		return k8s.Refuse(err)
 	}
-	for brick, ns := range map[string]string{"csi": "csi-proxmox", "metallb": "metallb-system", "kyverno": "kyverno"} {
+	for brick, ns := range map[string]string{"csi": "csi-proxmox", "metallb": "metallb-system", "kyverno": "kyverno", "databases": "cnpg-system"} {
 		if ns != name {
 			continue
 		}
@@ -169,7 +169,7 @@ func deleteNamespace(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	if isProtected(name) {
+	if IsProtected(name) {
 		return api.Refuse(http.StatusConflict, "protected")
 	}
 	client, err := cl.Client()
@@ -229,7 +229,7 @@ func addNamespace(c *api.Call) error {
 	if err != nil {
 		return bad(err)
 	}
-	if isProtected(name) {
+	if IsProtected(name) {
 		return bad(errName)
 	}
 	cl, err := k8s.Load(c, id)
@@ -575,7 +575,7 @@ func join(c *api.Call) error {
 	if !k8s.ValidNamespace(ns) {
 		return bad(errName)
 	}
-	if isProtected(ns) {
+	if IsProtected(ns) {
 		return api.Refuse(http.StatusConflict, "protected")
 	}
 	o := outcomeOf(c, "update", "kubernetesProject", p.ID, p.Name, map[string]any{"cluster": cl.Name, "addNamespace": ns})

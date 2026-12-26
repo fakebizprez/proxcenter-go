@@ -242,4 +242,25 @@ func TestSignOn(t *testing.T) {
 			s.Errorf("the way there: %q", page.Trail)
 		}
 	})
+
+	s.Run("a form after the session has ended", func(s *portaltest.Stage) {
+		s.Exec(`DELETE FROM oidc_config`)
+		connect(s, idp, "default", "force_sso_redirect = true")
+		b := s.As(portaltest.Operator)
+		page, form := b.Open(web), b.Open(web+"/notes")
+		s.Exec(`UPDATE sessions SET revoked_at = now() AT TIME ZONE 'UTC'`)
+		// A browser stops a form that leads to another site, so this one has to end here.
+		here := form.Press("Keep it", "content", "x").Is(200).Has("You were signed out. Nothing was changed.", "Sign in with the login of default")
+		if !strings.Contains(here.HTML, `href="`+s.URL+`/portal/sign-in/with/oidc?to=`+url.QueryEscape(web+"/notes")+`"`) {
+			s.Errorf("the way back is gone: %s", here.HTML)
+		}
+		// A script that reads a page again cannot go there either.
+		if again := page.Refresh().Is(200).Has("Sign in with the login of default"); len(again.Trail) == 0 {
+			s.Errorf("the script does not notice: %s", again)
+		}
+		// Who opens a page goes there at once, as before.
+		if at := b.Open(web).Address; !strings.HasPrefix(at, idp.URL) {
+			s.Errorf("the browser is at %s", at)
+		}
+	})
 }

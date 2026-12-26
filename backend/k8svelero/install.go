@@ -89,6 +89,9 @@ func install(c *api.Call) error {
 	if err != nil {
 		return err
 	}
+	if err := k8stargets.NotOfDatabases(c, target); err != nil {
+		return err
+	}
 	var taken bool
 	if err := c.DB.QueryRow(c.Context(), `SELECT EXISTS (SELECT 1 FROM k8s_project_namespaces WHERE cluster_id = $1 AND namespace = $2)`, v.ID, namespace).Scan(&taken); err != nil {
 		return err

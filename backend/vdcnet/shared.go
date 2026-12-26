@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/netguard"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
@@ -212,6 +213,11 @@ func (w networks) addShared(v target, in wishes) error {
 // createShared writes down a shared network that no vDC carries yet, with a free
 // VNI of the zone.
 func (w networks) createShared(v target, in wishes, zone sharedZone, name string, targets []sharedVDC) (id string, err error) {
+	if in.subnet != nil {
+		if err := w.apart(v.tenant, in.subnet.cidr); err != nil {
+			return "", err
+		}
+	}
 	var (
 		first, last int
 		mtu         *int
@@ -277,7 +283,7 @@ func (w networks) createShared(v target, in wishes, zone sharedZone, name string
 		if in.subnet == nil {
 			return nil
 		}
-		_, err := tx.Exec(w.ctx, insertPool, ids.UUID(), id, in.subnet.cidr, in.subnet.gateway, in.subnet.nameServers)
+		_, err := tx.Exec(w.ctx, insertPool, ids.UUID(), id, clean(in.subnet.cidr), in.subnet.gateway, in.subnet.nameServers)
 		return err
 	})
 	if duplicate(err) {
@@ -322,6 +328,7 @@ func spreadShared(c *api.Call) error {
 		return api.Refuse(http.StatusNotFound, "Network not found")
 	}
 	n := zone.Networks[at]
+	audit.Called(c.Context(), n.Name)
 	// The right on the vDC in the path says nothing about the others.
 	for _, id := range wanted {
 		if !slices.Contains(n.VDCs, id) {
@@ -352,14 +359,23 @@ func spreadStatus(text string) int {
 }
 
 func (w networks) spread(zone sharedZone, n sharedNetwork, wanted []string) ([]string, error) {
+	// A vDC that is switched off is not in the zone. It cannot be added, but whoever names
+	// one that carries the network leaves it there.
+	var carriers, added, touched []string
+	wanted = slices.DeleteFunc(slices.Clone(wanted), func(id string) bool {
+		stays := slices.Contains(n.VDCs, id) && !slices.ContainsFunc(zone.VDCs, func(v sharedVDC) bool { return v.ID == id })
+		if stays {
+			carriers = append(carriers, id)
+		}
+		return stays
+	})
 	targets, err := zone.pick(wanted)
 	if err != nil {
 		return nil, err
 	}
-	if len(targets) == 0 {
+	if len(targets)+len(carriers) == 0 {
 		return nil, problem("Tenant network: a network must stay on at least one vDC. Delete it instead.")
 	}
-	var carriers, added, touched []string
 	for _, t := range targets {
 		carriers = append(carriers, t.ID)
 		if !slices.Contains(n.VDCs, t.ID) {

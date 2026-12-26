@@ -46,6 +46,27 @@ func parseSubnet(s string) (subnet, bool) {
 	return subnet{prefix, first, last}, true
 }
 
+// Range reads the range of a network as this package takes it, and as Node stored it: the
+// rows have texts such as "10.9.0.0/024". ok is false for what is no range.
+func Range(cidr string) (p netip.Prefix, ok bool) {
+	s, ok := parseSubnet(cidr)
+	if !ok {
+		return p, false
+	}
+	at, _, _ := strings.Cut(cidr, "/")
+	return netip.PrefixFrom(netip.MustParseAddr(at), s.prefix).Masked(), true
+}
+
+// clean writes a range as other programs read it, with the address as it was typed.
+func clean(cidr string) string {
+	s, ok := parseSubnet(cidr)
+	if !ok {
+		return cidr
+	}
+	at, _, _ := strings.Cut(cidr, "/")
+	return at + "/" + strconv.Itoa(s.prefix)
+}
+
 func (s subnet) holds(ip int) bool { return ip >= s.first && ip <= s.last }
 
 func gatewayFits(gateway, cidr string) bool {
