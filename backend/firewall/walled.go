@@ -1,6 +1,7 @@
 package firewall
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -146,7 +147,12 @@ func setGuestOptions(r *request) error {
 	if err != nil {
 		return err
 	}
-	form := optionsForm(in)
+	return r.writeOptions(optionsForm(in), "")
+}
+
+// writeOptions changes options of a guest. digest is that of the options the change was
+// made for, or "" for whatever they are now.
+func (r *request) writeOptions(form proxmox.Form, digest string) error {
 	w, err := r.wall()
 	if err != nil {
 		return err
@@ -165,10 +171,10 @@ func setGuestOptions(r *request) error {
 			return err
 		}
 		if more := w.theirs(options, now); more != nil {
-			form = withDigest(append(form, more...), field(now, "digest"))
+			form, digest = append(form, more...), cmp.Or(digest, field(now, "digest"))
 		}
 	}
-	_, err = r.Proxmox.PVE(r.Context(), r.conn, proxmox.Request{Method: "PUT", Path: path, Body: form})
+	_, err = r.Proxmox.PVE(r.Context(), r.conn, proxmox.Request{Method: "PUT", Path: path, Body: withDigest(form, digest)})
 	if err == nil || proxmox.MaybeDone(err) {
 		err = errors.Join(err, w.handOver(context.WithoutCancel(r.Context()), r.DB, options))
 	}

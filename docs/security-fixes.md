@@ -203,6 +203,7 @@ The original let every guest of a virtual datacenter send with any address of it
 | A tenant could get rid of the wall by replacing the identifier of a machine or the cards of a container, or by restoring a backup from before. | In `backend/provision` and `backend/walls`. |
 | Zones and the firewall pages could switch off what a wall needs. | In `backend/zones` and `backend/firewall`. |
 | A copy or a restored backup of a machine whose outbound traffic was blocked would have been open. | In `backend/walls`: it is read from the firewall that came with it. |
+| A tenant who may write rules could have written one that passes for ours, or have hit one of ours because the list had changed. | In `backend/firewall/tenant.go`: marks are refused, and every change is bound to the list that its caller saw. |
 
 ## Phase 3
 

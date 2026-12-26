@@ -18,6 +18,7 @@ Read these files in this order. The first ones can do the most harm.
 | Changes the firewall of many guests | `backend/zones/steps.go`, `rules.go`, `plan.go`, `addresses.go` |
 | Decides whether the network of a whole cluster may be applied, and what of it is ours | `backend/netguard`, above all `look.go` and `ours.go`, see `docs/network-guard.md` |
 | Decides which addresses a guest may use, and changes its firewall by itself | `backend/walls`: `addresses.go` and `room.go` for who gets what, `apply.go` for the order of changes, `job.go` for what happens without a person, `routes.go`, `update.go` and `vdc.go` for the rights. `backend/firewall/walled.go` for what the firewall pages may not switch off |
+| Lets tenants change firewall rules of their own guests, and must not let them touch ours | `backend/firewall/tenant.go`, see “What tenants cannot do today” in `docs/portal.md` |
 | Deletes tenants and virtual datacenters | `backend/tenants`, `backend/vdc` |
 | Decides who may do what | `backend/authz`, `backend/rbac`, `backend/seed/catalogue.json` |
 | Decides what an API token opens beyond Node | `backend/apitoken/ours_*.go` |
@@ -71,6 +72,7 @@ Start with a cluster that holds only test guests.
    - Look with `pve-firewall compile` or `nft list ruleset` whether “everything” is written as the design says, and whether the renamed list counts at once.
    - Restore the configuration of ProxCenter on a test server. The walls must rest until you let them go on.
    - Measure how long a round of the job takes with all guests: it reads about eight paths for each, every five minutes.
+   - Sign in as a Tenant Admin. Add a rule whose note starts with spaces and `[pc-wall]`, and one with a line break in it, by hand with `curl`: both must be refused. Then add, move and delete a rule of your own on the page of a machine with a wall, while somebody else changes the list in Proxmox: one of the two is refused, and no rule of the wall is hit.
 7. **Backups:** open the files of a backup, put one back through the agent and one over SSH, and let a restore drill run.
 8. **Ceph:** set it up from the app, then remove and add a disk, a monitor and a filesystem.
 9. **Updates:** empty a node, update it, and then a whole cluster. Pull the plug of the ProxCenter server during one run and look at how it goes on.
