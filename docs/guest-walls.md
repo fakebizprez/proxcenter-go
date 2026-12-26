@@ -229,6 +229,8 @@ func Room(k *api.Kit, conn proxmox.Connection) func(...) error                  
 
 ## Build order
 
+**State:** steps 1 to 7 are built, and of step 8 `Look`, `Allow` and `Revoke` with their tests, because other features wait for them. IPAM and `ipam/next-free` skip the address of a container and extra ones already. What is missing of step 8 is that a person can ask for extra addresses with `PUT`.
+
 Each step starts with the test that fails first. The groundwork of `docs/self-service.md` comes before: `vm.walls` with its roles, the scope `walls:write`, the second lists of `backend/apitoken`, `ourPermissions` and `backend/once`. Walls find all of that there and only add their entries for tokens.
 
 1. **The stand-in.** `TestSpoof` in `harness/lab`: IP sets of a guest with rename and digest, `delete` in options, creation of an empty machine, uptime. `Cluster.Leaves(packet)` works out what goes out for both firewalls and for the older one before 6.0.8, with ARP, DHCP and link-local. Every later test asks all three: `lab.All` for what must still leave, and `lab.None` for what must not. The firewall of a guest is in `wall.go`, what the nodes make of it in `packets.go`.
