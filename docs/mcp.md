@@ -200,7 +200,7 @@ The counts live in memory, as those of the API do.
 
 `/mcp` and the two routes are new, and no recorded route changes. MCP alone breaks no scenario.
 
-- The groundwork adds all our scopes at once, and that changes `api-tokens`: "what super admin may grant", "what super admin may grant in a tenant" and "what may be granted in the own tenant" list them. `oursWithout` in `harness/ours_test.go` takes exactly our names out, so the rest of each list stays compared. The entries of a feature change nothing there.
+- The groundwork adds all our scopes at once, and that changes `api-tokens`: "what super admin may grant", "what super admin may grant in a tenant" and "what may be granted in the own tenant" list them. `Step.ours` in `harness/ours_test.go` takes exactly our names out of these three answers, and each must be there, so the rest of each list stays compared. The entries of a feature change nothing there.
 - `admin-config-backup` already allows other names in its list of tables. Its explanation should name the new table.
 - `TestAllowlistIsNodes`, `TestScopesAreNodes` and `TestMatchesLikeNode` stay as they are.
 

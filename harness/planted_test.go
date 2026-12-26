@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"net/http"
+	"net/http/httptest"
 	"net/http/httputil"
 	"net/url"
 	"regexp"
@@ -154,3 +156,65 @@ type discard struct{ header http.Header }
 func (d *discard) Header() http.Header         { return d.header }
 func (d *discard) Write(p []byte) (int, error) { return len(p), nil }
 func (d *discard) WriteHeader(int)             {}
+
+// The usual mistake of a Go handler is null for an empty list. A rule that takes
+// names out of a list must not hide it, so this plants it in the Go server.
+func testPlantedNull(t *testing.T, lab *Lab) {
+	const scenario = "rbac-reads"
+	empty := map[string]string{ // the step, and where its empty list is
+		"viewer lists the assignments of another user": "body.data",
+		"a grant on one connection lists assignments":  "body.data",
+		"list assignments of a protected role":         "body.data",
+	}
+	steps := rbacReads()
+	for i, step := range steps {
+		if empty[step.Name] != "" {
+			rule := oursOut("costs.view", empty[step.Name])
+			rule.used = true // there is nothing for it to take out
+			steps[i].Header, steps[i].Rewrites = map[string]string{plant: "null"}, []*Rewrite{rule}
+		}
+	}
+	front := func(node string, s *Side) (http.Handler, error) {
+		server, err := goServer(node, s)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get(plant) == "" {
+				server.ServeHTTP(w, r)
+				return
+			}
+			answer := httptest.NewRecorder()
+			server.ServeHTTP(answer, r)
+			maps.Copy(w.Header(), answer.Header())
+			w.WriteHeader(answer.Code)
+			_, _ = w.Write(bytes.ReplaceAll(answer.Body.Bytes(), []byte("[]"), []byte("null")))
+		}), err
+	}
+	for _, d := range Compare(t, scenario, steps, Observe(t, lab.For(t, scenario).Start(t, "planted null", front), steps), true) {
+		if d.Place != empty[d.Step] || d.Got != "null" {
+			t.Errorf("reported a bug nobody planted: %s", d)
+		}
+		delete(empty, d.Step)
+	}
+	for step := range empty {
+		t.Errorf("missed the null planted in %q", step)
+	}
+}
+
+func TestRewriteKeepsEmpty(t *testing.T) {
+	drop := &Rewrite{Place: "body.data", Match: regexp.MustCompile("^ours$"), Drop: true}
+	for text, want := range map[string]string{
+		`{"data":[]}`:              `{"data":[]}`,
+		`{"data":null}`:            `{"data":null}`,
+		`{"data":["ours"]}`:        `{"data":[]}`,
+		`{"data":["ours","node"]}`: `{"data":["node"]}`,
+		`{}`:                       `{}`,
+	} {
+		v, err := decode([]byte(text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		drop.apply(obj{"body": v}, "body.data")
+		if got := encode(v); got != want {
+			t.Errorf("%s became %s, want %s", text, got, want)
+		}
+	}
+}

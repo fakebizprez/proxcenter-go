@@ -62,15 +62,17 @@ func rbacReads() []Step {
 		member("mia", "vapor"), reader.add, toms.add, other.add)
 	boss := idPerson{id: "boss", grants: []string{"role_provider_admin"}}
 	steps := start([]idPerson{rita, ralf, vera, tom, mia, rory}, boss.add, desk)
-	counted := func(s Step) Step { return s.except("body.meta.total", oursAdded) }
-	return oursWithout(append(steps,
+	catalogue := func(s Step) Step {
+		return s.except("body.meta.total", oursAdded).ours(ourPermissions, "body.data", "body.categories.permissions")
+	}
+	return append(steps,
 		idGet("visitor lists roles", "", base+"/roles", 401),
 		open("viewer lists roles", "vera", "/roles"),
 		open("a grant on one connection lists roles", "rory", "/roles"),
-		idGet("list roles", "rita", base+"/roles", 200),
-		idGet("list roles as super admin", "admin", base+"/roles", 200),
-		idGet("list roles in a tenant", "tom", base+"/roles", 200),
-		idGet("list roles with a token", "", base+"/roles", 200).token(reader.secret()),
+		idGet("list roles", "rita", base+"/roles", 200).ours(ourPermissions, "body.data.permissions"),
+		idGet("list roles as super admin", "admin", base+"/roles", 200).ours(ourPermissions, "body.data.permissions"),
+		idGet("list roles in a tenant", "tom", base+"/roles", 200).ours(ourPermissions, "body.data.permissions"),
+		idGet("list roles with a token", "", base+"/roles", 200).token(reader.secret()).ours(ourPermissions, "body.data.permissions"),
 		idGet("list roles with a token without the scope", "", base+"/roles", 403).token(other.secret()),
 		idGet("list roles without a database", "rita", base+"/roles", 500).lost(),
 
@@ -78,7 +80,7 @@ func rbacReads() []Step {
 		open("viewer reads a role", "vera", "/roles/r-legacy"),
 		idGet("read a role", "rita", base+"/roles/r-legacy", 200),
 		idGet("read a protected role", "rita", base+"/roles/role_super_admin", 404),
-		idGet("read a protected role as super admin", "admin", base+"/roles/role_provider_admin", 200),
+		idGet("read a protected role as super admin", "admin", base+"/roles/role_provider_admin", 200).ours(ourPermissions, "body.data.permissions"),
 		idGet("read a role of another tenant", "rita", base+"/roles/r-acme", 404),
 		idGet("read a role offered to the tenant", "tom", base+"/roles/r-tenant", 200),
 		idGet("read a role of the provider from a tenant", "tom", base+"/roles/r-legacy", 404),
@@ -87,8 +89,8 @@ func rbacReads() []Step {
 
 		idGet("visitor lists permissions", "", base+"/permissions", 401),
 		open("viewer lists permissions", "vera", "/permissions"),
-		counted(idGet("list permissions", "tom", base+"/permissions", 200)),
-		counted(idGet("list permissions with a token", "", base+"/permissions", 200).token(reader.secret())),
+		catalogue(idGet("list permissions", "tom", base+"/permissions", 200)),
+		catalogue(idGet("list permissions with a token", "", base+"/permissions", 200).token(reader.secret())),
 
 		idGet("visitor lists assignments", "", base+"/assignments", 401),
 		idGet("viewer lists assignments", "vera", base+"/assignments", 200),
@@ -101,7 +103,7 @@ func rbacReads() []Step {
 		idGet("list assignments as super admin", "admin", base+"/assignments", 200),
 		idGet("list assignments in a tenant", "tom", base+"/assignments", 200),
 		idGet("list assignments with a token", "", base+"/assignments", 200).token(reader.secret()),
-	), ourPermissions, "body.data.permissions", "body.data", "body.categories.permissions")
+	)
 }
 
 func rbacEffective() []Step {
@@ -115,21 +117,22 @@ func rbacEffective() []Step {
 		sql(`INSERT INTO rbac_user_permissions (id, user_id, permission_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('direct', 'vera', 'vm.start', 'tag', 'web', 'default', now())`))
 	const vm = "resource_type=vm&resource_id=c1:pve1:qemu:100"
 	hiddenUser := "Node tells an administrator of roles about any user. Go hides protected users, and users of other tenants from a customer."
-	return oursWithout(append(steps,
+	rights := []string{"body.data.permissions", "body.data.permission_details"}
+	return append(steps,
 		idGet("visitor reads own rights", "", base+"/effective", 401),
 		idGet("own rights", "vera", base+"/effective", 200),
 		idGet("own rights on a machine", "vera", base+"/effective?"+vm, 200),
 		idGet("own rights on another machine", "vera", base+"/effective?resource_type=vm&resource_id=c2:pve1:qemu:100", 200),
 		idGet("own rights on a storage", "vera", base+"/effective?resource_type=storage&resource_id=c1:local", 200),
-		idGet("own rights as super admin", "admin", base+"/effective", 200),
-		idGet("own rights in a tenant", "mia", base+"/effective", 200),
+		idGet("own rights as super admin", "admin", base+"/effective", 200).ours(ourPermissions, rights...),
+		idGet("own rights in a tenant", "mia", base+"/effective", 200).ours(ourViews, rights...),
 		idGet("rights of another user", "vera", base+"/effective?user_id=ralf", 403),
 		idGet("rights of another user as a reader of roles", "rita", base+"/effective?user_id=ralf", 403),
 		idGet("rights of another user as administrator of roles", "ralf", base+"/effective?user_id=vera", 200),
 		idGet("rights of nobody", "ralf", base+"/effective?user_id=nobody", 404),
 		idGet("rights of a protected user", "ralf", base+"/effective?user_id=boss", 200).except("status", hiddenUser, "body", "Follows from the refusal."),
-		idGet("rights of a protected user as super admin", "admin", base+"/effective?user_id=boss", 200),
-		idGet("rights of a member", "tom", base+"/effective?user_id=mia", 200),
+		idGet("rights of a protected user as super admin", "admin", base+"/effective?user_id=boss", 200).ours(ourPermissions, rights...),
+		idGet("rights of a member", "tom", base+"/effective?user_id=mia", 200).ours(ourViews, rights...),
 		idGet("rights of a user of another tenant", "tom", base+"/effective?user_id=vera", 200).except("status", hiddenUser, "body", "Follows from the refusal."),
 		idGet("own rights with a token", "", base+"/effective", 401).token(reader.secret()),
 		idGet("own rights without a database", "vera", base+"/effective", 500).lost(),
@@ -143,7 +146,7 @@ func rbacEffective() []Step {
 		idGet("read an assignment of a tenant", "tom", base+"/assignments/sd_sda1_acme", 200),
 		idGet("read an unknown assignment", "rita", base+"/assignments/nope", 404),
 		idGet("read an assignment with a token", "", base+"/assignments/as-start", 200).token(reader.secret()),
-	), ourPermissions, "body.data.permissions", "body.data.permission_details")
+	)
 }
 
 func rbacAssignments() []Step {

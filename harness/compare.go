@@ -82,7 +82,7 @@ func (r *Rewrite) apply(v any, place string) {
 }
 
 func (r *Rewrite) rewrite(commands list) list {
-	var out list
+	out := commands[:0:0] // an empty list stays one, and does not become null
 	seen := map[string]bool{}
 	for _, c := range commands {
 		text, plain := c.(string)
