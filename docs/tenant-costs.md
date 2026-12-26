@@ -86,7 +86,7 @@ The provider's report puts today's prices on every month. For a tenant that woul
 
 The tenant's answer is a type of its own, filled field by field. It is not the provider's answer with fields taken out.
 
-- The price of a line is what this vDC pays. Nothing says that it was agreed, or what the general price is. Kinds that the vDC did not use have no line, so their prices do not show. Only an offer, such as the sizes of a database, names a price before anything is used, see `Prices`.
+- The price of a line is what this vDC pays. Nothing says that it was agreed, or what the general price is. Kinds that the vDC did not use have no line, so their prices do not show. Only an offer, such as the sizes of a database, names a price before anything is used, see `Prices`. Whoever may order it reads that price, also without `costs.view`. Whoever may only look at what is there does not.
 - Not in it: prices and names of other tenants, the names of the connection, its nodes and its pool, and who changed a price. The id of a storage is in it, because tenants see that in their list of vDCs already. There is no field for a private remark of the provider: what is not stored cannot leak.
 
 ## Meters

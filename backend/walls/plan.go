@@ -33,11 +33,11 @@ type work struct {
 	*sight
 	nets    map[string]*network // by bridge
 	claims  []claim
-	nodes   []netip.Addr   // name servers of its node, when they matter
-	next    object         // a configuration that is about to be written, if there is one
-	changed bool           // something was sent to Proxmox
-	dropped []netip.Prefix // extra addresses that a person takes away now
-	byJob   bool           // no request asked for this
+	nodes   []netip.Addr // name servers of its node, when they matter
+	next    object       // a configuration that is about to be written, if there is one
+	changed bool         // something was sent to Proxmox
+	dropped []claim      // extra addresses that a person takes away now
+	byJob   bool         // no request asked for this
 }
 
 // open reads all about a guest.
@@ -232,7 +232,11 @@ func (w *work) leaving(card string, a Allowed, at time.Time) (out []old) {
 	if !there || w.Runs == nil || s == nil || had.How != Held && had.How != Wide {
 		return nil
 	}
-	holes, subnet := slices.Clone(w.dropped), ""
+	var holes []netip.Prefix
+	for _, c := range w.dropped {
+		holes = append(holes, c.Net)
+	}
+	subnet := ""
 	if n := w.nets[bridgeOf(w.Runs, card)]; n != nil {
 		holes, subnet = append(append(holes, w.g.others(n, w.claims, For{})...), only(n.Gateway)), n.Subnet
 	}

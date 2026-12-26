@@ -191,7 +191,7 @@ func (w *work) extras() []claim {
 func (w *work) swap(next []claim) {
 	for _, had := range w.extras() {
 		if !slices.ContainsFunc(next, had.like) {
-			w.dropped = append(w.dropped, had.Net)
+			w.dropped = append(w.dropped, had)
 		}
 	}
 	w.claims = append(slices.DeleteFunc(slices.Clone(w.claims), w.isExtra), next...)

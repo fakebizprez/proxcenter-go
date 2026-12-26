@@ -11,11 +11,11 @@ func init() {
 		tool{name: "get_deployment", entry: "template-deployment-get", foreign: true,
 			about: "Show how far a deployment is, and why it failed.",
 			args:  []arg{{name: "deployment", at: "id", about: "The \"deploymentId\" that deploy_blueprint answered."}}},
-		tool{name: "get_free_guest_number", entry: "vm-nextid",
+		tool{name: "get_free_guest_number", entry: "vm-nextid", plain: "it is a number",
 			about: "Get a number that no guest of a connection has. Others can take it before you do.",
 			args:  []arg{{name: "connection", at: "id", about: "The id of the connection."}}},
 
-		tool{name: "clone_guest", entry: "vm-clone", new: true, harmless: "the guest it copies stays as it is",
+		tool{name: "clone_guest", entry: "vm-clone", plain: aTask, new: true, harmless: "the guest it copies stays as it is",
 			about: "Make a new guest as a copy of another one or of a template. The answer names a task, which get_task follows.",
 			args: []arg{aGuest,
 				{name: "number", at: "newid", is: number, about: aNumber},
@@ -25,7 +25,7 @@ func init() {
 				{name: "storage", optional: true, about: "The storage for a full copy."},
 				{name: "snapshot", at: "snapname", optional: true, about: "Copy the state of this snapshot."},
 				{name: "description", optional: true, about: "The notes of the copy."}}},
-		tool{name: "deploy_blueprint", entry: "template-deploy", new: true, harmless: "it makes a guest and touches no other",
+		tool{name: "deploy_blueprint", entry: "template-deploy", plain: "it has only numbers and an id", new: true, harmless: "it makes a guest and touches no other",
 			about: "Make a virtual machine from a blueprint, or from an image alone, but not from an ISO, which a person has to install. The answer has a \"deploymentId\" for get_deployment.",
 			args: []arg{
 				{name: "connection", at: "connectionId", about: "The id of the connection."},
