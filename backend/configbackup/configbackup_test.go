@@ -171,6 +171,40 @@ func testWalls(t *testing.T) {
 	if got := one[string](t, k, all); got != want {
 		t.Errorf("after a file with only addresses the wall is %q, not %q", got, want)
 	}
+
+	// A file from before there were walls knows none of their tables. What is there
+	// stays as far as its guests and networks come back.
+	c = apitest.Call(t, k, `{"passphrase": "`+pass+`"}`)
+	if err := export(c); err != nil {
+		t.Fatal(err)
+	}
+	o, err := open(c.W.(*httptest.ResponseRecorder).Body.Bytes(), pass)
+	if err != nil {
+		t.Fatal(err)
+	}
+	apitest.Connect(t, k, "b", "https://b.example.test:8006", "x")
+	apitest.Exec(t, k,
+		`INSERT INTO guest_walls (connection_id, vmid, kind, spoofing, state, created_at, updated_at) VALUES ('b', 100, 'qemu', true, 'held', now(), now())`,
+		`INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, created_at) VALUES ('y', 'b', 100, 'net0', '10.0.0.8/32', 's', 'person', now())`,
+		`INSERT INTO incidents (id, tenant_id, title, severity, started_at, created_by, created_at) VALUES ('i', 't', 'i', 'low', now(), 'root', now())`,
+		`INSERT INTO incident_entries (id, incident_id, kind, text, at, author_id, author) VALUES ('e', 'i', 'note', 'kept', now(), 'root', 'root')`)
+	older := o.payload["tables"].(map[string]any)
+	for _, name := range []string{"vdc_walls", "guest_walls", "guest_wall_addresses"} {
+		if older[name] == nil {
+			t.Fatalf("the file has no %s, so this proves nothing", name)
+		}
+		delete(older, name)
+	}
+	if err := restore(send(t, k, sealed(t, older))); err != nil {
+		t.Fatalf("a file from before there were walls: %v", err)
+	}
+	if got := one[string](t, k, all); got != want {
+		t.Errorf("after a file from before there were walls the wall is %q, not %q", got, want)
+	}
+	// What hangs only on rows that were set aside comes back with them.
+	if got := one[string](t, k, `SELECT coalesce(string_agg(text, ' '), 'none') FROM incident_entries`); got != "kept" {
+		t.Errorf("the entries of an incident are %s", got)
+	}
 }
 
 // Restored plans copy and delete nothing until a person turns them on, and a copy
