@@ -30,7 +30,7 @@ func init() {
 		pages: slices.Concat([]page{
 			{show: showMachines, asks: []string{"GET /api/v1/vms"}},
 			onMachine(page{show: showMachine, asks: machineAsks}),
-		}, powerPages, sizePages, diskPages, cardPages, notePages, snapshotPages, copyPages, removePages, screenPages),
+		}, powerPages, sizePages, diskPages, cardPages, notePages, snapshotPages, copyPages, removePages, screenPages, firewallPages),
 	})
 }
 
@@ -47,6 +47,8 @@ var machineWords = map[string]words{
 	"too_long":                     {say: "This is too much.", do: "Notes can have about 8,000 letters.", sure: true},
 	"gpu_check_unavailable":        {say: "The server cannot look at the graphics cards right now.", sure: true, kind: asPaused},
 	"vm_running":                   {say: "This machine still runs.", do: "Shut it down first.", sure: true},
+	"ZONED":                        {say: "The provider has put this machine into a zone.", do: "As long as it is there, the provider decides about its firewall.", sure: true, kind: asPage},
+	"MANAGED_RULE":                 {say: "ProxCenter needs this rule, or one that stands in the way.", do: "Look at the rules again.", sure: true, kind: asPage},
 	"VDC_PLACEMENT_UNAVAILABLE":    {say: "There is no room for another machine right now.", do: "Try again in a moment.", sure: true, kind: asPaused},
 }
 

@@ -1,0 +1,233 @@
+package portal
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+templ firewallPart(v *visit, m machine, f firewall, w wall, no *problem) {
+	{{ may := no == nil && !f.zoned() && v.mayTo(m, firewallRight) }}
+	@ui.Part{Title: "Firewall rules", Under: "They are asked from top to bottom, and the first that fits decides.", Acts: firewallActs(m, f, may)}.With() {
+		if no != nil {
+			@no
+		} else {
+			@firewallNotes(m, f, w)
+			@firewallFacts(f)
+			if len(f.rules) == 0 {
+				<p class="quiet">No rules yet.</p>
+			} else {
+				@ui.Table{Columns: []ui.Column{{Name: "Rule"}, {Name: "Who"}, {Name: "What"}, {Name: "Note"}, {Name: "State"}}, Rows: ruleRows(v, m, f, may)}
+			}
+		}
+	}
+}
+
+func firewallActs(m machine, f firewall, may bool) []ui.Button {
+	if !may {
+		return nil
+	}
+	change := ui.Button{Word: "Switch the firewall on", To: m.page("firewall"), Asks: true}
+	if f.on() {
+		change = ui.Button{Word: "What else comes in", To: m.page("firewall")}
+	}
+	return []ui.Button{{Word: "Add a rule", To: m.page("firewall", "rules", "new")}, change}
+}
+
+// firewallNotes say why the rules do not do what they say.
+templ firewallNotes(m machine, f firewall, w wall) {
+	if w.ClusterFirewall == "off" {
+		@ui.Note{Kind: ui.Care, Title: "The firewall of the whole cluster is off, so no rule counts.", Text: "Only the provider can switch it on."}
+	}
+	if f.zoned() {
+		@ui.Note{Kind: ui.Busy, Title: "The provider has put " + m.Name + " into a zone.", Text: "As long as it is there, the provider decides about its firewall."}
+	}
+	if bare := m.bare(); f.on() && len(bare) > 0 {
+		@bareNote(bare)
+	}
+}
+
+templ bareNote(cards []string) {
+	if len(cards) == 1 {
+		@ui.Note{Kind: ui.Care, Title: cards[0] + " is not filtered.", Text: "The firewall of this card is off, so no rule counts for it. Only the provider can switch it on."}
+	} else {
+		@ui.Note{Kind: ui.Care, Title: strings.Join(cards, " and ") + " are not filtered.", Text: "The firewall of these cards is off, so no rule counts for them. Only the provider can switch it on."}
+	}
+}
+
+func firewallFacts(f firewall) ui.Facts {
+	if !f.on() {
+		return ui.Facts{{Name: "Firewall", Is: ui.State(ui.Off, "Off, so no rule counts")}}
+	}
+	in, out := "What no rule lets in is refused", "What no rule stops goes out"
+	if f.rest() == "ACCEPT" {
+		in = "What no rule fits comes in"
+	}
+	if !f.letsOut() {
+		out = "What no rule lets out is refused"
+	}
+	return ui.Facts{{Name: "Firewall", Is: ui.State(ui.On, "On")}, {Name: "Everything else", Is: ui.Text(in + ". " + out + ".")}}
+}
+
+func ruleRows(v *visit, m machine, f firewall, may bool) (rows []ui.Row) {
+	for i, r := range f.rules {
+		place := strconv.Itoa(i)
+		state := ui.State(ui.On, "Counts")
+		if !r.on() {
+			state = ui.State(ui.Off, "Off")
+		}
+		note := ui.Text(r.Comment)
+		if why := r.ours(); why != "" {
+			note = ui.Text("ProxCenter needs this rule " + why)
+		}
+		row := ui.Row{Of: "rule " + strconv.Itoa(i+1), Cells: []templ.Component{ui.Name("", r.does(), ""), ruleWords(r.who(), "everybody"), ruleWords(r.what(), "everything"), note, state}}
+		if may && r.ours() == "" {
+			row.Acts = []ui.Button{{Word: "Change", To: m.page("firewall", "rules", place)}}
+			if i > 0 {
+				row.Acts = append(row.Acts, ui.Button{Word: "Up", Post: v.sends(m.page("firewall", "rules", place, "up"), r.about())})
+			}
+			row.Acts = append(row.Acts, ui.Button{Word: "Delete", To: m.page("firewall", "rules", place, "delete"), Asks: true})
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+func ruleWords(all []string, none string) templ.Component {
+	if len(all) == 0 {
+		return ui.Text(none)
+	}
+	return ui.Text(strings.Join(all, ", "))
+}
+
+templ firewallPage(v *visit, m machine, f firewall) {
+	{{ post := v.sends("", ui.Value{Name: "was", Value: f.mark()}) }}
+	if f.on() {
+		@ui.Head{Title: "What else comes in to " + m.Name, Back: m.link(m.Name)}
+		@ui.Part{Title: "Everything else", Under: "What comes in and fits none of the rules."}.With() {
+			if !slices.ContainsFunc(f.rules, rule.letsIn) {
+				@ui.Note{Kind: ui.Care, Title: "No rule lets anybody in.", Text: "If you refuse the rest, nobody reaches " + m.Name + " from its networks any more. Its screen here goes on working."}
+			}
+			@ui.Form{Post: post, Wrong: v.wrong(), Do: ui.Button{Word: "Change it"}, Beside: m.link("Leave it as it is")}.With() {
+				@v.pick(restPick(m, f.rest()))
+			}
+		}
+	} else {
+		@ui.Question{
+			Title:   "Switch the firewall of " + m.Name + " on?",
+			Back:    m.link(m.Name),
+			Changes: f.wakesUp(m),
+			Answer:  "Everything else",
+			Under:   "What comes in and fits none of the rules.",
+			Post:    post,
+			Wrong:   v.wrong(),
+			Do:      ui.Button{Word: "Switch the firewall on"},
+			Leave:   m.link("Leave it off"),
+		}.With() {
+			if bare := m.bare(); len(bare) > 0 {
+				@bareNote(bare)
+			}
+			@v.pick(restPick(m, f.rest()))
+		}
+	}
+}
+
+func restPick(m machine, now string) ui.Pick {
+	p := ui.Pick{Name: "policy_in", Label: "What to do with it", Required: true, Choices: []ui.Choice{
+		{Value: "DROP", Word: "Refuse it", Under: "Only what a rule lets in reaches " + m.Name + "."},
+		{Value: "REJECT", Word: "Refuse it, and say so", Under: "The other side hears at once that it is refused, and does not wait."},
+		{Value: "ACCEPT", Word: "Let it in", Under: "Only what a rule refuses stays out."},
+	}}
+	for i := range p.Choices {
+		p.Choices[i].Chosen = p.Choices[i].Value == now
+	}
+	return p
+}
+
+templ newRulePage(v *visit, m machine, f firewall) {
+	@ui.Head{Title: v.title, Back: m.link(m.Name)}
+	@ui.Part{Title: "New rule", Under: "It comes on top of the others, so it is asked first."}.With() {
+		if !f.on() {
+			@ui.Note{Kind: ui.Care, Title: "The firewall of " + m.Name + " is off.", Text: "The rule counts only after you have switched it on."}
+		}
+		@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Add the rule"}, Beside: m.link("Leave it as it is")}.With() {
+			@ruleForm(v, m, rule{Type: "in", Action: "ACCEPT", Enable: 1})
+		}
+	}
+}
+
+templ rulePage(v *visit, m machine, r rule) {
+	@ui.Head{Title: v.title, Back: m.link(m.Name)}
+	@ui.Part{Title: "Rule " + strconv.Itoa(r.Pos+1), Under: r.whole()}.With() {
+		@ui.Form{Post: v.sends("", r.about()), Wrong: v.wrong(), Do: ui.Button{Word: "Change it"}, Beside: m.link("Leave it as it is")}.With() {
+			if more := r.besides(); more != "" {
+				@ui.Note{Kind: ui.Busy, Title: "This rule also has " + more + ".", Text: "That stays, because this page cannot change it."}
+			}
+			@ruleForm(v, m, r)
+		}
+	}
+}
+
+// besides is what a rule has that the form does not show.
+func (r rule) besides() string {
+	var out []string
+	for _, one := range [][2]string{{"the macro ", r.Macro}, {"the source ports ", r.Sport}, {"the kind of ICMP ", r.ICMP}} {
+		if one[1] != "" {
+			out = append(out, one[0]+one[1])
+		}
+	}
+	return strings.Join(out, " and ")
+}
+
+templ ruleForm(v *visit, m machine, r rule) {
+	if r.Type != "group" {
+		<div class="pair">
+			@v.field(ui.Field{Name: "type", Label: "Which traffic", Value: r.Type, Options: []ui.Option{{Value: "in", Word: "What comes in"}, {Value: "out", Word: "What goes out"}}})
+			@v.field(ui.Field{Name: "action", Label: "What to do with it", Value: r.Action, Options: []ui.Option{{Value: "ACCEPT", Word: "Let it through"}, {Value: "DROP", Word: "Refuse it"}, {Value: "REJECT", Word: "Refuse it, and say so"}}})
+		</div>
+		<div class="pair">
+			@v.field(ui.Field{Name: "source", Label: "From", Value: r.Source, Mono: true, Hint: "Such as 192.0.2.10 or 192.0.2.0/24, several with a comma between them. Empty means everybody."})
+			@v.field(ui.Field{Name: "dest", Label: "To", Value: r.Dest, Mono: true, Hint: "For what goes out. Empty means everywhere."})
+		</div>
+		<div class="pair">
+			@v.field(ui.Field{Name: "proto", Label: "Protocol", Value: r.Proto, Options: protocols(r.Proto)})
+			@v.field(ui.Field{Name: "dport", Label: "Ports", Value: r.Dport, Hint: "Such as 443 or 80,8000:8100. Empty means all."})
+			@v.field(ui.Field{Name: "iface", Label: "Card", Value: r.Iface, Options: cardOptions(v, m, r.Iface)})
+		</div>
+	}
+	@v.field(ui.Field{Name: "comment", Label: "Note", Value: r.Comment, Longest: 200, Hint: "What it is for."})
+	@v.pick(ui.Pick{Name: "enable", Many: true, Choices: []ui.Choice{{Value: "1", Word: "This rule counts", Under: "Without the tick it is kept, but nobody asks it.", Chosen: r.on()}}})
+}
+
+func protocols(now string) []ui.Option {
+	out := []ui.Option{{Value: "", Word: "All"}, {Value: "tcp", Word: "TCP"}, {Value: "udp", Word: "UDP"}, {Value: "icmp", Word: "ICMP, such as ping"}, {Value: "ipv6-icmp", Word: "ICMP of IPv6"}}
+	if !slices.ContainsFunc(out, func(o ui.Option) bool { return o.Value == now }) {
+		out = append(out, ui.Option{Value: now, Word: protocol(now)})
+	}
+	return out
+}
+
+func cardOptions(v *visit, m machine, now string) []ui.Option {
+	out := []ui.Option{{Value: "", Word: "All cards"}}
+	for _, c := range m.cards() {
+		out = append(out, ui.Option{Value: c.Key, Word: c.Key + " (" + v.vdc.network(c.Network) + ")"})
+	}
+	if !slices.ContainsFunc(out, func(o ui.Option) bool { return o.Value == now }) {
+		out = append(out, ui.Option{Value: now, Word: now})
+	}
+	return out
+}
+
+templ ruleGonePage(v *visit, m machine, r rule) {
+	@ui.Question{
+		Title:   "Delete this rule of " + m.Name + "?",
+		Back:    m.link(m.Name),
+		Changes: ui.Changes{{Is: ui.Text("The rule “" + r.whole() + "” is gone."), Sign: ui.Goes}, {Is: ui.Text("What it decided about, the rules below it decide from now on.")}},
+		Post:    v.sends("", r.about()),
+		Wrong:   v.wrong(),
+		Do:      ui.Button{Word: "Delete the rule", Look: ui.Danger},
+		Leave:   m.link("Keep it"),
+	}.With()
+}

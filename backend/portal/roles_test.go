@@ -47,6 +47,11 @@ var everyPage = []struct {
 	{web + "/backups/new", [5]int{200, 403, 403, 403, 404}}, // it asks for the right on the host
 	{web + "/copy", [5]int{200, 403, 403, 403, 404}},        // and this on the cluster, for a number
 	{web + "/delete", [5]int{200, 403, 403, 200, 404}},
+	{web + "/firewall", [5]int{200, 403, 403, 200, 404}},
+	{web + "/firewall/rules/new", [5]int{200, 403, 403, 200, 404}},
+	{web + "/firewall/rules/0", [5]int{200, 403, 403, 200, 404}},
+	{web + "/firewall/rules/0/up", [5]int{200, 403, 403, 200, 404}}, // it leads to the rule
+	{web + "/firewall/rules/0/delete", [5]int{200, 403, 403, 200, 404}},
 }
 
 // web is the page of web-01.
@@ -54,6 +59,7 @@ const web = "/portal/machines/lab/qemu/100"
 
 func TestEveryPageEveryRole(t *testing.T) {
 	s := portaltest.New(t)
+	ruled(s)
 	for i, who := range []string{portaltest.Admin, portaltest.Operator, portaltest.Viewer, portaltest.OneVDC, portaltest.Neighbor} {
 		s.Run(who, func(s *portaltest.Stage) {
 			b := s.As(who)
