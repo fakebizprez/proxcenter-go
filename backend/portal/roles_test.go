@@ -75,6 +75,13 @@ var everyPage = []struct {
 	{aViewer + "/delete", [5]int{200, 403, 403, 403, 404}},
 	{aViewer + "/second-factor/ask", [5]int{403, 403, 403, 403, 404}}, // for a super admin of the provider only
 	{aViewer + "/second-factor/off", [5]int{403, 403, 403, 403, 404}},
+
+	{"/portal/machines/new", [5]int{200, 403, 403, 403, 200}}, // it asks for the right on the cluster
+	{"/portal/machines/new/production/image", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/machines/new/production/blueprint", [5]int{200, 403, 403, 403, 404}},
+	{"/portal/machines/new/production/blank", [5]int{403, 403, 403, 403, 404}}, // the provider allows none
+	{"/portal/machines/new/beta/image", [5]int{404, 404, 404, 404, 200}},
+	{"/portal/machines/new/made/nothing", [5]int{404, 404, 404, 404, 404}},
 }
 
 // aViewer is the page about the Tenant Viewer.

@@ -241,6 +241,37 @@ func testWalls(t *testing.T) {
 	}
 }
 
+// A copy of ProxCenter that is only a test has the marks of the real zones, so
+// it must not delete them.
+func TestDNSServersRest(t *testing.T) {
+	k := apitest.New(t)
+	apitest.Connect(t, k, "a", "https://a.example.test:8006", "x")
+	key, err := k.Keys.Encrypt("pdns-secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	apitest.Exec(t, k,
+		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v', 'default', 'a', 'Shop', 'shop', 'vdc-shop')`,
+		`INSERT INTO dns_servers (id, name, api_url, api_key_enc, server_id, name_servers, kind, soa, ttl, hold_days, created_at, updated_at) VALUES ('d', 'Main', 'http://10.0.0.1', '`+key+`', 'localhost', '{ns1.example.net}', 'Native', '{}', '{}', 90, now(), now())`,
+		`INSERT INTO dns_grants (vdc_id, server_id, most, created_at, updated_at) VALUES ('v', 'd', 3, now(), now())`,
+		`INSERT INTO dns_zones (id, server_id, vdc_id, name, mark, state, basis, until, created_at) VALUES ('z', 'd', 'v', 'example.org', 'pxc-z', 'active', 'proof', now(), now())`,
+		`INSERT INTO dns_freed (name, server_id, tenant_id, vdc_id, until, created_at) VALUES ('shop.example.net', 'd', 'gone', 'gone', now(), now())`)
+	c := apitest.Call(t, k, `{"passphrase": "`+pass+`"}`)
+	if err := export(c); err != nil {
+		t.Fatal(err)
+	}
+	apitest.Exec(t, k, `DELETE FROM dns_zones`, `DELETE FROM dns_grants`, `DELETE FROM dns_servers`, `DELETE FROM dns_freed`)
+	if err := restore(send(t, k, c.W.(*httptest.ResponseRecorder).Body.Bytes())); err != nil {
+		t.Fatal(err)
+	}
+	if got := one[string](t, k, `SELECT z.name || ' ' || z.mark || ' ' || g.most || ' ' || s.paused || ' ' || f.name FROM dns_zones z JOIN dns_servers s ON s.id = z.server_id JOIN dns_grants g USING (vdc_id), dns_freed f`); got != "example.org pxc-z 3 true shop.example.net" {
+		t.Errorf("restored %q", got)
+	}
+	if plain, err := k.Keys.Decrypt(one[string](t, k, `SELECT api_key_enc FROM dns_servers`)); err != nil || plain != "pdns-secret" {
+		t.Errorf("the key: %q, %v", plain, err)
+	}
+}
+
 // Restored plans copy and delete nothing until a person turns them on, and a copy
 // that the database does not know is none.
 func TestPlansRest(t *testing.T) {

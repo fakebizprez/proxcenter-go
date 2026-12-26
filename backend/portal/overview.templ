@@ -10,7 +10,7 @@ import (
 templ overviewPage(v *visit, n news, more templ.Component) {
 	{{ busy := len(n.work) > 0 }}
 	@ui.Live{ID: "usage", Busy: busy}.With() {
-		@ui.Head{Title: v.vdc.Name, Under: n.summary(), Acts: []ui.Button{{Word: "All machines", To: address("machines")}}}
+		@ui.Head{Title: v.vdc.Name, Under: n.summary(), Acts: append(v.toNewMachine(), ui.Button{Word: "All machines", To: address("machines")})}
 		@ui.Part{Title: "Usage", Under: "What your machines hold, running or not."}.With() {
 			if v.vdc.old() {
 				@ui.Note{Kind: ui.Care, Title: "The cluster does not answer right now."}.With() {

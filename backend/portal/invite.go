@@ -25,7 +25,7 @@ func init() {
 	add(area{path: "invite", title: "Your invitation", open: true, words: joinWords, lost: "Sign in. If you are a member then, it was done.", pages: []page{
 		{show: showOwnInvite, send: func(v *visit) templ.Component { return v.keepLink(inviteCookie, address("invite")) }, asks: look},
 		{at: "new", show: showOwnInvite, send: joinAnew, asks: append([]string{acceptRoute}, look...)},
-		{at: "join", show: showOwnInvite, send: join, asks: append([]string{acceptRoute}, look...)},
+		{at: "join", show: showOwnInvite, send: joinSigned, asks: append([]string{acceptRoute}, look...)},
 	}})
 }
 
@@ -123,8 +123,8 @@ func joinAnew(v *visit) templ.Component {
 	return v.done(address("sign-in"), "You are in "+in.Tenant.Name+" now.", "Sign in as "+in.Email+" with the password you just set.")
 }
 
-// join adds the account that is signed in.
-func join(v *visit) templ.Component {
+// joinSigned adds the account that is signed in.
+func joinSigned(v *visit) templ.Component {
 	token := v.linked(inviteCookie)
 	if token == "" {
 		return v.goTo(address("invite"))

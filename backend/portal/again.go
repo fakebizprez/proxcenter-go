@@ -17,8 +17,12 @@ const (
 // same is a form without fields that sends what was typed once more, with the
 // values given here in place of those. What was typed can hold a password, and
 // that never comes back in a page. So all of it is sealed.
-func (v *visit) same(instead ...ui.Value) ui.Post {
-	sealed, err := v.p.seal(againName, map[string]any{"to": v.r.URL.EscapedPath(), "person": v.person.ID, "values": v.form.Encode()}, againLife)
+func (v *visit) same(instead ...ui.Value) ui.Post { return v.sealed(v.form, instead...) }
+
+// sealed is same for other values than those that were typed. A page that has
+// settled more than a person typed keeps it there.
+func (v *visit) sealed(values url.Values, instead ...ui.Value) ui.Post {
+	sealed, err := v.p.seal(againName, map[string]any{"to": v.r.URL.EscapedPath(), "person": v.person.ID, "values": values.Encode()}, againLife)
 	if err != nil {
 		v.p.log.Error("cannot keep a form", "error", err)
 	}

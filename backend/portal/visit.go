@@ -2,7 +2,6 @@ package portal
 
 import (
 	"bytes"
-	"crypto/rand"
 	"fmt"
 	"math"
 	"mime"
@@ -225,11 +224,15 @@ func (v *visit) sends(to string, hidden ...ui.Value) ui.Post {
 // makes is sends for what makes something. It has a key, so that a form that is
 // sent twice makes one thing, see question.once.
 func (v *visit) makes(to string, hidden ...ui.Value) ui.Post {
-	key := v.typed("key")
-	if key == "" || v.no != nil && v.no.used {
-		key = rand.Text()
+	return v.sends(to, append([]ui.Value{v.key()}, hidden...)...)
+}
+
+// key is that of the form, as long as it is of use, and otherwise a new one.
+func (v *visit) key() ui.Value {
+	if key := v.typed("key"); key != "" && (v.no == nil || !v.no.used) {
+		return ui.Value{Name: "key", Value: key}
 	}
-	return v.sends(to, append([]ui.Value{{Name: "key", Value: key}}, hidden...)...)
+	return newKey()
 }
 
 // field is a field of a form. Give it the value that holds now. After a refusal

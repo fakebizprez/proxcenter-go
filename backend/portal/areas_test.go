@@ -1,6 +1,8 @@
 package portal
 
 import (
+	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/a-h/templ"
@@ -43,6 +45,9 @@ func init() {
 			return ui.Text("Stars of " + g.Name + ".")
 		},
 	})
+	add(area{path: "test-stars/new", title: "New star", pages: []page{{show: says("New star"), send: func(v *visit) templ.Component {
+		return v.again(&problem{status: http.StatusConflict, kind: asUnknown, say: "Nobody knows.", instead: "Make it"})
+	}}}})
 	add(area{path: "test-wide", title: "Wide", menu: network, order: 992, needs: "sdn.vnet.view", wide: true, pages: []page{{show: says("Wide")}},
 		overview: func(*visit) templ.Component {
 			if BreakAPart {
@@ -63,9 +68,11 @@ func init() {
 // nobody finds it on a page.
 func TestRegister(t *testing.T) {
 	show := func(*visit) templ.Component { return nil }
-	good := area{path: "a", title: "A", menu: network, pages: []page{{show: show, asks: []string{"GET /api/v1/vdcs/{id}/public-ips/{ipId}"}}, {at: "{b}/c", send: show}}}
+	good := area{path: "a", title: "A", menu: network, asks: []string{"GET /api/v1/vms/{id}"}, pages: []page{{show: show, asks: []string{"GET /api/v1/vdcs/{id}/public-ips/{ipId}"}}, {at: "{b}/c", send: show}}}
 	if a := good.ready(); a.pages[0].asks[0] != "GET /api/v1/vdcs/{}/public-ips/{}" || good.pages[0].asks[0] != "GET /api/v1/vdcs/{id}/public-ips/{ipId}" {
 		t.Errorf("the routes are %q, and were %q", a.pages[0].asks, good.pages[0].asks)
+	} else if want := []string{"GET /api/v1/vms/{}", "GET /api/v1/vdcs/{}/public-ips/{}"}; !slices.Equal(a.everything(), want) {
+		t.Errorf("its parts may ask %q, want %q", a.everything(), want)
 	}
 	for what, change := range map[string]func(*area){
 		"no title":          func(a *area) { a.title = "" },
@@ -74,6 +81,7 @@ func TestRegister(t *testing.T) {
 		"a page of nothing": func(a *area) { a.pages = append(a.pages[:2:2], page{at: "x"}) },
 		"no route":          func(a *area) { a.pages = []page{{show: show, asks: []string{"/api/v1/vdcs"}}} },
 		"a relative route":  func(a *area) { a.pages = []page{{show: show, asks: []string{"GET vdcs"}}} },
+		"no route of parts": func(a *area) { a.asks = []string{"GET vdcs"} },
 	} {
 		a := good
 		change(&a)

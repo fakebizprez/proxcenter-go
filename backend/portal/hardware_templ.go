@@ -194,8 +194,8 @@ func newDiskPage(v *visit, m machine) templ.Component {
 
 func diskPlaces(v *visit) []ui.Option {
 	out := []ui.Option{}
-	for _, name := range v.vdc.storages() {
-		out = append(out, ui.Option{Value: name, Word: name})
+	for _, p := range v.vdc.places() {
+		out = append(out, ui.Option{Value: p.id, Word: p.name})
 	}
 	return out
 }

@@ -147,11 +147,11 @@ func askRestoreNew(v *visit) templ.Component {
 		if no != nil {
 			return v.failed(no)
 		}
-		host, no := ask[data[struct{ Node string }]](v, get("/api/v1/connections/", m.Connection, "/vdc-placement"))
+		host, no := v.host()
 		if no != nil {
 			return v.failed(no)
 		}
-		return restoreNewPage(v, m, b, number, v.conceals(hostValue, host.Data.Node))
+		return restoreNewPage(v, m, b, number, v.conceals(hostValue, host))
 	})
 }
 
@@ -175,14 +175,16 @@ func restoreNew(v *visit) templ.Component {
 		if _, no := ask[none](v, post("/api/v1/connections/", m.Connection, "/nodes/", host, "/restore").with(body).once()); no != nil {
 			return v.again(no)
 		}
-		return v.done(address("machines"), v.typed("name")+" is being restored.", newOne(v.typed("number")))
+		return v.done(address("machines"), v.typed("name")+" is being restored.", newOne(v.typed("number"))+offThen)
 	})
 }
 
 // newOne says when a machine that was just asked for shows up.
 func newOne(number string) string {
-	return "It has the number " + number + " and is in the list in a moment. It is off when it is ready."
+	return "It has the number " + number + " and is in the list in a moment."
 }
+
+const offThen = " It is off when it is ready."
 
 // isAnother reports whether the number of a machine belongs to another one since
 // the form was made. Everything that destroys a machine asks this first.
@@ -245,5 +247,5 @@ func makeCopy(v *visit) templ.Component {
 	if _, no := ask[none](v, post(m.path("/clone")...).with(body).once()); no != nil {
 		return v.again(no)
 	}
-	return v.done(address("machines"), v.typed("name")+" is being made.", newOne(v.typed("number")))
+	return v.done(address("machines"), v.typed("name")+" is being made.", newOne(v.typed("number"))+offThen)
 }

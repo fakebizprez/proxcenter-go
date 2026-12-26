@@ -170,8 +170,9 @@ func (c *Cluster) machine(method, path string, vmid int, g *Guest, form url.Valu
 		if size < was {
 			return refuse(500, "shrinking disks is not supported"), true
 		}
-		g.Config[form.Get("disk")] = strings.Join(append(rest, fmt.Sprintf("size=%dG", size)), ",")
-		return c.task(g.Node, "resize", vmid, Trouble{}, func() {}, nil), true
+		return still("resize", func() {
+			g.Config[form.Get("disk")] = strings.Join(append(rest, fmt.Sprintf("size=%dG", size)), ",")
+		}), true
 	case "GET pending":
 		out := []any{}
 		for _, key := range slices.Sorted(maps.Keys(g.now())) {

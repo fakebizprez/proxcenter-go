@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -288,9 +287,9 @@ func upper(text string) string {
 }
 
 // count writes a number with its word: "1 snapshot", "2 snapshots".
-func count(n int, one string) string {
+func count[N int | float64](n N, one string) string {
 	if n == 1 {
 		return "1 " + one
 	}
-	return strconv.Itoa(n) + " " + one + "s"
+	return figure(float64(n)) + " " + one + "s"
 }

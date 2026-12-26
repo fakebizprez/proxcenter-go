@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-This repository is a rewrite of ProxCenter, a Proxmox datacenter management platform. The Go server in `backend/` and the macOS app in `desktop/` replace all of it, and nothing of Node is left. `docs/routes.md` lists the routes, `docs/install.md` says how to install it, `docs/final-test.md` lists what a person must review and try, and `packaging/` has the container setup. What is missing is the test on a real cluster. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
+This repository is a rewrite of ProxCenter, a Proxmox datacenter management platform. The Go server in `backend/` and the macOS app in `desktop/` replace all of it, and nothing of Node is left. The app is for the provider. The people of a tenant get web pages at `/portal`, which the server makes with templ. `docs/self-service.md` has the plan for everything that tenants do themselves. `docs/routes.md` lists the routes, `docs/install.md` says how to install it, `docs/final-test.md` lists what a person must review and try, and `packaging/` has the container setup. What is missing is the test on a real cluster. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
 
 ### Commands
 
@@ -27,13 +27,18 @@ To add a route:
 2. Test it with `backend/api/apitest`, also for users who may not.
 3. When it changes what a recorded route does, explain the intended difference in its scenario.
 4. Update `docs/routes.md`, and `docs/security-fixes.md` if it is about security.
+5. When API tokens may use it, give it a `Token`, add an entry with `add` in `backend/apitoken/ours_<feature>.go`, and add a tool or a reason with `without` in `backend/mcp/tools_<feature>.go`. `TestEveryEntry` fails otherwise.
+6. When it makes something, set `Once`, so that a lost answer does not make it twice.
 
 Go packages:
 
 - `backend/gateway`: finds the route for a request. `backend/migrate`: brings the database to its newest form
 - `backend/server`: puts the parts together. Each area adds its routes from its own file
-- `backend/api`: what every route is built on. A `Call` knows the caller and has the checks: `Can`, `CanGlobally`, `Scope` for lists, `Infra` for the tenant, `PVE` and `PBS` to load a connection. A route that changes something must say how it is audited
+- `backend/api`: what every route is built on. A `Call` knows the caller and has the checks: `Can`, `CanGlobally`, `Scope` for lists, `Infra` for the tenant, `PVE` and `PBS` to load a connection. A route that changes something must say how it is audited. `Kit.Ask` sends a request to another route from inside the program, with the rights of a cookie or a token
 - `backend/keyring`, `backend/audit`, `backend/apitoken`, `backend/principal`, `backend/tenant`, `backend/proxmox`, `backend/nodessh`: the shared code behind `api`
+- `backend/once`: lets a request with an `Idempotency-Key` be sent again without being done twice, see `docs/safe-retries.md`. What a route changes outside of `Call.Tx` and the Proxmox client it announces with `once.Changed`
+- `backend/mcp`: the tools of AI agents at `/mcp`, see `docs/mcp.md`. A tool is a row in `tools_<area>.go` that names an entry of `backend/apitoken`, and the request goes to its route with `Kit.Ask`. `gate.go` lets in only API tokens, `confirm.go` asks before dangerous changes, and `setting.go` is the switch of a token
+- `backend/portal`: the web interface for the people of a tenant, made with templ, see `docs/portal.md`. It asks the routes with the cookie of the visitor and has no way to the database. An area registers itself with `add` from its own file, and the package comment shows how. `problem.go` words refusals, `ui` has the parts, `static/novnc` is a copy that nobody changes, and `portaltest` is a browser without script for tests. A page needs a line in `everyPage`. After a change of a `.templ` file run `go test ./backend/portal/templates -update`. `go test ./backend/portal -run TestServe -serve` keeps it running for a browser
 - `backend/web`: security headers, refusal of writes from other sites, and the form of answers
 - `backend/session`: the session cookie, in the form of Node, and the row behind it
 - `backend/database`: opens `DATABASE_URL` the way Node does
@@ -43,10 +48,14 @@ Go packages:
 - `backend/rbac`: roles and assignments. Call `rbac.Check`, `rbac.Reachable` or `rbac.Untouchable` when a route gives a role or acts on a user. `give.go` is for a role that is promised now and given later
 - `backend/users`, `backend/serviceaccounts`, `backend/encryption`, `backend/auditlog`, `backend/kubectl`: identity routes
 - `backend/settings` (with `schema`), `backend/branding`, `backend/broadcast`, `backend/syslog`, `backend/platform`: settings routes
-- `backend/tenants`, `backend/vdc`, `backend/vdcnet`, `backend/vdcgpu`, `backend/datacenter`, `backend/showback`, `backend/idp`: tenant routes
+- `backend/tenants`, `backend/vdc`, `backend/vdcnet`, `backend/vdcgpu`, `backend/datacenter`, `backend/idp`: tenant routes. In `backend/vdc`, `May` says what somebody may do in one vDC, `Holds` registers what keeps a vDC, a network or an address in use, and `Free` asks for it before a deletion
+- `backend/showback`: what virtual datacenters cost, for the provider and for tenants, with closed months, a forecast and budgets, see `docs/tenant-costs.md`. Another package has its things counted with `showback.Measure`, and asks what one costs with `showback.Prices`
+- `backend/walls`: a guest may send only from its own addresses, and opens no connection while its outbound traffic is blocked, with the firewall of Proxmox, see `docs/guest-walls.md`. Whoever makes a guest calls `Expect` and `Protect`, whoever changes one `Begin` and `End`, whoever moves one `Arrive`, and a feature that lets something in `Allow` and `Revoke`
+- `backend/tenantdns`: domains of tenants on the provider's PowerDNS server: who may have which name (`names.go`), the proof of a domain (`proof.go`), and records, see `docs/tenant-dns.md`. PowerDNS has the records, and we never store them. `dnstest` plays PowerDNS and the name servers of the internet, and starts a real PowerDNS when it is installed
 - `backend/connections`: connections, their checks, certificate trust, owner and SSH test. `backend/clusters`: pools, firewall, storages, networks and metrics of a connection
 - `backend/cluster`, `backend/ha`, `backend/backupjobs`: cluster settings, high availability and backup jobs
 - `backend/nodes`: everything of one node except Ceph, restore and the terminal
+- `backend/netguard`: looks at what waits in the network of a cluster before ProxCenter changes or applies it, and knows which of that is ours, see `docs/network-guard.md`. Change the network of a cluster only through `Guard.Send` or a function of `backend/vdcnet`
 - `backend/ceph`, `backend/sdn`: Ceph of a cluster and its nodes, with its setup (see `docs/ceph.md`), and zones, networks and subnets. Shared EVPN zones are in `backend/vdcnet`
 - `backend/guests`: lists, power, snapshots, notes, deletion and migration of guests
 - `backend/provision`, `backend/templates`: creation, clone, configuration, disks and restore of guests, and images, blueprints and deployment
@@ -65,7 +74,7 @@ Go packages:
 - `backend/k8saccess`: personal kubectl accounts, and the relay that acts as a user in the cluster. `backend/kubectl` only marks an account for removal, in the transaction of the change that causes it
 - `backend/k8spods`: terminals and files of pods. `backend/k8sregistry`, `backend/k8stargets`, `backend/k8ssettings`: registries with pull secrets, S3 targets of backups, and settings
 - `backend/k8sviews`: applications, GitOps, vulnerability reports, certificates and history. `backend/k8shelm`: reads Helm releases, without their secrets
-- `backend/k8sruns`: long work on Kubernetes clusters as runs with steps, a log and a lock. A run never goes on by itself after a restart, see `docs/kubernetes-build.md`. Add a kind with `Engine.Add`
+- `backend/k8sruns`: long work on Kubernetes clusters as runs with steps, a log and a lock. A run never goes on by itself after a restart, see `docs/kubernetes-build.md`. Add a kind with `Engine.Add`. A kind with a `Row` works on something that is no cluster, such as a balancer
 - `backend/k8scharts`: search of charts, and installing, upgrading, rolling back and removing releases with the Helm library. `Fixed` is a chart that is in the program. `backend/outside`: the client for the internet, which reaches no private address
 - `backend/k8sbuild`: builds k3s clusters on Proxmox, adds and removes workers, upgrades, and saves, restores and rebuilds etcd. A machine is ours only with the identifier in `k8s_machines`. `k8stest.Machines` plays the machines
 - `backend/k8sfleet`: the problems of all clusters at once, and the search
@@ -83,7 +92,7 @@ Go packages:
 - `backend/reports`: files about the infrastructure, also sent by e-mail, see `docs/reports.md`. It reads other routes with `Call.Read`, and `Kit.Acting` gives work without a request the rights of a user
 - `backend/changelog`: what was changed in the clusters, also by hand in Proxmox, see `docs/changes.md`
 - `backend/weaknesses`: compares the packages of nodes with Debian's list of known weaknesses, see `docs/weaknesses.md`
-- `backend/assistant`: the chat, its tools, which only read, and signed cards for actions. An approved card runs once, through the usual route with `Kit.Answer`. `backend/modelhost`: the address of a model server
+- `backend/assistant`: the chat, its tools, which only read, and signed cards for actions. An approved card runs once, through the usual route with `Kit.Ask`. `backend/modelhost`: the address of a model server
 - `backend/hypervisors`: machines of VMware, Hyper-V, Nutanix and XCP-ng. It reads vSphere's XML with patterns as Node does, because govmomi gives other results
 - `backend/migrations`: lists, checks, batches and the operator's decisions. `backend/migrations/engine` runs the jobs: cold copies, virt-v2v, XCP-ng and warm migrations, the batch pump and the sweep after a restart. Its package comment says how a run ends and what is undone
 - `backend/edge`: the listeners, HTTPS, redirects and the load balancer. `backend/certs`: certificates and ACME, with `dns` for the providers
@@ -93,7 +102,8 @@ Go packages:
 - `backend/zones`: which guests of a cluster may talk to each other, with sets, groups and guest rules of Proxmox's firewall. A run makes exactly the changes a person saw, see `docs/zones.md`
 - `backend/drills`: restores a backup into a temporary machine without network to prove it, see `docs/restore-drills.md`
 - `backend/marked`: machines that a program made: their mark, their check before a deletion, and what must be taken out of a clone. `backend/when`: schedules of plans
-- `backend/upkeep`: deletes dead sessions and old audit rows, and moves secrets to the active key. Add a job with `Kit.Background` and `lease.Every`. `lease.Hold` marks a row as worked on, and stops the work when the row is taken away
+- `backend/upkeep`: deletes dead sessions, old audit rows and old requests with a key, and moves secrets to the active key. Add a job with `Kit.Background` and `lease.Every`. `lease.Hold` marks a row as worked on, and stops the work when the row is taken away
+- `backend/blank`: the settings of a guest that is made without an image, for the app and the portal
 - `backend/pveform`: form values as Proxmox takes them
 - `backend/seed`: the rows every installation starts with. `catalogue.json` is the list of permissions and system roles. The program writes them at each start
 - `desktop/client`: the only way from the desktop app to the server. Its tests run against the real Go server
@@ -110,7 +120,7 @@ Go packages:
 - `backend/secret`: stored credentials, in the formats Node uses
 - `harness`: runs steps and compares the answer, database rows, Proxmox calls and SSH commands with a recording of Node. `scenario_test.go` holds the steps, `Step.Intended` explains a wanted difference, and `planted_test.go` proves that mistakes are caught
 - `harness/pgtest`: a migrated database for tests
-- `harness/lab`: a stand-in cluster that keeps state, for tests that make, start and delete guests. Two of them can share a backup storage. `firewall.go` keeps a firewall as Proxmox does, and `Verdict` says what it lets through
+- `harness/lab`: a stand-in cluster that keeps state, for tests that make, start and delete guests. Two of them can share a backup storage. `firewall.go` keeps a firewall as Proxmox does, `Verdict` says what it lets through, and `Cluster.Leaves` through which of the three firewalls a packet gets out. Make the pool of a vDC with `Cluster.Pools`, or IPAM gives out no address
 
 Harness notes: list a scenario in `licensed` when Node serves it only with a license. Give every user a role through SQL, because Node makes users without one super administrators. A scenario with a vDC must hold the lease of the usage sampler, as `tnAcmeVDC` does. `PVERefusal` and `PVEReply` make the stand-in refuse a call or work out an answer from what was sent, and `SSH.ReplyWith` does so for commands. `PVEPage` answers part of a list with its length, `prepared` gives a scenario settings of its own, and a path in the base URL plays a second cluster. Use `onlyReads` or `onlyMACs` instead of an intended difference for all calls to Proxmox. `SSH.AnyOrder` sorts the commands of a step. A licensed scenario with SSH needs `cpRelay` and Node 26, because Node 24 cannot send SSH through the orchestrator. Record the `hypervisors`, `migrations` and `engine` scenarios with Node 26 too, and hold the lease of the batch pump with `mgHoldPump` when a job is queued. `Step.Wait` waits for work in the background, `Side.Restart` stops the server as a crash does, `Rewrite` explains a difference inside a list of commands or log lines, and `SSH.Decodes` shows scripts that are sent in base64. The harness sorts the calls of a step, so it does not prove their order. Record the `connection` scenarios with Node 26, because Node 24 cannot reach the ESXi stand-in. Helpers of an area carry its prefix, such as `si`, `id` or `tn`. A Kubernetes scenario starts with `kbStage`, `kbKube(s).Serve` gives its cluster the groups of add-ons, and its stand-in cluster is in `harness/kube.go`. To use another build of the original, set `PROXCENTER_REFERENCE` to its folder.
 

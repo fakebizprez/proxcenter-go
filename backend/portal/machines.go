@@ -3,6 +3,7 @@ package portal
 import (
 	"cmp"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"slices"
@@ -254,20 +255,26 @@ func (m machine) state() templ.Component {
 	return ui.State(ui.Care, "Not known")
 }
 
-// memory writes MiB as people read them.
-func memory(mb float64) string {
-	if mb >= 1024 {
-		return figure(mb/1024) + " GiB"
+// inUnits writes MiB in the unit that reads best.
+func inUnits(mb float64, write func(float64) string) string {
+	switch {
+	case mb >= gib*gib:
+		return write(mb/gib/gib) + " TiB"
+	case mb >= gib:
+		return write(mb/gib) + " GiB"
 	}
-	return figure(mb) + " MiB"
+	return write(mb) + " MiB"
 }
 
-func cores(n float64) string {
-	if n == 1 {
-		return "1 core"
-	}
-	return figure(n) + " cores"
+// sizeWord writes MiB as people read them.
+func sizeWord(mb float64) string { return inUnits(mb, figure) }
+
+// roomWord is sizeWord for what is left. It never says more than there is.
+func roomWord(mb float64) string {
+	return inUnits(mb, func(n float64) string { return figure(math.Floor(n*10) / 10) })
 }
+
+func cores(n float64) string { return count(n, "core") }
 
 // processors are the cores of all its sockets, or 0 when nobody said.
 func (m machine) processors() float64 {
@@ -301,7 +308,7 @@ func machineRows(v *visit, list []machine) (rows []ui.Row) {
 		}
 		row := ui.Row{Of: m.Name, Cells: []templ.Component{
 			ui.Name(m.page(), m.Name, strings.Join(m.Tags, ", ")), m.state(), from,
-			known(m.processors() > 0, figure(m.processors())), known(megabytes > 0, memory(megabytes)), known(m.DiskGB > 0, figure(m.DiskGB)+" GiB"),
+			known(m.processors() > 0, figure(m.processors())), known(megabytes > 0, sizeWord(megabytes)), known(m.DiskGB > 0, figure(m.DiskGB)+" GiB"),
 		}}
 		if b, may := v.screenButton(m); may {
 			row.Acts = append(row.Acts, b)

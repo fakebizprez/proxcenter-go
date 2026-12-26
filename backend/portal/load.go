@@ -64,7 +64,7 @@ func loadOf(samples []sample, now time.Time) load {
 		}
 		if mem[i].n > 0 {
 			used := mem[i].total / mem[i].n
-			out.Memory[i].Value, out.Memory[i].Says = used, fmt.Sprintf("From %s: %s", from, memory(used/(1<<20)))
+			out.Memory[i].Value, out.Memory[i].Says = used, fmt.Sprintf("From %s: %s", from, sizeWord(used/(1<<20)))
 		}
 	}
 	return out

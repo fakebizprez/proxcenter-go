@@ -44,7 +44,7 @@ func TestResizeChangedMeanwhile(t *testing.T) {
 	has(s, 100, "sockets", "1")
 
 	b.Open(web + "/size").Press("Change it").Is(422).Has("This is the size it has.")
-	b.Open(web+"/size").Press("Change it", "cores", "64").Is(409).Has("This is more than you may have", "vCPUs", "ask the provider for more")
+	b.Open(web+"/size").Press("Change it", "cores", "64").Is(409).Has("This is more than you may have", "Processors: 7 of 32 are used, and this takes 60 more.", "ask the provider for more")
 	b.Open(web+"/size").Press("Change it", "memory", "much").Is(422).Has("Type a number, such as 4 or 0.5.")
 	has(s, 100, "cores", "4")
 
@@ -73,13 +73,23 @@ func TestDisks(t *testing.T) {
 	page.Press("Make it larger", "size", "30").At(web)
 	has(s, 100, "scsi0", "disks:vm-100-disk-0,size=30G")
 
-	page = b.Open(web).Follow("Add a disk").At(web + "/disks/new")
+	page = b.Open(web).Follow("Add a disk").At(web + "/disks/new").Lacks("vault-production")
 	page.Press("Add the disk", "size", "0").Is(422).Has("Type a whole number, such as 40.")
 	page.Press("Add the disk", "size", "9000").Is(409).Has("This is more than you may have")
 	page = page.Press("Add the disk", "size", "5").At(web).Has("The disk scsi1 is added.", "5 GiB")
 	if line := fmt.Sprint(s.Lab.Guest(100).Config["scsi1"]); !strings.HasPrefix(line, "disks:") {
 		t.Errorf("the new disk is %s", line)
 	}
+
+	// A storage with a policy has its name, and one for backups is none for disks.
+	s.Exec(`INSERT INTO storage_policies (id, connection_id, name, storage_id, updated_at) VALUES ('fast', 'lab', 'Fast', 'quick', now())`,
+		`INSERT INTO vdc_storage_policies (id, vdc_id, policy_id, quota_mb) VALUES ('fast', 'production', 'fast', 20480)`)
+	b.Open(web+"/disks/new").Has("Fast").Press("Add the disk", "size", "5", "storage", "vault-production").Is(422).Has("Choose one of the list.")
+	b.Open(web+"/disks/new").Press("Add the disk", "size", "7", "storage", "quick").At(web).Has("The disk scsi2 is added.", "7 GiB Fast")
+	if line := fmt.Sprint(s.Lab.Guest(100).Config["scsi2"]); !strings.HasPrefix(line, "quick:") {
+		t.Errorf("the disk on another storage is %s", line)
+	}
+	s.Lab.Change(100, func(g *lab.Guest) { delete(g.Config, "scsi2") })
 
 	// Taken off, it is still there, and can come back.
 	page = page.Follow("Take off of scsi1").At(web + "/disks/scsi1/off").Has("Nothing on it is deleted.").Lacks("starts from this disk")
