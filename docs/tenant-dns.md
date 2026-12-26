@@ -218,7 +218,7 @@ Zones and grants go with their vDC. A server can be deleted while there are only
 
 ## Not proven
 
-- It is built against a stand-in. `TestRealPowerDNS` asks a real server the same when `pdns_server` is on the computer. It passes with 4.8.3 and SQLite, and there a second server fetches the zones too. `TestDNSPagesOnPowerDNS` in `backend/portal` uses the pages with one. Other versions, and PostgreSQL and MySQL behind it, were never tried. The proof was never tried against the real internet.
+- It is built against a stand-in. `TestRealPowerDNS` asks a real server the same when `pdns_server` is on the computer. It passes with 4.8.3 and SQLite, and there a second server fetches the zones too. `TestDNSPagesOnPowerDNS` in `backend/portal` uses the pages with one, and `TestRealFollow` has a record follow an address and names that address there. What real resolvers do with such a name was never seen. Other versions, and PostgreSQL and MySQL behind it, were never tried. The proof was never tried against the real internet.
 - Whether the resolver of the installation tells the truth. It says who the name servers of a public suffix are, and gives the address of each name server that came without one. One that answers for whole domains from inside can only make a proof fail, but one that somebody else controls can make it succeed. `docs/install.md` gets a line about it, and that the server needs TCP port 53 to the internet.
 - The list of public suffixes is as old as the program. Between reading and writing a set there is a moment in which a change by hand is lost. PowerDNS has no write on a condition.
 - `docs/final-test.md` gets a domain that is proven, moved to the name servers, and answered from outside.
