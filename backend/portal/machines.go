@@ -215,7 +215,7 @@ func part[T any](v *visit, all []T, size int) ([]T, ui.Pages) {
 			q[name] = values
 		}
 		q.Set("page", strconv.Itoa(page+1))
-		return v.area.address() + "?" + q.Encode()
+		return v.r.URL.EscapedPath() + "?" + q.Encode()
 	}
 	p := ui.Pages{From: at*size + 1, To: min((at+1)*size, len(all)), Of: len(all)}
 	if at > 0 {
