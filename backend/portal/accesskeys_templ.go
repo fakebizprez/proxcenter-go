@@ -1051,7 +1051,7 @@ func programChangePage(v *visit, a serviceAccount) templ.Component {
 	})
 }
 
-func programRolePage(v *visit, a serviceAccount, roles []givenRole) templ.Component {
+func programRolePage(v *visit, a serviceAccount, roles []knownRole) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1068,7 +1068,7 @@ func programRolePage(v *visit, a serviceAccount, roles []givenRole) templ.Compon
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		left := slices.DeleteFunc(slices.Clone(roles), func(r givenRole) bool { return slices.Contains(a.roleNames(), r.Name) })
+		left := slices.DeleteFunc(slices.Clone(roles), func(r knownRole) bool { return slices.Contains(a.roleNames(), r.Name) })
 		templ_7745c5c3_Err = ui.Head{Title: "A role for " + a.Name, Back: ui.Link{Word: a.Name, To: a.at()}}.Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -1124,7 +1124,7 @@ func programRolePage(v *visit, a serviceAccount, roles []givenRole) templ.Compon
 	})
 }
 
-func roleChoices(roles []givenRole) (out []ui.Choice) {
+func roleChoices(roles []knownRole) (out []ui.Choice) {
 	for _, r := range roles {
 		out = append(out, ui.Choice{Value: r.ID, Word: r.Name, Under: r.Description})
 	}

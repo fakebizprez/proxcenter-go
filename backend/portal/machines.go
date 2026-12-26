@@ -22,7 +22,7 @@ const (
 )
 
 func init() {
-	add(area{path: "machines", title: "Machines", menu: compute, order: 10, words: machineWords,
+	add(area{path: "machines", title: "Machines", menu: compute, order: 10, words: machineWords, lost: "Look at the tasks before you try again.",
 		// A role can hold for a single machine, which is less than the open virtual
 		// datacenter.
 		when: func(v *visit) bool { return len(v.rights.ScopesFor("vm.view")) > 0 },

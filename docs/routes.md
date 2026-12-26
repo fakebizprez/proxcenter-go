@@ -25,7 +25,7 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 These have no route of Node beside them:
 
 - `invites`: GET (`admin.users.view`) and POST (`admin.users` and `admin.rbac`), `invites/{id}/resend`: POST (the same), `invites/{id}`: DELETE (`admin.users`), and `invites/accept`: GET and POST (public, with the token of a link), see `docs/invites.md`
-- `auth/password/forgot` and `auth/password/reset`: POST (public), see `docs/invites.md`
+- `auth/password/forgot`: POST, and `auth/password/reset`: GET and POST (public, with the token of a link), see `docs/invites.md`
 - `auth/password`: POST (signed-in user, own account only, with the old password and a code of the second factor), see `docs/portal.md`
 
 Node has nothing like these:
@@ -172,7 +172,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `auth/2fa/status`: GET
 - `auth/ldap`: GET, PUT
 - `auth/ldap/test`: POST (it answers what `auth/ldap/diagnose` did too)
-- `auth/me/tenants`: GET
+- `auth/me/tenants`: GET. A tenant that sees its costs in this month has `costsShown: true` (`docs/tenant-costs.md`)
 - `auth/oidc`: GET, PUT
 - `auth/oidc/connections`: GET
 - `auth/oidc/connections/[tenantId]`: GET, PUT, DELETE
