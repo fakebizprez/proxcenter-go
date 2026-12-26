@@ -220,7 +220,7 @@ func apiTokens() []Step {
 		sql(`INSERT INTO tenants (id, slug, name, operating_model, enabled, created_at, updated_at) VALUES ('off', 'off', 'Off', 'msp', false, now(), now())`))
 	saved := mint("add", "alma", obj{"name": " First ", "scopes": []any{"vms:read", "vms:snapshot"}, "connectionIds": []any{"c1"}, "expiresInDays": 1, "writeRateLimitPerMin": 5}, 201)
 	saved.Save = map[string]string{"secret": "data.secret"}
-	return oursWithout(append(steps,
+	return append(steps,
 		idGet("visitor lists", "", path, 401),
 		idGet("reader lists", "otto", path, 403),
 		idGet("a grant on one connection lists", "pier", path, 403),
@@ -255,9 +255,9 @@ func apiTokens() []Step {
 		may("what may be granted to an account", "alma", "?serviceAccountId=hal", 200).except("body.data.grantable", unheldScope),
 		may("what may be granted to an unknown account", "alma", "?serviceAccountId=vera", 404),
 		may("what may be granted in a tenant one is not in", "alma", "?tenantId=vapor", 403),
-		may("what super admin may grant", "admin", "", 200),
-		may("what super admin may grant in a tenant", "admin", "?tenantId=vapor", 200),
-		may("what may be granted in the own tenant", "vic", "", 200).except("body.data.grantable", unheldScope),
+		may("what super admin may grant", "admin", "", 200).ours(ourScopes, "body.data.grantable"),
+		may("what super admin may grant in a tenant", "admin", "?tenantId=vapor", 200).ours(ourScopes, "body.data.grantable"),
+		may("what may be granted in the own tenant", "vic", "", 200).except("body.data.grantable", unheldScope).ours(ourScopes, "body.data.grantable"),
 		may("what may be granted to an account of another tenant", "vic", "?serviceAccountId=hal", 404),
 
 		rotate("visitor rotates", "", "firsta", 401),
@@ -276,5 +276,5 @@ func apiTokens() []Step {
 		secRefused(remove("delete", "alma", "firsta", 200), secProtected),
 		remove("delete again", "alma", "firsta", 404),
 		remove("the provider deletes one of a tenant", "alma", "vapora", 200),
-	), ourScopes, "body.data.grantable")
+	)
 }

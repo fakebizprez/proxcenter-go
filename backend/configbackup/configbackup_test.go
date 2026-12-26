@@ -15,6 +15,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/seed"
 )
 
 const pass = "correct horse battery"
@@ -161,6 +162,60 @@ func TestPlansRest(t *testing.T) {
 		if got := one[string](t, k, sql); got != want {
 			t.Errorf("%s: %q, not %q", sql, got, want)
 		}
+	}
+}
+
+// A file from before a permission, or from Node, does not have it. The roles of
+// the program get it back at once, and not only at the next start. Roles that
+// people made are as they are in the file.
+func TestOlderFile(t *testing.T) {
+	k := apitest.New(t)
+	start := func() {
+		t.Helper()
+		if err := seed.Run(t.Context(), k.DB); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const (
+		// The role that the file lacks is made anew. The others keep their time.
+		roles = `SELECT string_agg(concat_ws(' ', id, name, description, is_system, CASE WHEN id <> 'role_tenant_operator' THEN updated_at END), ', ' ORDER BY id) FROM rbac_roles`
+		all   = `SELECT string_agg(role_id || ' ' || permission_id, ', ' ORDER BY role_id, permission_id) FROM rbac_role_permissions`
+	)
+	start()
+	apitest.Exec(t, k,
+		`INSERT INTO rbac_roles (id, name, tenant_id, created_at, updated_at) VALUES ('copy', 'Our administrators', 'default', now(), now())`,
+		`INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT 'copy', permission_id FROM rbac_role_permissions WHERE role_id = 'role_tenant_admin' AND permission_id NOT LIKE 'costs.%'`)
+	want, wantRoles := one[string](t, k, all), one[string](t, k, roles)
+
+	// The viewer once had a right that was taken off since.
+	apitest.Exec(t, k,
+		`DELETE FROM rbac_role_permissions WHERE role_id <> 'copy' AND (permission_id LIKE 'costs.%' OR permission_id = 'vm.walls')`,
+		`INSERT INTO rbac_role_permissions (role_id, permission_id) VALUES ('role_tenant_viewer', 'vm.delete')`,
+		`DELETE FROM rbac_roles WHERE id = 'role_tenant_operator'`)
+	c := apitest.Call(t, k, `{"passphrase": "`+pass+`"}`)
+	if err := export(c); err != nil {
+		t.Fatal(err)
+	}
+	start()
+	if err := restore(send(t, k, c.W.(*httptest.ResponseRecorder).Body.Bytes())); err != nil {
+		t.Fatal(err)
+	}
+	if got := one[string](t, k, all); got != want {
+		t.Errorf("the roles have\n%s\nwant\n%s", got, want)
+	}
+	if got := one[string](t, k, roles); got != wantRoles {
+		t.Errorf("the roles are\n%s\nwant\n%s", got, wantRoles)
+	}
+}
+
+// Without roles in the file, nothing happens to those that are there.
+func TestFileWithoutRoles(t *testing.T) {
+	k := apitest.New(t)
+	if err := restore(send(t, k, sealed(t, map[string]any{"settings": []any{}}))); err != nil {
+		t.Fatal(err)
+	}
+	if n := one[int](t, k, `SELECT count(*) FROM rbac_roles`); n != 1 {
+		t.Errorf("%d roles, want the one that was there", n)
 	}
 }
 

@@ -144,6 +144,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | A Backup Server binding with an empty namespace gave a tenant the whole datastore. A second binding broke the first, and removing one revoked a token both used. | Closed in `backend/vdcadmin`. |
 | A storage policy was taken off a cluster although its storage could not be read. | Closed in `backend/storagepolicy`. |
 | Restoring a configuration without a super admin opened first-run setup. | Closed in `backend/configbackup`: such a file is refused. |
+| A restored configuration gave the built-in roles the permissions of the file until the next start, also one that was taken off them since. | Closed in `backend/configbackup`: they get those of the running version in the same transaction. |
 | The task center shows every migration to anyone with a grant on one object. | Closed in `backend/tasks`. |
 | Alert rules store the id of any connection. | Closed in `backend/alerts`. |
 | A stored model key can be sent to another address, also through a redirect. | Closed in `backend/settings` and `backend/modelhost`. |

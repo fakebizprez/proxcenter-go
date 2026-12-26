@@ -140,9 +140,14 @@ func TestNextStart(t *testing.T) {
 		t.Errorf("after the next start\ngot  %v\nwant %v and %s", got, want, mine)
 	}
 
+	const roles = `SELECT concat_ws(' ', id, name, description, color, is_system, updated_at) FROM rbac_roles ORDER BY id`
+	rights, rows := texts(t, db, all), texts(t, db, roles)
 	start(t, db)
-	if again := texts(t, db, all); len(again) != len(want)+1 {
-		t.Errorf("a further start changed %d rows to %d", len(want)+1, len(again))
+	if again := texts(t, db, all); !slices.Equal(again, rights) {
+		t.Errorf("a further start changed the rights\n%v\nto\n%v", rights, again)
+	}
+	if again := texts(t, db, roles); !slices.Equal(again, rows) {
+		t.Errorf("a further start changed the roles\n%v\nto\n%v", rows, again)
 	}
 }
 

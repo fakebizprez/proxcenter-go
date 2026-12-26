@@ -173,8 +173,9 @@ Costs never keep a vDC from being deleted, so they have no line in `vdc.Uses`. I
 ## The comparison with Node
 
 - `showback`, `showback-settings`, `vdc-usage-history`, `admin-vdc-usage` and `vdc-gpu` stay as they are. No answer of theirs changes while nothing is metered, and the settings of the prices keep their form.
-- New permissions change `rbac-reads`, `rbac-effective` and `TestSeed`, which list all of them. They need an explained difference. One list `ourPermissions` in `harness/ours_test.go` serves every new feature. `oursWithout` makes a `Rewrite` for each name and place, so there is an error when one does not appear:
-  - It drops the names from every list of permissions, on both sides. Then it drops the entries of `body.categories` that held only them and are empty now.
+- New permissions change `rbac-reads`, `rbac-effective` and `TestSeed`, which list all of them. They need an explained difference. One list `ourPermissions` in `harness/ours_test.go` serves every new feature. `Step.ours` makes a `Rewrite` for each name and place, only in the steps whose answer shows our names. There is an error when a name does not appear in the step, and a difference when one appears that the step does not name, such as a right too many of a Tenant Viewer:
+  - It drops the names from the lists of permissions at these places. Then it drops the entries of `body.categories` that held only them and are empty now.
+  - An empty list stays an empty list. `null` in its place is still a difference, and “planted null is caught” in `TestHarness` proves it.
   - `body.meta.total` is a number and no list. `Step.Intended` explains it in “list permissions” and “list permissions with a token”. “viewer lists permissions” needs nothing, because Go refuses that one already.
   - `TestSeed` compares tables, so its SQL leaves out the same rows of `rbac_permissions` and `rbac_role_permissions`.
   - `admin-config-backup` counts the rows it exports. The roles have 59 more, and a `Rewrite` allows exactly these. A further permission changes that number.

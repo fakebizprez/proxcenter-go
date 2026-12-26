@@ -9,7 +9,7 @@ import (
 )
 
 // Every area registers its routes here. A route whose token entry does not
-// match the allowlist panics.
+// match the allowlist panics, and so does an entry of ours without a route.
 func TestEveryRouteRegisters(t *testing.T) {
 	env := map[string]string{"APP_SECRET": "unit-secret", "NEXTAUTH_SECRET": "unit-secret", "PROXCENTER_DATA_DIR": t.TempDir()}
 	if _, err := New(Config{Getenv: func(k string) string { return env[k] }}, pgtest.New(t), slog.New(slog.DiscardHandler)); err != nil {

@@ -13,6 +13,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/seed"
 )
 
 // Rows travel as the JSON of PostgreSQL, so nothing here knows a column. One
@@ -197,6 +198,13 @@ func (r *replacement) run(ctx context.Context) error {
 			names = append(names, quote(c.Name))
 		}
 		if err := r.exec(ctx, `INSERT INTO `+quote(d.table)+` (`+strings.Join(names, ", ")+`) OVERRIDING SYSTEM VALUE SELECT k.`+strings.Join(names, ", k.")+` FROM `+quote(d.copy)+` k WHERE `+strings.Join(d.checks, " AND ")+` ON CONFLICT DO NOTHING`); err != nil {
+			return err
+		}
+	}
+	// The roles of the program are those of this version, not of the file: one
+	// that is older, or from Node, lacks the permissions that came since.
+	if slices.Contains(r.order, "rbac_roles") || slices.Contains(r.order, "rbac_role_permissions") {
+		if err := seed.Roles(ctx, r.tx); err != nil {
 			return err
 		}
 	}

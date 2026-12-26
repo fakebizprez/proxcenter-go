@@ -117,17 +117,22 @@ What a scope stands for is in `ours_<feature>.go` too. A scope that reads has th
 - `balancers:write` also has `vm.view`, because whoever names a guest as a target must see it.
 - `walls:write` has `vm.view` and `vm.walls`, because there is no right only for looking.
 
+`TestOwnScopes` has this whole list once more. A scope that stands for something else fails there.
+
 None of our scopes opens `task-status`, which every scope of Node that writes does. Our routes answer with the thing they change and not with a task of Proxmox.
 
 `TestOwnEntries` goes through everything that `add` was given, so a feature writes nothing there. It refuses an entry that:
 
 - another entry hides, of Node or of ours, or whose id is there twice
 - lies under `/api/v1/admin/`
-- does not say who looks at the connection, or has a guest in its path and does not check it
+- does not say who looks at the connection
+- has a guest in its path and does not check exactly this one. A guest from the body, or a segment in the wrong place, does not count
 - changes something and is open to a scope of Node. A token that was made before must not be able to do more than its maker saw
 - names a scope or a permission that does not exist
 
-Then it calls each entry with and without its scope, and with a maker who holds everything, a part of it and nothing. What the route itself refuses is tested in the package of the feature.
+Then it calls each entry with and without its scope, and with a maker who holds everything, a part of it and nothing. An entry with a guest in its path is also called by a tenant with virtual datacenters: it must ask about the guest of the path, and be refused when that one belongs to somebody else. What the route itself refuses is tested in the package of the feature.
+
+An entry without a route is a mistake too, also one that has no tool, such as those for certificates. `server.New` asks `Tokens.Unserved` once all routes are there, and does not start with such an entry. So the entries of a feature are added in the same commit as its routes.
 
 **Second file**, `backend/mcp/tools_publicips.go`: the rows.
 
@@ -196,7 +201,7 @@ The counts live in memory, as those of the API do.
 
 `/mcp` and the two routes are new, and no recorded route changes. MCP alone breaks no scenario.
 
-- The groundwork adds all our scopes at once, and that changes `api-tokens`: "what super admin may grant", "what super admin may grant in a tenant" and "what may be granted in the own tenant" list them. `oursWithout` in `harness/ours_test.go` takes exactly our names out, so the rest of each list stays compared. The entries of a feature change nothing there.
+- The groundwork adds all our scopes at once, and that changes `api-tokens`: "what super admin may grant", "what super admin may grant in a tenant" and "what may be granted in the own tenant" list them. `Step.ours` in `harness/ours_test.go` takes exactly our names out of these three answers, and each must be there, so the rest of each list stays compared. The entries of a feature change nothing there.
 - `admin-config-backup` already allows other names in its list of tables. Its explanation should name the new table.
 - `TestAllowlistIsNodes`, `TestScopesAreNodes` and `TestMatchesLikeNode` stay as they are.
 
