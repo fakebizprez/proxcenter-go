@@ -171,8 +171,10 @@ func nextFree(c *api.Call) error {
 		c.Log.Warn("cannot read the addresses guests were given in Proxmox", "vdc", p.vdc, "error", err)
 		return errNoAddress
 	}
-	if gateway, ok := ipNumber(n.Subnet.Gateway); ok {
-		taken[gateway] = true
+	for _, other := range append([]string{n.Subnet.Gateway}, n.Subnet.NameServers...) {
+		if ip, ok := ipNumber(other); ok {
+			taken[ip] = true
+		}
 	}
 	for ip := s.first; ip <= s.last; ip++ {
 		if !taken[ip] {
