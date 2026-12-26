@@ -103,7 +103,8 @@ type data[T any] struct {
 }
 
 // ask sends a question to a route of the server, as the visitor. It returns the
-// answer, or what to say in its place. The route must be in the list of the page.
+// answer, or what to say in its place. The route must be in the list of the page. A
+// file comes as []byte.
 func ask[T any](v *visit, q question) (out T, no *problem) {
 	a, err := v.call(q)
 	if err != nil {
@@ -120,6 +121,10 @@ func ask[T any](v *visit, q question) (out T, no *problem) {
 		v.changes()
 	}
 	if _, no := any(out).(none); no || len(a.Body) == 0 {
+		return out, nil
+	}
+	if file, ok := any(&out).(*[]byte); ok {
+		*file = a.Body
 		return out, nil
 	}
 	if err := json.Unmarshal(a.Body, &out); err != nil {

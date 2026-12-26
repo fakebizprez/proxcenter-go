@@ -32,6 +32,7 @@ import (
 type problem struct {
 	kind   kind
 	status int
+	code   string // of the route
 	say    string // what stands in the way
 	do     string // what a person can do
 	sure   bool   // nothing was changed
@@ -50,6 +51,7 @@ type problem struct {
 	instead string // what the button says that takes a new key
 	retry   string // the address that reads again
 	number  string // under which the log has what the page does not show
+	answer  []byte // of the route, see tells
 }
 
 // kind is how a problem shows after a change.
@@ -183,7 +185,8 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 		}
 	}
 	_ = json.Unmarshal(a.Body, &said) // what does not fit stays empty
-	no := &problem{status: a.Status, retry: v.here(), keyed: q.key, said: said.Error}
+	no := &problem{status: a.Status, code: said.Code, retry: v.here(), keyed: q.key, said: said.Error}
+	no.answer = a.Body
 	known, found := v.wordsFor(said.Code, said.Error)
 	denied, isRight := strings.CutPrefix(said.Error, "Permission denied: ")
 
@@ -266,6 +269,9 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 	v.changed = v.changed || !q.reads() && no.used
 	return no
 }
+
+// tells reads what else the route said, for an area that knows its answer.
+func (no *problem) tells(out any) { _ = json.Unmarshal(no.answer, out) } // what does not fit stays empty
 
 // inWords looks for a sentence of a cluster, or of a route, in a list of those that
 // people can do something about.

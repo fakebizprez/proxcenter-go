@@ -1,0 +1,303 @@
+package portal
+
+import (
+	"strings"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+templ domainsPage(v *visit, all allDomains) {
+	{{ mayAdd := v.may(changeDNS) && all.areOpen() && !all.Paused }}
+	@ui.Head{Title: "DNS", Under: all.summary(v), Acts: v.newDomain(mayAdd && len(all.Zones) > 0)}
+	if !all.areOpen() {
+		@ui.Empty{Title: "The provider has not opened DNS for " + v.vdc.Name, Text: "With it, the name servers of the provider answer for your domains, and you edit the records here. Ask the provider for it."}
+	} else {
+		if all.Paused {
+			@ui.Note{Kind: ui.Care, Title: "The provider has paused the DNS server.", Text: "Nothing can be changed at the moment. What is there stays as it is."}
+		}
+		if len(all.Zones) == 0 {
+			@ui.Empty{Title: "There is no domain yet", Text: "A domain such as example.org says where your website and your mail are. The name servers of the provider answer for it, and you edit its records here.", Do: offer(mayAdd, newDomainButton(v))}
+		} else {
+			@ui.Live{ID: "domains", Busy: all.isBusy(), Over: !all.isBusy()}.With() {
+				@ui.Table{Columns: []ui.Column{{Name: "Domain"}, {Name: "State"}, {Name: "Added"}}, Rows: domainRows(v, all)}
+			}
+		}
+		if len(all.Held) > 0 {
+			@ui.Part{Title: "Names that are held for you", Under: "They count for your limit."}.With() {
+				<p>A name below a domain of the provider stays yours for a while after it was deleted, because visitors and mail still go there. Nobody else gets it before that.</p>
+				@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "Until"}}, Rows: heldRows(v, all.Held, mayAdd)}
+			}
+		}
+	}
+}
+
+func newDomainButton(v *visit) ui.Button {
+	return ui.Button{Word: "New domain", Look: ui.Main, To: address("dns", v.vdc.ID, "new")}
+}
+
+func (v *visit) newDomain(may bool) []ui.Button {
+	if !may {
+		return nil
+	}
+	return []ui.Button{newDomainButton(v)}
+}
+
+func domainRows(v *visit, all allDomains) (rows []ui.Row) {
+	for _, d := range all.Zones {
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(d.at(v), d.Shown, d.spelled()), d.state(), ui.Time(d.Made)}})
+	}
+	return rows
+}
+
+func heldRows(v *visit, held []heldName, may bool) (rows []ui.Row) {
+	for _, h := range held {
+		row := ui.Row{Of: h.Name, Cells: []templ.Component{ui.Name("", h.Name, ""), ui.Time(h.Until)}}
+		if may {
+			row.Acts = []ui.Button{{Word: "Take it again", To: v.asksFor(h.Name)}}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+templ newDomainPage(v *visit, all allDomains) {
+	@ui.Head{Title: "New domain in " + v.vdc.Name, Back: v.back()}
+	@ui.Part{Title: "The domain", Under: "Its name cannot be changed later."}.With() {
+		@ui.Form{Post: v.makes(""), Wrong: v.wrong(), Do: ui.Button{Word: "Add it"}, Beside: ui.Link{Word: "Add none", To: v.area.address()}}.With() {
+			@v.field(ui.Field{Name: "name", Label: "Domain", Value: v.query("name"), Hint: all.whatFits(), Required: true, Complete: "off"})
+		}
+	}
+	@ui.Part{Title: "What comes then"}.With() {
+		<p>For a domain of your own, the next page shows a record that proves that it is yours. You put it where the domain is served today.</p>
+		if len(all.Parents) > 0 {
+			<p>A name below { strings.Join(all.Parents, " or ") } needs no proof, and is there at once.</p>
+		}
+	}
+}
+
+func (a allDomains) whatFits() string {
+	if len(a.Parents) == 0 {
+		return "One of your own, such as example.org."
+	}
+	return "One of your own, such as example.org, or a name below " + strings.Join(a.Parents, " or ") + ", such as shop." + a.Parents[0] + "."
+}
+
+// head is the head of the page of a domain, with what else to say about it.
+func (d domain) head(v *visit, acts ...ui.Button) ui.Head {
+	under := []templ.Component{d.state()}
+	if d.spelled() != "" {
+		under = append(under, ui.Mono(d.Name))
+	}
+	return ui.Head{Title: d.Shown, Back: v.back(), Under: under, Acts: acts}
+}
+
+// wholeDomain is around everything on the page of a domain. While somebody works on it
+// the page stays fresh, and becomes the one that comes then.
+templ wholeDomain(d domain, contents templ.Component) {
+	@ui.Live{ID: "domain", Busy: d.isBusy(), Over: !d.isBusy()}.With() {
+		@contents
+	}
+}
+
+templ busyDomainPage(v *visit, d domain) {
+	@d.head(v)
+	@ui.Part{Title: "What happens now"}.With() {
+		if d.State == "making" {
+			<p>The domain is being made. When the DNS server gives no answer, it takes two minutes until somebody knows whether it is there.</p>
+		} else {
+			<p>The domain is being deleted. When the DNS server gives no answer, it takes two minutes until somebody knows whether it is gone.</p>
+		}
+	}
+}
+
+templ waitingDomainPage(v *visit, d domain, answers []asked) {
+	{{ may := v.may(changeDNS) }}
+	@d.head(v)
+	if d.ranOut() {
+		@ui.Part{Title: "What now"}.With() {
+			<p>Nobody has proven in time that the domain is yours. Ask for it again, and you get a new record.</p>
+			if may {
+				<p>
+					@ui.Button{Word: "Ask for it again", Look: ui.Main, To: v.asksFor(d.Shown)}
+				</p>
+			}
+		}
+	} else if d.Proof == nil {
+		@ui.Part{Title: "What now"}.With() {
+			if d.wrong() == "DNS_NAME_TAKEN" {
+				<p>The domain was not made, because its name cannot be used here any more. Ask the provider.</p>
+			} else {
+				<p>The domain is not there yet, because the DNS server did not make it. Nothing is lost.</p>
+			}
+			if may {
+				@ui.Form{Post: v.sends("", ui.Value{Name: "do", Value: "prove"}), Wrong: v.wrong(), Do: ui.Button{Word: "Try again"}}.With()
+			}
+		}
+	} else {
+		@ui.Part{Title: "1. Publish this record", Under: "It proves that the domain is yours."}.With() {
+			<p>Put it where { d.Shown } is served today, mostly at the company where you registered it.</p>
+			@ui.Facts{
+				{Name: "Name", Is: copied(d.Proof.Record, "the name of the record")},
+				{Name: "Type", Is: ui.Mono("TXT")},
+				{Name: "Value", Is: copied(d.Proof.Value, "the value of the record")},
+				{Name: "All in one line", Is: copied(d.line(), "the whole record")},
+			}
+			<p class="quiet">Many companies write names without the domain. Then type only <span class="mono">{ d.short() }</span>. Leave all other records as they are.</p>
+		}
+		@ui.Part{Title: "2. Let us look for it", Under: "It can take some minutes until everybody sees a new record."}.With() {
+			if len(answers) > 0 {
+				@ui.Table{Caption: "What the name servers of the domain said", Columns: []ui.Column{{Name: "Name server", Mono: true}, {Name: "What it does"}}, Rows: askedRows(answers)}
+			}
+			if may {
+				@ui.Form{Post: v.sends("", ui.Value{Name: "do", Value: "prove"}), Wrong: v.wrong(), Do: ui.Button{Word: "Check and create"}}.With() {
+					<p>Each name server of the domain is asked. There is time until { ui.Time(d.Proof.Until).String() }.</p>
+				}
+			} else {
+				<p>Somebody who may change DNS here has to do that. There is time until { ui.Time(d.Proof.Until).String() }.</p>
+			}
+		}
+		@ui.Part{Title: "3. Move the domain here"}.With() {
+			<p>Your website and your mail stay where they are until you do this last step. First fill in the records here. Then enter these name servers at the company where you registered the domain:</p>
+			@nameServerList(d)
+		}
+	}
+	if may {
+		@ui.Part{Title: "Give it up"}.With() {
+			<p class="quiet">Nothing of it is on the name servers yet.</p>
+			<p>
+				@ui.Button{Word: "Give it up", Look: ui.Danger, To: d.at(v, "delete")}
+			</p>
+		}
+	}
+}
+
+func askedRows(answers []asked) (rows []ui.Row) {
+	for _, a := range answers {
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Text(a.Server), a.state()}})
+	}
+	return rows
+}
+
+// copied shows a text with a button that puts it on the clipboard.
+templ copied(text, of string) {
+	<span>
+		@ui.Mono(text)
+		@ui.Copy{Text: text, Of: of}
+	</span>
+}
+
+templ nameServerList(d domain) {
+	<ul>
+		for _, host := range d.NameServers {
+			<li>
+				@copied(host, "the name server " + host)
+			</li>
+		}
+	</ul>
+}
+
+// domainPage is the page of a domain that is there. noSets says why its records could
+// not be read, and to is where it points, when somebody just looked.
+templ domainPage(v *visit, d domain, sets []recordSet, noSets *problem, to *pointing) {
+	{{ may := v.may(changeDNS) }}
+	@d.head(v, v.newRecord(d, may && noSets == nil)...)
+	if d.wrong() == "DNS_NOT_REMOVED" {
+		@ui.Note{Kind: ui.Care, Title: "The last attempt to delete it failed.", Text: "The domain is still there."}
+	}
+	@recordsPart(v, d, sets, noSets, may)
+	if !d.isLost() {
+		@ui.Part{Title: "Name servers", Under: "They answer for the domain."}.With() {
+			if d.isBelow() {
+				<p>It is below a domain of the provider, so nothing is left to do.</p>
+			} else {
+				<p>Enter these at the registrar, the company where you registered the domain, and take all others out. Fill in the records before.</p>
+			}
+			@nameServerList(d)
+			if to != nil {
+				@whereItPoints(d, *to)
+			}
+			@ui.Button{Word: "Look where it points", Post: v.sends(d.at(v), ui.Value{Name: "do", Value: "look"})}
+		}
+		if noSets == nil {
+			@ui.Part{Title: "File"}.With() {
+				<p>All records as text, for your files or for another name server.</p>
+				<p>
+					@ui.Button{Word: "Download the zone", To: d.at(v, "file")}
+				</p>
+			}
+		}
+	}
+	if may && d.wrong() != "DNS_ZONE_FOREIGN" {
+		@ui.Part{Title: "Delete"}.With() {
+			if d.isLost() {
+				<p class="quiet">Only the entry here goes.</p>
+			} else {
+				<p class="quiet">It takes the domain off the net, with its website and its mail.</p>
+			}
+			<p>
+				@ui.Button{Word: d.removal(), Look: ui.Danger, To: d.at(v, "delete")}
+			</p>
+		}
+	}
+}
+
+templ whereItPoints(d domain, to pointing) {
+	if to.Here {
+		<p>
+			@ui.State(ui.On, "It points here")
+		</p>
+	} else {
+		<p>
+			@ui.State(ui.Care, "It does not point here")
+		</p>
+		<p>
+			{ "These answer for " + d.Shown + " now: " }
+			@ui.Mono(strings.Join(to.Found, ", "))
+		</p>
+		<p class="quiet">After a change at the registrar it can take a day until everybody knows it.</p>
+	}
+}
+
+templ domainGonePage(v *visit, d domain) {
+	@ui.Question{
+		Title:    d.removal() + "?",
+		Back:     d.link(v),
+		Changes:  d.goes(),
+		Post:     v.sends("", ui.Value{Name: "was", Value: d.State}),
+		Wrong:    v.wrong(),
+		Do:       ui.Button{Word: d.removalWord(), Look: ui.Danger},
+		Leave:    ui.Link{Word: "Keep it", To: d.at(v)},
+		Name:     d.Shown,
+		Mistyped: v.mistyped(),
+	}.With() {
+		if !d.waits() && !d.isLost() {
+			<p>
+				You may need the records again.
+				<a href={ d.at(v, "file") }>Download the zone</a>
+			</p>
+		}
+	}
+}
+
+func (d domain) removalWord() string {
+	if d.waits() {
+		return "Give it up"
+	}
+	return d.removal()
+}
+
+// goes is what a deletion takes.
+func (d domain) goes() ui.Changes {
+	switch {
+	case d.waits():
+		return ui.Changes{{Is: ui.Text("The attempt goes. Nothing of it is on the name servers."), Sign: ui.Goes}, {Is: ui.Text("You can ask for the domain again.")}}
+	case d.wrong() == "DNS_ZONE_MISSING":
+		return ui.Changes{{Is: ui.Text("The entry here goes. It is not on the DNS server any more."), Sign: ui.Goes}}
+	}
+	out := ui.Changes{{Is: ui.Text("The name servers do not answer for " + d.Shown + " any more, and all its records go."), Sign: ui.Goes},
+		{Is: ui.Text("Nobody finds its website or its mail then, unless it was moved to other name servers before."), Sign: ui.Goes}}
+	if d.isBelow() {
+		out = append(out, ui.Change{Is: ui.Text("The name is held for you for a while, and counts for your limit.")})
+	}
+	return out
+}

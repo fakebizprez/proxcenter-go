@@ -74,6 +74,7 @@ type vdc struct {
 	Shared     []struct{ Bridge, Label string } `json:"sharedBridges"`
 	Backups    []vault                          `json:"pbsBindings"` // see backups.go
 	Enabled    bool
+	Offers     []string // what else the provider has opened for it, such as "dns"
 	Quota      struct{ MaxVCPUs, MaxRAMMB, MaxStorageMB, MaxVMs, MaxVNets, MaxBackups *float64 }
 	Usage      *struct {
 		UsedVCPUs, UsedRAMMB, UsedStorageMB, UsedVMs, UsedBackups float64

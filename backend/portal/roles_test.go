@@ -81,6 +81,16 @@ var everyPage = []struct {
 	{"/portal/networks/production/front/delete", [5]int{200, 403, 403, 403, 404}},
 	{"/portal/networks/production/hidden", [5]int{404, 404, 404, 403, 404}},
 	{"/portal/networks/beta/hidden", [5]int{404, 404, 404, 404, 200}},
+	{"/portal/dns", [5]int{200, 200, 200, 200, 200}},
+	{"/portal/dns/production/new", [5]int{200, 403, 403, 200, 404}},
+	{shop, [5]int{200, 200, 200, 200, 404}},
+	{shop + "/file", [5]int{200, 200, 200, 200, 404}},
+	{shop + "/delete", [5]int{200, 403, 403, 200, 404}},
+	{shop + "/records/new", [5]int{200, 403, 403, 200, 404}},
+	{shop + "/records/A/www", [5]int{200, 403, 403, 200, 404}},
+	{shop + "/records/A/www/delete", [5]int{200, 403, 403, 200, 404}},
+	{"/portal/dns/production/theirs", [5]int{404, 404, 404, 404, 404}},
+	{"/portal/dns/beta/theirs", [5]int{404, 404, 404, 404, 200}},
 	{"/portal/backups", [5]int{200, 200, 200, 200, 200}},
 	{"/portal/backups/production/jobs/new", [5]int{200, 403, 403, 403, 404}},
 	{"/portal/backups/production/jobs/nightly", [5]int{200, 403, 403, 403, 404}},
@@ -106,8 +116,10 @@ var everyPage = []struct {
 }
 
 // web is the page of web-01, old that of a backup of it, and picture its screen.
-// Pages about what is on the Backup Server begin with stored.
+// Pages about what is on the Backup Server begin with stored. shop is the page of a
+// domain.
 const (
+	shop    = "/portal/dns/production/shop"
 	stored  = "/portal/backups/production/stored/backups/"
 	web     = "/portal/machines/lab/qemu/100"
 	old     = web + "/backups/main%2Fproduction%2Fvm%2F100%2F1790000000"
@@ -136,6 +148,11 @@ func TestEveryPageEveryRole(t *testing.T) {
 	s.Lab.Backups(map[string]any{"id": "nightly", "enabled": 1, "schedule": "02:00", "storage": "vault-production", "pool": portaltest.Production},
 		map[string]any{"id": "theirs", "enabled": 1, "schedule": "03:00", "storage": "vault-beta", "pool": portaltest.Beta, "comment": "secret-01"})
 	selfService(s, "acme", "beta")
+	names := openDNS(s)
+	names.lets(portaltest.Production, 5)
+	names.lets(portaltest.Beta, 5)
+	names.has(portaltest.Production, "shop", "shop.cust.net", records("www.shop.cust.net", "A", "203.0.113.10"))
+	names.has(portaltest.Beta, "theirs", "secret-01.cust.net")
 	s.Exec(`INSERT INTO users (id, tenant_id, email, name, role, auth_provider, service_account, enabled, created_at, updated_at) VALUES ('bot', 'acme', 'bot@service-account.invalid', 'bot', 'viewer', 'service_account', true, true, now(), now())`,
 		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('bot', 'acme', true, now())`,
 		`INSERT INTO api_tokens (id, tenant_id, name, token_hash, token_prefix, service_account_id, scopes, updated_at) VALUES ('deploy', 'acme', 'deploy', 'x', 'pxc_x', 'bot', '["vms:read"]', now())`)
@@ -158,7 +175,7 @@ func TestEveryPageEveryRole(t *testing.T) {
 			for _, page := range everyPage {
 				got := b.Open(page.path).Lacks("web-01", "secret-01", "test-01")
 				area, _, _ := strings.Cut(strings.TrimPrefix(page.path, "/portal/"), "/")
-				if slices.Contains([]string{"machines", "networks", "backups"}, area) && got.Status == 200 && got.Address != "/portal" {
+				if slices.Contains([]string{"machines", "networks", "dns", "backups"}, area) && got.Status == 200 && got.Address != "/portal" {
 					s.Errorf("%s sees %s", who, got)
 				}
 			}
