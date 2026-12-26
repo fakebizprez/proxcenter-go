@@ -174,6 +174,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | The test of a login to a guest sent the password or used the key before the user had seen the host key. | Closed in `backend/filerestore`: with `onlyHostKey` a test shows the key and signs in nowhere. The app asks for that first. |
 | A tenant that made, changed or deleted a network applied everything that waited on the whole cluster: the half-done work of an administrator, and the unloaded cards of every node. | Closed in `backend/netguard`: ProxCenter looks first, and changes nothing while something of somebody else waits. |
 | Whoever applied the network of a cluster did not see what else that would take. | Closed in `backend/sdn`: it answers with the list, and applies once the digest of that list comes back. |
+| When its apply failed, a network over several virtual datacenters went live later without its firewall, which keeps tenants apart. | Closed in `backend/netguard`: the database remembers which networks need it, and it is turned on right after the apply that takes them, or a minute after somebody applied in Proxmox. |
 | The sync of a zone finished its deletion when it waited to be deleted, and the sync of an EVPN zone applied a change that parted it from the database. | Closed in `backend/vdcadmin` and `backend/vdcnet`. |
 
 ## Phase 3

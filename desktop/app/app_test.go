@@ -539,6 +539,27 @@ func TestApp(t *testing.T) {
 	w.until("Addresses of the nodes", true)
 	w.click("Cancel")
 	w.until("Addresses of the nodes", false)
+	// An apply shows what it takes. Here somebody adds to that before it is confirmed.
+	w.click("Apply")
+	w.until("The zone “lab” will be made", true)
+	w.until("alias: Old name → Staff", true)
+	w.picture("apply")
+	pve.Calls()
+	pve.Answer("GET /cluster/sdn/controllers", []any{map[string]any{"controller": "late", "type": "evpn", "state": "new", "pending": map[string]any{"asn": 65000}}})
+	w.click("Apply it")
+	w.until("so nothing was applied", true)
+	w.until("The controller “late” will be made", true)
+	w.picture("apply-again")
+	applied := func(c string) bool { return strings.Contains(c, `"method":"PUT","path":"/api2/json/cluster/sdn"`) }
+	if sent := pve.Calls(); slices.ContainsFunc(sent, applied) {
+		t.Errorf("applied a list that nobody has seen: %q", sent)
+	}
+	w.click("Apply it")
+	w.until("The nodes load their network", true)
+	if sent := pve.Calls(); !slices.ContainsFunc(sent, applied) {
+		t.Errorf("not applied: %q", sent)
+	}
+	w.until("so nothing was applied", false)
 
 	w.click("Firewall")
 	w.until("office", true)

@@ -10,7 +10,7 @@ ProxCloud has a guard for the same problem, and it was read as a reference. It c
 
 - **A tenant** gets: "Network changes are paused on this cluster, because somebody else is changing its network. Nothing was changed. Ask your provider." No names of nodes or networks. The portal passes it on, because it calls the same routes through `Kit.Ask`. So does the MCP endpoint, whose tools for networks only tokens of the provider can use today.
 - **The provider** gets the same with the list of what waits: the kind, the name, what changes, and which vDC it belongs to, if any.
-- **The page "Networks"** of a cluster shows the list when somebody presses "Apply", and applies exactly that list. If something was added or changed since, it shows the new list and asks again. Without a list it applies as today.
+- **The page "Networks"** of a cluster shows the list when somebody presses "Apply", and applies exactly that list. If something was added or changed since, it applies nothing, shows the new list and asks again. Without anything on the list it asks once and applies.
 - **An alert** says "Network changes of tenants are paused on cluster lab" once a change was refused for this reason. It ends when nothing foreign waits any more.
 
 Nobody's change is applied or taken back by itself. A person applies it on the page "Networks" or in Proxmox, or takes it back in Proxmox.
@@ -63,7 +63,7 @@ What somebody puts aside on the page "Networks" is not ours, although it went th
 
 | Change | First look | Apply today |
 |---|---|---|
-| Make, delete a network of a vDC | `create`, and `remove` after it asked `vdc.Uses`, in `vnets.go` | logged when it fails |
+| Make, delete a network of a vDC | `create`, and `remove` after everything that refuses it, also `vdc.Free`, in `vnets.go` | logged when it fails |
 | Shared and stretched networks, sync | `createShared`, `spread`, `createMember`, `removeMember`, `syncZone`, for all clusters before the first write | logged, or named for each zone |
 | EVPN zone: make, extend, shrink, delete, sync | `carry` after all plans, `deleteZone` for all clusters, `removeZone`, `resyncZone` | named in `applyErrors`, or an error |
 | New number of a network | `renumber` | an error |
@@ -77,7 +77,7 @@ Taking back a change of our own is never refused by the first look.
 
 **An EVPN zone** is deleted only when it is empty on every cluster and none is paused. Both are checked for all clusters before the first deletion.
 
-**Deleting a vDC** has a fixed order in `remove`: first what the vDC still holds (`vdc.Uses` in `backend/vdc/uses.go`), then the look, then `checkEmpty`, then the bindings. `checkEmpty` is a check that writes: it takes guests that are gone out of the pool. So it comes after the look, and a paused cluster is named before the guests that are left. A vDC without a zone and without networks is not looked at, because nothing is applied for it.
+**Deleting a vDC** has a fixed order in `remove`: first what the vDC still holds (`vdc.Free` in `backend/vdc/uses.go`, which is part of the groundwork), then the look, then `checkEmpty`, then the bindings. `checkEmpty` is a check that writes: it takes guests that are gone out of the pool. So it comes after the look, and a paused cluster is named before the guests that are left. A vDC without a zone and without networks is not looked at, because nothing is applied for it.
 
 **Syncing** a zone names an object that waits already. The route compares it with what the database wants, as today, and then counts the values it compared as ours. When the sync does not come to its end, that is taken back. A zone that waits to be deleted is not brought to an end this way any more. The sync of an EVPN zone compared what runs, and not what waits. So it applied a change that parted the zone from the database, and took a new zone for one that differs. It compares what will run now, as the zone of a vDC does.
 
@@ -87,7 +87,7 @@ Taking back a change of our own is never refused by the first look.
 
 **Before the first write**: 409, `{"error": "…", "code": "NETWORK_PAUSED"}`. A signed-in user of the provider with `connection.manage` on the cluster also gets `connectionId`, `waiting`, `unread` and `digest`, as below. The identifier says which of several clusters is paused. Nothing was changed, so there is nothing to take back. For an EVPN zone or a shared network over several clusters, one paused cluster refuses it all.
 
-**Between two of its virtual datacenters**: a shared network that gets several vDCs, or loses some, is changed on one after the other, and each looks again. When the guard refuses one after the first was changed, the answer is 409 (or 502) with the code `NETWORK_PARTLY_CHANGED`, a text that says so, `vdcIds` with the vDCs that carry the network now, and `notApplied` when a change waits. Nothing is taken back, and the same request does the rest later. A new network that cannot be made everywhere is taken back everywhere, as before.
+**Between two of its virtual datacenters**: a shared network that gets several vDCs, or loses some, is changed on one after the other, and each looks again. When the guard refuses one after the first was changed, the answer is 409 with the code `NETWORK_PARTLY_CHANGED`, a text that says so, `vdcIds` with the vDCs that carry the network now, and `notApplied` when a change waits. Nothing is taken back, and the same request does the rest later. A new network that cannot be made everywhere is taken back everywhere, as before.
 
 **Right before the apply**, because somebody put something aside in the seconds between: our change stays written down and put aside, and counts as ours. We do not undo it. A new network could be taken back exactly, but a deleted one could not, because its subnets are gone. The next apply that may run takes it, also one that the provider starts. This is what happens today when Proxmox refuses an apply. The answers:
 
@@ -97,7 +97,7 @@ Taking back a change of our own is never refused by the first look.
 
 **The firewall of a network that waits.** It keeps tenants apart, and only the provider may leave it off. Proxmox takes its switch only for a network that runs (`check_vnet_access` in `pve-firewall`), so not while the network waits, and the next apply may be that of anybody. So a new network is written down together with a row in `vnet_firewall_waits`. Right after each apply that it sends, also a confirmed one, the guard turns on the firewall of all networks of the cluster that have such a row, and deletes the row. Proxmox has the new configuration before it answers, and the nodes load it later. Once a minute a job does the same for networks that somebody applied in Proxmox, and for a switch that failed: it reads what runs, and only while there are such rows. A cluster before Proxmox VE 8.3 answers 501 and has no such firewall. Then a tenant gets an error for a network of its own, and for one over several vDCs it is logged, as before, and nothing waits any more. The provider can still turn the firewall of a waiting network off or on, which changes only the row.
 
-**When it cannot tell**: 502, `{"error": "…", "code": "NETWORK_UNKNOWN"}`, and nothing was changed. The guard reads the networks of everybody, and an error of Proxmox names the path. So the text is the same for all, and only a user of the provider with `connection.manage` on the cluster gets `connectionId` and `reason`, with what Proxmox said. The audit log has the text without it, and the log of the server has all. Right before the apply it is as above: the change waits. A node that is on but does not answer pauses the changes, and is named to the provider in `unread`. An apply reaches it over SSH and may load its network all the same, and nobody knows what waits there. Proxmox shows a dead node as off after a short time. From then on it is not asked.
+**When it cannot tell**: 503, `{"error": "…", "code": "NETWORK_UNKNOWN"}`, and nothing was changed. The guard reads the networks of everybody, and an error of Proxmox names the path. So the text is the same for all, and only a user of the provider with `connection.manage` on the cluster gets `connectionId` and `reason`, with what Proxmox said. The audit log has the text without it, and the log of the server has all. Right before the apply it is as above: the change waits. A node that is on but does not answer pauses the changes, and is named to the provider in `unread`. An apply reaches it over SSH and may load its network all the same, and nobody knows what waits there. Proxmox shows a dead node as off after a short time. From then on it is not asked.
 
 **A cluster that is slow to refuse.** No other network can be made while a look before a write runs (`alone` in `backend/vdcnet`), and a node that hangs makes it take as long as a request may. So a refusal that took more than a second is given again without a look, for ten times as long as it took. It ends at once when any look finds nothing foreign, such as that of the alert, and with an apply.
 
@@ -130,7 +130,7 @@ Taking back a change of our own is never refused by the first look.
 
 This request put nothing aside itself. So everything is on the list, also what the same person changed a minute ago. Changes of ours are in `ours` and not in the digest, because tenants make them all the time and the list would never stand still.
 
-A script that changes the network and applies it needs one more request: it reads the digest from the 409. An app from before this change shows the text of the 409, which names what waits.
+A script that changes the network and applies it needs one more request: it reads the digest from the 409. The app asks `waiting` first. One from before this change shows the text of the 409, which names what waits, and cannot apply.
 
 ## Who
 
@@ -179,7 +179,7 @@ What is changed in Proxmox stays the same in all scenarios. The guard only adds 
 
 Three steps need more:
 
-- `admin-vdc-create`, "create while Proxmox is down": Go looks first, so it does not ask for the pool, and the guard answers with 502. `Intended` for `status`, `body`, `database.audit_logs` and `proxmox`.
+- `admin-vdc-create`, "create while Proxmox is down": Go looks first, so it does not ask for the pool, and the guard answers with 503. `Intended` for `status`, `body`, `database.audit_logs` and `proxmox`.
 - `sdn-zones`, "apply while Proxmox is down": Go looks first and sends no apply. `Intended` for `proxmox`. The answer stays the same.
 - `admin-vdc-transport`, "provision what differs": pve2 is on and does not answer, so Go does not apply. A second `Rewrite` leaves out that one `PUT` and the wait for its task, and `Intended` explains `body.notApplied`.
 
@@ -203,20 +203,23 @@ Six scenarios have foreign changes in their stage. In `sdn-zones` and `sdn-token
 
 ## Build order
 
-Steps 1 to 12 are built, and 14 but for the list of packages in `CLAUDE.md`, which a person changes. Step 13 is open. Until then the app shows the text of the 409 and cannot confirm a list: the provider applies in Proxmox, or sends the digest itself. The test `TestNetworks` of `desktop/client` applies over changes of others in its stand-in. It was not run, and must get that 409 until then.
+All steps are built, but for two things:
 
-Each step starts with the test that fails first. The guard is part of the groundwork in `docs/self-service.md`, because later features change networks too. `vdc.Uses` is also groundwork, and is there before step 7.
+- The list of packages in `CLAUDE.md` has no line for `backend/netguard` yet. A person changes that file.
+- `vdc.Free` came with another part of the groundwork, and this one was built without it. When both are merged, `remove` for a vDC and for a network must ask it before `Clear`, and step 10 needs its test: what still holds something is refused for that while the cluster is paused, and nothing is read from Proxmox.
+
+Each step starts with the test that fails first. The guard is part of the groundwork in `docs/self-service.md`, because later features change networks too.
 
 1. `TestStagedNetwork` in `harness/lab`: a stand-in that keeps the running configuration and what waits, as `pending_config` does, with `interfaces.new` for each node, 501 for unknown paths, and a way to put something aside as somebody else. Then `harness/lab/sdn.go`.
 2. `TestLook` in `backend/netguard`: each kind is found with its state and fields, 501, `null` and `[]` are nothing, a node that is off is not asked, one that does not answer is in `unread`, and the digest does not depend on the order.
-3. `TestOurs`: made, changed and deleted objects with and without foreign fields, a write that was refused, one whose answer got lost, a restart with and without the row in the database, and a note that is dropped after an apply.
+3. `TestOurs`: made, changed and deleted objects with and without foreign fields, a write that was refused, one whose answer got lost, a restart with and without the row in the database, and a note that is dropped after an apply. `TestOnlyOurValue` puts another value over ours without a look in between, and `TestMadeAgain` deletes an object and makes it with fewer fields.
 4. `TestApply` in `backend/netguard`: refuses with a foreign change and sends nothing, applies with the right digest, and refuses with an old one.
 5. `TestConfirm` in `backend/sdn`: the 409, the digest, the audit row, and 403 for a tenant and for a user without `connection.manage`. Then the route `waiting` and the body of `apply`, and the steps of `sdn-zones` and `sdn-tokens`.
 6. `TestPausedAnswer` in `backend/api`: an error that words itself for its caller. A tenant sees no names, the provider sees the list.
-7. `TestPaused` in `backend/vdcnet`: every change of the table above is refused before the first write, and the calls to the stand-in are only reads. Then the first looks, one file at a time, with their scenarios.
-8. `TestForeignInBetween` in `backend/vdcnet`: `Changed` of the stand-in puts something aside after our write. Nothing is applied, our change stays, `notApplied` is there, and the next allowed apply takes it.
+7. `TestPaused` in `backend/vdcnet`: every change of the table above is refused before the first write, and the calls to the stand-in are only reads. Then the first looks, one file at a time, with their scenarios. `TestRefusalNamesNothing` goes through the routes: a tenant reads no name of a network of others, neither in the answer nor in its audit log, also when a read of the look fails. `TestPartlySpread` is about a shared network that got only some of its vDCs.
+8. `TestForeignInBetween` in `backend/vdcnet`: `Changed` of the stand-in puts something aside after our write. Nothing is applied, our change stays, `notApplied` is there, and the next allowed apply takes it, with the firewall of its networks. `TestFirewallLater` has the ways an apply can come: another tenant, a person who confirms, a restart in between, and somebody in Proxmox.
 9. `TestTwoAtOnce` in `backend/vdcnet`: two tenants at once are not foreign to each other. Run it with `-race`.
-10. `TestPausedVDC` and `TestProvisionWaits` in `backend/vdcadmin`: make, change, delete, sync, and interfaces on a node with a foreign change. A deletion on a paused cluster sends only reads: a guest that is gone stays in the pool, and the bindings stay. A vDC that still holds something is refused for that before any look. One without a zone and networks is deleted although the cluster is paused.
+10. `TestPausedVDC` and `TestProvisionWaits` in `backend/vdcadmin`: make, change, delete, sync, and interfaces on a node with a foreign change. A deletion on a paused cluster sends only reads: a guest that is gone stays in the pool, and the bindings stay. One without a zone and networks is deleted although the cluster is paused.
 11. `TestOnlyTheGuardApplies` in `backend/netguard`: reads the source of `backend` and fails when another package sends `PUT /cluster/sdn`, and when a file names any path below `/cluster/sdn` that is not in `netguard`, `sdn`, `vdcnet` or a short list of files that only read. `vdcnet` may send no request but with `cluster.send`. A path that is put together from smaller parts is not found.
 12. `TestPausedAlert`: opens after a refusal and ends when nothing foreign waits.
 13. `TestApplyNetworks` in `desktop/client` and the page "Networks" in `desktop/app`: the list, the confirmation, and a list that changed.
