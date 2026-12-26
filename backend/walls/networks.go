@@ -27,6 +27,9 @@ type network struct {
 	Public    bool         // it belongs to a pool of public addresses, and has no Subnet
 }
 
+// holds reports whether new guests in the network are held by themselves.
+func (n *network) holds() bool { return n != nil && !n.Public && n.Automatic }
+
 // given is an address that ProxCenter gave out. No guest number means that it is
 // for a balancer, or for a guest that is just being made.
 type given struct {

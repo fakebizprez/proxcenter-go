@@ -220,6 +220,14 @@ func (mv *mover) finish(c *api.Call, r *row, left bool) error {
 			kept = true
 		}
 	}
+	here := walls.Guest{Conn: to, Kind: "qemu", Node: r.landing.node}
+	if here.VMID, err = strconv.Atoi(r.landing.vmid); err != nil {
+		return err
+	}
+	wall, err := walls.Arrive(c.Context(), c.Kit, here, r.from, r.Bridges)
+	if err != nil {
+		return err
+	}
 	err = c.Tx(func(tx pgx.Tx) error {
 		released, err := r.moveAddresses(c.Context(), tx, target)
 		if err != nil {
@@ -245,7 +253,13 @@ func (mv *mover) finish(c *api.Call, r *row, left bool) error {
 	if err != nil {
 		return err
 	}
-	wallArrives(c, to, "qemu", r.landing)
+	if wall != nil {
+		if err := wall.Protect(c.Context()); err != nil {
+			c.Log.Warn("a machine has no wall after a move", "move", r.id, "error", err)
+		}
+	} else {
+		wallArrives(c, to, "qemu", r.landing)
+	}
 	from := r.home
 	if home != nil {
 		from = home.name

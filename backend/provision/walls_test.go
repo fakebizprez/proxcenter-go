@@ -359,6 +359,178 @@ func TestNumberIsTaken(t *testing.T) {
 	h.leaves(100, "10.0.0.2", lab.All)
 }
 
+// The row of a deleted guest is still there when its number is used again. The new guest
+// takes nothing over from it, and is held also when nobody heard the answer.
+func TestNumberIsUsedAgain(t *testing.T) {
+	const row = `SELECT concat_ws(' ', identity, state, spoofing, blocked, gone_at IS NOT NULL) FROM guest_walls WHERE vmid = 105`
+	for name, tt := range map[string]struct {
+		trouble *lab.Trouble
+		want    string
+	}{
+		"it is made":         {nil, " held t f f"},
+		"the answer is lost": {&lab.Trouble{Lost: true}, " held t f f"},
+		"it is refused":      {&lab.Trouble{Status: 500, Message: "no space"}, "old held t t t"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHouse(t)
+			apitest.Exec(t, h.Kit, `INSERT INTO guest_walls (connection_id, vmid, kind, identity, spoofing, blocked, dns, state, up_at, gone_at, created_at, updated_at) VALUES ('c', 105, 'qemu', 'old', true, true, '{192.0.2.53}', 'held', now(), now(), now() - interval '1 day', now())`)
+			h.ails(func(method, path string, _ url.Values) *lab.Trouble {
+				if method == "POST" && path == "/nodes/a/qemu" {
+					return tt.trouble
+				}
+				return nil
+			})
+			h.ask("ann", "POST", guestsPath+"/qemu/a", `{"vmid":105,"net0":"virtio,bridge=net"}`)
+			h.ails(nil)
+			stored := func() (text string) {
+				if err := h.DB.QueryRow(t.Context(), row).Scan(&text); err != nil {
+					t.Fatal(err)
+				}
+				return text
+			}
+			if tt.trouble != nil && tt.trouble.Lost {
+				h.job(func() bool { return strings.HasSuffix(stored(), tt.want) })
+			}
+			for range 200 {
+				if strings.HasSuffix(stored(), tt.want) {
+					break
+				}
+				time.Sleep(10 * time.Millisecond)
+			}
+			if got := stored(); !strings.HasSuffix(got, tt.want) {
+				t.Fatalf("the row says %q, want %q", got, tt.want)
+			}
+			if h.lab.Guest(105) != nil {
+				h.leaves(105, h.own(105), lab.All)
+				h.leaves(105, "10.0.0.1", lab.None)
+			}
+		})
+	}
+}
+
+// older makes a backup of a guest as it was before it had a wall, with some rules.
+func (h *house) older(vmid int, rules ...map[string]any) string {
+	h.Helper()
+	const aside = 199
+	h.lab.Put(aside, *h.lab.Guest(vmid))
+	h.lab.Wall(aside, map[string]any{}, rules...)
+	defer h.lab.Drop(aside)
+	return h.lab.BackUp(aside, "vault")
+}
+
+// A restore over a guest with a wall takes nothing of it away, also when the backup is
+// from before it. The guest does not run until the wall is there again.
+func TestRestoredOver(t *testing.T) {
+	sleeps := map[string]any{"type": "in", "action": "ACCEPT", "enable": 1, "source": "10.9.0.0/16"}
+	kinds := map[int]string{100: "qemu", 101: "lxc"}
+	own := map[int]string{100: "10.0.0.2", 101: "10.0.0.9"}
+	for name, tt := range map[string]struct {
+		vmid    int // 100 when 0
+		more    string
+		rules   []map[string]any
+		trouble *lab.Trouble
+		before  func(*house)
+		status  int    // 200 when 0
+		state   string // held when empty
+		runs    bool
+		asIs    bool // nothing was restored
+	}{
+		"a machine":                             {},
+		"a machine that is to start":            {more: `,"start":true`, runs: true},
+		"a container that is to start":          {vmid: 101, more: `,"start":true`, runs: true},
+		"with a rule that sleeps":               {more: `,"start":true`, rules: []map[string]any{sleeps}, state: "waiting"},
+		"a container with a rule that sleeps":   {vmid: 101, more: `,"start":true`, rules: []map[string]any{sleeps}, state: "waiting"},
+		"with a live start":                     {more: `,"start":true,"live":true`, status: http.StatusConflict, asIs: true},
+		"while it runs":                         {before: func(h *house) { h.lab.Restart(100) }, status: http.StatusInternalServerError, runs: true, asIs: true},
+		"its task fails":                        {trouble: &lab.Trouble{Exit: "no space"}, asIs: true},
+		"the answer is lost":                    {trouble: &lab.Trouble{Lost: true}, status: http.StatusInternalServerError},
+		"the answer is lost, and a rule sleeps": {trouble: &lab.Trouble{Lost: true}, status: http.StatusInternalServerError, rules: []map[string]any{sleeps}, state: "waiting"},
+		"a warning":                             {trouble: &lab.Trouble{Exit: "WARNINGS: 1"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHouse(t)
+			h.lab.Replaces = true
+			vmid := max(tt.vmid, 100)
+			h.wall(vmid, `{"outbound":{"blocked":true,"dns":["192.0.2.53"]}}`)
+			archive := h.older(vmid, tt.rules...)
+			if tt.before != nil {
+				tt.before(h)
+			}
+			was := fmt.Sprint(h.lab.Sets(vmid), h.lab.WallOptions(vmid), h.lab.Rules(vmid))
+			h.lab.Changes()
+			h.ails(func(method, path string, _ url.Values) *lab.Trouble {
+				if method == "POST" && path == "/nodes/a/"+kinds[vmid] {
+					return tt.trouble
+				}
+				return nil
+			})
+			status, text := h.ask("ann", "POST", "/api/v1/connections/c/nodes/a/restore", fmt.Sprintf(`{"vmid":%d,"type":"%s","archive":"%s","storage":"disks","force":true%s}`, vmid, kinds[vmid], archive, tt.more))
+			h.ails(nil)
+			if status != max(tt.status, 200) {
+				t.Fatalf("%d %s", status, text)
+			}
+			want := map[bool]string{true: "held", false: tt.state}[tt.state == ""]
+			reason := func() (why string) {
+				if err := h.DB.QueryRow(t.Context(), `SELECT problem FROM guest_walls WHERE vmid = $1`, vmid).Scan(&why); err != nil {
+					t.Fatal(err)
+				}
+				return why
+			}
+			if tt.trouble != nil {
+				h.job(func() bool {
+					return h.settledRow(vmid) == want && (want == "held" || strings.Contains(reason(), "10.9.0.0/16"))
+				})
+			}
+			for range 300 {
+				if h.settledRow(vmid) == want && (want == "held" || strings.Contains(reason(), "10.9.0.0/16")) && (h.lab.Guest(vmid).Status == "running") == tt.runs {
+					break
+				}
+				time.Sleep(10 * time.Millisecond)
+			}
+			calls := h.lab.Changes()
+			if state := h.settledRow(vmid); state != want || strings.Contains(reason(), "10.9.0.0/16") != (want == "waiting") {
+				t.Fatalf("its wall is %s, because of %q", state, reason())
+			}
+			if runs := h.lab.Guest(vmid).Status == "running"; runs != tt.runs {
+				t.Errorf("it runs: %v", runs)
+			}
+			switch {
+			case tt.asIs:
+				if now := fmt.Sprint(h.lab.Sets(vmid), h.lab.WallOptions(vmid), h.lab.Rules(vmid)); now != was {
+					t.Errorf("its wall is %s, and was %s", now, was)
+				}
+			case !strings.HasPrefix(calls[0], "POST /nodes/a/"+kinds[vmid]+" ") || strings.Contains(calls[0], "start=1"):
+				t.Errorf("Proxmox was asked to start it: %s", calls[0])
+			case tt.runs && !strings.HasSuffix(strings.TrimSpace(calls[len(calls)-1]), "/status/start"):
+				t.Errorf("the start is not the last: %q", calls)
+			}
+			blocked := func(want lab.Firewalls) {
+				t.Helper()
+				if got := h.lab.Leaves(lab.Packet{VMID: vmid, From: own[vmid], To: "192.0.2.1", Proto: "tcp", Port: 443}); got != want {
+					t.Errorf("a connection leaves through %s, want %s", got, want)
+				}
+			}
+			var spoofing, outbound bool
+			if err := h.DB.QueryRow(t.Context(), `SELECT spoofing, blocked FROM guest_walls WHERE vmid = $1`, vmid).Scan(&spoofing, &outbound); err != nil || !spoofing || !outbound {
+				t.Errorf("held to its addresses: %v, blocked: %v, %v", spoofing, outbound, err)
+			}
+			if want == "waiting" {
+				if options := h.lab.WallOptions(vmid); len(options) != 0 {
+					t.Errorf("something woke up: %v", options)
+				}
+				// The tenant sees what would wake up, and may put the wall up.
+				path := fmt.Sprintf("%s/%s/a/%d/walls", guestsPath, kinds[vmid], vmid)
+				_, text := h.ask("ann", "GET", path, "")
+				_, seen, _ := strings.Cut(text, `"seen":"`)
+				h.made(h.ask("ann", "PUT", path, `{"spoofing":{"on":true},"seen":"`+seen[:64]+`"}`))
+			}
+			h.leaves(vmid, "10.0.0.1", lab.None)
+			blocked(lab.None)
+			h.lab.Changes()
+		})
+	}
+}
+
 // The start under high availability comes last, and not without the wall.
 func TestCloneOrder(t *testing.T) {
 	for name, tt := range map[string]struct {

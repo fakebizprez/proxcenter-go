@@ -340,6 +340,56 @@ func TestTakeUp(t *testing.T) {
 	}
 }
 
+// A machine without a wall gets one when it comes to its first network where new guests
+// are held. Otherwise a tenant would only have to make it in another datacenter.
+func TestWallAtTheTarget(t *testing.T) {
+	const off = `INSERT INTO vdc_walls (vdc_id, automatic) VALUES ('%s', false)`
+	for name, tt := range map[string]struct {
+		from string // its network at the source
+		sql  string
+		want string
+	}{
+		"from another network":                {from: "bare", want: "two waiting"},
+		"from a network without walls":        {from: "net", sql: fmt.Sprintf(off, "v1"), want: "two waiting"},
+		"from a network with walls":           {from: "net", want: "none"},
+		"to a datacenter where walls are off": {from: "bare", sql: fmt.Sprintf(off, "v2"), want: "none"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newClusters(t)
+			apitest.Exec(t, s.kit, `UPDATE vdcs SET sdn_zone_name = 'z'`, `INSERT INTO vdc_vnets (id, vdc_id, pve_name, vxlan_tag) VALUES ('n2', 'v2', 'far', 1), ('n3', 'v1', 'bare', 2)`,
+				`INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway) VALUES ('s2', 'n2', '10.0.7.0/28', '10.0.7.1')`)
+			if tt.sql != "" {
+				apitest.Exec(t, s.kit, tt.sql)
+			}
+			s.store(t, "m", "finalizing", copyTask)
+			if _, err := s.kit.DB.Exec(t.Context(), `UPDATE vdc_moves SET bridge_map = $1`, map[string]string{tt.from: "far"}); err != nil {
+				t.Fatal(err)
+			}
+			s.set("GET /one/nodes/a/qemu/100/config", absent)
+			mv := newMover(s.kit)
+			if err := mv.takeUp(t.Context(), s.kit); err != nil {
+				t.Fatal(err)
+			}
+			for range 200 {
+				mv.mu.Lock()
+				busy := len(mv.following)
+				mv.mu.Unlock()
+				if busy == 0 && strings.HasPrefix(s.state(t, "m"), "done") {
+					break
+				}
+				time.Sleep(20 * time.Millisecond)
+			}
+			var walls string
+			if err := s.kit.DB.QueryRow(t.Context(), `SELECT coalesce(string_agg(connection_id || ' ' || state, ', '), 'none') FROM guest_walls`).Scan(&walls); err != nil {
+				t.Fatal(err)
+			}
+			if state := s.state(t, "m"); !strings.HasPrefix(state, "done") || walls != tt.want {
+				t.Errorf("the move is %s, and the walls are %q, want %q", state, walls, tt.want)
+			}
+		})
+	}
+}
+
 // Of two requests at the same time only one starts a move.
 func TestOneMoveAtATime(t *testing.T) {
 	s := newClusters(t)
