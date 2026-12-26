@@ -25,11 +25,7 @@ const mostBackups = 10
 
 func backupRows(v *visit, m machine, list []backup) (rows []ui.Row) {
 	for _, b := range list[:min(len(list), mostBackups)] {
-		state := ui.State(ui.Off, "Not checked yet")
-		if b.Verified {
-			state = ui.State(ui.On, "Checked")
-		}
-		row := ui.Row{Of: b.name(), Cells: []templ.Component{b.at(), ui.Text(b.Size), state, ui.Text(b.Comment)}}
+		row := ui.Row{Of: b.name(), Cells: []templ.Component{b.at(), ui.Text(b.Size), b.Check.state(), ui.Text(b.Comment)}}
 		if v.mayRestore(m) {
 			row.Acts = []ui.Button{{Word: "Restore", To: m.page("backups", b.ID)}}
 		}

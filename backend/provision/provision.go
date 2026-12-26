@@ -30,6 +30,8 @@
 //   - A change of a configuration may name in "seen" the digest its caller saw. It
 //     is refused once the configuration is another one. Node looks at "digest", and
 //     only for a disc.
+//   - Reading a configuration also names what a guest uses only until its next start,
+//     in "pendingDelete". Node says nothing of that.
 package provision
 
 import (

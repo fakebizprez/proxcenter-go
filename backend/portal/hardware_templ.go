@@ -75,7 +75,7 @@ func sizePage(v *visit, m machine) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				} else {
-					templ_7745c5c3_Err = v.field(ui.Field{Name: "cores", Label: "Cores", Value: figure(cores), Digits: true}).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = v.field(coresField(cores)).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -121,6 +121,13 @@ func sizePage(v *visit, m machine) templ.Component {
 		}
 		return nil
 	})
+}
+
+func coresField(n float64) ui.Field {
+	if n == 0 {
+		return ui.Field{Name: "cores", Label: "Cores", Digits: true, Hint: "Empty means all of the host."}
+	}
+	return ui.Field{Name: "cores", Label: "Cores", Value: figure(n), Digits: true}
 }
 
 func newDiskPage(v *visit, m machine) templ.Component {
@@ -245,13 +252,13 @@ func growPage(v *visit, m machine, d disk) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = v.field(ui.Field{Name: "size", Label: "New size in GiB", Value: strconv.Itoa(d.gigabytes()), Digits: true, Hint: "Of the whole disk, not what is added."}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = v.field(ui.Field{Name: "size", Label: "New size in GiB", Value: d.gigabytes(), Digits: true, Hint: "Of the whole disk, not what is added."}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Make it larger"}, Beside: m.link("Leave it as it is")}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Form{Post: v.sends("", m.is()), Wrong: v.wrong(), Do: ui.Button{Word: "Make it larger"}, Beside: m.link("Leave it as it is")}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

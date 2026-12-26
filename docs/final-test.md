@@ -37,6 +37,7 @@ Read these files in this order. The first ones can do the most harm.
 | Deletes machines and disks from the portal, replaces a machine with a backup, and goes back to a snapshot | `backend/portal/remove.go`, `copies.go`, `disks.go`, `snapshots.go` |
 | Decides which tenant gets which DNS name, and deletes zones from the name servers of the provider | `backend/tenantdns`, above all `names.go`, `proof.go`, `zones.go` and `remove.go`, see `docs/tenant-dns.md` |
 | Settles a new machine of a tenant, with its password and keys sealed in the page | `backend/portal/newmachine_settle.go`, `newmachine.go` |
+| Shows the secret of a new API token once, and deletes tokens, service accounts, networks, backup jobs and backups for a tenant | `backend/portal/accesskeys.go`, `networks.go`, `backups.go` |
 
 The rules of the comparison itself changed too: the log of `harness/` shows each change, and every `Intended` in a scenario gives a reason to check.
 
@@ -48,6 +49,7 @@ Start with a cluster that holds only test guests.
 2. **Guests:** make, start, copy, move, snapshot, back up, restore and delete a machine and a container. Send a creation and a copy with the header `Idempotency-Key`, break the connection to Proxmox in the middle, and send the same again. There must be one guest, and the answer must not say that nothing was done when it is there. Try it also with a proxy in front of Proxmox: which status it sends then decides this. Then make machines in the portal as a tenant: from an image, a blueprint and a disc, with a key and with a password. Sign in with the command that the last page names, and look whether the user is right for each vendor.
 3. **Screens:** open the screen of a machine, a shell on a node and one in a container, and leave each open for an hour.
    In the portal, open the screen of a graphical system and of a text console, on a fast and on a bad line, in Chrome, Firefox and Safari. Paste a text with capital letters and symbols. Resize the window, use the full screen, and leave a machine without a mouse pointer to see the dot.
+   Take `network` and `disk` out of the option `hotplug` of a machine that runs, and take off a card and a disk in the portal. Until its next start it must say that both are still in use.
 4. **SSH:** test it on every node, as root and with sudo. Compare what `systemctl list-units` shows for running guests (`GuestsCommand` in `backend/nodessh/commands.go`) with the guests of the node, because an update relies on it.
 5. **Firewall and zones:** watch a zone first, then enforce it, and try each connection that must and must not work. A zone filters only what comes in. How Proxmox orders the rules was read from its source and never tried.
 6. **Backups:** open the files of a backup, put one back through the agent and one over SSH, and let a restore drill run.
@@ -97,6 +99,8 @@ Start with a cluster that holds only test guests.
 - The app in a real window: the keychain, the file dialogs, the window for single sign-on and the terminal window. All its pages were tested without a window.
 - A real mail server, directory, identity provider or certificate authority.
 - The portal with a real identity provider: the way there from the link, the way back, and the sign-out, where the header `Refresh` leads on.
+- The portal with a screen reader, in Firefox and in Safari, and with many people at once: each open page asks four to ten routes every 15 seconds.
+- The portal's pages for networks, backups and activity with a real cluster and a real Backup Server. Make a network there and a backup job for a virtual datacenter, let the job run at its time, and compare the runs, the check of the backups and the history of tasks with Proxmox.
 - Debian's full list of weaknesses.
 - Updates of the app itself. They need a signing key, and other Macs open the app without a warning only with an Apple Developer ID.
 

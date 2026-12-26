@@ -162,11 +162,6 @@ type nodeState struct {
 	Status     string `json:"status"`
 }
 
-type silent struct {
-	Connection string `json:"connectionName"`
-	Node       string `json:"node"` // "" for the whole cluster
-}
-
 // history is what one cluster still knows.
 type history struct {
 	tasks  []archived
@@ -181,10 +176,11 @@ func (w watcher) readArchive(conn fleet.Connection, q archiveQuery) (h history) 
 	var (
 		nodes []fleet.Row
 		known guests
+		told  bool
 	)
 	if err == nil {
 		var both sync.WaitGroup
-		both.Go(func() { known = w.guests(ctx, open) })
+		both.Go(func() { known, told = w.guests(ctx, open) })
 		nodes, err = fleet.Rows(ctx, w.Kit, open, "/nodes")
 		both.Wait()
 	}
@@ -193,6 +189,9 @@ func (w watcher) readArchive(conn fleet.Connection, q archiveQuery) (h history) 
 		h.silent = []silent{{conn.Name, ""}}
 		h.tasks, h.cut = w.copied(conn, q, nil, nil, nil)
 		return h
+	}
+	if !told {
+		h.silent = []silent{{conn.Name, ""}}
 	}
 	var hosting tenant.Set
 	if w.scope.ByGuest() {
