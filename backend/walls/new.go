@@ -33,8 +33,8 @@ type New struct {
 // after a stop of the server. config is what the guest will have, and from the one
 // it is copied from. Without both, as for a restore, the guest is looked at when it
 // is there. It is nil when the guest gets no wall by itself. The row of another
-// guest that has the number stays until the new one is there. A restore marks it, so
-// that the job looks at what has come from the backup.
+// guest that has the number stays until the new one is there. When that one was deleted,
+// or is replaced by a backup, it is marked, so that the job looks at what has come.
 func Expect(ctx context.Context, k *api.Kit, g Guest, config map[string]any, from *Guest) (*New, error) {
 	n := &New{d: deskOf(k), guest: g}
 	var source *row
@@ -68,19 +68,18 @@ func Expect(ctx context.Context, k *api.Kit, g Guest, config map[string]any, fro
 	if source == nil {
 		source = &row{}
 	}
-	if config == nil {
-		if n.had, err = rowOf(ctx, k.DB, g); err != nil {
-			return nil, err
-		}
-		if n.had != nil {
-			_, err := k.DB.Exec(ctx, `UPDATE guest_walls SET state = '`+expects+`', shown = NULL, updated_at = $3 WHERE connection_id = $1 AND vmid = $2`, g.Conn.ID, g.VMID, now())
-			if err != nil {
-				return nil, fmt.Errorf("store that a guest is being restored: %w", err)
-			}
-			return n, nil
-		}
+	had, err := rowOf(ctx, k.DB, g)
+	if err != nil {
+		return nil, err
 	}
-	return n, n.write(ctx, source)
+	if had == nil || config != nil && had.Gone == nil {
+		return n, n.write(ctx, source)
+	}
+	n.had = had
+	if _, err := k.DB.Exec(ctx, `UPDATE guest_walls SET state = '`+expects+`', shown = NULL, updated_at = $3 WHERE connection_id = $1 AND vmid = $2`, g.Conn.ID, g.VMID, now()); err != nil {
+		return nil, fmt.Errorf("store that a guest takes the place of another one: %w", err)
+	}
+	return n, nil
 }
 
 // write stores that the guest is being made. A copy has the firewall of its source, so

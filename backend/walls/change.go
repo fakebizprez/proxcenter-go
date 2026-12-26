@@ -37,6 +37,9 @@ func Has(ctx context.Context, k *api.Kit, g Guest) (bool, error) {
 // that take back what the change has reserved.
 func Begin(ctx context.Context, k *api.Kit, g Guest, next map[string]any) (*Change, error) {
 	is, err := Has(ctx, k, g)
+	if err == nil && !is {
+		is, err = deskOf(k).undeleted(ctx, g)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -78,6 +81,23 @@ func unchanged(err error) error {
 	return err
 }
 
+// undeleted goes on with the wall of a guest whose deletion has failed, and reports
+// whether it has one. The job would do the same later.
+func (d *desk) undeleted(ctx context.Context, g Guest) (bool, error) {
+	r, err := rowOf(ctx, d.k.DB, g)
+	if err != nil || r == nil || r.Gone == nil {
+		return false, err
+	}
+	config, err := d.configOf(ctx, &g)
+	if identity := marked.Identity(config); err != nil || r.Kind != g.Kind || identity == "" || !marked.Same(r.Identity, identity) {
+		return false, err
+	}
+	if _, err := d.k.DB.Exec(ctx, `UPDATE guest_walls SET gone_at = NULL WHERE connection_id = $1 AND vmid = $2 AND identity = $3`, g.Conn.ID, g.VMID, r.Identity); err != nil {
+		return false, fmt.Errorf("store that a guest was not deleted: %w", err)
+	}
+	return Has(ctx, d.k, g)
+}
+
 // join is Begin for a guest without a wall. It returns nil unless the change brings the
 // guest to a network where new guests are held, and it was on none before. Only then is
 // Proxmox asked.
@@ -102,6 +122,10 @@ func (d *desk) join(ctx context.Context, g Guest, next object) (*Change, error) 
 	}
 	if err == nil {
 		c.first.had, err = rowOf(ctx, d.k.DB, g)
+		if had := c.first.had; had != nil && (had.Gone != nil || had.another(g.Kind, marked.Identity(config))) {
+			c.first.had = nil // it is of another guest that had the number
+			_, err = d.k.DB.Exec(ctx, `DELETE FROM guest_walls WHERE connection_id = $1 AND vmid = $2`, g.Conn.ID, g.VMID)
+		}
 		c.first.created = c.first.had == nil
 	}
 	if err == nil {

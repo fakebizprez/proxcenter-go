@@ -359,6 +359,55 @@ func TestNumberIsTaken(t *testing.T) {
 	h.leaves(100, "10.0.0.2", lab.All)
 }
 
+// The row of a deleted guest is still there when its number is used again. The new guest
+// takes nothing over from it, and is held also when nobody heard the answer.
+func TestNumberIsUsedAgain(t *testing.T) {
+	const row = `SELECT concat_ws(' ', identity, state, spoofing, blocked, gone_at IS NOT NULL) FROM guest_walls WHERE vmid = 105`
+	for name, tt := range map[string]struct {
+		trouble *lab.Trouble
+		want    string
+	}{
+		"it is made":         {nil, " held t f f"},
+		"the answer is lost": {&lab.Trouble{Lost: true}, " held t f f"},
+		"it is refused":      {&lab.Trouble{Status: 500, Message: "no space"}, "old held t t t"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHouse(t)
+			apitest.Exec(t, h.Kit, `INSERT INTO guest_walls (connection_id, vmid, kind, identity, spoofing, blocked, dns, state, up_at, gone_at, created_at, updated_at) VALUES ('c', 105, 'qemu', 'old', true, true, '{192.0.2.53}', 'held', now(), now(), now() - interval '1 day', now())`)
+			h.ails(func(method, path string, _ url.Values) *lab.Trouble {
+				if method == "POST" && path == "/nodes/a/qemu" {
+					return tt.trouble
+				}
+				return nil
+			})
+			h.ask("ann", "POST", guestsPath+"/qemu/a", `{"vmid":105,"net0":"virtio,bridge=net"}`)
+			h.ails(nil)
+			stored := func() (text string) {
+				if err := h.DB.QueryRow(t.Context(), row).Scan(&text); err != nil {
+					t.Fatal(err)
+				}
+				return text
+			}
+			if tt.trouble != nil && tt.trouble.Lost {
+				h.job(func() bool { return strings.HasSuffix(stored(), tt.want) })
+			}
+			for range 200 {
+				if strings.HasSuffix(stored(), tt.want) {
+					break
+				}
+				time.Sleep(10 * time.Millisecond)
+			}
+			if got := stored(); !strings.HasSuffix(got, tt.want) {
+				t.Fatalf("the row says %q, want %q", got, tt.want)
+			}
+			if h.lab.Guest(105) != nil {
+				h.leaves(105, h.own(105), lab.All)
+				h.leaves(105, "10.0.0.1", lab.None)
+			}
+		})
+	}
+}
+
 // older makes a backup of a guest as it was before it had a wall, with some rules.
 func (h *house) older(vmid int, rules ...map[string]any) string {
 	h.Helper()

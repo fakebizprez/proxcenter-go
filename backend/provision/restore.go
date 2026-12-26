@@ -97,7 +97,7 @@ func restore(c *api.Call) error {
 		return err
 	}
 	if r.wall.Keeps() && loose.Truthy(body["live"]) && r.kind != "lxc" {
-		err := api.Refuse(http.StatusConflict, "This machine is held to its own addresses, and starts only when that is so again. Restore it without a live start")
+		err := api.Refuse(http.StatusConflict, "This machine has a wall, and starts only when that is there again. Restore it without a live start")
 		unlock()
 		r.wall.Failed(c.Context(), err)
 		return err

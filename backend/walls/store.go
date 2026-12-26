@@ -23,7 +23,7 @@ const (
 	held    = "held"    // all of it was done once
 	listed  = "listed"  // it has no wall, and a person should look
 	paused  = "paused"  // after an import of the configuration
-	expects = "expects" // a backup is about to take the place of the guest
+	expects = "expects" // another guest or a backup is about to take its place
 )
 
 // settings is what somebody wants of a wall.
