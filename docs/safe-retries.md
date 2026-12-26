@@ -155,7 +155,7 @@ A job in `backend/upkeep` (lease `once`) deletes rows after `expires_at` every h
 ## Rules for a new route
 
 - Best is a route that stores its row and its run in one transaction as the last thing that can fail, and leaves the rest to the run. Then a request is never `unknown` unless the server stops.
-- It announces every change that goes neither through the Proxmox client nor through `Call.Tx`. `Start` of `backend/k8sruns` opens a transaction of its own today, and changes to `Call.Tx` for this, together with the kinds that show their runs themselves.
+- It announces every change that goes neither through the Proxmox client nor through `Call.Tx`. `Start` of `backend/k8sruns` stores its run with `Call.Tx`.
 - `c.DB.Exec` is not seen. That is right for a row that is written before Proxmox is asked, and that the route deletes itself when Proxmox surely refused (`!proxmox.MaybeDone`): the reserved addresses of a new guest, and its waiting wall (`docs/guest-walls.md`). With `Call.Tx`, a refusal such as “105 is taken” would leave `unknown` for 7 days.
 - It answers with JSON, and with the id of what it made. A secret is never in that answer, because it would be kept for a day. A route that must answer with one gets no key.
 
@@ -175,16 +175,16 @@ Left out on purpose: a list of keys, a route to free one, and a server that wait
 
 All of this is groundwork, and is built before the features, as are `Kit.Ask`, `May` of `backend/vdc` and the own kinds of `backend/k8sruns` (`docs/self-service.md`). A feature finds `Once` in `api.Route`. It sets it on its routes, adds them to the list of step 9, and tests them in its own package.
 
-**State:** steps 1 to 9 are built, except that `Start` of `backend/k8sruns` in step 3 is changed together with the own kinds of that package. Step 10 comes with the app.
+**State:** steps 1 to 9 are built, except that `CLAUDE.md` does not mention any of it yet: it lacks `backend/once`, `Route.Once`, `Kit.Ask` and `proxmox.OnChange`, and still says that the assistant uses `Kit.Answer`. Step 10 comes with the app. For step 11, only the scenarios of the areas that were changed have run so far. All of them run in the check at the end (`docs/self-service.md`).
 
 No recording changes, and no step needs `Step.Intended`: the harness sends no such header.
 
 1. `proxmox.OnChange`. `TestOnChange` in `backend/proxmox`: a GET, a refusal and 595 say nothing. A change that was done, lost or answered with 596 says so once.
-2. The table and `backend/once`. The migration makes `TestKnowsEveryColumn` in `backend/upkeep` fail until the column is in the list. Then `TestOneWins` (many at once, one runs), `TestReplay` (the row holds neither body nor answer in the clear), `TestDeadServer` (an old beat, and a late end that still counts) and `TestExpired`.
+2. The table and `backend/once`. The migration makes `TestKnowsEveryColumn` in `backend/upkeep` fail until the column is in the list. Then `TestOneWins` (many at once, one runs), `TestReplay` (the row holds neither body nor answer in the clear), `TestDeadServer` (an old beat, and a late end that still counts), `TestBeat` (it goes on until the end, also without the client), `TestRetryNotStored` (the first request stays as it is), `TestLostInsert` (the key is free) and `TestExpired`.
 3. The hook in `backend/api`. `TestPathRefusesUnfinishedRoutes` gets the wrong uses of `Once`. `TestOnce` sends whole requests: no header and no row, each line of the two tables above, one audit row for two requests, a panic, a second `Kit` on the same database, and a route whose work in the background sends more after the answer. Run it with `-race`. Then `Start` uses `Call.Tx`, with `TestStartOnce` in `backend/k8sruns`: a lock that is held leaves the key free, and a run that was stored but could not begin leaves `unknown`.
 4. Who, with a new helper `apitest.Ask` that sends a whole request as a signed-in user. `TestOnceCallers`: another user, a token, another tenant, and a user who lost the right gets 403 while one who has it gets the answer, also one who has it only on the pool of a virtual datacenter.
 5. Creation. `TestCreateOnce` in `backend/provision`, with the cases of `TestLostAnswer`: the stand-in is asked once whatever is repeated, and a fresh number gets 422 with the old one. A sure refusal leaves a free key and no reserved address. `docs/guest-walls.md` adds a network with walls, where it leaves no waiting row either.
-6. Clone and restore, on `harness/lab` with `Trouble.Lost`, `Away` and `Status`. `TestCloneOnce` also lets the audit row fail after the clone has started, and looks at the row again when the rest of the copy is done. Run it with `-race`.
+6. Clone and restore, on `harness/lab` with `Trouble.Lost`, `Away` and `Status`. `TestCloneOnce` also lets the audit row fail after the clone has started, and looks at the row again when the rest of the copy is done. Run it with `-race`. `TestForcedRestoreOnce` shows that only the key keeps a forced restore from running twice.
 7. Deployment. `TestDeployOnce`, with `-race`: two at the same time leave one record and one guest.
 8. Cleaning up. `TestOnceRows` in `backend/upkeep`: only what has run out goes, and only with the lease.
 9. `TestOnceRoutes` in `backend/server` compares all routes that have `Once` with a list, so that a new one is added there together with its test. It starts with the four of the table above. Then `docs/routes.md` and `CLAUDE.md`.

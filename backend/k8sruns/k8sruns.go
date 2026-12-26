@@ -216,7 +216,7 @@ func (e *Engine) Start(c *api.Call, n New, before func(pgx.Tx) error) (id string
 	}
 	now := time.Now().UTC()
 	by, name := person(c)
-	err = pgx.BeginFunc(c.Context(), e.kit.DB, func(tx pgx.Tx) error {
+	err = c.Tx(func(tx pgx.Tx) error {
 		if _, err := tx.Exec(c.Context(), `INSERT INTO k8s_runs (id, tenant_id, cluster_id, namespace, kind, title, target, works_on, lock, status, plan, secret_enc, started_by, started_name, instance, created_at, started_at, seen_at)
 			VALUES ($1, $2, nullif($3, ''), nullif($4, ''), $5, $6, $7, $8, $8, 'running', $9, $10, nullif($11, ''), nullif($12, ''), $13, $14, $14, $14)`,
 			n.ID, c.Caller.Tenant, n.Cluster, n.Namespace, n.Kind, n.Title, n.Target, n.Lock, plan, sealed, by, name, e.instance, now); err != nil {
