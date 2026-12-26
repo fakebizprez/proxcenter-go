@@ -1,0 +1,108 @@
+package portal_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/portaltest"
+)
+
+func TestActivityPage(t *testing.T) {
+	s := portaltest.New(t)
+	near, _ := furnish(s)
+	const page, log, day = "/portal/activity", "/portal/activity/audit", 24 * time.Hour
+
+	s.Run("nothing", func(s *portaltest.Stage) {
+		s.As(portaltest.Viewer).Open("/portal").Follow("Activity").Is(200).At(page).Has("Nothing runs at the moment.", "Nothing happened in this time")
+	})
+
+	runs := near.ran("vzdump", 100, 5*time.Minute, 0, "", "")
+	near.ran("qmstart", 100, 2*time.Hour, 3*time.Second, "OK", "")
+	near.ran("qmsnapshot", 101, 3*time.Hour, 9*time.Second, "unable to reach pve1: no space left", "")
+	near.ran("qmigrate", 100, 4*time.Hour, 90*time.Second, "WARNINGS: 1", "")
+	near.ran("qmodd", 100, 5*time.Hour, time.Second, "OK", "")
+	near.ran("qmshutdown", 101, 20*day, time.Second, "OK", "")
+	near.ran("qmstop", 200, time.Hour, time.Second, "OK", "") // of Beta
+	near.ran("vzdump", 200, time.Minute, 0, "", "")
+
+	s.Run("what runs and what ran", func(s *portaltest.Stage) {
+		s.Exec(`INSERT INTO audit_logs (id, timestamp, user_id, user_email, action, category, status, tenant_id, details) VALUES ('r', now() AT TIME ZONE 'UTC', 'operator', 'operator@example.test', 'backup', 'vms', 'success', 'acme', '{"upid":"` + runs + `"}')`)
+		for _, who := range []string{portaltest.Admin, portaltest.Operator, portaltest.Viewer, portaltest.OneVDC} {
+			b := s.As(who)
+			first := b.Open(page).Is(200).Has("Back up", "web-01", "Runs", "Start", "Done", "Make a snapshot", "db-01", "Failed", "no space left", "Move to another host", "Done, with warnings", "1m 30s", "qmodd").
+				Lacks("Nothing runs", "secret-01", "pve1", "root@pam", "Shut down")
+			first.Press("Show", "result", "error").Has("Make a snapshot").Lacks("Move to another host", "qmodd")
+			first.Press("Show", "q", "db-").Has("Make a snapshot").Lacks("qmodd")
+			first.Press("Show", "q", "secret").Has("Nothing happened in this time").Lacks("secret-01")
+			first.Press("Show", "kind", "power").Has("Start").Lacks("Make a snapshot")
+			first.Press("Show", "days", "30").Has("Shut down")
+			if can := strings.Contains(first.Text, "Audit log"); can != (who == portaltest.Admin) {
+				s.Errorf("%s: the audit log is offered: %t", who, can)
+			}
+		}
+		// Who started something is for administrators, and for who did it.
+		by := func(who string) bool {
+			text := s.As(who).Open(page).Text
+			return strings.Count(text, "operator@example.test") > map[bool]int{true: 1}[who == portaltest.Operator]
+		}
+		if !by(portaltest.Admin) || !by(portaltest.Operator) || by(portaltest.Viewer) {
+			s.Errorf("who started it: admin %t, operator %t, viewer %t", by(portaltest.Admin), by(portaltest.Operator), by(portaltest.Viewer))
+		}
+		s.As(portaltest.Neighbor).Open(page).Has("secret-01", "Switch off").Lacks("web-01", "db-01")
+		s.As(portaltest.Owner).Open("/portal").Follow("Activity").Is(200).At(page).Lacks("web-01")
+		s.As(portaltest.Provider).Open(page).At("/portal")
+		s.Person("norole", "acme", "")
+		s.As("norole").Open(page).Is(403).Lacks("web-01")
+	})
+
+	s.Run("page by page", func(s *portaltest.Stage) {
+		for i := range 60 {
+			near.ran("qmconfig", 101, time.Duration(6+i)*time.Hour, time.Second, "OK", "")
+		}
+		b := s.As(portaltest.Viewer)
+		next := b.Open(page + "?days=7&kind=other").Has("1 to 50 of 61").Follow("Next").Is(200).Has("51 to 61 of 61")
+		if !strings.Contains(next.Address, "days=7") || !strings.Contains(next.Address, "kind=other") {
+			s.Errorf("the next page forgot what was looked for: %s", next.Address)
+		}
+		next.Follow("Previous").Has("1 to 50 of 61")
+		b.Open(page + "?page=x&days=-4&kind=%3Cb%3E&result=y").Is(200)
+	})
+
+	s.Run("a cluster that does not answer", func(s *portaltest.Stage) {
+		near.refuse("GET /nodes/pve1/tasks", "pve1: no quorum")
+		s.As(portaltest.Viewer).Open(page).Is(200).Has("A part of the history could not be read.").Lacks("pve1")
+		near.refuse("GET /nodes/pve1/tasks", "")
+	})
+
+	s.Run("the audit log", func(s *portaltest.Stage) {
+		s.Exec(`DELETE FROM audit_logs`)
+		row := func(id, at, who, action, category, kind, name, status, failed, tenant string) {
+			s.Exec(fmt.Sprintf(`INSERT INTO audit_logs (id, timestamp, user_id, user_email, action, category, resource_type, resource_id, resource_name, status, error_message, tenant_id, ip_address, details) VALUES
+				('%s', '%s', '%s', '%s@example.test', '%s', '%s', nullif('%s', ''), '7', nullif('%s', ''), '%s', nullif('%s', ''), '%s', '192.0.2.50', '{"password":"never shown"}')`, id, at, who, who, action, category, kind, name, status, failed, tenant))
+		}
+		row("1", "2026-12-01 10:00:00", "admin", "create", "sdn", "vnet", "shop", "success", "", "acme")
+		row("2", "2026-12-02 10:00:00", "operator", "login_failed", "auth", "", "", "failure", "", "acme")
+		row("3", "2026-12-03 10:00:00", "viewer", "delete", "vms", "qemu", "old-01", "failure", "pve1 said no", "acme")
+		row("4", "2026-12-04 10:00:00", "neighbor", "create", "sdn", "vnet", "covert", "success", "", "beta")
+		row("5", "2026-12-05 10:00:00", "admin", "some_new.thing", "odd", "odd_kind", "x", "success", "", "acme")
+		b := s.As(portaltest.Admin)
+		all := b.Open(page).Follow("Audit log").Is(200).At(log).Has("Make a network", "shop", "admin@example.test", "Sign-in refused", "Delete a machine", "old-01", "Failed", "Some new thing", "192.0.2.50", "Rows are kept for").Lacks("covert", "neighbor@", "pve1", "never shown")
+		all.Press("Show", "category", "sdn").Has("Make a network").Lacks("Delete a machine")
+		all.Press("Show", "result", "failure").Has("Delete a machine", "Sign-in refused").Lacks("Make a network")
+		all.Press("Show", "q", "viewer@").Has("Delete a machine").Lacks("Make a network")
+		all.Press("Show", "from", "2026-12-02", "to", "2026-12-03").Has("Delete a machine", "Sign-in refused").Lacks("Make a network", "Some new thing")
+		all.Press("Show", "q", "nobody").Has("Nothing fits")
+		b.Open(log + "?from=x&to=y&page=-1").Is(200)
+		for _, who := range []string{portaltest.Operator, portaltest.Viewer, portaltest.OneVDC} {
+			s.As(who).Open(log).Is(403).Has("Your role does not allow this").Lacks("shop")
+		}
+		s.As(portaltest.Neighbor).Open(log).Has("covert").Lacks("shop")
+		s.As(portaltest.Owner).Open(log).Is(200).Lacks("shop")
+		for i := range 60 {
+			row(fmt.Sprintf("n%d", i), "2026-11-01 10:00:00", "admin", "update", "sdn", "vnet", "shop", "success", "", "acme")
+		}
+		b.Open(log + "?category=sdn").Has("1 to 50 of 61").Follow("Next").Has("51 to 61 of 61")
+	})
+}

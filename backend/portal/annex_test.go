@@ -177,9 +177,10 @@ func (a *annex) own(method, path string, form url.Values) (any, bool) {
 	case path == "/cluster/tasks", len(parts) == 3 && parts[0] == "nodes" && parts[2] == "tasks":
 		a.mu.Lock()
 		defer a.mu.Unlock()
-		out := []obj{}
+		out, since := []obj{}, int64(0)
+		_, _ = fmt.Sscan(form.Get("since"), &since)
 		for _, t := range a.tasks {
-			if kind := form.Get("typefilter"); kind == "" || kind == t["type"] {
+			if kind := form.Get("typefilter"); (kind == "" || kind == t["type"]) && t["starttime"].(int64) >= since {
 				out = append(out, t)
 			}
 		}

@@ -1,0 +1,172 @@
+package portal
+
+import (
+	"strconv"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+templ activityPage(v *visit, runs []runningTask, noRunning *problem, h taskHistory) {
+	@ui.Head{Title: "Activity", Under: v.activityOf(), Acts: v.toAudit()}
+	@ui.Part{Title: "Runs now"}.With() {
+		if noRunning != nil {
+			@noRunning
+		} else if len(runs) == 0 {
+			<p>Nothing runs at the moment.</p>
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Machine"}, {Name: "State"}, {Name: "Started"}, {Name: "Started by"}}, Rows: runningRows(v, runs)}
+		}
+	}
+	@ui.Part{Title: "What ran", Under: "As long as the hosts remember it."}.With() {
+		@ui.Search{To: address("activity")}.With() {
+			@ui.Field{Name: "q", Label: "Name or number of a machine", Type: "search", Value: v.query("q")}
+			@ui.Field{Name: "kind", Label: "What", Value: h.kind, Options: taskKinds}
+			@ui.Field{Name: "result", Label: "Result", Value: h.result, Options: results}
+			@ui.Field{Name: "days", Label: "When", Value: h.days, Options: spans}
+		}
+		if h.no != nil {
+			@h.no
+		} else {
+			if len(h.Meta.Unavailable) > 0 {
+				@ui.Note{Kind: ui.Care, Title: "A part of the history could not be read.", Text: "More may have happened than this list has. Try again later."}
+			}
+			if h.Meta.Truncated {
+				@ui.Note{Kind: ui.Busy, Title: "This is not all of it.", Text: "More happened in this time than can be shown. Choose a shorter one, or one machine."}
+			}
+			if len(h.Tasks) == 0 {
+				@ui.Empty{Title: "Nothing happened in this time", Text: "Here is what was done with the machines: starts, backups, snapshots and moves."}
+			} else {
+				@ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Machine"}, {Name: "Result"}, {Name: "Started"}, {Name: "Took", Number: true}, {Name: "Started by"}}, Rows: taskRows(v, h.Tasks)}
+				@v.pager("page", h.Meta.Page+1, h.Meta.PageSize, len(h.Tasks), h.Meta.Total)
+			}
+		}
+	}
+}
+
+func (v *visit) activityOf() []templ.Component {
+	if v.vdc.ID == "" {
+		return []templ.Component{ui.Text(v.tenant.Name)}
+	}
+	return []templ.Component{ui.Text(v.vdc.Name)}
+}
+
+func (v *visit) toAudit() []ui.Button {
+	if !v.may("admin.audit") {
+		return nil
+	}
+	return []ui.Button{{Word: "Audit log", To: address("activity", "audit")}}
+}
+
+func runningRows(v *visit, runs []runningTask) (rows []ui.Row) {
+	for _, t := range runs {
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", taskName(t.Kind), ""), taskMachine(v, "", "", t.Number, t.Name), ui.State(ui.Busy, "Runs for "+lasted(t.Seconds)), ui.Time(t.Start), startedBy(t.By)}})
+	}
+	return rows
+}
+
+func taskRows(v *visit, tasks []pastTask) (rows []ui.Row) {
+	for _, t := range tasks {
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", taskName(t.Kind), ""), taskMachine(v, t.Cluster, t.Machine, t.Number, t.Name), taskResult(t), ui.Time(t.Start), ui.Text(lasted(t.Seconds)), startedBy(t.By)}})
+	}
+	return rows
+}
+
+// taskMachine is the machine that a task was about, as a link when its page is known.
+func taskMachine(v *visit, cluster, kind, number, name string) templ.Component {
+	switch {
+	case name == "" && number == "":
+		return nil
+	case name == "":
+		return ui.Text(number)
+	case cluster == "" || kind == "" || v.vdc.ID == "":
+		return ui.Text(name)
+	}
+	return ui.Name(toMachine(cluster, kind, number), name, "")
+}
+
+func startedBy(who *struct{ Email string }) templ.Component {
+	if who == nil || who.Email == "" {
+		return nil
+	}
+	return ui.Text(who.Email)
+}
+
+templ taskResult(t pastTask) {
+	<span>
+		switch t.Result {
+			case "ok":
+				@ui.State(ui.On, "Done")
+			case "running":
+				@ui.State(ui.Busy, "Runs")
+			case "warning":
+				@ui.State(ui.Care, "Done, with warnings")
+			default:
+				@ui.State(ui.Wrong, "Failed")
+				<br/>
+				<span class="quiet small">{ t.Said }</span>
+		}
+	</span>
+}
+
+templ auditPage(v *visit, l auditRows) {
+	@ui.Head{Title: "Audit log", Back: v.back(), Under: []templ.Component{ui.Text("Who did what in " + v.tenant.Name), ui.Text(l.keeps())}}
+	@ui.Search{To: address("activity", "audit")}.With() {
+		@ui.Field{Name: "q", Label: "Person, name or action", Type: "search", Value: v.query("q")}
+		@ui.Field{Name: "category", Label: "About", Value: l.category, Options: auditKinds}
+		@ui.Field{Name: "result", Label: "Result", Value: l.result, Options: auditResults}
+		@ui.Field{Name: "from", Label: "From", Type: "date", Value: l.from}
+		@ui.Field{Name: "to", Label: "To", Type: "date", Value: l.to}
+	}
+	if len(l.Rows) == 0 {
+		@ui.Empty{Title: "Nothing fits", Text: "Look for something else, or for a longer time."}
+	} else {
+		@ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Which"}, {Name: "Who"}, {Name: "Result"}, {Name: "When"}, {Name: "From", Mono: true}}, Rows: auditTable(l.Rows)}
+		@v.pager("page", l.Meta.Offset/auditPerPage+1, auditPerPage, len(l.Rows), l.Meta.Total)
+	}
+}
+
+func (l auditRows) keeps() string {
+	if l.kept == 0 {
+		return ""
+	}
+	return "Rows are kept for " + strconv.Itoa(l.kept) + " days"
+}
+
+func auditTable(all []logged) (rows []ui.Row) {
+	for _, l := range all {
+		which := l.Name
+		if which == "" {
+			which = l.ID
+		}
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", l.what(), ""), ui.Text(which), whoDid(l), auditResult(l), ui.Time(l.Time), ui.Text(l.IP)}})
+	}
+	return rows
+}
+
+templ whoDid(l logged) {
+	{{ name, with := l.who() }}
+	<span>
+		{ name }
+		if with != "" {
+			<br/>
+			<span class="quiet small">{ with }</span>
+		}
+	</span>
+}
+
+templ auditResult(l logged) {
+	<span>
+		switch l.Status {
+			case "success":
+				@ui.State(ui.On, "Done")
+			case "warning":
+				@ui.State(ui.Care, "With a warning")
+			default:
+				@ui.State(ui.Wrong, "Failed")
+		}
+		if l.Error != "" {
+			<br/>
+			<span class="quiet small">{ l.Error }</span>
+		}
+	</span>
+}
