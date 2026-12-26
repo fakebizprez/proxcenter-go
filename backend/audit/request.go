@@ -23,7 +23,11 @@ type scope struct {
 
 	mu    sync.Mutex
 	actor Actor
+	about about
 }
+
+// about is what the row of Wrap is about, as far as the route says so.
+type about struct{ kind, id, name string }
 
 func (s *scope) who() Actor {
 	s.mu.Lock()
@@ -74,6 +78,30 @@ func HasRow(ctx context.Context) {
 	if s := scopeOf(ctx); s != nil {
 		s.explicit.Store(true)
 	}
+}
+
+// Called tells Wrap what the thing is called that a request is about, so that the log
+// still says it when the thing is gone. Give it a name that the route has read or
+// stored itself, and never one that the request only claims: people read here what was
+// done to what.
+func Called(ctx context.Context, name string) { setAbout(ctx, about{name: name}) }
+
+// Made is Called for a request that made something. Its row is about the new thing and
+// not about what that is in.
+func Made(ctx context.Context, kind, id, name string) { setAbout(ctx, about{kind, id, name}) }
+
+func setAbout(ctx context.Context, a about) {
+	if s := scopeOf(ctx); s != nil {
+		s.mu.Lock()
+		s.about = a
+		s.mu.Unlock()
+	}
+}
+
+func (s *scope) what() about {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.about
 }
 
 // SetActor names who sent the request of ctx, once the session or the API

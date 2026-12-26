@@ -6,11 +6,11 @@ import (
 )
 
 func init() {
-	scenarios["vdc-networks"] = vdcNetworks()
-	scenarios["vdc-network-changes"] = vdcNetworkChanges()
+	scenarios["vdc-networks"] = oursNames(vdcNetworks(), nil, "add a network", "add a network without a firewall", "add a network where zones are known", "add a VLAN network", "add a VLAN network with a tag")
+	scenarios["vdc-network-changes"] = oursNames(vdcNetworkChanges(), []string{"change a network", "the provider changes a network", "the provider turns the firewall on", "the name servers of a network without a subnet", "a network of the provider", "change nothing", "delete a network in use", "delete a network of the provider", "delete a network", "Proxmox does not delete a network"}, "choose a VNI", "skip the VNIs of others")
 	scenarios["vdc-network-addresses"] = vdcNetworkAddresses()
 	scenarios["vdc-network-tokens"], licensed["vdc-network-tokens"] = vdcNetworkTokens(), true
-	scenarios["vdc-evpn-networks"] = vdcEVPNNetworks()
+	scenarios["vdc-evpn-networks"] = oursNames(vdcEVPNNetworks(), []string{"carry on two vDCs", "change the name servers of a shared network", "carry on one vDC", "carry on no vDC", "carry on a vDC outside the zone", "carry on a vDC of another tenant", "the guests of a vDC still use the network", "delete a shared network in use", "delete a shared network from one vDC", "delete a shared network from its last vDC"}, "add a network", "add a network with a subnet")
 }
 
 const tnApplyTask = "UPID:pve1:00001234:00ABCDEF:65000000:reloadnetworkall::root@pam!proxcenter:"

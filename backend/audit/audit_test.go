@@ -100,6 +100,25 @@ func TestWrap(t *testing.T) {
 		}
 	})
 
+	t.Run("a name that the route has read", func(t *testing.T) {
+		named := Route{Category: "vms", ResourceParam: "vmid", ResourceNameBodyField: "name"}
+		row := func(h http.HandlerFunc) Row {
+			l.Wrap(named, h).ServeHTTP(httptest.NewRecorder(), post(`{"name":"what somebody wrote"}`))
+			return one(t, l, "default")
+		}
+		if got := row(func(_ http.ResponseWriter, r *http.Request) { Called(r.Context(), "web-01") }); str(got.ResourceName) != "web-01" {
+			t.Errorf("got %s", str(got.ResourceName))
+		}
+		if got := row(func(_ http.ResponseWriter, r *http.Request) { Called(r.Context(), "") }); str(got.ResourceName) != "what somebody wrote" {
+			t.Errorf("without a name the field of the body counts, got %s", str(got.ResourceName))
+		}
+		got := row(func(_ http.ResponseWriter, r *http.Request) { Made(r.Context(), "disk", "d7", "data") })
+		if str(got.ResourceType) != "disk" || str(got.ResourceID) != "d7" || str(got.ResourceName) != "data" {
+			t.Errorf("a row about something new is about %s %s %s", str(got.ResourceType), str(got.ResourceID), str(got.ResourceName))
+		}
+		Called(t.Context(), "outside of a request")
+	})
+
 	t.Run("an actor set before", func(t *testing.T) {
 		r := Attach(post(`{}`))
 		SetActor(r.Context(), Actor{UserID: "u1", Email: "u1@x.io", Tenant: "t1"})
@@ -479,6 +498,31 @@ func TestListStaysInItsTenant(t *testing.T) {
 		page, err := l.List(ctx, Filter{Tenant: tenant, Search: "log"})
 		if err != nil || page.Meta.Total != want || len(page.Data) != want || page.Data == nil {
 			t.Errorf("%q: %+v, %v", tenant, page, err)
+		}
+	}
+}
+
+// TestFind looks for rows as a person does: by what they see, however it is written.
+func TestFind(t *testing.T) {
+	l, _ := setup(t)
+	for _, e := range []Entry{
+		{Action: "delete", Category: "containers", ResourceID: "104"},
+		{Action: "delete", Category: "vms", ResourceID: "100", ResourceName: "Web-01"},
+		{Action: "create", Category: "sdn", ResourceID: "prodnet", Email: "Anna@x.io"},
+	} {
+		if _, err := l.Record(t.Context(), e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for f, want := range map[Filter]int{
+		{Category: "vms"}: 1, {Category: "vms,containers"}: 2, {Category: ","}: 0,
+		{Search: "web-0"}: 0, {Search: "Web-0"}: 1, {Search: "104"}: 0,
+		{Search: "web-0", Loose: true}: 1, {Search: "Delete", Loose: true}: 2, {Search: "ANNA", Loose: true, Category: "vms,sdn"}: 1,
+		{Search: "prodnet", Loose: true}: 1, {Search: "104", Loose: true}: 1, {Search: "prod", Loose: true}: 0, {Search: "nobody", Loose: true}: 0,
+	} {
+		f.Tenant = "default"
+		if page, err := l.List(t.Context(), f); err != nil || page.Meta.Total != want {
+			t.Errorf("%+v finds %d rows, want %d (%v)", f, page.Meta.Total, want, err)
 		}
 	}
 }

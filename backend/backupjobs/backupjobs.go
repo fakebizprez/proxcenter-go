@@ -174,6 +174,7 @@ func job(c *api.Call, conn proxmox.Connection, l limit, permission string) (row,
 	if !v.owns(j) {
 		return nil, view{}, errNoJob
 	}
+	audit.Called(c.Context(), loose.Text(j["comment"]))
 	if storage, _ := j["storage"].(string); !l.allows(storage) {
 		return nil, view{}, forbidden("Permission denied: " + permission)
 	}

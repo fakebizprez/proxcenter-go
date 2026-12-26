@@ -12,12 +12,16 @@ import (
 // Filter picks rows of one tenant. Empty fields do not filter.
 type Filter struct {
 	Tenant                   string
-	Limit, Offset            int // a Limit of 0 means 100
-	Category, Action, Status string
+	Limit, Offset            int    // a Limit of 0 means 100
+	Category                 string // several are separated by commas
+	Action, Status           string
 	UserID                   string
 	ResourceType, ResourceID string
 	Start, End               string // dates as JavaScript reads them, both included
 	Search                   string // part of the email, the resource name or the action
+	// Loose is for people: Search takes small letters for capital ones, and also finds
+	// a resource by its whole id.
+	Loose bool
 }
 
 // Page is one page of rows, newest first, and the number of rows on all pages.
@@ -45,7 +49,7 @@ func (l *Log) List(ctx context.Context, f Filter) (Page, error) {
 		where += " AND " + fmt.Sprintf(sql, len(args))
 	}
 	for _, c := range []struct{ sql, value string }{
-		{"category = $%d", f.Category}, {"action = $%d", f.Action}, {"user_id = $%d", f.UserID},
+		{"category = ANY (string_to_array($%d, ','))", f.Category}, {"action = $%d", f.Action}, {"user_id = $%d", f.UserID},
 		{"resource_type = $%d", f.ResourceType}, {"resource_id = $%d", f.ResourceID}, {"status = $%d", f.Status},
 	} {
 		if c.value != "" {
@@ -62,8 +66,14 @@ func (l *Log) List(ctx context.Context, f Filter) (Page, error) {
 		}
 	}
 	if f.Search != "" {
-		// As in Node, the case counts, and % and _ in the term stand for any text.
-		add("(user_email LIKE $%[1]d OR resource_name LIKE $%[1]d OR action LIKE $%[1]d)", "%"+f.Search+"%")
+		// % and _ in the term stand for any text, and without Loose the case counts, both
+		// as in Node.
+		like, id := "LIKE", ""
+		if f.Loose {
+			args = append(args, f.Search)
+			like, id = "ILIKE", fmt.Sprintf(" OR resource_id = $%d", len(args))
+		}
+		add("(user_email "+like+" $%[1]d OR resource_name "+like+" $%[1]d OR action "+like+" $%[1]d"+id+")", "%"+f.Search+"%")
 	}
 
 	if err := l.db.QueryRow(ctx, "SELECT count(*) FROM audit_logs WHERE "+where, args...).Scan(&page.Meta.Total); err != nil {

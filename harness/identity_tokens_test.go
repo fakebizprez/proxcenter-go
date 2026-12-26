@@ -4,7 +4,8 @@ import "testing"
 
 func init() {
 	for name, steps := range map[string][]Step{
-		"service-accounts": serviceAccounts(), "service-account-tokens": serviceAccountTokens(), "api-tokens": apiTokens(),
+		"service-accounts":       oursNames(serviceAccounts(), []string{"change to a name in use", "change enabled to text", "change", "change nothing", "change a protected account as super admin", "delete", "delete in the own tenant"}),
+		"service-account-tokens": serviceAccountTokens(), "api-tokens": apiTokens(),
 	} {
 		scenarios[name] = steps
 		licensed[name] = true

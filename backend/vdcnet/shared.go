@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
@@ -317,6 +318,7 @@ func spreadShared(c *api.Call) error {
 		return api.Refuse(http.StatusNotFound, "Network not found")
 	}
 	n := zone.Networks[at]
+	audit.Called(c.Context(), n.Name)
 	// The right on the vDC in the path says nothing about the others.
 	for _, id := range wanted {
 		if !slices.Contains(n.VDCs, id) {

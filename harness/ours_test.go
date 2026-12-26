@@ -1,7 +1,9 @@
 package harness
 
 import (
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -18,7 +20,29 @@ var (
 const (
 	oursAdded = "Go has permissions and scopes for what Node cannot do, see docs/self-service.md."
 	oursEmpty = "Without our permissions the category has nothing in it."
+	oursNamed = "Go also writes down what the thing is called, as the route has read it. Node has only its id, which says nothing once the thing is gone."
+	oursMade  = "The row is about what was made. That of Node is about what it was made in."
 )
+
+// oursNames explains the rows of the audit log with a name that Node does not write.
+// changed are the steps about something that was there, made those that made something
+// where Node only says in what.
+func oursNames(steps []Step, changed []string, made ...string) []Step {
+	const row = "database.audit_logs.added.0.resource_"
+	for _, name := range slices.Concat(changed, made) {
+		i := slices.IndexFunc(steps, func(s Step) bool { return s.Name == name })
+		if i < 0 {
+			panic("no step is called " + name)
+		}
+		why := map[string]string{row + "name": oursNamed}
+		if slices.Contains(made, name) {
+			why[row+"id"], why[row+"type"] = oursMade, oursMade
+		}
+		maps.Copy(why, steps[i].Intended)
+		steps[i].Intended = why
+	}
+	return steps
+}
 
 // oursWithout takes our names out of the lists at these places, in every step of
 // a scenario. Everything else in the lists is still compared. Each name must
