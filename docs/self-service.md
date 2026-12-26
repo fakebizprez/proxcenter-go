@@ -8,7 +8,7 @@ A review of ProxCloud, another portal for Proxmox VE, showed what ProxCenter lac
 |---|---|---|---|
 | A guard before network changes | `network-guard.md` | `backend/netguard` | planned |
 | Only its own addresses, and the switch "block outbound traffic" | `guest-walls.md` | `backend/walls` | planned |
-| Safe retries | `safe-retries.md` | `backend/once` | planned |
+| Safe retries | `safe-retries.md` | `backend/once` | the server is built, the app is not |
 | AI agents over MCP | `mcp.md` | `backend/mcp` | planned |
 | Invitations and forgotten passwords | `invites.md` | `backend/invites` | planned |
 | Costs that tenants see | `tenant-costs.md` | `backend/showback` | planned |

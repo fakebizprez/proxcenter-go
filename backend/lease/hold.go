@@ -1,6 +1,7 @@
 package lease
 
 import (
+	"cmp"
 	"context"
 	"os"
 	"strconv"
@@ -38,12 +39,19 @@ func Name(getenv func(string) string) string {
 // called. The context ends when the row no longer has this holder, or when that
 // cannot be known, so that nothing is done twice.
 func Hold(ctx context.Context, db *pgxpool.Pool, table, id, holder string) (held context.Context, stop func()) {
+	return HoldEvery(ctx, 0, db, table, id, holder)
+}
+
+// HoldEvery is Hold with another time between two beats, so that a test in
+// another package need not wait. 0 is the usual time.
+func HoldEvery(ctx context.Context, every time.Duration, db *pgxpool.Pool, table, id, holder string) (held context.Context, stop func()) {
+	every = cmp.Or(every, beatEvery)
 	held, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		last := time.Now()
-		t := time.NewTicker(beatEvery)
+		t := time.NewTicker(every)
 		defer t.Stop()
 		for {
 			select {
@@ -52,7 +60,7 @@ func Hold(ctx context.Context, db *pgxpool.Pool, table, id, holder string) (held
 			case <-t.C:
 			}
 			// A connection may hang instead of failing.
-			at, end := context.WithTimeout(held, beatEvery)
+			at, end := context.WithTimeout(held, every)
 			mine, err := Beat(at, db, table, id, holder)
 			end()
 			if err == nil && mine {
