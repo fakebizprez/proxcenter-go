@@ -336,15 +336,18 @@ func (v *visit) back() ui.Link { return ui.Link{Word: v.area.title, To: v.area.a
 
 // leaveFor leads to the sign-in or to the second factor, and from there back.
 func (v *visit) leaveFor(no *problem) {
-	where := "sign-in"
+	where, query := "sign-in", []string(nil)
+	if here := v.here(); here != home {
+		query = append(query, "to="+url.QueryEscape(here))
+	}
 	if no.kind == asFactor {
 		where = "second-factor"
 	} else if v.r.Method == http.MethodPost {
 		v.note(ui.Note{Kind: ui.Care, Title: "You were signed out.", Text: v.unchanged(no)})
+		query = append(query, "stay=1") // see askSignIn
 	}
-	v.to = address(where)
-	if here := v.here(); here != home {
-		v.to += "?to=" + url.QueryEscape(here)
+	if v.to = address(where); len(query) > 0 {
+		v.to += "?" + strings.Join(query, "&")
 	}
 }
 
