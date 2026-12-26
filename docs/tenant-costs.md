@@ -14,6 +14,8 @@ Nothing here asks Proxmox. Every figure comes from what the server has counted a
 
 **The provider** decides for each tenant whether it sees costs, from which month on, and which note stands under them. This is off until somebody turns it on. The provider can open the same view of any vDC, to check what a tenant sees. All of this is on the page “Costs” of the app, where the prices are already.
 
+The page of the portal is `backend/portal/costs.go`, see `docs/portal.md`. It shows the vDCs that the tenant can open there. One that was switched off or deleted is only in the route, which needs its id, and in the provider's view.
+
 ## What the figures rest on
 
 | Kind | Counted in | By guest |
@@ -159,7 +161,7 @@ The list of tenants has those that can have vDCs, with the months that can be wo
 - Two new permissions. `costs.view`: see what own vDCs cost. `costs.manage`: set their budget. Tenant Admin gets both, Tenant Operator and Tenant Viewer get `costs.view`. A tenant can make a role with only `costs.view` for its bookkeeping: it does not need `vm.view`.
 - The costs are those of the whole vDC. So the right must cover it: for the whole tenant, its connection or its pool. `vdc.May` asks exactly that, for every new feature. A right on one guest, one node or a tag is not enough. The usage history of today is more generous there.
 - `vdc.May` knows only a vDC that is there, and for its tenant only one that is switched on. `vdc.MayAlsoGone` also finds one that is switched off, because it goes on costing, and a deleted one by its id in the usage history, and asks the same about the tenant, the connection and the pool it had last. Neither can get a new budget.
-- A vDC of another tenant and one that does not exist give the same refusal, so nobody learns which ids exist. When costs are not shown, the tenant gets a 404 with the code `COSTS_NOT_SHOWN`, so that the portal hides the page.
+- A vDC of another tenant and one that does not exist give the same refusal, so nobody learns which ids exist. When costs are not shown, the tenant gets a 404 with the code `COSTS_NOT_SHOWN`. The portal hides the page, because `auth/me/tenants` has `costsShown` only for a tenant that sees the running month.
 - Every change is in the audit log: that of the budget at the tenant, the others at the provider. API tokens reach only the two GET routes, with the scope `costs:read`.
 
 ## What is stored

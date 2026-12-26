@@ -1,0 +1,253 @@
+package portal
+
+import (
+	"strconv"
+	"time"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+templ costsPage(v *visit, c costs, running bool) {
+	{{
+		head := ui.Head{Title: v.title, Under: []templ.Component{ui.Text(v.vdc.Name)}, Acts: []ui.Button{{Word: "Save as a file", To: address("costs", v.vdc.ID, "file") + "?month=" + c.Month}}}
+		if !running {
+			head.Back = toCosts
+		}
+	}}
+	@head
+	@ui.Part{Title: "The month", Under: "Days and months are in UTC."}.With() {
+		if running {
+			@ui.Facts(append([]ui.Fact{{Name: "So far", Is: totalOf(c, running)}, {Name: "Expected", Is: forecastOf(c)}}, moreFacts(c, running)...))
+		} else {
+			@ui.Facts(append([]ui.Fact{{Name: "Cost", Is: totalOf(c, running)}, {Name: "State", Is: stateOf(c)}}, moreFacts(c, running)...))
+		}
+		@missing(c, running)
+	}
+	if running {
+		@budgetPart(v, c)
+	}
+	@ui.Part{Title: "What it is for", Under: "What your machines hold counts, running or not. A core-hour is one core for one hour, and a GiB-month one GiB for 730 hours."}.With() {
+		if len(c.Lines) == 0 {
+			if c.Total != nil {
+				<p>It held nothing in this month.</p>
+			} else {
+				<p>{ c.noTotal(running) }</p>
+			}
+		} else {
+			@linesTable(c)
+		}
+	}
+	if items := c.itemRows(); len(items) > 0 {
+		@ui.Part{Title: "One by one"}.With() {
+			@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "What"}, {Name: "Quantity", Number: true}, {Name: "Cost", Number: true}}, Rows: items}
+		}
+	}
+	@daysPart(c)
+	if len(c.Months) > 0 {
+		@ui.Part{Title: "Months before"}.With() {
+			@ui.Table{Columns: []ui.Column{{Name: "Month"}, {Name: "State"}, {Name: "Cost", Number: true}}, Rows: c.monthRows()}
+		}
+	}
+}
+
+templ totalOf(c costs, running bool) {
+	if c.Total != nil {
+		<b>{ money(*c.Total, c.Currency) }</b>
+	} else {
+		@ui.Unknown()
+		<p class="quiet">{ c.noTotal(running) }</p>
+	}
+}
+
+templ forecastOf(c costs) {
+	if c.Forecast == nil {
+		@ui.Unknown()
+		<p class="quiet">{ c.noForecast() }</p>
+	} else {
+		<b>{ c.expected() }</b>
+		for _, line := range c.made() {
+			<p class="quiet">{ line }</p>
+		}
+	}
+}
+
+templ stateOf(c costs) {
+	if c.Closed {
+		@ui.State(ui.On, "Final")
+		<p class="quiet">It does not change any more, whatever things cost now.</p>
+	} else {
+		@ui.State(ui.Off, "Can still change")
+		<p class="quiet">The provider can correct prices in the first days after a month. Then it stays as it is.</p>
+	}
+}
+
+func moreFacts(c costs, running bool) (out ui.Facts) {
+	if running && !c.Until.IsZero() {
+		out = append(out, ui.Fact{Name: "Counted until", Is: ui.Time(c.Until)})
+	}
+	if c.Note != "" {
+		out = append(out, ui.Fact{Name: "The provider says", Is: noteOf(c)})
+	}
+	return out
+}
+
+templ noteOf(c costs) {
+	<p class="notes">{ c.Note }</p>
+}
+
+// missing says what the sums do not have.
+templ missing(c costs, running bool) {
+	if names := c.unpriced(); names != "" {
+		if running {
+			@ui.Note{Kind: ui.Care, Title: "No price is known for " + names + ", so these sums do not have them."}
+		} else {
+			@ui.Note{Kind: ui.Care, Title: "No price was known for " + names + ", so this sum does not have them."}
+		}
+	}
+	if c.Incomplete {
+		@ui.Note{Kind: ui.Care, Title: "A part of what was counted in this month was deleted.", Text: "It was more than what is here."}
+	}
+}
+
+templ linesTable(c costs) {
+	{{
+		rows, rounded := c.lineRows()
+		table := ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Quantity", Number: true}, {Name: "Price of one", Number: true}, {Name: "Cost", Number: true}}, Rows: rows}
+		if c.Total != nil {
+			table.Sum = []templ.Component{ui.Text("Together"), nil, nil, ui.Text(money(*c.Total, c.Currency))}
+		}
+	}}
+	@table
+	<p class="quiet small">Processors, memory and storage are counted for all machines together, so there is no cost for each machine.</p>
+	if rounded {
+		<p class="quiet small">The lines are rounded, so they can differ from their sum by some cents.</p>
+	}
+}
+
+templ daysPart(c costs) {
+	{{ graph, top, gaps, late := c.diagram() }}
+	if top != "" {
+		@ui.Part{Title: "Each day"}.With() {
+			@graph
+			<p class="quiet small">
+				{ "The highest bar is " + top + "." }
+				if late {
+					{ " The pale bars are days to come." }
+				}
+				if gaps {
+					{ " On a day without a bar nothing was counted, or nobody knows what it cost." }
+				}
+			</p>
+		}
+	}
+}
+
+templ budgetPart(v *visit, c costs) {
+	{{
+		word, may := "Set a budget", v.may(budgetRight)
+		var acts []ui.Button
+		if may {
+			if c.Budget != nil {
+				word = "Change the budget"
+			}
+			acts = append(acts, ui.Button{Word: word, To: address("costs", v.vdc.ID, "budget")})
+			if c.Budget != nil {
+				acts = append(acts, ui.Button{Word: "Take it away", Post: v.sends(address("costs", v.vdc.ID, "budget", "off"))})
+			}
+		}
+	}}
+	@ui.Part{Title: "Budget", Under: "It only warns. It stops nothing.", Acts: acts}.With() {
+		if c.Budget == nil {
+			<p>There is no budget.</p>
+			if may {
+				<p class="quiet">{ v.letters() }</p>
+			}
+		} else {
+			if c.rests() {
+				<p>{ "The budget is " + money(c.Budget.Amount, c.Budget.Currency) + " a month." }</p>
+			} else {
+				@c.limit()
+				if c.Budget.UsedPercent != nil {
+					<p>{ strconv.FormatFloat(*c.Budget.UsedPercent, 'f', -1, 64) + " percent of it are used." }</p>
+				}
+			}
+			@noteIf(c.warning())
+			@noteIf(c.Budget.problem())
+		}
+	}
+}
+
+// noteIf is a note, when there is anything to say.
+templ noteIf(n ui.Note) {
+	if n.Title != "" {
+		@n
+	}
+}
+
+templ budgetPage(v *visit, c costs) {
+	{{
+		now := ""
+		if c.Budget != nil && !c.rests() {
+			now = strconv.FormatFloat(c.Budget.Amount, 'f', -1, 64)
+		}
+	}}
+	@ui.Head{Title: v.title, Back: toCosts}
+	@v.part("How much") {
+		if c.Budget != nil && c.rests() {
+			@noteIf(c.Budget.problem())
+		}
+		@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Set the budget"}, Beside: ui.Link{Word: "Leave it as it is", To: toCosts.To}}.With() {
+			@v.field(ui.Field{Name: "amount", Label: "Amount for each month, in " + c.Currency, Value: now, Required: true, Longest: 20, Hint: v.letters() + " Nothing is stopped because of it."})
+		}
+	}
+}
+
+// before adds a comma when more comes.
+func before(words string, more bool) string {
+	if more {
+		return words + ","
+	}
+	return words
+}
+
+// costsPart is on the first page.
+templ costsPart(v *visit, c costs, no *problem) {
+	if no != nil {
+		@ui.Part{Title: "Costs"}.With() {
+			@no
+		}
+	} else {
+		{{
+			graph, top, _, _ := c.diagram()
+			month, _ := time.Parse(monthForm, c.Month)
+			budget := c.Budget != nil && !c.rests()
+		}}
+		@ui.Part{Title: "Costs in " + month.Format("January"), Under: c.Note, Acts: []ui.Button{{Word: "See what it is for", To: toCosts.To}}}.With() {
+			if c.Total == nil {
+				<p>{ c.noTotal(true) }</p>
+			}
+			if c.Total != nil || c.Forecast != nil {
+				<p>
+					if c.Total != nil {
+						<b>{ money(*c.Total, c.Currency) }</b>{ before(" so far", c.Forecast != nil || budget) }
+					}
+					if c.Forecast != nil {
+						<b>{ c.expected() }</b>{ before(" expected", budget) }
+					}
+					if budget {
+						<span class="quiet">{ "of a budget of " + money(c.Budget.Amount, c.Budget.Currency) }</span>
+					}
+				</p>
+			}
+			if c.Forecast == nil && c.Total != nil {
+				<p class="quiet">{ c.noForecast() }</p>
+			}
+			@missing(c, true)
+			@noteIf(c.warning())
+			@noteIf(c.Budget.problem())
+			if top != "" {
+				@graph
+			}
+		}
+	}
+}

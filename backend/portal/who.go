@@ -54,6 +54,7 @@ type tenant struct {
 	ID, Name       string
 	OperatingModel string
 	APISelfService bool // it may make keys for the API
+	CostsShown     bool // it sees what its virtual datacenters cost
 }
 
 func (t tenant) isProvider() bool { return t.ID == authz.DefaultTenant }

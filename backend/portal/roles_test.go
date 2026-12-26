@@ -49,6 +49,13 @@ var everyPage = []struct {
 	{web + "/copy", [5]int{200, 403, 403, 403, 404}},        // and this on the cluster, for a number
 	{web + "/delete", [5]int{200, 403, 403, 200, 404}},
 
+	{costs, [5]int{200, 200, 200, 200, 200}},
+	{costs + "/production/file", [5]int{200, 200, 200, 200, 404}},
+	{costs + "/production/budget", [5]int{200, 403, 403, 200, 404}},
+	{costs + "/production/budget/off", [5]int{200, 403, 403, 200, 404}}, // it leads to the budget
+	{costs + "/staging/file", [5]int{200, 200, 200, 404, 404}},
+	{costs + "/staging/budget", [5]int{200, 403, 403, 404, 404}},
+
 	{people, [5]int{200, 403, 403, 403, 200}}, // a role for one virtual datacenter has no rights about the tenant
 	{people + "/roles/role_tenant_viewer", [5]int{200, 403, 403, 403, 200}},
 	{people + "/roles/nothing", [5]int{404, 403, 403, 403, 404}},
@@ -78,6 +85,8 @@ const web = "/portal/machines/lab/qemu/100"
 
 func TestEveryPageEveryRole(t *testing.T) {
 	s := portaltest.New(t)
+	showsCosts(s, "acme", thisMonth(), "")
+	showsCosts(s, "beta", thisMonth(), "")
 	for i, who := range []string{portaltest.Admin, portaltest.Operator, portaltest.Viewer, portaltest.OneVDC, portaltest.Neighbor} {
 		s.Run(who, func(s *portaltest.Stage) {
 			b := s.As(who)
