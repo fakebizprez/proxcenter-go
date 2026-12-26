@@ -44,7 +44,7 @@ func networksPage(v *visit, list []vnet) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if len(list) == 0 {
-			templ_7745c5c3_Err = ui.Empty{Title: "There is no network yet", Text: "Machines on one network reach each other, and nobody else reaches them there. Make one before the first machine.", Do: v.only(mayMake, ui.Button{Word: "New network", Look: ui.Main, To: address("networks", v.vdc.ID, "new")})}.Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Empty{Title: "There is no network yet", Text: "Machines on one network reach each other, and nobody else reaches them there. Make one before the first machine.", Do: offer(mayMake, ui.Button{Word: "New network", Look: ui.Main, To: address("networks", v.vdc.ID, "new")})}.Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

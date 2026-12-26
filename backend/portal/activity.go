@@ -147,19 +147,18 @@ func activity(v *visit) templ.Component {
 
 // logged is a row of the audit log.
 type logged struct {
-	Time     time.Time `json:"timestamp"`
-	Email    string    `json:"user_email"`
-	Token    string    `json:"api_token_name"`
-	Account  string    `json:"service_account_name"`
-	Action   string
-	Kind     string `json:"resource_type"`
-	ID       string `json:"resource_id"`
-	Name     string `json:"resource_name"`
-	Status   string
-	Error    string `json:"error_message"`
-	IP       string `json:"ip_address"`
-	Category string
-	Details  string // JSON as text
+	Time    time.Time `json:"timestamp"`
+	Email   string    `json:"user_email"`
+	Token   string    `json:"api_token_name"`
+	Account string    `json:"service_account_name"`
+	Action  string
+	Kind    string `json:"resource_type"`
+	ID      string `json:"resource_id"`
+	Name    string `json:"resource_name"`
+	Status  string
+	Error   string `json:"error_message"`
+	IP      string `json:"ip_address"`
+	Details string // JSON as text
 }
 
 // call is what a row says about the request behind it, when no route wrote a row of its

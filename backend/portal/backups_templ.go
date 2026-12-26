@@ -143,7 +143,7 @@ func backupsPage(v *visit, p backupsShown) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				} else if len(p.jobs) == 0 {
-					templ_7745c5c3_Err = ui.Empty{Title: "There is no backup job yet", Text: p.whatFor(v), Do: v.only(v.mayWide("backup.job.create"), v.newJobButton())}.Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = ui.Empty{Title: "There is no backup job yet", Text: p.whatFor(v), Do: offer(v.mayWide("backup.job.create"), v.newJobButton())}.Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

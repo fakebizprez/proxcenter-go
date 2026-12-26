@@ -34,7 +34,7 @@ templ backupsPage(v *visit, p backupsShown) {
 			if p.noJobs != nil {
 				@p.noJobs
 			} else if len(p.jobs) == 0 {
-				@ui.Empty{Title: "There is no backup job yet", Text: p.whatFor(v), Do: v.only(v.mayWide("backup.job.create"), v.newJobButton())}
+				@ui.Empty{Title: "There is no backup job yet", Text: p.whatFor(v), Do: offer(v.mayWide("backup.job.create"), v.newJobButton())}
 			} else {
 				@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "When"}, {Name: "Last run"}, {Name: "Next run"}}, Rows: jobRows(v, p)}
 			}

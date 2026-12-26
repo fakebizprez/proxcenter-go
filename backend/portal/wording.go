@@ -94,8 +94,8 @@ func firstOf(all ...*problem) *problem {
 	return nil
 }
 
-// only returns a button for who may use it, and otherwise none.
-func (v *visit) only(may bool, b ui.Button) ui.Button {
+// offer returns a button for who may use it, and otherwise none.
+func offer(may bool, b ui.Button) ui.Button {
 	if !may {
 		return ui.Button{}
 	}

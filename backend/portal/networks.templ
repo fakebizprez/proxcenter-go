@@ -16,7 +16,7 @@ templ networksPage(v *visit, list []vnet) {
 		Acts:  v.newNetwork(mayMake && len(list) > 0),
 	}
 	if len(list) == 0 {
-		@ui.Empty{Title: "There is no network yet", Text: "Machines on one network reach each other, and nobody else reaches them there. Make one before the first machine.", Do: v.only(mayMake, ui.Button{Word: "New network", Look: ui.Main, To: address("networks", v.vdc.ID, "new")})}
+		@ui.Empty{Title: "There is no network yet", Text: "Machines on one network reach each other, and nobody else reaches them there. Make one before the first machine.", Do: offer(mayMake, ui.Button{Word: "New network", Look: ui.Main, To: address("networks", v.vdc.ID, "new")})}
 	} else {
 		@ui.Table{
 			Columns: []ui.Column{{Name: "Name"}, {Name: "Subnet", Mono: true}, {Name: "Gateway", Mono: true}, {Name: "Addresses in use", Number: true}, {Name: "Where"}},
