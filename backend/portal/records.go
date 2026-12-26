@@ -77,6 +77,8 @@ type recordSet struct {
 	Off      []string // switched off on the DNS server
 	Writable bool
 	Why      string // it is not
+	Warning  string // about an address that somebody else can have
+	Follows  *followed
 	Seen     string // stands for the set as it is
 }
 

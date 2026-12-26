@@ -75,6 +75,26 @@ var everyPage = []struct {
 	{web + "/walls/outbound", [5]int{200, 403, 403, 200, 404}},
 	{web + "/walls/open", [5]int{200, 403, 403, 200, 404}},
 
+	{publicIPs, [5]int{200, 200, 200, 200, 200}},
+	{ours + "/new", [5]int{200, 403, 403, 200, 404}},
+	{ours + "/for/qemu/100", [5]int{200, 403, 403, 200, 404}},
+	{ours + "/for/qemu/200", [5]int{404, 403, 403, 404, 404}},
+	{anAddress, [5]int{200, 200, 200, 200, 404}},
+	{anAddress + "/note", [5]int{200, 403, 403, 200, 404}},
+	{anAddress + "/open", [5]int{200, 403, 403, 200, 404}},
+	{anAddress + "/machine", [5]int{200, 403, 403, 200, 404}},
+	{anAddress + "/machine/qemu/100", [5]int{200, 403, 403, 200, 404}},
+	{anAddress + "/machine/qemu/200", [5]int{404, 403, 403, 404, 404}},
+	{anAddress + "/off", [5]int{200, 403, 403, 200, 404}},
+	{anAddress + "/give-back", [5]int{200, 403, 403, 200, 404}},
+	{ours + "/theirs", [5]int{404, 404, 404, 404, 404}},
+	{"/portal/reverse-names/production/mine", [5]int{200, 403, 403, 200, 404}},
+	{"/portal/reverse-names/production/mine/delete", [5]int{200, 403, 403, 200, 404}},
+	{"/portal/reverse-names/production/theirs", [5]int{404, 404, 404, 404, 404}},
+	{"/portal/reverse-names/beta/theirs", [5]int{404, 404, 404, 404, 200}},
+	{publicIPs + "/beta/theirs", [5]int{404, 404, 404, 404, 200}},
+	{publicIPs + "/beta/theirs/machine/qemu/100", [5]int{404, 404, 404, 404, 404}},
+
 	{costs, [5]int{200, 200, 200, 200, 200}},
 	{costs + "/production/file", [5]int{200, 200, 200, 200, 404}},
 	{costs + "/production/budget", [5]int{200, 403, 403, 200, 404}},
@@ -143,6 +163,9 @@ var everyPage = []struct {
 	{shop + "/records/new", [5]int{200, 403, 403, 200, 404}},
 	{shop + "/records/A/www", [5]int{200, 403, 403, 200, 404}},
 	{shop + "/records/A/www/delete", [5]int{200, 403, 403, 200, 404}},
+	{shop + "/records/A/api", [5]int{403, 403, 403, 403, 404}}, // it follows an address
+	{shop + "/records/A/api/let-go", [5]int{200, 403, 403, 200, 404}},
+	{shop + "/follow", [5]int{200, 403, 403, 200, 404}},
 	{"/portal/dns/production/theirs", [5]int{404, 404, 404, 404, 404}},
 	{"/portal/dns/beta/theirs", [5]int{404, 404, 404, 404, 200}},
 	{"/portal/databases", [5]int{200, 200, 200, 200, 200}},
@@ -197,11 +220,13 @@ const (
 	picture = web + "/screen/picture"
 )
 
-// aBalancer is the page of a load balancer.
-const aBalancer = balancers + "/production/balancers/shop"
-
-// aViewer is the page about the Tenant Viewer.
-const aViewer = people + "/members/viewer"
+// aBalancer is the page of a load balancer, aViewer the one about the Tenant Viewer, and
+// anAddress that of a public address.
+const (
+	aBalancer = balancers + "/production/balancers/shop"
+	aViewer   = people + "/members/viewer"
+	anAddress = ours + "/mine"
+)
 
 func TestEveryPageEveryRole(t *testing.T) {
 	missing, mux := map[string]bool{}, http.NewServeMux()
@@ -228,7 +253,11 @@ func TestEveryPageEveryRole(t *testing.T) {
 	names := openDNS(s)
 	names.lets(portaltest.Production, 5)
 	names.lets(portaltest.Beta, 5)
-	names.has(portaltest.Production, "shop", "shop.cust.net", records("www.shop.cust.net", "A", "203.0.113.10"))
+	names.has(portaltest.Production, "shop", "shop.cust.net", records("www.shop.cust.net", "A", "203.0.113.10"), records("api.shop.cust.net", "A", "203.0.113.10"))
+	names.Put("113.0.203.in-addr.arpa", "", records("10.113.0.203.in-addr.arpa", "PTR", "www.shop.cust.net."))
+	s.Exec(`UPDATE dns_servers SET reverse_zones = '{113.0.203.in-addr.arpa}'`,
+		`INSERT INTO dns_links (id, server_id, zone_id, reverse_zone, vdc_id, name, type, kind, target, content, ttl, seen, asked, done, created_at) VALUES ('api', '`+names.id+`', 'shop', '', 'production', 'api.shop.cust.net', 'A', 'public-ip', 'mine', '', 3600, 'x', 1, 1, now()),
+			('ptr', '`+names.id+`', NULL, '113.0.203.in-addr.arpa', 'production', '10.113.0.203.in-addr.arpa', 'PTR', 'public-ip', 'mine', 'www.shop.cust.net.', 3600, 'x', 1, 1, now())`)
 	names.has(portaltest.Beta, "theirs", "secret-01.cust.net")
 	// Their cluster does not answer. With one that does, this test would be skipped on every
 	// computer without a private address, see k8stest.
@@ -254,6 +283,9 @@ func TestEveryPageEveryRole(t *testing.T) {
 				'[{"id": "door", "port": 443, "protocol": "https", "certificates": ["paper"], "sources": ["0.0.0.0/0"], "idleSeconds": 60, "method": "roundrobin", "check": {"type": "tcp", "every": 5, "fall": 3, "rise": 2}, "targets": [], "next": 1}]', 'serving', now(), now(), now())`, one[0], one[1], one[2]),
 			fmt.Sprintf(`INSERT INTO balancer_certificates (id, vdc_id, name, chain, key_enc, names, ends_at, created_at, updated_at) VALUES ('%s', '%s', 'secret-01', '', '', '{x.test}', now(), now(), now())`, map[string]string{"shop": "paper", "theirs": "theirs"}[one[0]], one[1]))
 	}
+	s.Exec(`INSERT INTO public_ip_grants (pool_id, vdc_id, most, created_at, updated_at) VALUES ('main', 'beta', 4, now(), now())`,
+		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, taken_at, busy, note) VALUES ('mine', '203.0.113.10', 'main', 'Main', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:01', now(), true, ''),
+			('theirs', '203.0.113.11', 'main', 'Main', 'beta', 'Secret plans', 'beta', 'Beta AG', 'BC:24:11:00:0A:02', now(), true, 'for secret-01')`)
 	showsCosts(s, "acme", thisMonth(), "")
 	showsCosts(s, "beta", thisMonth(), "")
 	for i, who := range []string{portaltest.Admin, portaltest.Operator, portaltest.Viewer, portaltest.OneVDC, portaltest.Neighbor} {
@@ -278,7 +310,7 @@ func TestEveryPageEveryRole(t *testing.T) {
 			for _, page := range everyPage {
 				got := b.Open(page.path).Lacks("web-01", "secret-01", "secret-02", "test-01")
 				area, _, _ := strings.Cut(strings.TrimPrefix(page.path, "/portal/"), "/")
-				hidden := slices.Contains([]string{"machines", "networks", "balancers", "dns", "databases", "backups", "costs"}, area) || area == "people" && who != portaltest.Owner
+				hidden := slices.Contains([]string{"machines", "networks", "public-ips", "reverse-names", "balancers", "dns", "databases", "backups", "costs"}, area) || area == "people" && who != portaltest.Owner
 				if hidden && got.Status == 200 && got.Address != "/portal" {
 					s.Errorf("%s sees %s", who, got)
 				}

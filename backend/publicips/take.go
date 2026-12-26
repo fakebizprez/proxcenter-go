@@ -17,6 +17,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
+	"github.com/fakebizprez/proxcenter-go/backend/tenantdns"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
@@ -175,9 +176,9 @@ func logged(c *api.Call, tx pgx.Tx, action string, a address, v vdc.Place) error
 
 func takeAddress(c *api.Call, v vdc.Place) error {
 	var in struct {
-		Pool    string     `json:"pool"`
-		Address netip.Addr `json:"address"`
-		Note    string     `json:"note"`
+		Pool    string `json:"pool"`
+		Address string `json:"address"`
+		Note    string `json:"note"`
 	}
 	if err := read(c, &in); err != nil {
 		return err
@@ -188,9 +189,16 @@ func takeAddress(c *api.Call, v vdc.Place) error {
 	if err := noted(in.Note); err != nil {
 		return err
 	}
+	var ip netip.Addr
+	if in.Address != "" {
+		var err error
+		if ip, err = netip.ParseAddr(in.Address); err != nil {
+			return wrong("address", "Name an address such as 203.0.113.10")
+		}
+	}
 	var a address
 	if err := c.Tx(func(tx pgx.Tx) error {
-		id, err := take(c.Context(), tx, wish{VDC: v.ID, Pool: in.Pool, IP: in.Address, Note: in.Note, By: author(c)})
+		id, err := take(c.Context(), tx, wish{VDC: v.ID, Pool: in.Pool, IP: ip, Note: in.Note, By: author(c)})
 		if err != nil {
 			return err
 		}
@@ -204,12 +212,16 @@ func takeAddress(c *api.Call, v vdc.Place) error {
 	return c.JSON(http.StatusCreated, data{a})
 }
 
-// rest ends the time of an address, and says until when nobody else gets it.
+// rest ends the time of an address, and says until when nobody else gets it. The DNS
+// records that follow it are due to go then, so call tenantdns.Settle after the transaction.
 func rest(ctx context.Context, tx pgx.Tx, id, by string) (until *web.Time, state string, err error) {
 	at := now()
 	if err := tx.QueryRow(ctx, `UPDATE public_ips i SET given_back_at = $2, given_back_by = nullif($3, ''), rest_until = r.until, busy = r.until > $2
 		FROM (SELECT $2::timestamp + make_interval(hours => coalesce((SELECT p.rest_hours FROM public_ip_pools p JOIN public_ips i ON i.pool_id = p.id WHERE i.id = $1), $4)) AS until) r WHERE i.id = $1 RETURNING i.rest_until`,
 		id, at, by, restsFor).Scan(&until); err != nil {
+		return nil, "", err
+	}
+	if err := tenantdns.Changed(ctx, tx, tenantdns.PublicIP, id); err != nil {
 		return nil, "", err
 	}
 	if until.After(at) {
@@ -251,5 +263,6 @@ func giveBack(c *api.Call, v vdc.Place) error {
 	}); err != nil {
 		return err
 	}
+	tenantdns.Settle(c.Kit)
 	return c.JSON(http.StatusOK, data{a})
 }

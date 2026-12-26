@@ -26,22 +26,24 @@ import (
 // server is a PowerDNS server of the provider, as the provider sees it. Its key
 // is never shown.
 type server struct {
-	ID          string    `json:"id" db:"id"`
-	Name        string    `json:"name" db:"name"`
-	URL         string    `json:"apiUrl" db:"api_url"`
-	HasKey      bool      `json:"hasKey" db:"-"`
-	ServerID    string    `json:"serverId" db:"server_id"`
-	CA          string    `json:"ca" db:"ca"`
-	NameServers []string  `json:"nameServers" db:"name_servers"`
-	Kind        string    `json:"kind" db:"kind"`
-	SOA         soa       `json:"soa" db:"soa"`
-	TTL         ttl       `json:"ttl" db:"ttl"`
-	Parents     []string  `json:"parents" db:"parents"`
-	Reserved    []string  `json:"reserved" db:"reserved"`
-	HoldDays    int       `json:"holdDays" db:"hold_days"`
-	Paused      bool      `json:"paused" db:"paused"`
-	LookedAt    *web.Time `json:"lookedAt" db:"looked_at"`
-	Problem     string    `json:"problem" db:"problem"`
+	ID          string   `json:"id" db:"id"`
+	Name        string   `json:"name" db:"name"`
+	URL         string   `json:"apiUrl" db:"api_url"`
+	HasKey      bool     `json:"hasKey" db:"-"`
+	ServerID    string   `json:"serverId" db:"server_id"`
+	CA          string   `json:"ca" db:"ca"`
+	NameServers []string `json:"nameServers" db:"name_servers"`
+	Kind        string   `json:"kind" db:"kind"`
+	SOA         soa      `json:"soa" db:"soa"`
+	TTL         ttl      `json:"ttl" db:"ttl"`
+	Parents     []string `json:"parents" db:"parents"`
+	Reserved    []string `json:"reserved" db:"reserved"`
+	HoldDays    int      `json:"holdDays" db:"hold_days"`
+	// ReverseZones are those of the provider in which tenants can name their addresses.
+	ReverseZones []string  `json:"reverseZones" db:"reverse_zones"`
+	Paused       bool      `json:"paused" db:"paused"`
+	LookedAt     *web.Time `json:"lookedAt" db:"looked_at"`
+	Problem      string    `json:"problem" db:"problem"`
 
 	Key string `json:"-" db:"api_key_enc"` // sealed
 }
@@ -61,7 +63,7 @@ type ttl struct {
 	Most  int `json:"most"`
 }
 
-const serverColumns = `id, name, api_url, server_id, ca, name_servers, kind, soa, ttl, parents, reserved, hold_days, paused, looked_at, problem, api_key_enc`
+const serverColumns = `id, name, api_url, server_id, ca, name_servers, kind, soa, ttl, parents, reserved, hold_days, reverse_zones, paused, looked_at, problem, api_key_enc`
 
 func servers(ctx context.Context, db authz.Querier, where string, args ...any) ([]server, error) {
 	rows, err := db.Query(ctx, `SELECT `+serverColumns+` FROM dns_servers `+where, args...)
@@ -101,19 +103,20 @@ func (s server) client(k *api.Kit) (*client, error) {
 // settings is what the provider sends. A list or number that is not sent keeps its
 // value. An empty text gets the usual one.
 type settings struct {
-	Name        string
-	APIURL      string
-	APIKey      string
-	ServerID    string
-	CA          string
-	NameServers []string
-	Kind        string
-	SOA         soa
-	TTL         *ttl
-	Parents     []string
-	Reserved    []string
-	HoldDays    *int
-	Paused      *bool
+	Name         string
+	APIURL       string
+	APIKey       string
+	ServerID     string
+	CA           string
+	NameServers  []string
+	Kind         string
+	SOA          soa
+	TTL          *ttl
+	Parents      []string
+	Reserved     []string
+	HoldDays     *int
+	ReverseZones []string
+	Paused       *bool
 }
 
 var (
@@ -222,6 +225,11 @@ func (in settings) into(k *api.Kit, s *server) error {
 	}
 	if s.HoldDays < 0 || s.HoldDays > longestHold {
 		return bad("A name can be held for %d days at most", longestHold)
+	}
+	if in.ReverseZones != nil {
+		if s.ReverseZones, err = names("reverse zone", in.ReverseZones, reverseZone); err != nil {
+			return bad("A reverse zone is that of a whole network, such as 113.0.203.in-addr.arpa for 203.0.113.0/24, or of a /16 or /8")
+		}
 	}
 	if in.Paused != nil {
 		s.Paused = *in.Paused
@@ -351,7 +359,7 @@ func answerServer(c *api.Call, status int, s server) error {
 }
 
 func (s server) args() []any {
-	return []any{s.ID, s.Name, s.URL, s.Key, s.ServerID, s.CA, s.NameServers, s.Kind, s.SOA, s.TTL, s.Parents, s.Reserved, s.HoldDays, s.Paused, now()}
+	return []any{s.ID, s.Name, s.URL, s.Key, s.ServerID, s.CA, s.NameServers, s.Kind, s.SOA, s.TTL, s.Parents, s.Reserved, s.HoldDays, s.Paused, now(), s.ReverseZones}
 }
 
 func (s *server) seal(k *api.Kit, key string) (err error) {
@@ -375,7 +383,7 @@ func createServer(c *api.Call) error {
 	if err := read(c, &in); err != nil {
 		return err
 	}
-	s := server{ID: ids.UUID(), TTL: usualTTL, Parents: []string{}, Reserved: []string{}, HoldDays: usualHold}
+	s := server{ID: ids.UUID(), TTL: usualTTL, Parents: []string{}, Reserved: []string{}, ReverseZones: []string{}, HoldDays: usualHold}
 	if err := in.into(c.Kit, &s); err != nil {
 		return err
 	}
@@ -383,8 +391,14 @@ func createServer(c *api.Call) error {
 		return err
 	}
 	if err := c.Tx(func(tx pgx.Tx) error {
-		_, err := tx.Exec(c.Context(), `INSERT INTO dns_servers (id, name, api_url, api_key_enc, server_id, ca, name_servers, kind, soa, ttl, parents, reserved, hold_days, paused, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15)`, s.args()...)
+		if err := alone(c.Context(), tx); err != nil {
+			return err
+		}
+		if err := s.checkReverse(c.Context(), tx); err != nil {
+			return err
+		}
+		_, err := tx.Exec(c.Context(), `INSERT INTO dns_servers (id, name, api_url, api_key_enc, server_id, ca, name_servers, kind, soa, ttl, parents, reserved, hold_days, paused, created_at, updated_at, reverse_zones)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15, $16)`, s.args()...)
 		return err
 	}); err != nil {
 		return serverNameTaken(err)
@@ -419,8 +433,11 @@ func changeServer(c *api.Call) error {
 				return err
 			}
 		}
+		if err := s.checkReverse(c.Context(), tx); err != nil {
+			return err
+		}
 		_, err = tx.Exec(c.Context(), `UPDATE dns_servers SET name = $2, api_url = $3, api_key_enc = $4, server_id = $5, ca = $6, name_servers = $7, kind = $8, soa = $9, ttl = $10, parents = $11, reserved = $12,
-			hold_days = $13, paused = $14, updated_at = $15 WHERE id = $1`, s.args()...)
+			hold_days = $13, paused = $14, updated_at = $15, reverse_zones = $16 WHERE id = $1`, s.args()...)
 		return err
 	}); err != nil {
 		return serverNameTaken(err)
@@ -458,6 +475,9 @@ func removeServer(c *api.Call) error {
 		}
 		s, err := serverByID(c.Context(), tx, id)
 		if err != nil {
+			return err
+		}
+		if err := s.keepsNames(c.Context(), tx, []string{}); err != nil {
 			return err
 		}
 		if err := letGo(c.Context(), tx, "The DNS server "+s.Name, `server_id = $1`, id); err != nil {

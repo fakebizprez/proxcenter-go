@@ -106,7 +106,7 @@ var cardFirst = regexp.MustCompile(`^Net([0-9])`)
 // card as everywhere else.
 func (m machine) calls(text string) string {
 	text = cardFirst.ReplaceAllString(text, "net$1")
-	return strings.NewReplacer("The guest ", m.Name+" ", "the guest ", m.Name+" ", "the guest.", m.Name+".", "Take it away in Proxmox first.", "Only the provider can take it away.").Replace(text)
+	return asMachines(strings.NewReplacer("The guest ", m.Name+" ", "the guest ", m.Name+" ", "the guest.", m.Name+".", "Take it away in Proxmox first.", "Only the provider can take it away.").Replace(text))
 }
 
 // wrong is what the route says is wrong after a change, for the line on the next page.

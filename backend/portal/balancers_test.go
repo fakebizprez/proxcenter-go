@@ -73,13 +73,13 @@ func ofBalancer(s *portaltest.Stage, name, column string) (text string) {
 // that for a port.
 func first(field string) string { return "listeners.0." + field }
 
-// asked is what somebody types for a port: a public web page on web-01.
-var asked = []string{first("port"), "80", first("who"), "everybody", first("targets.0.vmid"), "100", first("targets.0.port"), "8080"}
+// aPort is what somebody types for a port: a public web page on web-01.
+var aPort = []string{first("port"), "80", first("who"), "everybody", first("targets.0.vmid"), "100", first("targets.0.port"), "8080"}
 
 // make a balancer through its pages, and return the address of its page.
 func makeBalancer(s *portaltest.Stage, b *portaltest.Browser, name string, typed ...string) string {
 	s.Helper()
-	page := b.Open(newOne).Press("Review it", append(append([]string{"name", name}, asked...), typed...)...).Is(200).Press("Make " + name).Is(200)
+	page := b.Open(newOne).Press("Review it", append(append([]string{"name", name}, aPort...), typed...)...).Is(200).Press("Make " + name).Is(200)
 	k8sruns.Of(s.Kit).Wait()
 	b.Open(page.Address).Has("Serves").Lacks(ofProvider...)
 	return page.Address
@@ -163,7 +163,7 @@ func TestBalancersPage(t *testing.T) {
 			{"HTTPS needs a certificate", []string{first("protocol"), "https"}},
 			{"reaches no target here", []string{first("protocol"), "redirect"}},
 		} {
-			inWords(form.Press("Review it", append(append([]string{"name", "shop"}, asked...), wrong.typed...)...).Is(422).Has(wrong.say))
+			inWords(form.Press("Review it", append(append([]string{"name", "shop"}, aPort...), wrong.typed...)...).Is(422).Has(wrong.say))
 		}
 		for _, wrong := range []struct {
 			say   string
@@ -173,7 +173,7 @@ func TestBalancersPage(t *testing.T) {
 			{"This machine has no address in the network of the load balancer.", []string{first("targets.0.vmid"), "101"}},
 			{"10.20.9.9 is not in the network of the load balancer, 10.20.0.0/24.", []string{first("targets.1.address"), "10.20.9.9", first("targets.1.port"), "80"}},
 		} {
-			page := form.Press("Review it", append(append([]string{"name", "shop"}, asked...), wrong.typed...)...).Is(400).Has(wrong.say)
+			page := form.Press("Review it", append(append([]string{"name", "shop"}, aPort...), wrong.typed...)...).Is(400).Has(wrong.say)
 			inWords(page)
 			if !regexp.MustCompile(`class="error" id="listeners\.0\.`).MatchString(page.HTML) {
 				s.Errorf("%s does not stand at its field: %s", wrong.say, page.HTML)
@@ -184,7 +184,7 @@ func TestBalancersPage(t *testing.T) {
 		}
 
 		// The second page says what is made and opened, and one more port fits.
-		review := form.Press("Review it", append([]string{"name", "shop", "machines", "2"}, asked...)...).Is(200).Has("Make shop?", "A new one of the pool “Main”", "Front (10.20.0.0/24)", "2, small: 1 core, 1 GiB", "Port 80 (http) for everybody, to web-01 (100) at port 8080.", "number 1 of 3").Lacks("Costs")
+		review := form.Press("Review it", append([]string{"name", "shop", "machines", "2"}, aPort...)...).Is(200).Has("Make shop?", "A new one of the pool “Main”", "Front (10.20.0.0/24)", "2, small: 1 core, 1 GiB", "Port 80 (http) for everybody, to web-01 (100) at port 8080.", "number 1 of 3").Lacks("Costs")
 		if got := review.Press("Change something").Is(200).Form("Review it"); got.Get("name") != "shop" || got.Get(first("targets.0.vmid")) != "100" || got.Get(first("who")) != "everybody" {
 			s.Errorf("the way back forgot what was typed: %v", got)
 		}
@@ -205,7 +205,7 @@ func TestBalancersPage(t *testing.T) {
 		if n := s.Count(`SELECT count(*) FROM balancers`); n != 1 {
 			s.Errorf("there are %d load balancers", n)
 		}
-		b.Open(newOne).Press("Review it", append([]string{"name", "shop"}, asked...)...).Is(409).Has("There is one of this name already.").Offers("Review it")
+		b.Open(newOne).Press("Review it", append([]string{"name", "shop"}, aPort...)...).Is(409).Has("There is one of this name already.").Offers("Review it")
 		b.Open(balancers).Has("1 of 3 load balancers", "shop", "Serves", "203.0.113.10", "80, 5432", "2 of 2")
 		for _, who := range []string{portaltest.Operator, portaltest.Viewer} {
 			s.As(who).Open(shop).Is(200).Has("web-01", "Serves").Offers("Check now").Withholds("Add a port", "Change of Port 80", "Close of Port 80", "Renew them", "Delete shop", "Change")
@@ -335,11 +335,11 @@ func TestBalancerStates(t *testing.T) {
 		}
 		return nil
 	}
-	at := b.Open(newOne).Press("Review it", append([]string{"name", "web", "machines", "1"}, asked...)...).Press("Make web").Is(200).Address
+	at := b.Open(newOne).Press("Review it", append([]string{"name", "web", "machines", "1"}, aPort...)...).Press("Make web").Is(200).Address
 	k8sruns.Of(s.Kit).Wait()
 	page := b.Open(at).Has("Its work stopped", "Its making stopped at “Make its machines”.", "Stopped", "Reserve two private addresses", "Done").Offers("Go on", "Delete web").Withholds("Add a port", "Renew them", "Change of Port 80").Lacks(append([]string{"is full"}, ofProvider...)...)
 	b.Open(balancers).Has("Its work stopped", "not known")
-	b.Open(at+"/ports/new").Press("Review it", append(slices.Clone(asked), first("port"), "81")...).Is(409).Has("This load balancer never served")
+	b.Open(at+"/ports/new").Press("Review it", append(slices.Clone(aPort), first("port"), "81")...).Is(409).Has("This load balancer never served")
 	s.As(portaltest.Viewer).Open(at).Has("Its work stopped").Withholds("Go on", "Delete web")
 	s.As(portaltest.Viewer).Post(at+"/continue", "tenant", "acme").Is(403)
 	s.Lab.Trouble = nil
@@ -369,7 +369,7 @@ func TestBalancerStates(t *testing.T) {
 	form := b.Open(at + "/ports/new")
 	s.Exec(`UPDATE k8s_runs SET status = 'running', lock = 'balancer:' || (SELECT id FROM balancers), finished_at = NULL, seen_at = now() + interval '1 hour'`)
 	b.Open(at).Has("Is being").Withholds("Add a port", "Delete web")
-	form.Press("Review it", append(slices.Clone(asked), first("port"), "81")...).Is(200).Press("Change web").Is(409).Has("Not possible at the moment", "Work on this load balancer still goes on.").Offers("Try again")
+	form.Press("Review it", append(slices.Clone(aPort), first("port"), "81")...).Is(200).Press("Change web").Is(409).Has("Not possible at the moment", "Work on this load balancer still goes on.").Offers("Try again")
 	s.Exec(`UPDATE k8s_runs SET status = 'done', lock = NULL, finished_at = now()`)
 
 	// Rest after an import: all of it can be seen, and nothing changed.
@@ -597,7 +597,7 @@ func TestBalancerCosts(t *testing.T) {
 	b.Open(newOne).Lacks("a month")
 	showsCosts(s, "acme", thisMonth(), "")
 	b.Open(newOne).Has("€7.30 a month", "€29.20 a month", "€1.46 a month").
-		Press("Review it", append([]string{"name", "web", "size", "medium"}, asked...)...).Has("€29.20 a month from the moment it serves, and €1.46 a month for the public address from now on.")
+		Press("Review it", append([]string{"name", "web", "size", "medium"}, aPort...)...).Has("€29.20 a month from the moment it serves, and €1.46 a month for the public address from now on.")
 }
 
 // TestBalancerAtHeldAddress takes an address that the virtual datacenter has already. It is
@@ -609,7 +609,7 @@ func TestBalancerAtHeldAddress(t *testing.T) {
 	b := s.As(portaltest.Admin)
 	b.Open(newOne).Has("203.0.113.30", "Its note: for the old shop.")
 	s.Exec(`UPDATE public_ip_grants SET most = 1`)
-	b.Open(newOne).Has("You have as many as you may have, which is 1.").Press("Review it", append([]string{"name", "web"}, asked...)...).Is(200).Has("203.0.113.30, which the virtual datacenter has already")
+	b.Open(newOne).Has("You have as many as you may have, which is 1.").Press("Review it", append([]string{"name", "web"}, aPort...)...).Is(200).Has("203.0.113.30, which the virtual datacenter has already")
 	at := makeBalancer(s, b, "web")
 	b.Open(at).Has("203.0.113.30").Follow("Delete web").Press("Delete web", "name", "web").At(balancers)
 	k8sruns.Of(s.Kit).Wait()
@@ -618,7 +618,7 @@ func TestBalancerAtHeldAddress(t *testing.T) {
 
 	// The provider took its pool away meanwhile.
 	s.Exec(`UPDATE public_ips SET owner_kind = '', owner_id = '', pool_id = 'gone' WHERE id = 'kept'`, `DELETE FROM balancers`)
-	if got := b.Open(newOne).Press("Review it", append([]string{"name", "third", "address", "address kept"}, asked...)...).Has("This address cannot be used any more.").Form("Review it"); got.Get("name") != "third" {
+	if got := b.Open(newOne).Press("Review it", append([]string{"name", "third", "address", "address kept"}, aPort...)...).Has("This address cannot be used any more.").Form("Review it"); got.Get("name") != "third" {
 		s.Errorf("the form is lost: %v", got)
 	}
 }

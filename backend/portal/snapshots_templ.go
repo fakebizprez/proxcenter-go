@@ -248,7 +248,7 @@ func backPage(v *visit, m machine, s snapshot) templ.Component {
 		templ_7745c5c3_Err = ui.Question{
 			Title:    "Go back to “" + s.Name + "”?",
 			Back:     m.link(m.Name),
-			Changes:  backChanges(m, s),
+			Changes:  append(backChanges(m, s), v.ipGoes(m, ui.Goes, "The public address %s stays on it only if the snapshot has it too. Otherwise it comes off, and you can put it on again.")...),
 			Post:     s.post(v),
 			Wrong:    v.wrong(),
 			Do:       ui.Button{Word: "Go back", Look: ui.Danger},

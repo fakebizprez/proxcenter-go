@@ -107,7 +107,7 @@ func (d desk) markAgain(p *permit, z zone) error {
 // says why not. rows are all zones that the database knows.
 func adoptable(there remote, rows []zone) string {
 	switch {
-	case there.Kind == "Slave" || there.Kind == "Secondary" || there.Kind == "Consumer":
+	case isCopy(there):
 		return "it is a copy of a zone on another server"
 	case there.Account != "" && !strings.HasPrefix(there.Account, markStart):
 		return "it is marked as one of the account " + there.Account + ". Empty that field in PowerDNS first, if nobody needs it"
@@ -115,4 +115,9 @@ func adoptable(there remote, rows []zone) string {
 		return "it belongs to a virtual datacenter already"
 	}
 	return ""
+}
+
+// isCopy reports whether a server only fetches a zone from another one.
+func isCopy(z remote) bool {
+	return z.Kind == "Slave" || z.Kind == "Secondary" || z.Kind == "Consumer"
 }

@@ -103,13 +103,16 @@ func TestLostAnswer(t *testing.T) {
 					n = -1000
 					s.shut(p.vmid, when)
 					problems := fmt.Sprint(a["problems"])
+					if strings.Contains(problems, "PVE ") {
+						t.Errorf("%s: people read a request to Proxmox: %s", when, problems)
+					}
 					switch {
 					case mode == "lost":
 						if a["state"] != "attached" || problems != "[]" || s.all(p.vmid) != p.with || len(s.calls()) != len(p.plug) {
 							t.Errorf("%s: it is %s and says %s", when, a["state"], problems)
 						}
 					case mode == "refused" && at < len(p.plug): // the last one only puts the cable in
-						if a["state"] != "held" || !strings.Contains(problems, "it does not want to") || s.all(p.vmid) != p.off && s.all(p.vmid) != p.before {
+						if a["state"] != "held" || !strings.Contains(problems, "could not be put on the guest ") || !strings.Contains(problems, "it does not want to") || s.all(p.vmid) != p.off && s.all(p.vmid) != p.before {
 							t.Errorf("%s: it is %s and says %s, with %s", when, a["state"], problems, s.all(p.vmid))
 						}
 					default:

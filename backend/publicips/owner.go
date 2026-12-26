@@ -358,7 +358,7 @@ func Needed(ctx context.Context, db authz.Querier, id string, by Owner) error {
 
 // Release ends that an owner has an address. One that the tenant had before is its own
 // again, and one that was taken for the owner rests. It does nothing to one that was
-// released already.
+// released already. Call tenantdns.Settle after the transaction.
 func Release(ctx context.Context, tx pgx.Tx, id string, by Owner) error {
 	if err := by.check(); err != nil {
 		return err

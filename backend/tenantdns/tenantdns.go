@@ -80,6 +80,12 @@ func Register(k *api.Kit) {
 		"DELETE": {Do: on(manage, removeRecords), Token: "dns-record-delete", Audit: logged("dns_record", "zoneId", "")},
 	})
 
+	k.Path("/api/v1/vdcs/{id}/dns/reverse/{address}", map[string]api.Route{
+		"GET":    {Do: onName(view, showName), Token: "dns-reverse"},
+		"PUT":    {Do: onName(manage, setName), Token: "dns-reverse-set", Audit: logged("dns_record", "address", "")},
+		"DELETE": {Do: onName(manage, removeName), Token: "dns-reverse-delete", Audit: logged("dns_record", "address", "")},
+	})
+
 	k.Background(watch(k))
 	alerts.Also(k, "dns", findingsOf(k))
 }

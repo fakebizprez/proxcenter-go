@@ -485,6 +485,24 @@ func TestNotes(t *testing.T) {
 	})
 	NotStarted(t.Context(), s.Kit, g, fmt.Errorf("got no lock"))
 	hears("while nothing is right", "acme: It is about card", "acme: It is about way", "acme: The restored guest box (101) was not started: got no lock")
+
+	// Who sees the addresses of the virtual datacenter sees them there too, at once.
+	type told struct {
+		Type, Name, About, Message string
+		VMID                       int
+	}
+	notes := func(user, vdc string) (out []told) {
+		t.Helper()
+		var answer struct{ Data struct{ Notes []told } }
+		decode(t, s.want(200, user, "GET", "/vdcs/"+vdc+"/public-ips", nil), &answer)
+		return answer.Data.Notes
+	}
+	if got := notes("vic", "v1"); len(got) != 3 || got[0] != (told{"lxc", "box", aboutCard, "It is about card", 101}) {
+		t.Errorf("the tenant reads %v", got)
+	}
+	if theirs, elsewhere := notes("bob", "v2"), notes("ann", "v3"); len(theirs)+len(elsewhere) != 0 {
+		t.Errorf("another tenant reads %v, and another virtual datacenter has %v", theirs, elsewhere)
+	}
 	s.lab.Change(101, func(g *lab.Guest) { delete(g.Config, "net1") })
 	hears("without the card", "about way", "not started")
 	s.lab.Change(101, func(g *lab.Guest) { g.Config["net0"] = g.Config["net0"].(string) + ",gw=10.0.0.1" })

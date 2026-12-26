@@ -11,6 +11,7 @@ func init() {
 		zones = "/api/v1/vdcs/{id}/dns/zones"
 		one   = zones + "/{zoneId}"
 		set   = one + "/records/{type}/{name}"
+		of    = "/api/v1/vdcs/{id}/dns/reverse/{address}"
 	)
 	// Whoever changes a set has to read it first.
 	readers, writers := []string{"dns:read", "dns:write"}, []string{"dns:write"}
@@ -26,5 +27,8 @@ func init() {
 		entry{id: "dns-record", method: "GET", pattern: set, scopes: readers, perimeter: byHandler},
 		entry{id: "dns-record-set", method: "PUT", pattern: set, scopes: writers, perimeter: byHandler},
 		entry{id: "dns-record-delete", method: "DELETE", pattern: set, scopes: writers, perimeter: byHandler},
+		entry{id: "dns-reverse", method: "GET", pattern: of, scopes: readers, perimeter: byHandler},
+		entry{id: "dns-reverse-set", method: "PUT", pattern: of, scopes: writers, perimeter: byHandler},
+		entry{id: "dns-reverse-delete", method: "DELETE", pattern: of, scopes: writers, perimeter: byHandler},
 	)
 }

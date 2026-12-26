@@ -414,6 +414,10 @@ func TestRestoreLosesAddress(t *testing.T) {
 				if changes := h.lab.Changes(); len(changes) != 0 {
 					t.Errorf("it changed %q", changes)
 				}
+				// With the code a page knows that nothing was done, and not only that something failed.
+				if code := map[int]string{409: "PUBLIC_ADDRESS", 503: "BACKUP_UNREADABLE"}[status]; !strings.Contains(answer, `"code":"`+code+`"`) {
+					t.Errorf("the refusal has no code %s: %s", code, answer)
+				}
 				return
 			}
 			h.restored(to)

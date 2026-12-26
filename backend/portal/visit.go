@@ -52,6 +52,8 @@ type journey struct {
 	name    string // under which the browser stores it, when it should
 	sockets bool   // the page opens a socket to this server
 
+	ips sharedIPs // see publicips.go
+
 	mu      sync.Mutex
 	cookies []kept
 	changed bool     // a route has changed something

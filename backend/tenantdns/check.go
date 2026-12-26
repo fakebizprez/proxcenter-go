@@ -46,6 +46,7 @@ func testServer(c *api.Call) error {
 		add("zones", "ok", "The server has %d zones", len(there))
 		s.askNameServers(c, there, add)
 		s.lookForKeys(c.Context(), cl, there, add)
+		s.lookForReverse(c.Context(), cl, there, add)
 	}
 	return c.JSON(http.StatusOK, map[string]any{"version": version, "checks": checks})
 }

@@ -69,7 +69,7 @@ var sections = []section{
 			AND NOT EXISTS (SELECT 1 FROM database_platforms p WHERE p.id <> r.id AND (p.cluster_id = r.cluster_id OR p.name = r.name))`},
 			{name: "database_sizes", kept: "platform_id IN (SELECT platform_id FROM databases)", imported: "platform_id IN (SELECT id FROM database_platforms)"},
 			{name: "database_grants", imported: "platform_id IN (SELECT id FROM database_platforms)"}},
-			append(append(plain("dns_servers", "dns_grants", "dns_zones", "dns_freed"),
+			append(append(plain("dns_servers", "dns_grants", "dns_zones", "dns_freed", "dns_links"),
 				table{name: "public_ip_pools"}, table{name: "public_ip_grants"}, table{name: "public_ips", exported: "busy", beside: newerAddress}, table{name: "public_ip_cards", beside: newerCard}),
 				plain("balancer_limits", "balancers", "balancer_machines", "balancer_certificates")...)...)...)},
 	{"access", slices.Concat(plain("users", "user_tenants", "user_totp_recovery_codes", "rbac_roles"),

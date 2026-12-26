@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -25,22 +26,39 @@ const (
 )
 
 // watch looks each minute what became of requests that had no answer, and each
-// hour whether the servers still have what the database says. It only finds out:
-// PowerDNS gets nothing but questions from it.
+// hour whether the servers still have what the database says. About zones it only
+// finds out. PowerDNS gets nothing else from it but the records that follow
+// something, see follow.go. It writes those at once when Settle says so.
 func watch(k *api.Kit) func(context.Context) {
 	return func(ctx context.Context) {
 		l := lease.New(k.DB, k.Getenv, "tenant-dns", leaseTime)
 		defer l.Release()
-		lease.Every(ctx, time.Minute, time.Minute, func(ctx context.Context) {
-			if err := tend(ctx, k, l); err != nil && ctx.Err() == nil {
+		var mu sync.Mutex // it does one thing at a time
+		do := func(ctx context.Context, what func(context.Context, *api.Kit) error) {
+			mu.Lock()
+			defer mu.Unlock()
+			if err := tend(ctx, k, l, what); err != nil && ctx.Err() == nil {
 				k.Log.Error("cannot look after the DNS zones", "error", err)
 			}
+		}
+		var other sync.WaitGroup
+		defer other.Wait()
+		other.Go(func() {
+			for {
+				select {
+				case <-followerOf(k).rings:
+					do(ctx, lookAtLinks)
+				case <-ctx.Done():
+					return
+				}
+			}
 		})
+		lease.Every(ctx, time.Minute, time.Minute, func(ctx context.Context) { do(ctx, look) })
 	}
 }
 
 // tend does nothing at all while there is no DNS server.
-func tend(ctx context.Context, k *api.Kit, l *lease.Lease) error {
+func tend(ctx context.Context, k *api.Kit, l *lease.Lease, what func(context.Context, *api.Kit) error) error {
 	var used bool
 	if err := k.DB.QueryRow(ctx, `SELECT EXISTS (SELECT FROM dns_servers) OR EXISTS (SELECT FROM dns_freed)`).Scan(&used); err != nil || !used {
 		return err
@@ -48,7 +66,7 @@ func tend(ctx context.Context, k *api.Kit, l *lease.Lease) error {
 	if mine, err := l.Take(ctx); err != nil || !mine {
 		return err
 	}
-	return look(ctx, k)
+	return what(ctx, k)
 }
 
 func look(ctx context.Context, k *api.Kit) error {
@@ -57,13 +75,21 @@ func look(ctx context.Context, k *api.Kit) error {
 			return err
 		}
 	}
+	return each(ctx, k, func(ctx context.Context, s server) error { return errors.Join(follows(ctx, k, s), lookAt(ctx, k, s)) })
+}
+
+func lookAtLinks(ctx context.Context, k *api.Kit) error {
+	return each(ctx, k, func(ctx context.Context, s server) error { return follows(ctx, k, s) })
+}
+
+func each(ctx context.Context, k *api.Kit, do func(context.Context, server) error) error {
 	all, err := servers(ctx, k.DB, `ORDER BY id`)
 	if err != nil {
 		return err
 	}
 	for _, s := range all {
 		ctx, stop := context.WithTimeout(ctx, 2*time.Minute)
-		err = errors.Join(err, lookAt(ctx, k, s))
+		err = errors.Join(err, do(ctx, s))
 		stop()
 	}
 	return err

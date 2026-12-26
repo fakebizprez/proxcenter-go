@@ -10,19 +10,20 @@ import (
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips"
 	"github.com/fakebizprez/proxcenter-go/backend/tenantdns"
 	"github.com/fakebizprez/proxcenter-go/backend/tenantdns/dnstest"
 )
 
 func init() {
-	elsewhere["TestDNSTools"] = []string{"set_dns_record", "delete_dns_record", "delete_dns_zone"}
+	elsewhere["TestDNSTools"] = []string{"set_dns_record", "delete_dns_record", "delete_dns_zone", "follow_public_ip", "let_go_dns_record", "set_reverse_name", "delete_reverse_name"}
 }
 
 // An agent edits the records of a zone and deletes it, through the real routes and a
 // stand-in PowerDNS. Whoever is asked sees the zone by its name, and the records before and
 // after.
 func TestDNSTools(t *testing.T) {
-	w := newWorld(t, tenantdns.Register)
+	w := newWorld(t, tenantdns.Register, publicips.Register)
 	dns := dnstest.New(t)
 	ask := func(user, method, path, body string) (out struct{ ID string }) {
 		t.Helper()
@@ -32,7 +33,7 @@ func TestDNSTools(t *testing.T) {
 		}
 		return out
 	}
-	server := ask("root", "POST", "/admin/dns-servers", `{"name":"Main","apiUrl":"`+dns.URL+`","apiKey":"`+dns.Key+`","nameServers":["ns1.provider.com","ns2.provider.com"],"soa":{"contact":"hostmaster@provider.com"},"parents":["cust.net"]}`).ID
+	server := ask("root", "POST", "/admin/dns-servers", `{"name":"Main","apiUrl":"`+dns.URL+`","apiKey":"`+dns.Key+`","nameServers":["ns1.provider.com","ns2.provider.com"],"soa":{"contact":"hostmaster@provider.com"},"parents":["cust.net"],"reverseZones":["113.0.203.in-addr.arpa"]}`).ID
 	ask("root", "PUT", "/admin/dns-servers/"+server+"/grants/v", `{"most":3,"parents":["cust.net"]}`)
 	zone := ask("ann", "POST", "/vdcs/v/dns/zones", `{"name":"shop.cust.net"}`).ID
 
@@ -126,11 +127,44 @@ func TestDNSTools(t *testing.T) {
 		t.Errorf("after the deletion the server has %s", got)
 	}
 
+	// A record that follows an address, and the name of that address.
+	apitest.Exec(t, w.Kit, `INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, taken_at, busy) VALUES ('ip', '203.0.113.10', 'p', 'Main', 'v', 'v', 'acme', 'Acme', 'BC:24:11:00:00:01', now(), true)`)
+	dns.Put("113.0.203.in-addr.arpa", "")
+	world := dnstest.NewWorld(t)
+	world.Host("mail.shop.cust.net", "203.0.113.10")
+	tenantdns.NamesOf(w.Kit).LookupHost = world.LookupHost
+	try("follow_public_ip", in(map[string]any{"type": "A", "name": "mail", "address": "203.0.113.10"}),
+		`Have the A records of "mail" in the DNS zone shop.cust.net follow the public address 203.0.113.10. It takes the place of [], and goes when the address is given back. The name @ is the domain itself.`)
+	if got := stored("mail.shop.cust.net", "A"); got != "[203.0.113.10]" {
+		t.Errorf("the server has %s", got)
+	}
+	named := func(more ...string) map[string]any {
+		out := map[string]any{"vdc": "v", "address": "203.0.113.10"}
+		if len(more) > 0 {
+			out["name"] = more[0]
+		}
+		return out
+	}
+	try("set_reverse_name", named("mail.shop.cust.net"), `Give the public address 203.0.113.10 the reverse name "mail.shop.cust.net", in the place of [].`)
+	if got := jsonOf(t, w.use(a, "get_reverse_name", named())); fmt.Sprint(got["names"]) != "[mail.shop.cust.net]" || got["state"] != "ok" {
+		t.Errorf("the name is %v", got)
+	}
+	try("delete_reverse_name", named(), `Delete the reverse name ["mail.shop.cust.net"] of the public address 203.0.113.10. Other mail servers may refuse mail from it then.`)
+	letGo := in(map[string]any{"type": "A", "name": "mail"})
+	if q := question(t, w.use(a, "let_go_dns_record", letGo)); !strings.HasPrefix(q.Will, `Let go of what the A records of "mail" in the DNS zone shop.cust.net follow: {`) || !strings.Contains(q.Will, "203.0.113.10") {
+		t.Errorf("it asks %s", q.Will)
+	} else {
+		try("let_go_dns_record", letGo, q.Will)
+	}
+	if got := w.count(`SELECT count(*) FROM dns_links`); got != 0 || stored("mail.shop.cust.net", "A") != "[203.0.113.10]" {
+		t.Errorf("%d are left, and the server has %s", got, stored("mail.shop.cust.net", "A"))
+	}
+
 	// Whoever only reads cannot change anything, and a zone of others is not there.
 	reader, reads := w.token("acme", "ann", nil, "dns:read")
 	w.open(reader, askEvery)
 	b := w.agent(reads)
-	if got := slices.DeleteFunc(names(t, b), func(name string) bool { return !strings.Contains(name, "dns") }); !slices.Equal(got, []string{"list_dns_records", "list_dns_zones"}) {
+	if got := slices.DeleteFunc(names(t, b), func(name string) bool { return !strings.Contains(name, "dns") && !strings.Contains(name, "reverse") }); !slices.Equal(got, []string{"get_reverse_name", "list_dns_records", "list_dns_zones"}) {
 		t.Errorf("a token that reads has %v", got)
 	}
 	if r := w.use(b, "list_dns_records", in(nil)); r.IsError {

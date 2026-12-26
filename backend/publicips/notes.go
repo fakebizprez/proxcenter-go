@@ -17,6 +17,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
@@ -52,6 +53,29 @@ func note(ctx context.Context, k *api.Kit, g walls.Guest, name, pool, about, mes
 		return fmt.Errorf("store what people should know about a guest: %w", err)
 	}
 	return nil
+}
+
+// notice is such a note as the tenant reads it.
+type notice struct {
+	Type    string `json:"type"`
+	VMID    int    `json:"vmid"`
+	Name    string `json:"name"`
+	About   string `json:"about"`
+	Message string `json:"message"`
+}
+
+// notices are the notes for the tenant of a virtual datacenter about the guests on its
+// cluster. It has one virtual datacenter there at most.
+func notices(ctx context.Context, db authz.Querier, v vdc.Place) ([]notice, error) {
+	rows, err := db.Query(ctx, `SELECT kind, vmid, name, about, message FROM public_ip_notes WHERE connection_id = $1 AND tenant_id = $2 ORDER BY vmid, about`, v.Connection, v.Tenant)
+	if err != nil {
+		return nil, fmt.Errorf("read what people should know: %w", err)
+	}
+	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[notice])
+	if err != nil {
+		return nil, fmt.Errorf("read what people should know: %w", err)
+	}
+	return append([]notice{}, all...), nil
 }
 
 func called(vmid int, name string) string {
