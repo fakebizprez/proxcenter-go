@@ -216,7 +216,7 @@ Three meters: `database-vcpu`, `database-ram` in GiB and `database-storage`, who
 | `backend/k8sbricks`, `backend/k8sbuild` | `HandsOut` returns all ranges, so no new worker gets an address of a database. `DatabaseProblems` says what keeps the add-on out of a cluster. It cannot be uninstalled under a platform |
 | `backend/k8sclusters`, `backend/k8sprojects`, `backend/k8scharts` | a platform cluster cannot be removed, also not one with a database that has lost its platform. It gets no projects, and `cnpg-system` and every `pxc-db-…` are protected |
 | `backend/vdc/uses.go` | three rows for `vdc.Uses`: of a `vdc`, its databases, also `kept` ones. Of a `network` and of an `address`, the databases that let it in. Those who delete or give back ask it before anything changes in Proxmox |
-| `backend/vdcnet` | a network that a database lets in is not deleted (`TestAddressInUse`), and no network of another tenant overlaps one that a database lets in: `create`, `createShared` and `createNetwork` |
+| `backend/vdcnet` | a network that a database lets in is not deleted (`TestAddressInUse`), and no network of another tenant overlaps one that a database lets in: `create`, `createShared` and `createNetwork`. The same is true of the ranges of pools of public addresses, for every tenant |
 
 **`OfProvider(c, db, id)`** checks no right, so the id comes from a row of ours and never from a request. Such a target may be anywhere the provider may go. Its name, its place and the codes of a failed call are not for the tenant.
 
@@ -251,7 +251,7 @@ Nothing here sends anything to Proxmox, and no recorded route changes: making or
 
 First comes the groundwork of `docs/self-service.md`: the permissions with their roles, the scopes and the second list for tokens, `ourPermissions`, `backend/once`, `vdc.May`, `vdc.Uses`, and runs of `backend/k8sruns` that their own package shows. This feature only adds its entries, rows and kinds there. The meters with `showback.Prices` come in an earlier stage too (`docs/tenant-costs.md`). Public addresses are built at the same time: only the choice of one in step 5 and `TestAddressInUse` wait for them.
 
-**State:** all steps are built, but for `TestAddressInUse` in `backend/publicips`, which comes with `docs/public-addresses.md`. Until then a platform cannot let in public addresses: the choice reads the table `public_ips`. When both are merged, `backend/vdcnet` should also refuse a network that overlaps a pool of public addresses, whoever lets it in. Today a tenant with such a network keeps the holder of the address from choosing it.
+**State:** all steps are built. `TestAddressInUse` is in `backend/publicips`, for addresses, and in `backend/vdcnet`, for networks. Nobody gets a new network that overlaps a pool of public addresses, whoever lets it in (`TestNetworkInPublicPool`). One that was there before the pool stays, and its tenant keeps the holder of the address from choosing it.
 
 Tests are in `backend/databases` on `apitest` and `k8stest`, unless a package is named.
 

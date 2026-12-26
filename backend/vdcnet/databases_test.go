@@ -192,3 +192,34 @@ func TestAddressInUse(t *testing.T) {
 		t.Errorf("off the list: %v", err)
 	}
 }
+
+// No tenant gets a network with the addresses of a pool of public ones. A database would
+// take its machines for those of whoever has them, or could not let these in.
+func TestNetworkInPublicPool(t *testing.T) {
+	w, _, _ := stage(t)
+	w.exec(t, `INSERT INTO public_ip_pools (id, name, connection_id, network, bridge, tag, cidr, gateway, first, last, rest_hours, created_at, updated_at)
+		VALUES ('p', 'Internet', 'c1', 'vmbr9', 'vmbr9', 0, '203.0.113.0/24', '203.0.113.1', '203.0.113.10', '203.0.113.20', 24, now(), now())`)
+	at, n := place{vdc: "v1", tenant: "acme"}, 0
+	for cidr, ok := range map[string]bool{"203.0.113.0/24": false, "203.0.0.0/16": false, "203.0.113.128/25": false, "203.0.114.0/24": true} {
+		for way, add := range map[string]func(string) error{
+			"its own": func(name string) error {
+				_, err := w.add(at, wishes{name: name, kind: "vxlan", subnet: &subnetWish{cidr: cidr, gateway: first(cidr)}})
+				return err
+			},
+			"a shared one": func(name string) error {
+				_, err := w.add(at, wishes{name: name, kind: "evpn", vdcs: []string{"v1"}, subnet: &subnetWish{cidr: cidr, gateway: first(cidr)}})
+				return err
+			},
+			"one of the provider": func(name string) error {
+				return createNetwork(w.call(t, `{"tenantId": "acme", "name": "`+name+`", "subnet": {"cidr": "`+cidr+`", "gateway": "`+first(cidr)+`"}}`, ""))
+			},
+		} {
+			n++
+			var r *api.Refusal
+			err := add(fmt.Sprint("n", n))
+			if refused := errors.As(err, &r) && r.Status == http.StatusConflict && r.Error() == "This range cannot be used here"; refused == ok || ok && err != nil {
+				t.Errorf("%s with %s: %v", way, cidr, err)
+			}
+		}
+	}
+}
