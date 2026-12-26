@@ -13,8 +13,8 @@ import (
 )
 
 var (
+	braces   = regexp.MustCompile(`\{([^{}]*)\}`)
 	toolName = regexp.MustCompile(`^[a-z]+(_[a-z]+)+$`)
-	hole     = regexp.MustCompile(`\{([^{}]*)\}`)
 	// opening are fields that let somebody in, or put something in the open.
 	opening = []string{"open", "ports", "listeners", "allowed", "sources", "outbound", "publicPool", "publicAddressId"}
 )
@@ -63,7 +63,7 @@ func (t *tool) wrong(others []*tool) (found []string) {
 		say(strings.Contains(place, "{"), "it has no fixed place %s", strings.Trim(place, "{}"))
 		fill(place, false)
 	}
-	for _, part := range hole.FindAllStringSubmatch(e.Path, -1) {
+	for _, part := range braces.FindAllStringSubmatch(e.Path, -1) {
 		say(!places[part[1]], "nothing fills %s", part[0])
 	}
 
@@ -83,7 +83,7 @@ func (t *tool) wrong(others []*tool) (found []string) {
 	q := t.asks
 	say(q.says == "", "its question is empty")
 	target := false
-	for _, m := range hole.FindAllStringSubmatch(q.says, -1) {
+	for _, m := range braces.FindAllStringSubmatch(q.says, -1) {
 		name, isArg := strings.CutPrefix(m[1], "args.")
 		a, known := names[name]
 		target = target || !isArg
@@ -119,7 +119,7 @@ func (t *tool) wrong(others []*tool) (found []string) {
 			filled[place] = true
 		}
 	}
-	for _, part := range hole.FindAllStringSubmatch(look.Path, -1) {
+	for _, part := range braces.FindAllStringSubmatch(look.Path, -1) {
 		say(!filled[part[1]], "nothing fills %s to look", part[0])
 	}
 	return found

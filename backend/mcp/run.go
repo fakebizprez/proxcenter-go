@@ -4,16 +4,20 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"sync"
 	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/once"
 )
 
 const (
-	longestRead = 60 * time.Second
+	longestRead   = 60 * time.Second
+	longestChange = 10 * time.Minute
 
 	perToken = 4 // tools at once
 	forAll   = 32
@@ -65,10 +69,33 @@ func (s *server) call(ctx context.Context, t *tool, raw json.RawMessage) *sdk.Ca
 	if err != nil {
 		return failed("%s", err)
 	}
-	// Reading ends when the client leaves.
-	ctx, stop := context.WithTimeout(v.r.Context(), longestRead)
+	if t.reads() {
+		// Reading ends when the client leaves.
+		ctx, stop := context.WithTimeout(v.r.Context(), longestRead)
+		defer stop()
+		return t.answer(g, s.ask(ctx, v, r.question()))
+	}
+	return s.change(v, t, g, r)
+}
+
+// change sends a change to its route, once, and asks before when it has to. It
+// goes on when the client leaves. Whatever comes back, nothing is sent again or
+// undone: that is for the route.
+func (s *server) change(v *visit, t *tool, g given, r *request) *sdk.CallToolResult {
+	ctx, stop := context.WithTimeout(context.WithoutCancel(v.r.Context()), longestChange)
 	defer stop()
-	return t.answer(g, s.ask(ctx, v, r.question()))
+	ctx, done := audit.WithMCP(ctx, t.name)
+	defer done()
+	if t.asksWith(v.setting) {
+		if first := s.confirmed(ctx, v, t, g, r); first != nil {
+			return first
+		}
+	}
+	q := r.question()
+	if t.keyed() {
+		q.Header = http.Header{once.Header: {g.key}}
+	}
+	return t.answer(g, s.ask(ctx, v, q))
 }
 
 // ask sends a request to its route with the token of the caller.

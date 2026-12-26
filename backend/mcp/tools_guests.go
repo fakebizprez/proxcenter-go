@@ -3,10 +3,13 @@ package mcp
 // ofGuest is the question before a change to a guest: its name, and that its
 // configuration is still the one the person was asked about.
 func ofGuest(says string) *asks {
-	return &asks{look: "vm-config-get", same: []string{"data.digest", "data.name", "data.hostname", "movedTo"}, says: says}
+	return &asks{look: guestEntry, same: []string{"data.digest", "data.name", "data.hostname", "movedTo"}, says: says}
 }
 
-const theGuest = `"{data.name|data.hostname}" ({args.guest})`
+const (
+	guestEntry = "vm-config-get"
+	theGuest   = `"{data.name|data.hostname}" ({args.guest})`
+)
 
 func power(action string) map[string]any { return map[string]any{"action": action} }
 

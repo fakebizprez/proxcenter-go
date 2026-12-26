@@ -22,9 +22,10 @@ const largest = 1 << 20 // bytes of a request
 
 // visit is one request of an agent.
 type visit struct {
-	r      *http.Request
-	secret string
-	caller principal.Principal
+	r       *http.Request
+	secret  string
+	caller  principal.Principal
+	setting setting // once offered has read it
 }
 
 type visitKey struct{}

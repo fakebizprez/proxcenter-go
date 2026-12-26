@@ -140,7 +140,7 @@ func refusal(a *api.Answered, hide []string) string {
 	}
 	reason, _ = conceal(reason, hide).(string)
 	reason = cmp.Or(visible(audit.HidePassword(strings.Join(strings.Fields(reason), " "))), http.StatusText(a.Status))
-	text := fmt.Sprintf("HTTP %d: %s", a.Status, short(reason))
+	text := fmt.Sprintf("HTTP %d: %s", a.Status, cut(reason, longestReason))
 	if len(rest) > 0 {
 		if more := show(rest, hide); len(more) <= longestReason {
 			text += " " + more
@@ -149,10 +149,10 @@ func refusal(a *api.Answered, hide []string) string {
 	return text
 }
 
-// short cuts what is too long for an error.
-func short(s string) string {
-	if r := []rune(s); len(r) > longestReason {
-		return string(r[:longestReason]) + "…"
+// cut keeps the first characters of a text that is too long.
+func cut(s string, longest int) string {
+	if r := []rune(s); len(r) > longest {
+		return string(r[:longest]) + "…"
 	}
 	return s
 }

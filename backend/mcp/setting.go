@@ -164,8 +164,11 @@ func (s *server) offered(ctx context.Context, v *visit) (map[string]bool, error)
 	if err != nil {
 		return nil, err
 	}
+	if v.setting, err = settingOf(ctx, s.DB, v.caller.TokenID); err != nil {
+		return nil, err
+	}
 	for _, t := range tools {
-		out[t.name] = out[t.name] && t.reads()
+		out[t.name] = out[t.name] && (t.reads() || v.setting.Changes)
 	}
 	return out, nil
 }
