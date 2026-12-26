@@ -78,7 +78,7 @@ func TestWallTools(t *testing.T) {
 	now := set(map[string]any{"own_addresses_only": true, "extra_addresses": []any{map[string]any{"card": "net0", "address": "10.0.0.9", "note": "shared"}}},
 		`Change the walls of "web" (`+web+`). Held to its own addresses: yes. Extra addresses: [{"address":"10.0.0.9","card":"net0","note":"shared"}]. Outbound traffic blocked: no change asked for. Name servers: no change asked for. What it may reach all the same: no change asked for. `+
 			`What is done: ["net0 may send only from 10.0.0.3, 10.0.0.9.","The firewall of the guest goes on. What comes in stays as open as it is.","The filter for addresses goes on."]. What else takes effect: [].`)
-	if now["state"] != "held" || fmt.Sprint(now["spoofing"]) != "map[extra:[map[address:10.0.0.9 card:net0 note:shared]] on:true]" {
+	if now["state"] != "held" || fmt.Sprint(now["spoofing"]) != "map[extra:[map[address:10.0.0.9 card:net0 note:shared]] on:true state:held]" {
 		t.Errorf("held: %v", now)
 	}
 	if to := (lab.Packet{VMID: 100, From: "10.0.0.7", To: "192.0.2.1", Proto: "tcp", Port: 443}); w.one.Leaves(to) != lab.None {
@@ -132,7 +132,7 @@ func TestWallTools(t *testing.T) {
 	a = w.agent(secret)
 	if now = set(map[string]any{"own_addresses_only": false},
 		`Change the walls of "web" (`+web+`). Held to its own addresses: no. Extra addresses: no change asked for. Outbound traffic blocked: no change asked for. Name servers: no change asked for. What it may reach all the same: no change asked for. `+
-			`What is done: ["net0 may send from every address again.","The firewall of the guest goes off, as it was before.","These extra addresses are given up: 10.0.0.9 at net0 (shared)."]. What else takes effect: [].`); fmt.Sprint(now["spoofing"]) != "map[extra:[] on:false]" {
+			`What is done: ["net0 may send from every address again.","The firewall of the guest goes off, as it was before.","These extra addresses are given up: 10.0.0.9 at net0 (shared)."]. What else takes effect: [].`); fmt.Sprint(now["spoofing"]) != "map[extra:[] on:false state:open]" {
 		t.Errorf("the provider switches it off: %v", now["spoofing"])
 	}
 

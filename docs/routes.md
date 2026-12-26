@@ -30,7 +30,7 @@ These have no route of Node beside them:
 
 Node has nothing like these:
 
-- `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, see `docs/guest-walls.md`. The GET takes an order in its query, such as `?outbound.blocked=true`, and says what that would do. Like the PUT it needs `vm.walls` then
+- `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, see `docs/guest-walls.md`. The GET takes an order in its query, such as `?outbound.blocked=true`, and says what that would do. Like the PUT it needs `vm.walls` then, but for the short `?outbound=blocked` and `?outbound=open`
 - `vdcs/{id}/walls`: GET, the walls of the guests of a virtual datacenter
 - `admin/vdcs/{id}/walls`: GET, PUT, the same for the provider, with the switch for new guests and the go-ahead after an import
 - `vdcs/{id}/costs` and `vdcs/{id}/costs/export`: GET, with `costs.view` over the whole vDC. The provider needs `admin.settings.view` and `reports.view`. `vdcs/{id}/costs/budget`: PUT, for a tenant with `costs.manage`. See `docs/tenant-costs.md`
