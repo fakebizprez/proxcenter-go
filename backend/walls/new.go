@@ -347,21 +347,34 @@ func (w *work) replace(ctx context.Context) error {
 	return w.stored(ctx)
 }
 
-// note writes the audit row of what was done without a person asking for it. The
-// tenant of the network sees what the job did.
+// note writes the audit row of what was done without a person asking for it. What the
+// job did is in the log of whoever has the guest.
 func (w *work) note(ctx context.Context, action string, changes []string) error {
 	if !w.changed {
 		return nil
 	}
-	tenant := ""
-	for _, card := range marked.Cards(w.Config) {
-		if n := w.nets.of(w.Config, card); n != nil && w.byJob {
-			tenant = n.Tenant
-		}
+	tenant, unknown := "", error(nil)
+	if w.byJob {
+		tenant, unknown = w.home(ctx)
 	}
 	_, err := w.k.Audit.Record(ctx, audit.Entry{Action: action, Category: "firewall", Tenant: tenant, ResourceType: w.g.Kind, ResourceID: w.g.number(), ResourceName: nameIn(w.g.Kind, w.Config),
 		Details: map[string]any{"connectionId": w.g.Conn.ID, "node": w.g.Node, "changes": changes}})
-	return err
+	return errors.Join(err, unknown)
+}
+
+// home returns the tenant whose virtual datacenter has the guest in its pool, or "" for a
+// guest of the provider. The networks of the guest do not say it: a machine of a balancer
+// is on that of a tenant, who is to hear nothing of it.
+func (w *work) home(ctx context.Context) (tenant string, err error) {
+	there, err := w.census(ctx, w.g.Conn)
+	if err != nil {
+		return "", err
+	}
+	err = w.k.DB.QueryRow(ctx, `SELECT tenant_id FROM vdcs WHERE connection_id = $1 AND pve_pool_name = $2`, w.g.Conn.ID, there.guests[w.g.VMID].Pool).Scan(&tenant)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return tenant, err
 }
 
 // Room is for ipam.Pool: an address is given out only when nobody else may use it

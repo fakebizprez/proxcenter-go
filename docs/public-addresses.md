@@ -173,7 +173,7 @@ The job reads the cards that are attached too. It writes only when something is 
 
 ## For balancers
 
-`backend/balancers` calls Go functions, because its machines belong to no person. They check no permission: the calling route has done that. Each writes its audit row in the same transaction as its rows, with `audit.RecordTx`. That finds the log of the server in the context, where requests and background work have it. Without a request behind it, the row is in the log of the tenant. It names the owner and never the machine.
+`backend/balancers` calls Go functions, because its machines belong to no person. They check no permission: the calling route has done that. Each writes its audit row in the same transaction as its rows, with `audit.RecordTx`. That finds the log of the server in the context, where requests and background work have it. The row is in the log of the tenant, also without a request behind it. It names the owner and never the machine.
 
 ```go
 type Owner struct{ Kind, ID string }             // {"balancer", id}
@@ -257,6 +257,10 @@ Elsewhere the app says that a guest with an address cannot move to another vDC, 
 - The provider can do the same for any vDC. Pools need `admin.settings.view` to look and `admin.settings.vdcs` to change, as vDCs do. A new look at the cluster counts as a change.
 - A tenant needs no right on the firewall for this. The openings are its rules. Who has `vm.firewall` (`docs/portal.md`) can write other rules of the guest, but never touch ours or write our mark.
 - API tokens: own entries as in `docs/mcp.md`, with the scopes `publicips:read` and `publicips:write`. Attaching and detaching by token also need `vms:write`. Their entries have `otherPermissions: ["vm.config.nic"]`, so the maker of the token is checked for that on each call too. AI agents have `list_public_ips`, `reserve_public_ip`, `assign_public_ip`, `take_off_public_ip` and `release_public_ip`. The last three ask first. `assign_public_ip` looks with `plan`, so its question names what else happens, and it sends the `seen` of that answer. It also changes the ports of an address that is on the guest already.
+
+Every change of an address is in the audit log of its tenant. When the provider makes it, the row says who it was, but has no IP address and no browser, and the log of the provider has a row of its own (`Log.RecordFor` in `backend/audit`). What the cluster said when an address was settled is only in the log of the provider.
+
+When the cluster does not answer, or answers with an error, a tenant gets 503 `CLUSTER_AWAY` and nothing of its words (`Call.Quiet` in `backend/api`), because they can name a node. The provider reads them as they are.
 
 ## What is stored
 

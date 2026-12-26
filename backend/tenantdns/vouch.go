@@ -59,7 +59,7 @@ func vouchZone(c *api.Call) error {
 		return err
 	}
 	// One that was there before was given away with its records.
-	d.note("vouch", z, map[string]any{"reason": in.Reason, "existed": existed})
+	d.note("vouch", z, map[string]any{reason: in.Reason, "existed": existed})
 	return d.answer(http.StatusCreated, z.ID)
 }
 

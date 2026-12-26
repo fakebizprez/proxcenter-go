@@ -421,7 +421,7 @@ func TestWhoAttaches(t *testing.T) {
 		s.until(id, "held")
 	}
 	if got := one[string](s, `SELECT string_agg(DISTINCT concat_ws(' ', action, tenant_id, user_id, status, resource_name, details->>'vmid', details->>'card', details->>'vdc'), ', ') FROM audit_logs WHERE resource_type = 'public_ip' AND action IN ('attach', 'detach') AND user_id IN ('paul', 'root') AND status = 'success'`); got !=
-		"attach acme paul success 203.0.113.10 100 net1 Shop, attach default root success 203.0.113.10 100 net1 Shop, detach acme paul success 203.0.113.10 100 net1 Shop, detach default root success 203.0.113.10 100 net1 Shop" {
+		"attach acme paul success 203.0.113.10 100 net1 Shop, attach acme root success 203.0.113.10 100 net1 Shop, attach default root success 203.0.113.10 100 net1 Shop, detach acme paul success 203.0.113.10 100 net1 Shop, detach acme root success 203.0.113.10 100 net1 Shop, detach default root success 203.0.113.10 100 net1 Shop" {
 		t.Errorf("the log has %s", got)
 	}
 

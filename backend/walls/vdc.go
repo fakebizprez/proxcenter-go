@@ -29,6 +29,8 @@ const (
 	settle  = "admin.settings.vdcs"
 )
 
+var errNoVDC = api.Refuse(http.StatusNotFound, "vDC not found")
+
 // listing is the list of a vDC.
 type listing struct {
 	ID        string      `json:"id"`
@@ -168,6 +170,9 @@ func (r *row) fill(v *guestView, online, featured bool) {
 // one guest is enough to see that one.
 func (d *desk) ownList(c *api.Call) error {
 	p, err := vdc.Own(c)
+	if p.Tenant != c.Caller.Tenant && p.ID != "" {
+		return errNoVDC // whether somebody else has one is nobody's business
+	}
 	if err != nil {
 		return err
 	}
@@ -218,7 +223,7 @@ func (d *desk) provided(c *api.Call) (p vdc.Place, there census, err error) {
 		return p, there, err
 	}
 	if p, err = vdc.ByID(c.Context(), c.DB, c.Param("id")); err == nil && p.Gone {
-		err = api.Refuse(http.StatusNotFound, "vDC not found")
+		err = errNoVDC
 	}
 	if err != nil {
 		return p, there, err

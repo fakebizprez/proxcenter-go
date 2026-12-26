@@ -155,6 +155,7 @@ Both send their requests through `Kit.Ask` (`docs/mcp.md`), and set the header i
 
 - Nobody gets a new right. The route makes its own checks when it runs. The new ones of a virtual datacenter do that with `May` of `backend/vdc`.
 - A stored answer goes only to the same caller in the same tenant, who must be signed in or have a valid token, and must still hold `Right`. Otherwise it is 403. The same goes for every other word about an earlier request.
+- `Right` counts anywhere in the tenant. So somebody whose role was moved from one virtual datacenter to another still gets the stored answer to an earlier request about the first one, while the key is kept. That is accepted: it is their own answer, nobody else gets it, nothing is done again, and no such answer has a secret.
 - The audit log gets the row of the request that ran. A repeated answer changed nothing and gets none. The refusals 409 and 422 show as failures. A token gets its usual row for each request.
 
 ## Cleaning up

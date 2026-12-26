@@ -26,8 +26,8 @@ func (e *engine) settleAddress(c *api.Call) error {
 	}
 	c.R = c.R.WithContext(context.WithoutCancel(c.Context()))
 	ctx, id := c.Context(), c.Param("ipId")
-	var vdc, address string
-	err := c.DB.QueryRow(ctx, `SELECT vdc_id, address FROM public_ips WHERE id = $1 AND pool_id = $2 AND given_back_at IS NULL`, id, c.Param("id")).Scan(&vdc, &address)
+	var vdc, tenant, address string
+	err := c.DB.QueryRow(ctx, `SELECT vdc_id, tenant_id, address FROM public_ips WHERE id = $1 AND pool_id = $2 AND given_back_at IS NULL`, id, c.Param("id")).Scan(&vdc, &tenant, &address)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return errNoAddress
 	}
@@ -41,7 +41,7 @@ func (e *engine) settleAddress(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	said := []object{}
+	said, seen := []object{}, []object{}
 	for _, p := range cards {
 		if p.Busy {
 			return errBusy
@@ -50,7 +50,8 @@ func (e *engine) settleAddress(c *api.Call) error {
 		if err != nil {
 			return err
 		}
-		said = append(said, object{"type": p.Kind, "vmid": p.VMID, "guest": p.Name, "card": p.Card, "state": p.State, "cluster": now})
+		said = append(said, object{"type": p.Kind, "vmid": p.VMID, "guest": p.Name, "card": p.Card, "state": p.State})
+		seen = append(seen, object{"vmid": p.VMID, "cluster": now})
 	}
 	if err := c.Tx(func(tx pgx.Tx) error {
 		if err := lock(ctx, tx, id); err != nil {
@@ -72,8 +73,8 @@ func (e *engine) settleAddress(c *api.Call) error {
 		if _, err := tx.Exec(ctx, `UPDATE public_ips SET problem = '' WHERE id = $1`, id); err != nil {
 			return err
 		}
-		_, err := c.Audit.RecordTx(ctx, tx, audit.Entry{Action: "settle", Category: "sdn", ResourceType: "public_ip", ResourceID: id, ResourceName: address, Details: object{"vdcId": vdc, "guests": said}})
-		return err
+		// What the cluster said can name a node, and is for the provider.
+		return c.Audit.RecordFor(ctx, tx, tenant, audit.Entry{Action: "settle", Category: "sdn", ResourceType: "public_ip", ResourceID: id, ResourceName: address, Details: object{"vdcId": vdc, "guests": said, "seen": seen}}, "seen")
 	}); err != nil {
 		return err
 	}

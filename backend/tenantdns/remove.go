@@ -2,7 +2,6 @@ package tenantdns
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"slices"
 	"time"
@@ -107,9 +106,9 @@ func forget(ctx context.Context, k *api.Kit, z zone) error {
 		if err := alone(ctx, tx); err != nil {
 			return err
 		}
-		var tenant string
-		if err := tx.QueryRow(ctx, `SELECT tenant_id FROM vdcs WHERE id = $1`, z.VDC).Scan(&tenant); err != nil {
-			return fmt.Errorf("look up the tenant of a DNS zone: %w", err)
+		tenant, err := z.tenant(ctx, tx)
+		if err != nil {
+			return err
 		}
 		s, err := serverByID(ctx, tx, z.Server)
 		if err != nil {
@@ -132,8 +131,7 @@ func forget(ctx context.Context, k *api.Kit, z zone) error {
 			}
 			more["heldUntil"] = until
 		}
-		_, err = k.Audit.RecordTx(ctx, tx, z.entry("delete", tenant, more))
-		return err
+		return k.Audit.RecordFor(ctx, tx, tenant, z.entry("delete", tenant, more))
 	})
 }
 
@@ -156,7 +154,7 @@ func endHold(c *api.Call) error {
 		return missing("name that is held")
 	}
 	tenant = ended[0]
-	if _, err := c.Audit.Record(c.Context(), audit.Entry{Action: "release", Category: "dns", ResourceType: "dns_zone", ResourceName: name, Details: map[string]any{"tenantId": tenant}}); err != nil {
+	if err := c.Audit.RecordFor(c.Context(), c.DB, tenant, audit.Entry{Action: "release", Category: "dns", ResourceType: "dns_zone", ResourceName: name, Details: map[string]any{"tenantId": tenant}}); err != nil {
 		c.Log.Error("cannot write the audit row of a name that was held", "name", name, "error", err)
 	}
 	return c.JSON(http.StatusOK, map[string]any{"success": true})
