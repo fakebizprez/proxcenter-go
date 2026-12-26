@@ -56,7 +56,7 @@ func (w *work) wanted(ctx context.Context) (p plan, err error) {
 	if p.mark == w.Wanted {
 		return p, nil
 	}
-	tag, err := w.DB.Exec(ctx, `UPDATE balancers SET wanted = $2 WHERE id = $1 AND version = $3`, w.ID, p.mark, w.balancer.Version)
+	tag, err := w.DB.Exec(ctx, `UPDATE balancers SET wanted = $2 WHERE id = $1 AND changed = $3`, w.ID, p.mark, w.Changed)
 	if err == nil && tag.RowsAffected() == 0 {
 		err = errors.New("Somebody has changed the balancer meanwhile")
 	}

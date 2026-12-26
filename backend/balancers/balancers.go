@@ -15,17 +15,21 @@
 //   - routes.go has what a tenant sees and asks for, and store.go the rows
 //   - make.go has the run that makes a balancer. work.go is what every piece of work needs,
 //     configure.go gives the machines their files, and watch.go looks at them
+//   - change.go brings changes to the machines, and job.go those that a machine could not
+//     take at once
 //   - certificates.go has the certificates of a tenant
 //   - provider.go is what the provider sees of all balancers
 package balancers
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/once"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
 
@@ -65,7 +69,12 @@ func Register(k *api.Kit) {
 				return once.Thing{Kind: "load balancer", Name: body.String("name")}
 			}}},
 	})
-	k.Path(mine+"/{balancer}", map[string]api.Route{"GET": {Do: in(view, showBalancer)}})
+	k.Path(mine+"/{balancer}", map[string]api.Route{
+		"GET": {Do: in(view, showBalancer)},
+		"PUT": {Do: in(manage, changeBalancer), Audit: row("balancer", "balancer")},
+	})
+	k.Path(mine+"/{balancer}/health", map[string]api.Route{"GET": {Do: in(view, showHealth)}})
+	k.Background(newJob(k).run)
 	k.Path(mine+"/{balancer}/continue", map[string]api.Route{"POST": {Do: in(manage, goOn), Audit: row("balancer", "balancer")}})
 	const every = "/api/v1/admin/balancers"
 	k.Path(every, map[string]api.Route{"GET": {Do: provider(seesSettings, listAll)}})
@@ -90,6 +99,19 @@ func in(permission string, do func(*api.Call, vdc.Place) error) func(*api.Call) 
 		if err != nil {
 			return err
 		}
-		return do(c, home)
+		return quietly(c, do(c, home))
 	}
+}
+
+var errAway = refuse(http.StatusServiceUnavailable, "CLUSTER_AWAY", "The cluster does not answer at the moment, so nothing was changed. Try again later.")
+
+// quietly keeps the words of Proxmox from a tenant. They could name a node.
+func quietly(c *api.Call, err error) error {
+	var said *proxmox.StatusError
+	var lost *proxmox.ConnError
+	if !errors.As(err, &said) && !errors.As(err, &lost) {
+		return err
+	}
+	c.Log.Error("a request about a balancer failed", "path", c.R.URL.Path, "error", err)
+	return errAway
 }

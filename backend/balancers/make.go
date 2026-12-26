@@ -39,6 +39,7 @@ const (
 var makeSteps = []k8sruns.Step{{Key: stepAddresses, Title: "Addresses"}, {Key: stepMachines, Title: "Machines"}, {Key: stepStart, Title: "Start"}, {Key: stepConfigure, Title: "Configuration"}}
 
 func addMaking(k *api.Kit) {
+	addChanging(k)
 	k8sruns.Of(k).Add(makeRun, k8sruns.Kind{Do: makeBalancer, Resumes: true, Row: rowOf("create")})
 }
 

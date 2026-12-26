@@ -45,6 +45,7 @@ type balancer struct {
 	Machines                   int
 	Listeners                  []listener
 	Version                    int
+	Changed                    int    // the version in which the listeners were changed last
 	Wanted                     string // stands for what the machines are to run, see plan
 	Corners                    [2]corner
 	State, Problem             string
@@ -54,7 +55,7 @@ type balancer struct {
 	DeletingAt                 *time.Time
 }
 
-const balancerColumns = `b.id, b.vdc_id, b.network_id, b.public_ip_id, b.name, b.note, b.size, b.machines, b.listeners, b.version, b.wanted, b.address_a, b.address_b, b.mac_a, b.mac_b, b.state, b.problem, b.seen, b.run_id, b.checked_at, b.served_at, b.deleting_at`
+const balancerColumns = `b.id, b.vdc_id, b.network_id, b.public_ip_id, b.name, b.note, b.size, b.machines, b.listeners, b.version, b.changed, b.wanted, b.address_a, b.address_b, b.mac_a, b.mac_b, b.state, b.problem, b.seen, b.run_id, b.checked_at, b.served_at, b.deleting_at`
 
 // balancersOf reads the balancers that the rest of a query leaves.
 func balancersOf(ctx context.Context, db authz.Querier, rest string, args ...any) ([]balancer, error) {
@@ -64,7 +65,7 @@ func balancersOf(ctx context.Context, db authz.Querier, rest string, args ...any
 	}
 	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (b balancer, err error) {
 		var at [2]string
-		if err := row.Scan(&b.ID, &b.VDC, &b.Network, &b.PublicIP, &b.Name, &b.Note, &b.Size, &b.Machines, &b.Listeners, &b.Version, &b.Wanted, &at[0], &at[1], &b.Corners[0].MAC, &b.Corners[1].MAC,
+		if err := row.Scan(&b.ID, &b.VDC, &b.Network, &b.PublicIP, &b.Name, &b.Note, &b.Size, &b.Machines, &b.Listeners, &b.Version, &b.Changed, &b.Wanted, &at[0], &at[1], &b.Corners[0].MAC, &b.Corners[1].MAC,
 			&b.State, &b.Problem, &b.Seen, &b.Run, &b.CheckedAt, &b.ServedAt, &b.DeletingAt); err != nil {
 			return b, err
 		}

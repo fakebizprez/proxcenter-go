@@ -41,7 +41,7 @@ A balancer must never become a way into the network of the provider. So a target
 
 A guest of another vDC, one without a card in the network, one that the caller does not see and one that does not exist get the same 400. Names are not accepted, so nothing looks one up. The network needs a subnet whose addresses ProxCenter manages, a `/29` or larger, with two free ones. It may not overlap the public network or a range that `k8s.Blocked` refuses.
 
-The rules are checked when somebody saves, and again each time the configuration is built. Then a target that breaks one is left out. One whose guest cannot be read stays, because its node may only be off. When the list of guests cannot be read, nothing is built.
+The rules are checked when somebody saves, and again each time the configuration is built. Then a target that breaks one is left out. One whose guest cannot be read stays, because its node may only be off. That holds for saving too, when the guest was a target before: otherwise nobody could change anything while a node is off. When the list of guests cannot be read, nothing is built.
 
 A target keeps its number while it is the same guest or the same address. Another guest or another address under an old identifier gets a new number. The firewall of Proxmox is the second wall: a machine can open connections only to that subnet, through its private card.
 
@@ -123,9 +123,19 @@ A change goes to the machine without the public address first:
 
 Steps 3 to 5 are one script in the machine, so a server that stops in between leaves no half change. A lock in the machine keeps a second script out while one works, such as one whose answer was lost.
 
+**A machine that does not answer** does not hold the other one up. The change goes to the one that answers, the run ends as failed, and the job brings it to the other later. **A machine that refuses a file** stops the change: the other one keeps what it has, and nobody sends that file again but a person.
+
+**One piece of work at a time.** A run holds the lock `balancer:<id>`, and whoever changes a machine also holds the row of the balancer (`holder`, `beat`, `lease.Hold`). The job does not begin while a run is there. A run waits for the job.
+
+**What stands for a plan.** What the machines are to run is worked out anew each time, and compared by its values: listeners, targets with their addresses, size, and the SHA-256 of the certificates. So a newer version of ProxCenter that writes the same values in another way sends nothing by itself. A new name or a note changes no machine, and what GET shows can be sent back as it is.
+
+**The machine is read before each command.** One with another mark, name or identifier gets none.
+
 ## States and the job
 
 `building`, `serving`, `changing`, `degraded` (one of two machines serves), `waiting` (the last change is not in yet, the one before serves), `down`, `unknown` (Proxmox does not answer), `failed` (the work stopped, with its step) and `deleting`.
+
+While somebody works on a balancer, it shows `building`, `changing` or `deleting`. When its making stopped, it is `failed`. A change that stopped leaves what is really there: `waiting`, or `degraded` when one of two machines has it. Until it serves for the first time, it cannot be changed, only continued or deleted.
 
 A job (lease `balancers`) sends each machine one command a minute that only reads: the SHA-256 of the files, what HAProxy says it runs, who has the address, and the state of each target. It changes something in two cases only, and both finish what a person asked for:
 
@@ -138,15 +148,15 @@ Everything else is shown with a button: a machine that is off or gone, a file th
 
 ## Routes
 
-`V` is `/api/v1/vdcs/{id}/balancers`, `C` is `/api/v1/vdcs/{id}/balancer-certificates` and `A` is `/api/v1/admin`. Certificates and limits are not below `balancers`, because Go's `ServeMux` refuses `certificates/{certificate}` beside `{balancer}/health`, and `limits/{vdc}` beside `{balancer}/start`. Answers are in `data`. An old `version` and a second work on the same balancer get 409. POST `V` and POST `C` take an `Idempotency-Key` (`docs/safe-retries.md`).
+`V` is `/api/v1/vdcs/{id}/balancers`, `C` is `/api/v1/vdcs/{id}/balancer-certificates` and `A` is `/api/v1/admin`. Certificates and limits are not below `balancers`, because Go's `ServeMux` refuses `certificates/{certificate}` beside `{balancer}/health`, and `limits/{vdc}` beside `{balancer}/start`. Answers are in `data`. An old `version` gets 409 `CHANGED`, a second work on the same balancer 409 `BUSY`, and one that never served 409 `NOT_MADE`. When the cluster does not answer, a tenant gets 503 `CLUSTER_AWAY` and nothing of its words. POST `V` and POST `C` take an `Idempotency-Key` (`docs/safe-retries.md`).
 
 | Route | Who | |
 |---|---|---|
 | GET `V` | `balancer.view` | `{"balancers": […], "limit": 3, "sizes": […], "networks": […], "offered": true, "why": ""}` |
 | POST `V` | `balancer.manage` | `{"name", "networkId", "publicPool", "machines": 2, "size": "small", "listeners": […]}`, or `publicAddressId` instead of `publicPool`. 202 with the balancer |
 | GET, PUT, DELETE `V/{balancer}` | view, manage | PUT takes `{"version", "name", "note", "listeners"}` and never touches machines. DELETE takes the name typed again. Both 202 |
-| GET `V/{balancer}/health` | `balancer.view` | the targets, asked now, at most every ten seconds |
-| POST `V/{balancer}/renew`, `/continue` | `balancer.manage` | `{"size", "machines"}`, or nothing. 202 |
+| GET `V/{balancer}/health` | `balancer.view` | the state and the targets, asked now, at most every ten seconds |
+| POST `V/{balancer}/renew`, `/continue` | `balancer.manage` | `{"size", "machines"}`, or nothing. 202. `/continue` lets work go on that stopped |
 | GET, POST `C` | view, manage | `{"name", "certificate", "chain", "key"}`. No answer ever has a key |
 | PUT, DELETE `C/{certificate}` | `balancer.manage` | new content for all its listeners. 409 for a deletion while one uses it |
 | GET `A/balancers`, `A/balancers/{balancer}` | provider, `admin.settings.view` | all with their machines in `guests`, and for one the `log` of its last work, `?after=` a line |
@@ -234,7 +244,7 @@ No code of ProxCloud is copied. Its comments and drills taught this: systemd cal
 
 First comes the groundwork of `docs/self-service.md`: the permissions with their roles, the scopes and the second list for tokens, `ourPermissions`, `backend/once`, `vdc.May`, `vdc.Uses`, and runs that their own package shows. `TestOwnKinds` in `backend/k8sruns` is about the last: no route finds such a run, neither for an administrator of the tenant nor for a token under the older names, and its end is one row in the log of its tenant, without the raw words. This feature only adds its entries, rows and kinds there. Then come `backend/walls`, `backend/publicips` and the meters. Tests are in `backend/balancers`, on `apitest` and `harness/lab`, unless a package is named.
 
-**State:** steps 1 to 7 are built, against the stand-in. The files and scripts also with the real HAProxy and keepalived of Ubuntu 24.04 in a sandbox.
+**State:** steps 1 to 8 are built, against the stand-in. The files and scripts also with the real HAProxy and keepalived of Ubuntu 24.04 in a sandbox.
 
 1. **The file.** `TestConfig` with stored examples of each protocol. `FuzzConfig`: whatever is in a text field, the lines and words stay the same. `TestRealPrograms` gives the examples to `haproxy -c` and `keepalived -t`, and is skipped where they are not installed.
 2. **Targets.** `TestTargets`: a guest of a neighbor, a number nobody has, a used number with another MAC, no card, the gateway, the edges, a balancer's own address, outside, special ranges, an overlap with the public network.
@@ -243,7 +253,7 @@ First comes the groundwork of `docs/self-service.md`: the permissions with their
 5. **Template.** `TestPrepare`: a second one replaces the first, no internet, a template of the provider that stays. `TestPrepareLostAnswers`: one machine, whatever answer is lost. `TestRealTemplate`: our scripts in a sandbox, and nobody can sign in afterwards. `TestSnippetCommands` in `backend/nodessh` gets one more name.
 6. **Make.** `TestCreate`: one and two machines, an address from a pool and one that the vDC holds, and what the firewall lets in and out. `TestCreateRefuses`. `TestCardsAreHeld`: each card sends only from its own address, also when walls are off for the vDC, and a held guest with DHCP cannot pass for the peer. `TestCreateLostAnswer` with `Trouble.Lost` at each change, and `TestCreateGoesOn`. `TestCreateFromOwnTemplate`: nothing of a template of the provider comes along. `TestLastPlace`: two requests, one place.
 7. **Who.** `TestProviderSees`. `TestWho`: each tenant role, a right on the pool of the vDC, a right on one guest, another tenant, the provider. Also a balancer, a certificate, a network, a public address and a pool of another vDC, in the path and in the body. `TestNothingShows` in `backend/server`: it asks every route that reads, on the whole server, and no answer names a machine, its number or its pool to the tenant. No console and no other route reaches one by its number, and what the vDC uses stays the same. `TestRunsInTheLog`: the end of a run is in the log of the tenant, also when the provider started it, without a word of Proxmox, and `k8s/runs` has none of the runs.
-8. **Change.** `TestChange`, `TestRefusedConfig` (the old file is back, the other machine untouched), `TestWaits` (a silent agent, then the job).
+8. **Change.** `TestChange`: the machine without the address comes first, and no port is closed on which HAProxy listens. `TestChangeTogether`, `TestRefusedConfig` (the old file is back, the other machine untouched), `TestWaits` (a silent agent and a node that is off, then the job), `TestChangeAfterCrash`, `TestHealth`, and `TestForeignMachine`: another machine with the number gets no command. The job is there from this step on, for looking and for what is not in yet.
 9. **Certificates.** `TestCertificates`: a wrong key, a broken chain, an ended one, new content while it serves, and a stored listener that names one of another vDC. `TestNoKeyLeaks`: answers, logs, audit rows, commands and runs.
 10. **Job.** `TestFollowsTargets`, `TestOnlyShows` (a machine that is off, a changed file, two holders, and nothing sent), `TestAlerts`.
 11. **Renew.** `TestRenew`: one, two, another size, and at each moment one machine has the address. `TestOldNodeComesBack`.

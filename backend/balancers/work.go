@@ -34,6 +34,8 @@ type work struct {
 
 	run *k8sruns.Run // nil for the job
 	in  *field       // see field
+	// gave says that a machine got something since somebody looked.
+	gave bool
 }
 
 // openWork reads a balancer with everything around it.
@@ -66,7 +68,7 @@ func workOf(r *k8sruns.Run) (w *work, ctx context.Context, done func(), err erro
 	}
 	var free func()
 	if err := r.Until(2*lease.Stale, pause, "Other work on the balancer did not end", func() (ok bool, err error) {
-		ctx, free, ok, err = hold(r.Through(), r.Kit, id)
+		ctx, free, ok, err = hold(r.Through(), r.Kit, id, "")
 		return ok, err
 	}); err != nil {
 		return nil, nil, nil, err
@@ -90,10 +92,11 @@ func workOf(r *k8sruns.Run) (w *work, ctx context.Context, done func(), err erro
 }
 
 // hold keeps a balancer for one piece of work until free is called. ok is false while
-// somebody else has it. The context ends when the row is not held any more.
-func hold(ctx context.Context, k *api.Kit, id string) (held context.Context, free func(), ok bool, err error) {
+// somebody else has it, or a condition in more is not met. The context ends when the row is
+// not held any more.
+func hold(ctx context.Context, k *api.Kit, id, more string) (held context.Context, free func(), ok bool, err error) {
 	holder, at := lease.Name(k.Getenv), now()
-	tag, err := k.DB.Exec(ctx, `UPDATE balancers SET holder = $2, beat = $3 WHERE id = $1 AND (holder = '' OR beat IS NULL OR beat < $4)`, id, holder, at, at.Add(-lease.Stale))
+	tag, err := k.DB.Exec(ctx, `UPDATE balancers SET holder = $2, beat = $3 WHERE id = $1 AND (holder = '' OR beat IS NULL OR beat < $4)`+more, id, holder, at, at.Add(-lease.Stale))
 	if err != nil {
 		return nil, nil, false, fmt.Errorf("hold a balancer: %w", err)
 	}

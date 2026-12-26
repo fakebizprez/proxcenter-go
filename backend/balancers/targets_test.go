@@ -95,6 +95,15 @@ func TestTargets(t *testing.T) {
 	if _, err := settle("ann", target{Port: 80, Weight: 1}); err == nil {
 		t.Error("nothing is a target")
 	}
+
+	// Its node is off. It stays, and cannot be chosen anew.
+	s.lab.Power("pve1", false)
+	if got, err := settle("ann", got); err != nil || got.Address != ip("10.0.0.11") || got.MAC != webMAC {
+		t.Errorf("a target whose guest cannot be read: %+v, %v", got, err)
+	}
+	if _, err := settle("ann", guest(105)); err == nil {
+		t.Error("a guest that cannot be read is a new target")
+	}
 }
 
 // The network of a balancer must be one of the vDC whose addresses are managed.

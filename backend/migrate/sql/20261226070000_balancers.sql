@@ -64,7 +64,7 @@ CREATE TABLE "balancer_templates" (
 CREATE INDEX "balancer_templates_connection_id_idx" ON "balancer_templates"("connection_id");
 
 -- listeners is what the tenant asked for, with the addresses of the targets when it was
--- saved. wanted stands for what the machines are to run, worked out from that, and is empty
+-- saved, and changed the version in which that was. wanted stands for what the machines are to run, worked out from that, and is empty
 -- until somebody has done so. The two private addresses are kept as long as the balancer,
 -- also with one machine. public_ip_id is a row of public_ips. seen is what somebody saw
 -- last, and run_id the last work on it, a row of k8s_runs. holder and beat are those of
@@ -80,6 +80,7 @@ CREATE TABLE "balancers" (
     "machines" INTEGER NOT NULL,
     "listeners" JSONB NOT NULL,
     "version" INTEGER NOT NULL DEFAULT 1,
+    "changed" INTEGER NOT NULL DEFAULT 1,
     "wanted" TEXT NOT NULL DEFAULT '',
     "address_a" TEXT NOT NULL DEFAULT '',
     "address_b" TEXT NOT NULL DEFAULT '',

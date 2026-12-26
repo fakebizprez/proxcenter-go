@@ -248,7 +248,8 @@ func (f *field) of(vmid int, mac string) (given, bool) {
 
 // settle checks a target that somebody saves, and gives a guest its address. A guest
 // that was chosen before keeps its card, so a new guest with the same number is not
-// the target.
+// the target. It also stays while it cannot be read, because its node may only be off, and
+// then somebody may want to change just the others.
 func (f *field) settle(c *api.Call, t *target) error {
 	if t.VMID == 0 {
 		t.MAC = ""
@@ -271,10 +272,10 @@ func (f *field) settle(c *api.Call, t *target) error {
 		return errNoGuest
 	}
 	is, err := f.has(c.Context(), g, own.MAC)
-	if err != nil {
+	if err != nil && t.MAC == "" {
 		return err
 	}
-	if !is {
+	if err == nil && !is {
 		return errNoGuest
 	}
 	t.Address, t.MAC = own.Address, strings.ToUpper(own.MAC)

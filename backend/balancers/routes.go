@@ -573,12 +573,8 @@ func goOn(c *api.Call, home vdc.Place) error {
 	if err != nil {
 		return err
 	}
-	p, _, err := platformOf(ctx, c.DB, home.Connection)
-	if err != nil {
+	if err := awake(ctx, c.DB, home.Connection); err != nil {
 		return err
-	}
-	if p.Paused {
-		return p.offers(nil)
 	}
 	runs := k8sruns.Of(c.Kit)
 	v, err := runs.Read(ctx, b.Run, 0)

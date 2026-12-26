@@ -70,6 +70,8 @@ func TestWho(t *testing.T) {
 		check("one", s.ask(user, "GET", mine+"/"+id, nil), want[0])
 		// Who may, hears what is wrong with it, or that there is nothing to do.
 		check("make", s.ask(user, "POST", mine, asked(pool, object{"name": ""})), want[1], 400)
+		check("change", s.ask(user, "PUT", mine+"/"+id, object{"version": 1, "name": ""}), want[1], 400)
+		check("the health", s.ask(user, "GET", mine+"/"+id+"/health", nil), want[0])
 		check("go on", s.ask(user, "POST", mine+"/"+id+"/continue", nil), want[1], 409)
 		check("all balancers", s.ask(user, "GET", every, nil), want[2])
 		check("the log", s.ask(user, "GET", every+"/"+id, nil), want[2])
@@ -97,7 +99,7 @@ func TestWho(t *testing.T) {
 		s.lab.Changes()
 		for _, user := range []string{"ann", "root"} {
 			for _, one := range foreign["balancer"] {
-				for _, r := range []reply{s.ask(user, "GET", mine+"/"+one, nil), s.ask(user, "POST", mine+"/"+one+"/continue", nil)} {
+				for _, r := range []reply{s.ask(user, "GET", mine+"/"+one, nil), s.ask(user, "POST", mine+"/"+one+"/continue", nil), s.ask(user, "GET", mine+"/"+one+"/health", nil), s.ask(user, "PUT", mine+"/"+one, object{"version": 1, "name": "x"})} {
 					if nothing := s.ask(user, "GET", mine+"/nothing", nil); r.Code != none || r.Body.String() != nothing.Body.String() {
 						t.Errorf("%s reaches a foreign balancer: %d %s", user, r.Code, r.Body)
 					}
@@ -238,7 +240,7 @@ func TestRunsInTheLog(t *testing.T) {
 		}
 	}
 	for _, user := range []string{"ann", "root"} {
-		for _, r := range []reply{s.ask(user, "GET", "/k8s/runs", nil), s.ask(user, "GET", "/k8s/runs/"+s.names(`SELECT run_id FROM balancers WHERE id = '`+helped.text("id")+`'`)[0], nil)} {
+		for _, r := range []reply{s.ask(user, "GET", "/k8s/runs", nil), s.ask(user, "GET", "/k8s/runs/"+s.names(`SELECT run_id FROM balancers WHERE id = '` + helped.text("id") + `'`)[0], nil)} {
 			if strings.Contains(r.Body.String(), "alancer") {
 				t.Errorf("a route of Kubernetes shows the work to %s: %d %s", user, r.Code, r.Body)
 			}
