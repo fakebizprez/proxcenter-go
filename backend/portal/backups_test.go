@@ -2,6 +2,7 @@ package portal_test
 
 import (
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -87,6 +88,17 @@ func TestBackupsPage(t *testing.T) {
 			s.Error("the runs do not stay fresh")
 		}
 		page.Has("Every Saturday at 21:30", "3 latest, 4 weekly", "vault", "While they run", "Failed", "At least one machine could not be backed up.", "Done", "1m 30s", "2m 0s").Lacks("pve1", "200")
+	})
+
+	s.Run("why it failed", func(s *portaltest.Stage) {
+		const command = "vzdump 100 101 --storage vault --mode snapshot --prune-backups keep-last=3,keep-weekly=4 --quiet 1"
+		failed := near.ran("vzdump", 0, 2*time.Hour, time.Minute, "could not activate storage 'vault': error fetching datastores - 500 Can't connect to 10.0.0.17:8007 on pve7", command)
+		page := s.As(portaltest.Admin).Open(job).Has("Failed", "the number").Lacks("pve7", "10.0.0.17", "datastores")
+		number := regexp.MustCompile(`the number ([A-Z2-7]{8})\b`).FindStringSubmatch(page.Text)
+		if number == nil || s.Logged(number[1], failed, "10.0.0.17:8007") != 1 {
+			s.Errorf("the number %v is not in the log", number)
+		}
+		near.tasks = near.tasks[:len(near.tasks)-1]
 	})
 
 	s.Run("by hand", func(s *portaltest.Stage) {

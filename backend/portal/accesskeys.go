@@ -477,7 +477,7 @@ func switchProgram(on bool) func(*visit) templ.Component {
 		if no != nil {
 			return v.failed(no)
 		}
-		if _, no := ask[none](v, patch("/api/v1/service-accounts/", a.ID).called(a.Name).with(map[string]bool{"enabled": on})); no != nil {
+		if _, no := ask[none](v, patch("/api/v1/service-accounts/", a.ID).with(map[string]bool{"enabled": on})); no != nil {
 			return v.again(no.lost(v.back()))
 		}
 		if on {
@@ -569,7 +569,7 @@ func deleteProgram(v *visit) templ.Component {
 	if !v.named(a.Name) {
 		return askProgramGone(v)
 	}
-	if _, no := ask[none](v, del("/api/v1/service-accounts/", a.ID).called(a.Name)); no != nil {
+	if _, no := ask[none](v, del("/api/v1/service-accounts/", a.ID)); no != nil {
 		return v.again(no.lost(v.back()))
 	}
 	return v.done(v.area.address(), "The service account "+a.Name+" is deleted.", "")

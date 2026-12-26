@@ -2,7 +2,6 @@ package portal
 
 import (
 	"slices"
-	"strconv"
 
 	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
 )
@@ -81,7 +80,7 @@ func taskTable(v *visit, tasks []pastTask) ui.Table {
 	var by []starter
 	for _, r := range tasks {
 		by = append(by, r.By)
-		t.Rows = append(t.Rows, ui.Row{Cells: []templ.Component{ui.Name("", taskName(r.Kind), ""), taskMachine(v, r.Cluster, r.Machine, r.Number, r.Name), taskResult(r), ui.Time(r.Start), ui.Text(lasted(r.Seconds))}})
+		t.Rows = append(t.Rows, ui.Row{Cells: []templ.Component{ui.Name("", taskName(r.Kind), ""), taskMachine(v, r.Cluster, r.Machine, r.Number, r.Name), taskResult(v, r), ui.Time(r.Start), ui.Text(lasted(r.Seconds))}})
 	}
 	return withStarters(t, by)
 }
@@ -116,7 +115,7 @@ func taskMachine(v *visit, cluster, kind, number, name string) templ.Component {
 	return ui.Name(toMachine(cluster, kind, number), name, "")
 }
 
-templ taskResult(t pastTask) {
+templ taskResult(v *visit, t pastTask) {
 	<span>
 		switch t.Result {
 			case "ok":
@@ -128,7 +127,7 @@ templ taskResult(t pastTask) {
 			default:
 				@ui.State(ui.Wrong, "Failed")
 				<br/>
-				<span class="quiet small">{ t.Said }</span>
+				<span class="quiet small">{ v.whyFailed(t.ID, t.Said) }</span>
 		}
 	</span>
 }
@@ -136,7 +135,7 @@ templ taskResult(t pastTask) {
 templ auditPage(v *visit, l auditRows) {
 	@ui.Head{Title: "Audit log", Back: v.back(), Under: []templ.Component{ui.Text("Who did what in " + v.tenant.Name), ui.Text(l.keeps())}}
 	@ui.Search{To: address("activity", "audit")}.With() {
-		@ui.Field{Name: "q", Label: "Person, name or action", Type: "search", Value: v.query("q")}
+		@ui.Field{Name: "q", Label: "E-mail address, name or number", Type: "search", Value: v.query("q")}
 		@ui.Field{Name: "category", Label: "About", Value: l.category, Options: auditKinds}
 		@ui.Field{Name: "result", Label: "Result", Value: l.result, Options: auditResults}
 		@ui.Field{Name: "from", Label: "From", Type: "date", Value: l.from}
@@ -145,23 +144,44 @@ templ auditPage(v *visit, l auditRows) {
 	if len(l.Rows) == 0 {
 		@ui.Empty{Title: "Nothing fits", Text: "Look for something else, or for a longer time."}
 	} else {
-		@ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Which"}, {Name: "Who"}, {Name: "Result"}, {Name: "When"}}, Rows: auditTable(l.Rows)}
+		@ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "Which"}, {Name: "Who"}, {Name: "Result"}, {Name: "When"}}, Rows: auditTable(v, l.Rows)}
 		@v.pager("page", l.Meta.Offset/auditPerPage+1, auditPerPage, len(l.Rows), l.Meta.Total)
 	}
 }
 
 func (l auditRows) keeps() string {
-	if l.kept == 0 {
+	switch {
+	case l.keeping == nil:
 		return ""
+	case !l.keeping.Deletes:
+		return "Rows are not deleted"
 	}
-	return "Rows are kept for " + strconv.Itoa(l.kept) + " days"
+	return "Rows are kept for " + amount(l.keeping.Days, "day", "days")
 }
 
-func auditTable(all []logged) (rows []ui.Row) {
+func auditTable(v *visit, all []logged) (rows []ui.Row) {
 	for _, l := range all {
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", l.what(), ""), ui.Text(l.which()), whoDid(l), auditResult(l), ui.Time(l.Time)}})
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", l.what(), ""), l.subject(v).html(), whoDid(l), auditResult(v, l), ui.Time(l.Time)}})
 	}
 	return rows
+}
+
+templ (s subject) html() {
+	<span>
+		{ s.name }
+		if s.name == "" && s.id != "" {
+			<span class="mono">{ s.id }</span>
+		} else if s.id != "" {
+			<br/>
+			<span class="quiet small mono">{ s.id }</span>
+		}
+		if s.claimed != "" {
+			if s.id != "" {
+				<br/>
+			}
+			<span class="quiet small">The request says “{ s.claimed }”.</span>
+		}
+	</span>
 }
 
 templ whoDid(l logged) {
@@ -179,7 +199,7 @@ templ whoDid(l logged) {
 	</span>
 }
 
-templ auditResult(l logged) {
+templ auditResult(v *visit, l logged) {
 	<span>
 		switch l.Status {
 			case "success":
@@ -189,9 +209,9 @@ templ auditResult(l logged) {
 			default:
 				@ui.State(ui.Wrong, "Failed")
 		}
-		if l.Error != "" {
+		if why := l.why(v); why != "" {
 			<br/>
-			<span class="quiet small">{ l.Error }</span>
+			<span class="quiet small">{ why }</span>
 		}
 	</span>
 }

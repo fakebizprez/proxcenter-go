@@ -25,6 +25,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -80,6 +81,8 @@ type Stage struct {
 	// name. Lab and Far share the Vault for backups, called "vault".
 	Lab, Far, Racks *lab.Cluster
 	Vault           *lab.Vault
+
+	log *journal
 }
 
 // New starts a server. Settings are names and values, in turns. The jobs in the
@@ -96,9 +99,9 @@ func New(t *testing.T, settings ...string) *Stage {
 	if err := seed.Run(t.Context(), db); err != nil {
 		t.Fatal(err)
 	}
-	log := &journal{t: t, to: slog.NewTextHandler(t.Output(), nil)}
-	t.Cleanup(log.end)
-	srv, err := server.New(server.Config{Getenv: func(name string) string { return env[name] }, Version: "test"}, db, slog.New(log))
+	s.log = &journal{t: t, to: slog.NewTextHandler(t.Output(), nil)}
+	t.Cleanup(s.log.end)
+	srv, err := server.New(server.Config{Getenv: func(name string) string { return env[name] }, Version: "test"}, db, slog.New(s.log))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,13 +224,26 @@ func (s *Stage) Give(id, tenant, role, scope, target string) {
 	}
 }
 
+// Logged counts the lines in the log of the server that have all of these texts.
+func (s *Stage) Logged(texts ...string) (n int) {
+	s.log.mu.Lock()
+	defer s.log.mu.Unlock()
+	for _, line := range s.log.lines {
+		if !slices.ContainsFunc(texts, func(text string) bool { return !strings.Contains(line, text) }) {
+			n++
+		}
+	}
+	return n
+}
+
 // journal shows the log of the server in the test, and fails it for a mistake of a
 // page.
 type journal struct {
-	mu   sync.Mutex
-	t    *testing.T
-	over bool
-	to   slog.Handler
+	mu    sync.Mutex
+	t     *testing.T
+	over  bool
+	to    slog.Handler
+	lines []string
 }
 
 // end is for work that still logs after the test, when testing would panic.
@@ -247,9 +263,10 @@ func (j *journal) Handle(ctx context.Context, r slog.Record) error {
 	if j.over || r.Level < slog.LevelInfo {
 		return nil
 	}
+	all := r.Message
+	r.Attrs(func(a slog.Attr) bool { all += ", " + a.String(); return true })
+	j.lines = append(j.lines, all)
 	if strings.HasPrefix(r.Message, "a page of the portal") {
-		all := r.Message
-		r.Attrs(func(a slog.Attr) bool { all += ", " + a.String(); return true })
 		j.t.Error(all)
 	}
 	return j.to.Handle(ctx, r)

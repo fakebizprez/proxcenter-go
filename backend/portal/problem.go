@@ -3,6 +3,8 @@ package portal
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base32"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -12,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 
@@ -103,15 +106,30 @@ var common = map[string]words{
 var effects = map[string]string{"RESTART": "The machine restarts."}
 
 // proxmox are sentences of Proxmox that people meet often. All others can name
-// hosts, so they only go to the log.
+// hosts, so they only go to the log. The words are for a change that was refused just
+// now, and then is for something that failed in the past.
 var proxmox = []struct {
 	like *regexp.Regexp
 	words
+	then string
 }{
-	{regexp.MustCompile(`is locked \((backup|snapshot|migrate|clone|rollback)\)`), words{say: "This machine is busy with something else: $1.", do: "Wait until that has ended, then try again."}},
-	{regexp.MustCompile(`can't lock file`), words{say: "Something else is being done with this machine.", do: "Wait until that has ended, then try again."}},
-	{regexp.MustCompile(`already running`), words{say: "This machine runs already."}},
-	{regexp.MustCompile(`not running`), words{say: "This machine does not run.", do: "Start it first."}},
+	{regexp.MustCompile(`is locked \((backup|snapshot|migrate|clone|rollback)\)`), words{say: "This machine is busy with something else: $1.", do: "Wait until that has ended, then try again."}, "Something else was being done with the machine: $1."},
+	{regexp.MustCompile(`can't lock file`), words{say: "Something else is being done with this machine.", do: "Wait until that has ended, then try again."}, "Something else was being done with the machine."},
+	{regexp.MustCompile(`already running`), words{say: "This machine runs already."}, "The machine ran already."},
+	{regexp.MustCompile(`not running`), words{say: "This machine does not run.", do: "Start it first."}, "The machine did not run."},
+	{regexp.MustCompile(`(?i)no space left|not enough (free )?space|out of space`), words{}, "There was no space left."},
+	{regexp.MustCompile(`interrupted by signal`), words{}, "It was stopped."},
+	{regexp.MustCompile(`(?i)got timeout|timed out`), words{}, "It took too long."},
+	{regexp.MustCompile(`^job errors`), words{}, "At least one machine could not be backed up."},
+	{regexp.MustCompile(`(?i)error pruning backups`), words{}, "Old backups could not be cleaned up."},
+}
+
+// fill puts the parts of a match into a sentence.
+func fill(sentence string, match []string) string {
+	for i, part := range match {
+		sentence = strings.ReplaceAll(sentence, "$"+strconv.Itoa(i), part)
+	}
+	return sentence
 }
 
 // thing is what a request with a key was about.
@@ -225,11 +243,8 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 // Proxmox failed.
 func (v *visit) failure(no *problem, q question, status int, text string) {
 	for _, p := range proxmox {
-		if m := p.like.FindStringSubmatch(text); m != nil {
-			no.say, no.do = p.say, p.do
-			for i, part := range m {
-				no.say = strings.ReplaceAll(no.say, "$"+strconv.Itoa(i), part)
-			}
+		if m := p.like.FindStringSubmatch(text); m != nil && p.say != "" {
+			no.say, no.do = fill(p.say, m), p.do
 			return
 		}
 	}
@@ -246,6 +261,45 @@ func (v *visit) failure(no *problem, q question, status int, text string) {
 	if no.keyed {
 		no.do = "Look what became of it. It is not made twice. If you ask the provider, name the number " + number + "."
 	}
+}
+
+// whyFailed says why something in the past failed, when we know the sentence of Proxmox.
+// Otherwise it gives a number, under which the log has the text. id is that of the task
+// or the row, and the same one always gets the same number: such a page is read again
+// and again, and the log should have it once.
+func (v *visit) whyFailed(id, text string) string {
+	if text == "" {
+		return ""
+	}
+	for _, p := range proxmox {
+		if m := p.like.FindStringSubmatch(text); m != nil {
+			return fill(p.then, m)
+		}
+	}
+	sum := sha256.Sum256([]byte(id))
+	number := base32.StdEncoding.EncodeToString(sum[:5])
+	if v.p.told.first(number) {
+		v.p.log.Info("the portal does not show why something failed", "number", number, "id", id, "text", text)
+	}
+	return "The provider can find out why, with the number " + number + "."
+}
+
+// told remembers which numbers the log has. After a while it starts again, so that the
+// numbers do not pile up.
+type told struct {
+	mu      sync.Mutex
+	numbers map[string]bool
+}
+
+func (t *told) first(number string) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.numbers == nil || len(t.numbers) >= 10_000 {
+		t.numbers = map[string]bool{}
+	}
+	was := t.numbers[number]
+	t.numbers[number] = true
+	return !was
 }
 
 // wordsFor looks for a code in the words of the area and then in the common ones.

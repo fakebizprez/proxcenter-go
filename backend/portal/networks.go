@@ -377,7 +377,7 @@ func changeNetwork(v *visit) templ.Component {
 		}
 		wish["subnet"] = map[string]any{"dnsServers": servers}
 	}
-	if _, no := ask[none](v, put("/api/v1/vdcs/", v.vdc.ID, "/vnets/", n.ID).called(n.Name).with(wish)); no != nil {
+	if _, no := ask[none](v, put("/api/v1/vdcs/", v.vdc.ID, "/vnets/", n.ID).with(wish)); no != nil {
 		return v.again(v.notMade(no))
 	}
 	return v.done(n.at(v), n.Name+" is changed.", "")
@@ -404,7 +404,7 @@ func placeNetwork(v *visit) templ.Component {
 		return v.goTo(n.at(v))
 	}
 	wanted := append([]string{}, v.chosen("vdcIds")...)
-	if _, no := ask[none](v, put("/api/v1/vdcs/", v.vdc.ID, "/evpn-networks/", n.Spans.ID).called(n.Name).with(map[string][]string{"vdcIds": wanted})); no != nil {
+	if _, no := ask[none](v, put("/api/v1/vdcs/", v.vdc.ID, "/evpn-networks/", n.Spans.ID).with(map[string][]string{"vdcIds": wanted})); no != nil {
 		return v.again(v.notMade(no))
 	}
 	in := namesOf(slices.DeleteFunc(zone.Places, func(p place) bool { return !slices.Contains(wanted, p.ID) }))
@@ -464,7 +464,7 @@ func deleteNetwork(v *visit) templ.Component {
 	if !v.named(n.Name) {
 		return askNetworkGone(v)
 	}
-	if _, no := ask[none](v, del("/api/v1/vdcs/", v.vdc.ID, "/vnets/", n.ID).called(n.Name)); no != nil {
+	if _, no := ask[none](v, del("/api/v1/vdcs/", v.vdc.ID, "/vnets/", n.ID)); no != nil {
 		return v.again(v.notMade(no))
 	}
 	if others := n.others(v); len(others) > 0 {

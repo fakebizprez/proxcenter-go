@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"encoding/json"
 	"net/http"
-	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -28,6 +27,7 @@ func init() {
 
 // pastTask is a piece of work of the cluster that has ended, or still runs.
 type pastTask struct {
+	ID      string
 	Kind    string    `json:"type"`
 	Number  string    `json:"vmid"`
 	Name    string    `json:"guestName"`
@@ -147,6 +147,7 @@ func activity(v *visit) templ.Component {
 
 // logged is a row of the audit log.
 type logged struct {
+	RowID   string    `json:"id"`
 	Time    time.Time `json:"timestamp"`
 	Email   string    `json:"user_email"`
 	Token   string    `json:"api_token_name"`
@@ -165,7 +166,7 @@ type logged struct {
 // own.
 type call struct {
 	Method, Route string
-	Query         struct{ Name string }
+	Status        int `json:"httpStatus"`
 	Request       struct{ Name, DisplayName, Comment string }
 	Role          string `json:"role_name"`
 }
@@ -212,15 +213,17 @@ var auditThings = map[string]string{
 }
 
 // auditCalls are requests whose row says something else than what happened: it has the
-// method for the action, and for something new the thing that it is in.
+// method for the action, and when nothing was made, the thing that it would be in.
 var auditCalls = []struct {
 	method string
 	route  *regexp.Regexp
 	say    string
+	in     bool // the row has the id of the place, and none of the thing itself
 }{
-	{"POST", regexp.MustCompile(`/vdcs/[^/]+/vnets$`), "Make a network"},
-	{"PUT", regexp.MustCompile(`/evpn-networks/[^/]+$`), "Choose where a network is"},
-	{"POST", regexp.MustCompile(`/backup-jobs/[^/]+$`), "Run a backup job"},
+	{"POST", regexp.MustCompile(`/vdcs/[^/]+/vnets$`), "Make a network", true},
+	{"PUT", regexp.MustCompile(`/evpn-networks/[^/]+$`), "Choose where a network is", false},
+	{"POST", regexp.MustCompile(`/backup-jobs$`), "Make a backup job", true},
+	{"POST", regexp.MustCompile(`/backup-jobs/[^/]+$`), "Run a backup job", false},
 }
 
 // what says what somebody did, as well as the row tells.
@@ -251,39 +254,59 @@ func (l logged) what() string {
 	return string(words)
 }
 
-// which is the thing it was done to, by the best name that the row has.
-func (l logged) which() string {
-	c := l.call()
-	name := cmp.Or(l.Name, c.Query.Name, c.Request.DisplayName, c.Request.Name, c.Request.Comment)
-	switch {
-	case strings.HasSuffix(name, "@service-account.invalid"):
-		return "A service account"
-	case name != "":
-		return name
-	case l.Kind == "backup":
-		if parts := strings.Split(l.ID, "/"); len(parts) > 3 {
-			if at, err := strconv.ParseInt(parts[len(parts)-1], 10, 64); err == nil {
-				return keptBackup{Kind: parts[len(parts)-3], Machine: parts[len(parts)-2]}.number() + ", " + ui.Time(time.Unix(at, 0)).String()
-			}
-		}
-	case l.Action == "create" && c.Route != "" && !strings.HasSuffix(c.Route, "/"+url.PathEscape(l.ID)):
-		return "" // the id is that of the thing it is in
-	}
-	return l.ID
-}
+// subject is what a row was about. The server knows the name and the id. What only the
+// request says is claimed, because whoever sends one can write anything there.
+type subject struct{ name, id, claimed string }
 
-// called adds a name to a request that has only an id. The route has no use for it, but
-// the audit log keeps it, so that people can read later what the request was about.
-func (q question) called(name string) question { return q.where("name", name) }
+// machineKey is the id of a machine in some rows, with its cluster and its host. People
+// know neither.
+var machineKey = regexp.MustCompile(`^([^:]+):(?:[^:]+:)?(?:qemu|lxc):(?:[^:]+:)?(\d+)$`)
+
+func (l logged) subject(v *visit) (s subject) {
+	c := l.call()
+	s = subject{name: l.Name, id: l.ID}
+	if m := machineKey.FindStringSubmatch(l.ID); m != nil {
+		s.id = m[2]
+		if i := slices.IndexFunc(v.vdcs, func(d vdc) bool { return d.Connection == m[1] }); i >= 0 && len(v.vdcs) > 1 {
+			s.id += " in " + v.vdcs[i].Name
+		}
+	}
+	for _, r := range auditCalls {
+		if r.in && r.method == c.Method && r.route.MatchString(c.Route) && l.Kind != "vnet" {
+			s.id = ""
+		}
+	}
+	if strings.HasSuffix(s.name, "@service-account.invalid") {
+		s.name = "A service account"
+	}
+	if parts := strings.Split(l.ID, "/"); l.Kind == "backup" && len(parts) > 3 {
+		if at, err := strconv.ParseInt(parts[len(parts)-1], 10, 64); err == nil {
+			s.name = keptBackup{Kind: parts[len(parts)-3], Machine: parts[len(parts)-2]}.number() + ", " + ui.Time(time.Unix(at, 0)).String()
+		}
+	}
+	if s.name == "" {
+		s.claimed = cmp.Or(c.Request.DisplayName, c.Request.Name, c.Request.Comment)
+	}
+	return s
+}
 
 // plain writes a name of the program as words.
 func plain(name string) string {
 	return strings.ToLower(strings.Join(strings.FieldsFunc(name, func(r rune) bool { return r == '_' || r == '.' || r == '-' }), " "))
 }
 
+// why is what a row says about a failure. A route that refuses says so in a sentence for
+// people, and so does the sign-in. Anything else can come from Proxmox.
+func (l logged) why(v *visit) string {
+	if status := l.call().Status; l.Error != "" && (status >= 400 && status < 500 || status == 0 && l.Action == "login_failed") {
+		return sentence(l.Error)
+	}
+	return v.whyFailed(l.RowID, l.Error)
+}
+
 // The filters of the audit log.
 var (
-	auditKinds   = []ui.Option{{Value: "", Word: "Everything"}, {Value: "vms", Word: "Machines"}, {Value: "sdn", Word: "Networks"}, {Value: "backups", Word: "Backups"}, {Value: "auth", Word: "Signing in"}, {Value: "users", Word: "People"}, {Value: "security", Word: "Roles and safety"}, {Value: "api_tokens", Word: "Access keys"}, {Value: "settings", Word: "Settings"}}
+	auditKinds   = []ui.Option{{Value: "", Word: "Everything"}, {Value: "vms,containers", Word: "Machines"}, {Value: "sdn", Word: "Networks"}, {Value: "backups", Word: "Backups"}, {Value: "auth", Word: "Signing in"}, {Value: "users", Word: "People"}, {Value: "security", Word: "Roles and safety"}, {Value: "api_tokens", Word: "Access keys"}, {Value: "settings", Word: "Settings"}}
 	auditResults = []ui.Option{{Value: "", Word: "Any"}, {Value: "success", Word: "Done"}, {Value: "failure", Word: "Failed"}}
 )
 
@@ -293,7 +316,13 @@ type auditRows struct {
 	Meta struct{ Total, Limit, Offset int }
 
 	category, result, from, to string
-	kept                       int // days, 0 when nobody knows
+	keeping                    *keeping // nil when nobody knows
+}
+
+// keeping is how long rows of the audit log stay.
+type keeping struct {
+	Deletes bool `json:"autoCleanup"`
+	Days    int  `json:"retentionDays"`
 }
 
 // dayAsked returns a day of a filter, or nothing when it is none.
@@ -318,22 +347,16 @@ func auditLog(v *visit) templ.Component {
 	}
 	var (
 		found  auditRows
-		policy data[struct {
-			Days int `json:"retentionDays"`
-		}]
-		no *problem
+		policy data[*keeping]
+		no     *problem
 	)
 	atOnce(
 		func() { found, no = ask[auditRows](v, q) },
-		func() {
-			policy, _ = ask[data[struct {
-				Days int `json:"retentionDays"`
-			}]](v, get("/api/v1/audit/retention"))
-		},
+		func() { policy, _ = ask[data[*keeping]](v, get("/api/v1/audit/retention")) },
 	)
 	if no != nil {
 		return v.failed(no)
 	}
-	l.Rows, l.Meta, l.kept = found.Rows, found.Meta, policy.Data.Days
+	l.Rows, l.Meta, l.keeping = found.Rows, found.Meta, policy.Data
 	return auditPage(v, l)
 }

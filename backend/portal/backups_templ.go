@@ -694,7 +694,7 @@ func jobPage(v *visit, j backupJob, noRuns *problem) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				} else {
-					templ_7745c5c3_Err = ui.Table{Columns: []ui.Column{{Name: "Started"}, {Name: "Result"}, {Name: "Took", Number: true}, {Name: "Started by"}}, Rows: runRows(j.runs)}.Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = ui.Table{Columns: []ui.Column{{Name: "Started"}, {Name: "Result"}, {Name: "Took", Number: true}, {Name: "Started by"}}, Rows: runRows(v, j.runs)}.Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -790,7 +790,7 @@ func (j backupJob) facts(v *visit) ui.Facts {
 	)
 }
 
-func runRows(runs []jobRun) (rows []ui.Row) {
+func runRows(v *visit, runs []jobRun) (rows []ui.Row) {
 	for _, r := range runs {
 		by, took := "Its schedule", templ.Component(nil)
 		if r.Origin == "manual" {
@@ -799,7 +799,7 @@ func runRows(runs []jobRun) (rows []ui.Row) {
 		if r.Seconds != nil {
 			took = ui.Text(lasted(*r.Seconds))
 		}
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Time(time.Unix(r.Start, 0)), runResult(r), took, ui.Text(by)}})
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Time(time.Unix(r.Start, 0)), runResult(v, r), took, ui.Text(by)}})
 	}
 	return rows
 }
@@ -815,15 +815,7 @@ func lasted(seconds int64) string {
 	return strconv.FormatInt(seconds/3600, 10) + "h " + strconv.FormatInt(seconds%3600/60, 10) + "m"
 }
 
-// because is why a run failed. The words of Proxmox for a whole run say little.
-func (r jobRun) because() string {
-	if r.StatusOf.Reason == "job errors" {
-		return "At least one machine could not be backed up."
-	}
-	return r.StatusOf.Reason
-}
-
-func runResult(r jobRun) templ.Component {
+func runResult(v *visit, r jobRun) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -848,15 +840,15 @@ func runResult(r jobRun) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if r.StatusOf.Reason != "" {
+		if why := v.whyFailed(r.ID, r.StatusOf.Reason); why != "" {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<br><span class=\"quiet small\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var21 string
-			templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(r.because())
+			templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(why)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `backups.templ`, Line: 385, Col: 42}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `backups.templ`, Line: 377, Col: 34}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var21))
 			if templ_7745c5c3_Err != nil {
@@ -1297,7 +1289,7 @@ func madeAt(b keptBackup) templ.Component {
 		var templ_7745c5c3_Var35 string
 		templ_7745c5c3_Var35, templ_7745c5c3_Err = templ.JoinStringErrs(inBytes(b.Size))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backups.templ`, Line: 521, Col: 29}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `backups.templ`, Line: 513, Col: 29}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var35))
 		if templ_7745c5c3_Err != nil {

@@ -287,7 +287,7 @@ templ jobPage(v *visit, j backupJob, noRuns *problem) {
 			} else if len(j.runs) == 0 {
 				@ui.Empty{Title: "It has not run yet", Text: "A run shows here a moment after it has begun."}
 			} else {
-				@ui.Table{Columns: []ui.Column{{Name: "Started"}, {Name: "Result"}, {Name: "Took", Number: true}, {Name: "Started by"}}, Rows: runRows(j.runs)}
+				@ui.Table{Columns: []ui.Column{{Name: "Started"}, {Name: "Result"}, {Name: "Took", Number: true}, {Name: "Started by"}}, Rows: runRows(v, j.runs)}
 			}
 		}
 	}
@@ -344,7 +344,7 @@ func (j backupJob) facts(v *visit) ui.Facts {
 	)
 }
 
-func runRows(runs []jobRun) (rows []ui.Row) {
+func runRows(v *visit, runs []jobRun) (rows []ui.Row) {
 	for _, r := range runs {
 		by, took := "Its schedule", templ.Component(nil)
 		if r.Origin == "manual" {
@@ -353,7 +353,7 @@ func runRows(runs []jobRun) (rows []ui.Row) {
 		if r.Seconds != nil {
 			took = ui.Text(lasted(*r.Seconds))
 		}
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Time(time.Unix(r.Start, 0)), runResult(r), took, ui.Text(by)}})
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Time(time.Unix(r.Start, 0)), runResult(v, r), took, ui.Text(by)}})
 	}
 	return rows
 }
@@ -369,20 +369,12 @@ func lasted(seconds int64) string {
 	return strconv.FormatInt(seconds/3600, 10) + "h " + strconv.FormatInt(seconds%3600/60, 10) + "m"
 }
 
-// because is why a run failed. The words of Proxmox for a whole run say little.
-func (r jobRun) because() string {
-	if r.StatusOf.Reason == "job errors" {
-		return "At least one machine could not be backed up."
-	}
-	return r.StatusOf.Reason
-}
-
-templ runResult(r jobRun) {
+templ runResult(v *visit, r jobRun) {
 	<span>
 		@r.state()
-		if r.StatusOf.Reason != "" {
+		if why := v.whyFailed(r.ID, r.StatusOf.Reason); why != "" {
 			<br/>
-			<span class="quiet small">{ r.because() }</span>
+			<span class="quiet small">{ why }</span>
 		}
 	</span>
 }

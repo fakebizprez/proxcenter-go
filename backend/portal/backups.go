@@ -92,6 +92,7 @@ type backupJob struct {
 
 // jobRun is one time that a job ran.
 type jobRun struct {
+	ID       string
 	Start    int64
 	Seconds  *int64 `json:"durationSec"`
 	Origin   string // manual or scheduled
@@ -488,7 +489,7 @@ func changeJob(v *visit) templ.Component {
 	if no != nil {
 		return v.again(no)
 	}
-	if _, no := ask[none](v, put("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).called(j.name()).with(wish)); no != nil {
+	if _, no := ask[none](v, put("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).with(wish)); no != nil {
 		return v.again(no.lost(v.back()))
 	}
 	j.Name, _ = wish["comment"].(string)
@@ -501,7 +502,7 @@ func switchJob(on bool) func(*visit) templ.Component {
 		if no != nil {
 			return v.failed(no)
 		}
-		if _, no := ask[none](v, put("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).called(j.name()).with(map[string]bool{"enabled": on})); no != nil {
+		if _, no := ask[none](v, put("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).with(map[string]bool{"enabled": on})); no != nil {
 			return v.again(no.lost(v.back()))
 		}
 		if on {
@@ -516,7 +517,7 @@ func runJob(v *visit) templ.Component {
 	if no != nil {
 		return v.failed(no)
 	}
-	if _, no := ask[none](v, post("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).where("action", "run").called(j.name())); no != nil {
+	if _, no := ask[none](v, post("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).where("action", "run")); no != nil {
 		return v.again(no.lost(v.back()))
 	}
 	return v.done(j.at(v), "The backup has started.", "It shows below in a moment. Large disks take a while.")
@@ -539,7 +540,7 @@ func deleteJob(v *visit) templ.Component {
 	if !v.named(j.name()) {
 		return askJobGone(v)
 	}
-	if _, no := ask[none](v, del("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).called(j.name())); no != nil {
+	if _, no := ask[none](v, del("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID)); no != nil {
 		return v.again(no.lost(v.back()))
 	}
 	return v.done(v.area.address(), "The backup job "+j.name()+" is deleted.", "The backups that it made are still there.")
