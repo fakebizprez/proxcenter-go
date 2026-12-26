@@ -20,12 +20,11 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
-// engine puts addresses on guests and takes them off. The row of the card says what it
-// wants, and has the name of the server that works on it. Every step looks at the guest
-// first, so the same call goes on where another one stopped.
+// engine puts addresses on guests and takes them off. The row of the card says what is
+// wanted, and has the name of the piece of work that does it. Every step looks at the
+// guest first, so the same work goes on where another one stopped.
 type engine struct {
 	*api.Kit
-	holder  string
 	mu      sync.Mutex
 	base    context.Context // ends with the server
 	workers sync.WaitGroup
@@ -33,7 +32,7 @@ type engine struct {
 
 func engineOf(k *api.Kit) *engine {
 	return api.Shared(k, func() *engine {
-		return &engine{Kit: k, holder: lease.Name(k.Getenv), base: context.Background()}
+		return &engine{Kit: k, base: context.Background()}
 	})
 }
 
@@ -47,13 +46,13 @@ func (e *engine) watch(ctx context.Context) {
 }
 
 // launch does some work on a card after the answer.
-func (e *engine) launch(id string, do func(*work, context.Context) error) {
+func (e *engine) launch(p plug, do func(*work, context.Context) error) {
 	e.mu.Lock()
 	ctx := e.base
 	e.mu.Unlock()
 	e.workers.Go(func() {
-		if err := e.run(ctx, id, do); err != nil {
-			e.Log.Warn("work on a public address stopped", "card", id, "error", err)
+		if err := e.run(ctx, p, do); err != nil {
+			e.Log.Warn("work on a public address stopped", "address", p.Address, "error", err)
 		}
 	})
 }
@@ -63,12 +62,12 @@ const (
 	stopped = "The server stopped in the middle of it." + goOn
 )
 
-// run does some work on a card whose row has this server as its holder. When it cannot
-// be done, the row says why, and a person goes on.
-func (e *engine) run(ctx context.Context, id string, do func(*work, context.Context) error) error {
-	held, stop := lease.Hold(ctx, e.DB, "public_ip_cards", id, e.holder)
+// run does some work on a card that hold has given to it. When it cannot be done, the row
+// says why, and a person goes on.
+func (e *engine) run(ctx context.Context, p plug, do func(*work, context.Context) error) error {
+	held, stop := lease.Hold(ctx, e.DB, "public_ip_cards", p.ID, p.Holder)
 	defer stop()
-	p, err := plugByID(held, e.DB, id)
+	p, err := p.again(held, e.DB)
 	if err != nil {
 		return err
 	}
@@ -103,9 +102,9 @@ func problem(err error) string {
 	return firewall.Said(err)
 }
 
-// store changes the row of the card while this server works on it.
+// store changes the row of the card while it belongs to this work.
 func (w *work) store(ctx context.Context, set string, args ...any) error {
-	tag, err := w.DB.Exec(ctx, `UPDATE public_ip_cards SET updated_at = $3, `+set+` WHERE id = $1 AND holder = $2`, append([]any{w.ID, w.holder, now()}, args...)...)
+	tag, err := w.DB.Exec(ctx, `UPDATE public_ip_cards SET updated_at = $3, `+set+` WHERE id = $1 AND holder = $2`, append([]any{w.ID, w.Holder, now()}, args...)...)
 	if err == nil && tag.RowsAffected() == 0 {
 		err = errNotOurs
 	}
@@ -154,6 +153,9 @@ func (w *work) plugIn(ctx context.Context, seen string) error {
 	if err := w.see(ctx); err != nil {
 		return err
 	}
+	if err := w.atHome(ctx); err != nil {
+		return err
+	}
 	if err := w.fits(ctx); err != nil {
 		return err
 	}
@@ -174,6 +176,18 @@ func (w *work) plugIn(ctx context.Context, seen string) error {
 		return err
 	}
 	return w.settle(ctx)
+}
+
+// atHome refuses a guest that has left the virtual datacenter since somebody asked.
+func (w *work) atHome(ctx context.Context) error {
+	if w.Owned {
+		return nil
+	}
+	row, err := w.listed(ctx, w.conn, w.Kind, w.VMID)
+	if err == nil && (row == nil || w.Home == "" || word(row["pool"]) != w.Home) {
+		err = unfitting(hasLeft)
+	}
+	return err
 }
 
 // plugged writes the card. Its cable goes in only when the nodes have surely taken over
@@ -340,7 +354,7 @@ func (w *work) over(ctx context.Context, left string, failed bool) error {
 		if _, err := tx.Exec(ctx, `UPDATE public_ips SET problem = $2 WHERE id = $1`, w.IP, told); err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `DELETE FROM public_ip_cards WHERE id = $1 AND holder = $2`, w.ID, w.holder)
+		tag, err := tx.Exec(ctx, `DELETE FROM public_ip_cards WHERE id = $1 AND holder = $2`, w.ID, w.Holder)
 		if err == nil && tag.RowsAffected() == 0 {
 			err = errNotOurs
 		}

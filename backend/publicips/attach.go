@@ -18,6 +18,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
+	"github.com/fakebizprez/proxcenter-go/backend/lease"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
@@ -284,12 +285,14 @@ func (o owns) takes(t target) error {
 
 var errHasOne = unfitting("This guest has a public address already, and can have one at most.")
 
-// hold writes down that this server works on a card, or that there is one now. From here
-// on nobody else can have the address.
+// hold gives a card to a new piece of work, and writes it down when there is none yet. From
+// here on nobody else can have the address.
 func (e *engine) hold(ctx context.Context, tx pgx.Tx, p *plug, effects []string) error {
 	at := now()
+	p.Holder = lease.Name(e.Getenv)
 	if p.ID != "" {
-		tag, err := tx.Exec(ctx, `UPDATE public_ip_cards SET state = $2, node = $3, effects = $4, problem = '', holder = $5, beat = $6, updated_at = $6 WHERE id = $1`, p.ID, p.State, p.Node, append([]string{}, effects...), e.holder, at)
+		tag, err := tx.Exec(ctx, `UPDATE public_ip_cards SET state = $2, node = $3, effects = $4, problem = '', holder = $5, beat = $6, updated_at = $6 WHERE id = $1 AND (holder = '' OR beat < $7)`,
+			p.ID, p.State, p.Node, append([]string{}, effects...), p.Holder, at, at.Add(-lease.Stale))
 		if err == nil && tag.RowsAffected() == 0 {
 			err = errBusy
 		}
@@ -298,7 +301,7 @@ func (e *engine) hold(ctx context.Context, tx pgx.Tx, p *plug, effects []string)
 	p.ID = ids.UUID()
 	_, err := tx.Exec(ctx, `INSERT INTO public_ip_cards (id, ip_id, connection_id, vmid, kind, name, node, identity, card, mac, state, way, owned, effects, holder, beat, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $16, $16)`,
-		p.ID, p.IP, p.Connection, p.VMID, p.Kind, p.Name, p.Node, p.Identity, p.Card, p.MAC, p.State, p.Way, p.Owned, append([]string{}, effects...), e.holder, at)
+		p.ID, p.IP, p.Connection, p.VMID, p.Kind, p.Name, p.Node, p.Identity, p.Card, p.MAC, p.State, p.Way, p.Owned, append([]string{}, effects...), p.Holder, at)
 	var exists *pgconn.PgError
 	if errors.As(err, &exists) && exists.Code == "23505" {
 		if exists.ConstraintName == "public_ip_cards_connection_id_vmid_key" {
@@ -381,7 +384,7 @@ func (e *engine) putOn(c *api.Call, v vdc.Place) error {
 	}); err != nil {
 		return err
 	}
-	e.launch(w.ID, func(w *work, ctx context.Context) error { return w.attach(ctx, in.Seen) })
+	e.launch(w.plug, func(w *work, ctx context.Context) error { return w.attach(ctx, in.Seen) })
 	return e.accepted(c, v, w.IP)
 }
 
@@ -428,6 +431,7 @@ func (e *engine) takeOff(c *api.Call, v vdc.Place) error {
 	if now.ID == "" {
 		return e.accepted(c, v, id)
 	}
+	was := now.ID
 	if err := e.reaches(c, v, now.plug); err != nil {
 		return err
 	}
@@ -439,7 +443,7 @@ func (e *engine) takeOff(c *api.Call, v vdc.Place) error {
 		if err != nil || now.ID == "" {
 			return err
 		}
-		if now.Busy {
+		if now.Busy || now.ID != was {
 			return errBusy
 		}
 		now.State = detaching
@@ -451,7 +455,7 @@ func (e *engine) takeOff(c *api.Call, v vdc.Place) error {
 		return err
 	}
 	if now.ID != "" {
-		e.launch(now.ID, (*work).detach)
+		e.launch(now.plug, (*work).detach)
 	}
 	return e.accepted(c, v, id)
 }
@@ -485,7 +489,7 @@ func stays(c *api.Call, v vdc.Place, row object) error {
 	if word(row["pool"]) == v.Pool || c.Caller.Tenant == authz.DefaultTenant {
 		return nil
 	}
-	return refuse(http.StatusConflict, "PUBLIC_IP_GUEST_LEFT", hasLeft)
+	return refuse(http.StatusConflict, "PUBLIC_IP_GUEST_LEFT", hasLeft+askThem)
 }
 
 // change answers PUT for an address: its note and its openings. A part that is missing
@@ -572,7 +576,7 @@ func (e *engine) change(c *api.Call, v vdc.Place) error {
 		return err
 	}
 	if in.Open != nil && now.State == attached {
-		if err := e.run(context.WithoutCancel(ctx), now.ID, (*work).reopen); err != nil {
+		if err := e.run(context.WithoutCancel(ctx), now.plug, (*work).reopen); err != nil {
 			e.Log.Warn("the openings of a public address could not be written", "address", now.Address, "error", err)
 			return refuse(http.StatusBadGateway, "PUBLIC_IP_RULES", "The openings are stored, but the firewall of the guest does not have them all. Save them once more. "+problem(err))
 		}

@@ -224,7 +224,7 @@ func Attach(ctx context.Context, k *api.Kit, id string, by Owner, to Machine, p 
 	}); err != nil {
 		return card, err
 	}
-	if err := e.run(ctx, w.ID, func(w *work, ctx context.Context) error {
+	if err := e.run(ctx, w.plug, func(w *work, ctx context.Context) error {
 		w.Open = open
 		return w.attach(ctx, "")
 	}); err != nil {
@@ -277,7 +277,7 @@ func aimed(ctx context.Context, tx pgx.Tx, id string, by Owner, to Machine, way 
 // not certain yet that it is gone: then call it again later.
 func Detach(ctx context.Context, k *api.Kit, id string, by Owner, from Machine) error {
 	e := engineOf(k)
-	var card string
+	var card plug
 	if err := pgx.BeginFunc(ctx, k.DB, func(tx pgx.Tx) error {
 		a, err := owned(ctx, tx, id, by)
 		if err != nil {
@@ -301,13 +301,13 @@ func Detach(ctx context.Context, k *api.Kit, id string, by Owner, from Machine) 
 			if err := e.hold(ctx, tx, &p, nil); err != nil {
 				return err
 			}
-			if card = p.ID; again {
+			if card = p; again {
 				return nil
 			}
 			return by.told(ctx, tx, "detach", a, nil)
 		}
 		return nil
-	}); err != nil || card == "" {
+	}); err != nil || card.ID == "" {
 		return err
 	}
 	return e.run(ctx, card, (*work).detach)

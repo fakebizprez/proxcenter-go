@@ -178,7 +178,8 @@ func addressByID(ctx context.Context, db authz.Querier, vdc, id string) (address
 
 const (
 	asLastSeen = "The cluster does not answer now, so this is as it was seen last."
-	hasLeft    = "The guest is not in this virtual datacenter any more. Ask the provider to take the address off."
+	hasLeft    = "The guest is not in this virtual datacenter any more."
+	askThem    = " Ask the provider to take the address off."
 )
 
 // today looks how the guests with some addresses are now. It asks for all guests once,
@@ -210,7 +211,7 @@ func (e *engine) today(ctx context.Context, v vdc.Place, all []address) {
 		row := rows[at]
 		if word(row["pool"]) != v.Pool {
 			// It may be somebody else's by now, so nothing more is said about it.
-			a.Problems = append(a.Problems, hasLeft)
+			a.Problems = append(a.Problems, hasLeft+askThem)
 			continue
 		}
 		a.On.Node = word(row["node"])

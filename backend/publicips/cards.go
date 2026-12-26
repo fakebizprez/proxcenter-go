@@ -43,7 +43,9 @@ type plug struct {
 	Problem                         string
 	Missing                         *time.Time
 	Open                            []Opening
-	Busy                            bool // a server works on it now
+	Home                            string // the pool of the virtual datacenter
+	Holder                          string // the piece of work that has it, also one that ended without a word
+	Busy                            bool   // it goes on
 }
 
 // took is what was taken from a guest for its public card. It is written down before it
@@ -64,14 +66,14 @@ type wayOut struct {
 // plugs reads the cards that what follows the tables in a query leaves. $1 is a time: a
 // server that has shown no sign since then works no more.
 func plugs(ctx context.Context, db authz.Querier, rest string, args ...any) ([]plug, error) {
-	rows, err := db.Query(ctx, `SELECT c.id, c.ip_id, i.address, i.vdc_id, i.vdc_name, i.tenant_id, i.pool_id, c.connection_id, c.kind, c.vmid, c.name, c.node, c.identity, c.card, c.mac, c.state, c.way, c.owned, c.took, c.effects, c.problem, c.missing_since, i.open, c.holder <> '' AND c.beat >= $1
-		FROM public_ip_cards c JOIN public_ips i ON i.id = c.ip_id `+rest, append([]any{now().Add(-lease.Stale)}, args...)...)
+	rows, err := db.Query(ctx, `SELECT c.id, c.ip_id, i.address, i.vdc_id, i.vdc_name, i.tenant_id, i.pool_id, c.connection_id, c.kind, c.vmid, c.name, c.node, c.identity, c.card, c.mac, c.state, c.way, c.owned, c.took, c.effects, c.problem, c.missing_since, i.open, coalesce(v.pve_pool_name, ''), c.holder, c.holder <> '' AND c.beat >= $1
+		FROM public_ip_cards c JOIN public_ips i ON i.id = c.ip_id LEFT JOIN vdcs v ON v.id = i.vdc_id `+rest, append([]any{now().Add(-lease.Stale)}, args...)...)
 	if err != nil {
 		return nil, fmt.Errorf("read the cards with public addresses: %w", err)
 	}
 	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (p plug, err error) {
 		var address string
-		if err := row.Scan(&p.ID, &p.IP, &address, &p.VDC, &p.VDCName, &p.Tenant, &p.Pool, &p.Connection, &p.Kind, &p.VMID, &p.Name, &p.Node, &p.Identity, &p.Card, &p.MAC, &p.State, &p.Way, &p.Owned, &p.Took, &p.Effects, &p.Problem, &p.Missing, &p.Open, &p.Busy); err != nil {
+		if err := row.Scan(&p.ID, &p.IP, &address, &p.VDC, &p.VDCName, &p.Tenant, &p.Pool, &p.Connection, &p.Kind, &p.VMID, &p.Name, &p.Node, &p.Identity, &p.Card, &p.MAC, &p.State, &p.Way, &p.Owned, &p.Took, &p.Effects, &p.Problem, &p.Missing, &p.Open, &p.Home, &p.Holder, &p.Busy); err != nil {
 			return p, err
 		}
 		p.Address, err = netip.ParseAddr(address)
@@ -83,11 +85,11 @@ func plugs(ctx context.Context, db authz.Querier, rest string, args ...any) ([]p
 	return all, nil
 }
 
-var errNotOurs = errors.New("another server works on this address")
+var errNotOurs = errors.New("other work on this address began")
 
-// plugByID reads one card. It is an error when it is gone.
-func plugByID(ctx context.Context, db authz.Querier, id string) (plug, error) {
-	all, err := plugs(ctx, db, `WHERE c.id = $2`, id)
+// again reads a card that somebody works on. It is an error when other work has it now.
+func (p plug) again(ctx context.Context, db authz.Querier) (plug, error) {
+	all, err := plugs(ctx, db, `WHERE c.id = $2 AND c.holder = $3`, p.ID, p.Holder)
 	if err == nil && len(all) == 0 {
 		err = errNotOurs
 	}

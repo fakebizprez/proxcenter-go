@@ -437,3 +437,124 @@ func TestDetachGone(t *testing.T) {
 		t.Errorf("another guest was changed: %q", did)
 	}
 }
+
+// Two pieces of work never have the same card, also not in one server.
+func TestOneWorksOnCard(t *testing.T) {
+	s := newStage(t)
+	s.guests()
+	pool := s.pool(nil)
+	id := s.take(pool, "203.0.113.10")
+	s.on(id, 100, "public")
+	body := object{"type": "qemu", "vmid": 100, "way": "public"}
+	body["seen"] = s.want(409, "ann", "POST", mine+"/"+id+"/attach", body).body["data"].(object)["seen"]
+	s.lab.Changes()
+
+	// Another one takes the card at the very moment of a request.
+	for path, tt := range map[string]struct {
+		method string
+		body   any
+	}{"/attach": {"POST", body}, "/detach": {"POST", nil}, "": {"PUT", object{"open": opens("tcp|22")}}} {
+		var r reply
+		if err := apitest.Behind(t, s.Kit, []string{`UPDATE public_ip_cards SET holder = 'job', beat = now() AT TIME ZONE 'utc'`}, func() error {
+			r = s.ask("ann", tt.method, mine+"/"+id+path, tt.body)
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if r.Code != 409 || r.text("code") != "PUBLIC_IP_BUSY" || one[string](s, `SELECT holder FROM public_ip_cards`) != "job" {
+			t.Errorf("%s %s beside other work: %d %s", tt.method, path, r.Code, r.Body)
+		}
+		s.exec(`UPDATE public_ip_cards SET holder = '', beat = NULL`)
+	}
+
+	// The card is on another guest by the time that a request may change it.
+	var r reply
+	if err := apitest.Behind(t, s.Kit, []string{`SELECT FROM public_ips FOR UPDATE`, `UPDATE public_ip_cards SET id = 'other', vmid = 101, kind = 'lxc'`}, func() error {
+		r = s.ask("ann", "POST", mine+"/"+id+"/detach", nil)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if r.Code != 409 || r.text("code") != "PUBLIC_IP_BUSY" || one[string](s, `SELECT state FROM public_ip_cards`) != "attached" {
+		t.Errorf("a card that went elsewhere: %d %s", r.Code, r.Body)
+	}
+	if did := s.lab.Changes(); len(did) != 0 {
+		t.Errorf("it changed %q", did)
+	}
+
+	// Whoever lost the card writes nothing about it any more.
+	s.exec(`UPDATE public_ip_cards SET holder = 'me', beat = now() AT TIME ZONE 'utc'`)
+	all, err := plugs(t.Context(), s.DB, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.exec(`UPDATE public_ip_cards SET holder = 'other'`)
+	w := &work{engine: engineOf(s.Kit), plug: all[0]}
+	if w.store(t.Context(), `problem = 'x'`) == nil || w.over(t.Context(), "", false) == nil || one[string](s, `SELECT problem FROM public_ip_cards`) != "" {
+		t.Error("work that lost its card still changes the row")
+	}
+}
+
+// Before an address goes on a guest, the cluster is looked at when the last look is old.
+// Whatever changes in that time is noticed, and nothing is done.
+func TestLooksAgain(t *testing.T) {
+	s := newStage(t)
+	s.guests()
+	id := s.take(s.pool(nil), "203.0.113.10")
+	before := s.all(100)
+	for name, tt := range map[string]struct {
+		meanwhile func()
+		state     string
+		says      string
+	}{
+		"nothing":         {func() {}, "attached", ""},
+		"a node goes off": {func() { s.lab.Power("pve2", false) }, "attached", ""}, // the look of an hour ago still counts
+		"somebody uses the address": {func() {
+			s.lab.Put(150, lab.Guest{Kind: "qemu", Node: "pve2", Config: object{"net0": "virtio=BC:24:11:00:0F:01,bridge=vmbr1,tag=200", "ipconfig0": "ip=203.0.113.10/24"}})
+		}, "held", "Something else in the network"},
+		"the guest leaves the vDC":  {func() { s.lab.Change(100, func(g *lab.Guest) { g.Pool = "vdc-beta-two" }) }, "held", "not in this virtual datacenter"},
+		"a rule that would wake up": {func() { s.lab.Wall(100, object{}, object{"type": "in", "action": "DROP", "enable": 1}) }, "held", "changed since you looked"},
+		"the guest has another card there": {func() {
+			s.lab.Change(100, func(g *lab.Guest) { g.Config["net1"] = "virtio=BC:24:11:00:0F:02,bridge=back" })
+		}, "held", "another card net1"},
+	} {
+		s.guests()
+		s.lab.Power("pve2", true)
+		s.lab.Drop(150)
+		s.lab.Wall(100, object{})
+		s.exec(`UPDATE public_ip_pools SET looked_at = now() AT TIME ZONE 'utc' - interval '1 hour', found = '[]'`)
+		s.lab.Changes()
+		done := false
+		body := object{"type": "qemu", "vmid": 100, "way": "public"}
+		body["seen"] = s.want(409, "ann", "POST", mine+"/"+id+"/attach", body).body["data"].(object)["seen"]
+		s.lab.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
+			if path == "/cluster/sdn/zones" && !done {
+				done = true
+				tt.meanwhile()
+			}
+			return nil
+		}
+		s.want(202, "ann", "POST", mine+"/"+id+"/attach", body)
+		a := s.ends(id)
+		s.lab.Trouble = nil
+		if !done {
+			t.Errorf("%s: nobody looked at the cluster", name)
+		}
+		if problems := fmt.Sprint(a["problems"]); a["state"] != tt.state || (problems != "[]") != (tt.says != "") || !strings.Contains(problems, tt.says) {
+			t.Errorf("%s: it is %s and says %s", name, a["state"], problems)
+		}
+		if tt.state == "held" {
+			if did := s.lab.Changes(); len(did) != 0 {
+				t.Errorf("%s: it changed %q", name, did)
+			}
+			continue
+		}
+		s.off(id)
+		if s.all(100) != before {
+			t.Errorf("%s: afterwards there is %s", name, s.all(100))
+		}
+	}
+	if n := one[int](s, `SELECT count(*) FROM audit_logs WHERE action = 'attach' AND status = 'failure' AND tenant_id = 'acme' AND resource_name = '203.0.113.10' AND error_message <> ''`); n != 4 {
+		t.Errorf("%d failures are in the log", n)
+	}
+}

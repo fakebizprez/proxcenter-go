@@ -68,10 +68,11 @@ func (j *job) unfinished(ctx context.Context) error {
 			continue
 		}
 		at := now()
+		p.Holder = lease.Name(j.Getenv)
 		tag, failed := j.DB.Exec(ctx, `UPDATE public_ip_cards SET problem = CASE WHEN holder <> '' THEN $4 ELSE problem END, holder = $2, beat = $3 WHERE id = $1 AND (holder = '' OR beat < $5)`,
-			p.ID, e.holder, at, stopped, at.Add(-lease.Stale))
+			p.ID, p.Holder, at, stopped, at.Add(-lease.Stale))
 		if failed == nil && tag.RowsAffected() == 1 {
-			failed = e.run(ctx, p.ID, (*work).review)
+			failed = e.run(ctx, p, (*work).review)
 		}
 		if failed != nil && !errors.Is(failed, ErrNotYet) {
 			err = errors.Join(err, fmt.Errorf("look at %s: %w", p, failed))
