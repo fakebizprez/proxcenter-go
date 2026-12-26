@@ -2,14 +2,12 @@ package walls
 
 import (
 	"cmp"
-	"context"
 	"fmt"
 	"net"
 	"net/netip"
 	"slices"
 	"strings"
 
-	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
@@ -116,16 +114,10 @@ func covers(all []netip.Prefix, ip netip.Addr) bool {
 	return slices.ContainsFunc(all, func(p netip.Prefix) bool { return p.Contains(ip) })
 }
 
-// allowed works out what each card of a guest may use. claims are those of the
-// guest and of everybody else in its networks. on is whether it may use only its
-// own addresses. A card that a feature gave an address is held either way.
-func (g Guest) allowed(ctx context.Context, db authz.Querier, config object, claims []claim, on bool) (map[string]Allowed, error) {
-	nets, err := networksOf(ctx, db, g.Conn.ID, config)
-	return g.cards(config, nets, claims, on), err
-}
-
-// cards is allowed with the networks of the cards. A feature may
-// need an address before the card is there.
+// cards works out what each card of a guest may use. nets are the networks of the
+// cards, and claims those of the guest and of everybody else in them. on is whether
+// it may use only its own addresses. A card that a feature gave an address is held
+// either way, and a feature may need an address before the card is there.
 func (g Guest) cards(config object, nets places, claims []claim, on bool) map[string]Allowed {
 	out := map[string]Allowed{}
 	for _, name := range marked.Cards(config) {

@@ -95,7 +95,7 @@ The error of the route alone cannot decide this. A clone returns an error when i
 - **Proxmox.** The client tells the request about each call other than a GET that was done, or for which `proxmox.MaybeDone` is true. A refusal, or 595 from a proxy, does not count. `proxmox.OnChange` puts the listener into the context. Uploads and other streams go around it, so a route with them calls `once.Changed` itself.
 - **The database.** `Call.Tx` tells it when a transaction was committed, or when the answer to the commit was lost. A commit that PostgreSQL refused stored nothing.
 - **Everything else**, such as Kubernetes, SSH, a DNS server or mail: the route calls `once.Changed` before it sends.
-- A route that has surely put everything back calls `once.PutBack`.
+- A route that has surely put everything back may call `once.PutBack`. No route does so yet: they all leave a key that nobody can judge.
 
 These calls do nothing for a request without a key.
 
