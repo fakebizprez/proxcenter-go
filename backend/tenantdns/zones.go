@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"golang.org/x/net/idna"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
@@ -345,12 +346,24 @@ func createZone(d desk) error {
 	return d.answer(http.StatusCreated, z.ID)
 }
 
+// reason is why the provider gave a zone away. It can speak of others, so only the
+// provider reads it.
+const reason = "reason"
+
 // note writes a row of the audit log about a zone, in the place of the one that
-// only has its id.
+// only has its id. Its tenant reads it too when the provider did it.
 func (d desk) note(action string, z zone, more map[string]any) {
-	if _, err := d.Audit.Record(d.Context(), z.entry(action, d.place.Tenant, more)); err != nil {
+	if err := d.Audit.RecordFor(d.Context(), d.DB, d.place.Tenant, z.entry(action, d.place.Tenant, more), reason); err != nil {
 		d.Log.Error("cannot write the audit row of a DNS zone", "name", z.Name, "action", action, "error", err)
 	}
+}
+
+// tenant is whose zone it is. The vDC cannot be deleted while it has one.
+func (z zone) tenant(ctx context.Context, db authz.Querier) (tenant string, err error) {
+	if err := db.QueryRow(ctx, `SELECT tenant_id FROM vdcs WHERE id = $1`, z.VDC).Scan(&tenant); err != nil {
+		return "", fmt.Errorf("look up the tenant of a DNS zone: %w", err)
+	}
+	return tenant, nil
 }
 
 func (z zone) entry(action, tenant string, more map[string]any) audit.Entry {
@@ -613,11 +626,13 @@ func (d desk) made(c *client, z zone, failed error) error {
 
 // become moves a zone to another state, unless something else happened to it.
 func (d desk) become(z zone, from, to, problem string) error {
-	return become(d.Context(), d.Kit, z, from, to, problem)
+	return become(d.Context(), d.DB, z, from, to, problem)
 }
 
-func become(ctx context.Context, k *api.Kit, z zone, from, to, problem string) error {
-	tag, err := k.DB.Exec(ctx, `UPDATE dns_zones SET state = $4, problem = $5 WHERE id = $1 AND state = $2 AND sent_at = $3`, z.ID, from, z.sent(), to, problem)
+func become(ctx context.Context, db interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}, z zone, from, to, problem string) error {
+	tag, err := db.Exec(ctx, `UPDATE dns_zones SET state = $4, problem = $5 WHERE id = $1 AND state = $2 AND sent_at = $3`, z.ID, from, z.sent(), to, problem)
 	if err == nil && tag.RowsAffected() == 0 {
 		err = errBusy
 	}

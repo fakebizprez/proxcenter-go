@@ -114,17 +114,17 @@ func settle(ctx context.Context, k *api.Kit, c *client, z zone) error {
 	late := z.SentAt == nil || now().Sub(z.SentAt.Time) > mayArrive
 	switch {
 	case z.State == making && ours:
-		return become(ctx, k, z, making, active, "")
+		return found(ctx, k, z, func(tx pgx.Tx) error { return become(ctx, tx, z, making, active, "") })
 	case z.State == making && late && there != nil:
-		return become(ctx, k, z, making, waiting, nameTaken)
+		return become(ctx, k.DB, z, making, waiting, nameTaken)
 	case z.State == making && late:
-		return become(ctx, k, z, making, waiting, notMade)
+		return become(ctx, k.DB, z, making, waiting, notMade)
 	case z.State == removing && there == nil:
 		return forget(ctx, k, z)
 	case z.State == removing && late && ours:
-		return become(ctx, k, z, removing, active, notRemoved)
+		return become(ctx, k.DB, z, removing, active, notRemoved)
 	case z.State == removing && late:
-		return become(ctx, k, z, removing, active, zoneForeign)
+		return become(ctx, k.DB, z, removing, active, zoneForeign)
 	}
 	return nil
 }
@@ -203,11 +203,33 @@ func compare(ctx context.Context, k *api.Kit, c *client, s server) ([]remote, []
 // given it up. Only make sends a mark to a server, so all about the name was
 // decided before.
 func arrived(ctx context.Context, k *api.Kit, z zone) error {
-	_, err := k.DB.Exec(ctx, `UPDATE dns_zones SET state = 'active', problem = '' WHERE id = $1 AND state = 'waiting'`, z.ID)
-	if isTaken(err) {
+	err := found(ctx, k, z, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE dns_zones SET state = 'active', problem = '' WHERE id = $1 AND state = 'waiting'`, z.ID)
+		if err == nil && tag.RowsAffected() == 0 {
+			err = errBusy
+		}
+		return err
+	})
+	if isTaken(err) || errors.Is(err, errBusy) {
 		return nil // the row that has the name shows that its zone is another one
 	}
 	return err
+}
+
+// found stores that a zone was made after all, and says so in the log of its tenant, who
+// only heard that nobody knew. The row is the one that its request would have left.
+func found(ctx context.Context, k *api.Kit, z zone, store func(pgx.Tx) error) error {
+	return pgx.BeginFunc(ctx, k.DB, func(tx pgx.Tx) error {
+		tenant, err := z.tenant(ctx, tx)
+		if err == nil {
+			err = store(tx)
+		}
+		if err != nil {
+			return err
+		}
+		action := map[string]string{byProof: "prove", byParent: "create", byProvider: "vouch"}[z.Basis]
+		return k.Audit.RecordFor(ctx, tx, tenant, z.entry(action, tenant, nil))
+	})
 }
 
 func (s server) findings(before, after []zone, there []remote) []finding {
