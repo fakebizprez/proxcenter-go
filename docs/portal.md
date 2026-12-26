@@ -230,7 +230,7 @@ Backup jobs, networks and Backup Servers were only tried on stand-ins, as the pa
 
 **Runs of a backup job that a tenant does not see.** The route gives a tenant no run in which a machine was that is not in its pool, or not any more, because that number may belong to somebody else by now. So the history of a job gets shorter when a machine is deleted. The page says that a run is missing, and not which.
 
-**An address that is not free.** The route that names the next free address of a network counts the gateway and the machines, but not the name servers. So a new network with the name server 10.42.0.2 shows exactly that as free. Changing it belongs to `backend/vdcnet`.
+**The next free address.** Neither the gateway nor a name server of the network is ever named as free or given out by itself. Whoever makes the name server types its address.
 
 **Figures of a cluster that is away.** `GET vdcs` counted nothing for a vDC whose pool could not be read, as Node did, so the first page would have said 0. Now the figures of before stay, and the page says from when they are. The scenario `vdcs` explains the difference.
 
