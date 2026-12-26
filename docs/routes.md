@@ -24,6 +24,8 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 Node has nothing like these:
 
 - `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, see `docs/guest-walls.md`
+- `vdcs/{id}/walls`: GET, the walls of the guests of a virtual datacenter
+- `admin/vdcs/{id}/walls`: GET, PUT, the same for the provider, with the switch for new guests and the go-ahead after an import
 
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
 

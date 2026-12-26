@@ -2,7 +2,8 @@
 -- All times are in UTC. A guest that is just being made has no identity yet.
 -- spoofing and blocked are the two switches. switched is what was switched on
 -- in Proxmox, with the value before, lists what each card was last allowed, and
--- servers the name servers that a blocked guest may ask.
+-- servers the name servers that a blocked guest may ask. shown is what the job saw
+-- last, for the list of a virtual datacenter.
 -- agreed is what else takes effect and a person has seen. up_at says since when
 -- all of it is there, and gone_at since when the number may be free.
 CREATE TABLE "guest_walls" (
@@ -21,6 +22,7 @@ CREATE TABLE "guest_walls" (
     "servers" JSONB NOT NULL DEFAULT '[]',
     "state" TEXT NOT NULL,
     "problem" TEXT NOT NULL DEFAULT '',
+    "shown" JSONB,
     "up_at" TIMESTAMP(3),
     "gone_at" TIMESTAMP(3),
     "created_at" TIMESTAMP(3) NOT NULL,

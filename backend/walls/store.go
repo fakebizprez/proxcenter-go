@@ -46,6 +46,7 @@ type row struct {
 	Lists          map[string]list
 	Servers        []server
 	State, Problem string
+	Shown          *look
 	Up, Gone       *time.Time
 	Created        time.Time
 }
@@ -53,6 +54,13 @@ type row struct {
 // made reports whether the guest was there once. A new one has no identity yet, and a
 // machine without an identifier never has one.
 func (r row) made() bool { return r.Identity != "" || r.Up != nil }
+
+// look is how a guest was when the job saw it last. A list of many guests goes by it.
+type look struct {
+	State    string   `json:"state"`
+	Problems []string `json:"problems,omitempty"`
+	Changes  []string `json:"changes,omitempty"` // while walls rest
+}
 
 // switched is what was switched on in Proxmox for a wall, with the value before:
 // nil for an option that was not set.
@@ -87,10 +95,10 @@ func (l list) in(subnet string) bool {
 	return l.Subnet == subnet || slices.ContainsFunc(l.Old, func(o old) bool { return o.Subnet == subnet })
 }
 
-const rowColumns = `connection_id, vmid, kind, name, identity, spoofing, blocked, dns, allowed, switched, agreed, lists, servers, state, problem, up_at, gone_at, created_at FROM guest_walls `
+const rowColumns = `connection_id, vmid, kind, name, identity, spoofing, blocked, dns, allowed, switched, agreed, lists, servers, state, problem, shown, up_at, gone_at, created_at FROM guest_walls `
 
 func scanRow(r pgx.CollectableRow) (w row, err error) {
-	return w, r.Scan(&w.Connection, &w.VMID, &w.Kind, &w.Name, &w.Identity, &w.Spoofing, &w.Blocked, &w.DNS, &w.Allowed, &w.Switched, &w.Agreed, &w.Lists, &w.Servers, &w.State, &w.Problem, &w.Up, &w.Gone, &w.Created)
+	return w, r.Scan(&w.Connection, &w.VMID, &w.Kind, &w.Name, &w.Identity, &w.Spoofing, &w.Blocked, &w.DNS, &w.Allowed, &w.Switched, &w.Agreed, &w.Lists, &w.Servers, &w.State, &w.Problem, &w.Shown, &w.Up, &w.Gone, &w.Created)
 }
 
 func rowsOf(ctx context.Context, db authz.Querier, where string, args ...any) ([]row, error) {

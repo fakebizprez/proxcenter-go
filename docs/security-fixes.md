@@ -173,6 +173,17 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | The addresses of Git repositories could show a password. | Closed in `backend/k8sviews`. |
 | The test of a login to a guest sent the password or used the key before the user had seen the host key. | Closed in `backend/filerestore`: with `onlyHostKey` a test shows the key and signs in nowhere. The app asks for that first. |
 
+## Guest walls
+
+The original let every guest of a virtual datacenter send with any address of its network: that of a neighbor, of a load balancer or of the gateway. `docs/guest-walls.md` closes that for new guests, and for others as soon as somebody puts a wall up. These gaps were found while it was built, and none of them shipped:
+
+| Gap | Closed |
+|---|---|
+| An address that could not be taken out of the list of a guest was given out at the second try, although the guest could still use it. | In `backend/walls`: the row says what may still be in Proxmox. |
+| A tenant could get rid of the wall by replacing the identifier of a machine or the cards of a container, or by restoring a backup from before. | In `backend/provision` and `backend/walls`. |
+| Zones and the firewall pages could switch off what a wall needs. | In `backend/zones` and `backend/firewall`. |
+| A copy or a restored backup of a machine whose outbound traffic was blocked would have been open. | In `backend/walls`: it is read from the firewall that came with it. |
+
 ## Phase 3
 
 These routes are replaced by our own designs. The new designs must not repeat these gaps.

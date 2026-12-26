@@ -212,7 +212,7 @@ func (w *work) list(ctx context.Context, why string) error {
 		}
 	}
 	_, err := w.k.DB.Exec(ctx, `INSERT INTO guest_walls (connection_id, vmid, kind, name, identity, spoofing, state, problem, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, false, '`+listed+`', $6, $7, $7)
-		ON CONFLICT (connection_id, vmid) DO UPDATE SET name = excluded.name, identity = excluded.identity, spoofing = false, blocked = false, state = excluded.state, problem = excluded.problem, updated_at = excluded.updated_at`,
+		ON CONFLICT (connection_id, vmid) DO UPDATE SET name = excluded.name, identity = excluded.identity, spoofing = false, blocked = false, state = excluded.state, problem = excluded.problem, shown = NULL, updated_at = excluded.updated_at`,
 		w.g.Conn.ID, w.g.VMID, w.g.Kind, nameIn(w.g.Kind, w.Config), marked.Identity(w.Config), why, now())
 	if err != nil {
 		return fmt.Errorf("put a guest in the list: %w", err)

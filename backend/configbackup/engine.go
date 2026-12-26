@@ -336,7 +336,7 @@ func (r *replacement) pauseWalls(ctx context.Context) error {
 		func(name string) bool { return slices.Contains(r.order, name) }) {
 		return nil
 	}
-	return r.exec(ctx, `UPDATE guest_walls SET state = 'paused'`)
+	return r.exec(ctx, `UPDATE guest_walls SET state = 'paused', shown = NULL`)
 }
 
 // checkAdmins refuses a file that would leave nobody in charge.

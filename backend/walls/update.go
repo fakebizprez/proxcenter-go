@@ -272,7 +272,7 @@ func (w *work) adopt(ctx context.Context, want settings, agreed []string) error 
 	}
 	if _, err := w.k.DB.Exec(ctx, `INSERT INTO guest_walls (connection_id, vmid, kind, name, identity, spoofing, blocked, dns, allowed, switched, agreed, state, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, '`+waiting+`', $12, $12)
 		ON CONFLICT (connection_id, vmid) DO UPDATE SET name = excluded.name, identity = coalesce(nullif(excluded.identity, ''), guest_walls.identity), spoofing = excluded.spoofing, blocked = excluded.blocked, dns = excluded.dns, allowed = excluded.allowed,
-		switched = excluded.switched, agreed = excluded.agreed, state = excluded.state, problem = '', gone_at = NULL, updated_at = excluded.updated_at`,
+		switched = excluded.switched, agreed = excluded.agreed, state = excluded.state, problem = '', shown = NULL, gone_at = NULL, updated_at = excluded.updated_at`,
 		w.g.Conn.ID, w.g.VMID, w.g.Kind, nameIn(w.g.Kind, w.Config), identity, want.Spoofing, want.Blocked, want.DNS, append([]way{}, want.Allowed...), before, append([]string{}, agreed...), now()); err != nil {
 		return fmt.Errorf("store the wall of a guest: %w", err)
 	}
@@ -307,5 +307,5 @@ func (w *work) finish(ctx context.Context, err error) error {
 	if err != nil {
 		return errors.Join(err, w.write(ctx, `problem = $4`, problem(err)))
 	}
-	return w.write(ctx, `state = '`+held+`', problem = '', up_at = coalesce(up_at, $3)`)
+	return w.write(ctx, `state = '`+held+`', problem = '', shown = NULL, up_at = coalesce(up_at, $3)`)
 }

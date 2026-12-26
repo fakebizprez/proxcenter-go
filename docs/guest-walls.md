@@ -76,7 +76,7 @@ Later somebody may switch the firewall of that guest on, and expect that the res
 - **The job widens nothing** because a network is no longer found. A card that has a list keeps it while its vDC is disabled or its subnet is not managed for the moment, and the page says so.
 - **A number taken over.** A machine whose identity (`marked.Identity`) is another one than stored is another guest. Its old row goes, and it counts as a guest that exists already. An empty identity proves nothing. For a container a different one alone proves nothing either, because it is only the MACs of its cards. There the row goes only when ProxCenter deleted the guest, or when the number was seen free in between: `/cluster/nextid?vmid=` says so, because a list without a guest proves nothing. A row whose number is free goes when the job sees that a second time. Otherwise the wall stays and is brought up to date, and the page says that the cards changed elsewhere. If nothing with our mark is left at the guest, the job only shows it.
 - **Nobody sheds a wall that way.** `PUT config` refuses to delete or revert `smbios1` of a guest with a wall (409), because that is the identity of a machine.
-- **After an import of the configuration** all rows of `guest_walls` get the state `paused`, beside `pauseReplication` in `backend/configbackup/engine.go`. The addresses in the file may be old, and the server may be a test copy. So this also happens when the file brings only `vdc_ipam_allocations`. The job then reads and lists the differences, and changes nothing until the provider has seen the list of a vDC and lets it go on. What a person does to one guest still runs. The machines of a balancer go on together with it.
+- **After an import of the configuration** all rows of `guest_walls` get the state `paused`, beside `pauseReplication` in `backend/configbackup/engine.go`. The addresses in the file may be old, and the server may be a test copy. So this also happens when the file brings only `vdc_ipam_allocations`. The job then reads and lists the differences, and changes nothing until the provider has seen the list of a vDC and lets it go on. What a person does to one guest still runs. The machines of a balancer go on together with it, and so does every other guest whose wall has to do with a network of the vDC. Guests that the job has not looked at since the import, such as those on a node that is off, rest on, and are let go later. When an address is given out meanwhile, a guest that may use all that is free loses this one address, and nothing else changes at it.
 
 ## Block outbound traffic
 
@@ -141,8 +141,10 @@ Read in December 2026 in the source of `pve-firewall` 6.0.9 and `proxmox-firewal
 |---|---|
 | `GET /api/v1/connections/{id}/guests/{type}/{node}/{vmid}/walls` | `vm.view` on the guest |
 | `PUT` of the same | `vm.walls` on the guest |
-| `GET /api/v1/vdcs/{id}/walls` | who sees the vDC, with the guests they see. It asks Proxmox once |
+| `GET /api/v1/vdcs/{id}/walls` | who sees the vDC, with the guests they see. It asks Proxmox once, and goes by what the job saw last |
 | `GET` and `PUT /api/v1/admin/vdcs/{id}/walls` | provider, `admin.settings.vdcs`: the same list, the switch `automatic`, and `resume` with the `seen` of the list, after an import |
+
+The list is `{"id", "automatic", "guests": [{"vmid", "type", "name", "node", "status", "state", "spoofing", "blocked", "problems", "changes", "mayChange"}], "seen"}`. `changes` is what would be done if walls did not rest, and only the provider gets `seen`. `PUT` takes `{"automatic": true}`, `{"resume": true, "seen": "…"}` or both. Without the right `seen`, `resume` answers 409 `LOOK_FIRST` with the list, and 409 `NOT_LOOKED_YET` as long as the job has seen none of the guests. It changes nothing in Proxmox itself: the job does that within five minutes.
 
 `PUT` takes `{"spoofing": {"on", "extra": [{"card", "address", "note"}]}, "outbound": {"blocked", "dns", "allowed": [{"to", "proto", "ports", "note"}]}, "seen"}`. A part that is missing stays as it is. `dns: null` follows the guest, and `[]` means none.
 
@@ -165,7 +167,7 @@ Migration `20261226010000_walls.sql`. No column goes into an old table, because 
 
 | Table | Holds |
 |---|---|
-| `guest_walls` | connection, number, kind, name, identity, the two switches, name servers, what is allowed, what was switched on with the value before, what else takes effect as a person has seen it, the lists and name servers as last written, state, problem, since when all of it is there, since when the number may be free, times |
+| `guest_walls` | connection, number, kind, name, identity, the two switches, name servers, what is allowed, what was switched on with the value before, what else takes effect as a person has seen it, the lists and name servers as last written, state, problem, what the job saw last, since when all of it is there, since when the number may be free, times |
 | `guest_wall_addresses` | connection, number, card, address, subnet, who needs it (`person`, `container` for its own, `public-address`, `balancer`, and the id), note. After `Revoke` the row stays without an address until the card is gone, so that the card stays stopped |
 | `vdc_walls` | vDC, `automatic`. No row means on, so no vDC is forgotten |
 
@@ -235,7 +237,7 @@ func Room(k *api.Kit, conn proxmox.Connection) func(...) error                  
 
 ## Build order
 
-**State:** steps 1 to 10 are built.
+**State:** all steps are built, against the stand-in only.
 
 Each step starts with the test that fails first. The groundwork of `docs/self-service.md` comes before: `vm.walls` with its roles, the scope `walls:write`, the second lists of `backend/apitoken`, `ourPermissions` and `backend/once`. Walls find all of that there and only add their entries for tokens.
 
@@ -249,4 +251,4 @@ Each step starts with the test that fails first. The groundwork of `docs/self-se
 8. **Extra addresses.** `TestExtraAddress`: the gateway, another network, one that is given out, one of a balancer, and both IPAM and `ipam/next-free` skip it and the address of a container. Then `TestAllowAndRevoke`: a card that is not there yet, a guest whose protection is off, an address without a guest number, something that wakes up, a `Look` that changes nothing, and nothing passes between the two calls of `Revoke`.
 9. **Outbound.** `TestBlockOutbound`: name servers from each place, rules of people that stay, off again with everything as before. `TestHalfABlock`: a failure after each step, in both directions. `TestFollowsNameServers`, and `TestBlockedStaysBlocked` in `backend/provision` for copies and restored guests. Then `TestOutboundNeedsTheCluster`.
 10. **Neighbors.** `TestLeaveZoneKeepsWall` in `backend/zones`, and `TestWalledOptions` and `TestPolicyBecomesTheirs` in `backend/firewall`: 409 for what the wall needs, and `enable=1` that takes our policy away.
-11. **The vDC.** `TestAutomaticOff`, and `TestListOfVDC`, also with `resume` and an old `seen`. Then the token entries, `docs/routes.md`, `docs/final-test.md`, `docs/security-fixes.md` and `CLAUDE.md`. `docs/zones.md` gets the exception: only when a guest with a wall leaves a zone that had switched its firewall on, zones set `policy_in` to ACCEPT, see `docs/guest-walls.md`. The portal and the app come after that.
+11. **The vDC.** `TestAutomaticOff`, `TestListOfVDC`, `TestResume`, also with an old `seen`, and `TestPausedMakesRoom`. Then the token entries, `docs/routes.md`, `docs/final-test.md`, `docs/security-fixes.md` and `CLAUDE.md`. `docs/zones.md` gets the exception: only when a guest with a wall leaves a zone that had switched its firewall on, zones set `policy_in` to ACCEPT, see `docs/guest-walls.md`. The portal and the app come after that.

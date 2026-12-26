@@ -34,6 +34,11 @@ func Register(k *api.Kit) {
 		"GET": {Do: d.show, Token: "vm-walls-get"},
 		"PUT": {Do: d.update, Token: "vm-walls-update", Audit: &audit.Route{Category: "firewall", Action: "walls.update", ResourceType: "guest", ResourceTypeParam: "type", ResourceParam: "vmid"}},
 	})
+	k.Path(ownList, map[string]api.Route{"GET": {Do: d.ownList}})
+	k.Path(anyList, map[string]api.Route{
+		"GET": {Do: d.anyList},
+		"PUT": {Do: d.changeList, Audit: &audit.Route{Category: "firewall", ResourceType: "vdc", ResourceParam: "id"}},
+	})
 	k.Background(d.watch)
 }
 
@@ -161,10 +166,12 @@ func (d *desk) show(c *api.Call) error {
 	return c.JSON(http.StatusOK, data{a})
 }
 
+const nodeIsOff = "The node of the guest is off or does not answer. The wall follows when it is back."
+
 // unseen is how a guest was the last time, for one whose node is off. It sends
 // nothing now, and its wall follows when it is back.
 func (r *row) unseen() answer {
-	a := answer{State: waiting, Problems: []string{"The node of the guest is off or does not answer. The wall follows when it is back."}, Cards: []cardView{}, Changes: []string{}, Wakes: []string{}}
+	a := answer{State: waiting, Problems: []string{nodeIsOff}, Cards: []cardView{}, Changes: []string{}, Wakes: []string{}}
 	a.outbound(r.settings, r.Servers)
 	if a.Spoofing.On = r.Spoofing; !r.any() {
 		a.State = Open

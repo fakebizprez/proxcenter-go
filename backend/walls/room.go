@@ -13,6 +13,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
 
 // This file sees to it that an address belongs to one guest. A guest whose address
@@ -26,8 +27,9 @@ type census struct {
 }
 
 type resident struct {
-	Kind, Node, Name, Pool string
-	Running                bool
+	Kind, Node, Name, Pool, Status string
+	Tags                           []string
+	Template                       bool
 }
 
 func (d *desk) census(ctx context.Context, conn proxmox.Connection) (census, error) {
@@ -39,14 +41,13 @@ func (d *desk) census(ctx context.Context, conn proxmox.Connection) (census, err
 	if len(rows) == 0 {
 		return out, errors.New("the cluster returned no list of its guests")
 	}
-	word := func(v any) string { s, _ := v.(string); return s }
 	for _, r := range rows {
 		vmid, isGuest := loose.Whole(r["vmid"])
 		switch kind := word(r["type"]); {
 		case kind == "node":
 			out.online[word(r["node"])] = r["status"] == nil || r["status"] == "online"
 		case isGuest && (kind == "qemu" || kind == "lxc"):
-			out.guests[vmid] = resident{kind, word(r["node"]), word(r["name"]), word(r["pool"]), r["status"] == "running"}
+			out.guests[vmid] = resident{kind, word(r["node"]), word(r["name"]), word(r["pool"]), word(r["status"]), tenant.Tags(r["tags"]), isOn(r["template"])}
 		}
 	}
 	return out, nil
@@ -138,13 +139,56 @@ func (d *desk) narrow(ctx context.Context, g Guest, subnet string, ip netip.Addr
 	if err != nil || w.row == nil {
 		return err
 	}
-	if err := w.put(ctx, false); err != nil {
+	if w.row.State == paused {
+		err = w.lose(ctx, ip) // the rest waits until somebody has looked
+	} else {
+		err = w.put(ctx, false)
+	}
+	if err != nil {
 		return err
 	}
 	if w.row.mayUse(subnet, ip) {
 		return errors.New("it still may use it")
 	}
 	return nil
+}
+
+// lose takes one address out of the lists of a guest, and leaves the rest as it is.
+func (w *work) lose(ctx context.Context, ip netip.Addr) error {
+	if name := w.foreign(); name != "" {
+		return inTheWay{name}
+	}
+	without := func(all []netip.Prefix) (out []netip.Prefix) {
+		for _, p := range all {
+			out = append(out, minus(p, []netip.Prefix{only(ip)})...)
+		}
+		return tidied(out)
+	}
+	for _, card := range w.listed() {
+		var have []netip.Prefix
+		if one := w.Sets[setOf(card)]; one != nil {
+			for _, e := range one.Entries {
+				if e.ours() {
+					have = append(have, e.Net)
+				}
+			}
+		}
+		if !covers(have, ip) {
+			continue
+		}
+		left := without(have)
+		if len(left) == 0 {
+			left = []netip.Prefix{nobody}
+		}
+		if err := w.fill(ctx, card, left, false); err != nil {
+			return err
+		}
+	}
+	for card, l := range w.row.Lists {
+		l.Entries = without(l.Entries)
+		w.row.Lists[card] = l
+	}
+	return w.write(ctx, `lists = $4`, w.row.Lists)
 }
 
 // mayUse reports whether a card that is held may use an address of a network, or may

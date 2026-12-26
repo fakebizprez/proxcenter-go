@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -134,7 +135,7 @@ func (d *desk) missing(ctx context.Context, conn proxmox.Connection, r row) erro
 // follow brings the wall of a guest up to date. It adds and takes away only what
 // has our mark. What somebody switched off stays off, and a wall that was taken
 // away altogether is only shown.
-func (d *desk) follow(ctx context.Context, g Guest) error {
+func (d *desk) follow(ctx context.Context, g Guest) (err error) {
 	w, free, done, err := d.enter(ctx, g, nil)
 	defer done()
 	if err != nil {
@@ -157,6 +158,7 @@ func (d *desk) follow(ctx context.Context, g Guest) error {
 	idle := !have.any() && !w.featured()
 	all := w.row.State == waiting
 	p := w.plan(w.Config, w.Runs, have)
+	defer func() { err = errors.Join(err, w.show(ctx)) }()
 	if w.row.State == paused || w.row.State == listed || w.foreign() != "" || !all && (idle || w.tornDown(p)) {
 		return nil
 	}
@@ -189,6 +191,30 @@ func (d *desk) follow(ctx context.Context, g Guest) error {
 		return err
 	}
 	return w.note(ctx, "walls.follow", changes)
+}
+
+// show stores how the guest is now, for lists.
+func (w *work) show(ctx context.Context) error {
+	if w.row == nil {
+		return nil // it was forgotten
+	}
+	if w.changed {
+		at, err := w.open(ctx, w.g)
+		if err != nil {
+			return err
+		}
+		w = at
+	}
+	p := w.plan(w.Config, w.Runs, w.has())
+	now := &look{}
+	now.State, now.Problems = w.state(p)
+	if w.row.State == paused {
+		now.Changes = w.changes(p, w.row.Up == nil)
+	}
+	if had := w.row.Shown; had != nil && had.State == now.State && slices.Equal(had.Problems, now.Problems) && slices.Equal(had.Changes, now.Changes) {
+		return nil
+	}
+	return w.write(ctx, `shown = $4`, now)
 }
 
 // tornDown reports whether somebody took away all that a plan would have at the

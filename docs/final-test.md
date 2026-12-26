@@ -16,6 +16,7 @@ Read these files in this order. The first ones can do the most harm.
 | Destroys monitors, disks, pools and filesystems of Ceph | `backend/ceph` |
 | Builds and destroys Kubernetes clusters, and restores their database | `backend/k8sbuild`, `backend/k8sclusters/remove.go`, `backend/k8sbricks/run.go` |
 | Changes the firewall of many guests | `backend/zones/steps.go`, `rules.go`, `plan.go`, `addresses.go` |
+| Decides which addresses a guest may use, and changes its firewall by itself | `backend/walls`: `addresses.go` and `room.go` for who gets what, `apply.go` for the order of changes, `job.go` for what happens without a person, `routes.go`, `update.go` and `vdc.go` for the rights. `backend/firewall/walled.go` for what the firewall pages may not switch off |
 | Deletes tenants and virtual datacenters | `backend/tenants`, `backend/vdc` |
 | Decides who may do what | `backend/authz`, `backend/rbac`, `backend/seed/catalogue.json` |
 | Decides what an API token opens beyond Node | `backend/apitoken/ours_*.go` |
@@ -39,14 +40,24 @@ Start with a cluster that holds only test guests.
 3. **Screens:** open the screen of a machine, a shell on a node and one in a container, and leave each open for an hour.
 4. **SSH:** test it on every node, as root and with sudo. Compare what `systemctl list-units` shows for running guests (`GuestsCommand` in `backend/nodessh/commands.go`) with the guests of the node, because an update relies on it.
 5. **Firewall and zones:** watch a zone first, then enforce it, and try each connection that must and must not work. A zone filters only what comes in. How Proxmox orders the rules was read from its source and never tried.
-6. **Backups:** open the files of a backup, put one back through the agent and one over SSH, and let a restore drill run.
-7. **Ceph:** set it up from the app, then remove and add a disk, a monitor and a filesystem.
-8. **Updates:** empty a node, update it, and then a whole cluster. Pull the plug of the ProxCenter server during one run and look at how it goes on.
-9. **Replication and recovery:** rehearse, move and move back. Then switch the first cluster off and do an emergency start. Check that no guest ever runs twice.
-10. **Migrations:** one machine from each platform you have, offline and warm. Cancel one in the middle.
-11. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
-12. **Graphics cards:** compare the load with `nvidia-smi`.
-13. **Two servers:** stop the first one and see that the second takes over and the app follows.
+6. **Walls:** read “Not proven without a real cluster” in `docs/guest-walls.md` first. Do all of this once with the older firewall and once with the newer one (`nftables` in the options of a node), and with a Linux and a Windows machine:
+   - Put a wall around a running machine that has the firewall off, while you ping it and copy a file from it. Nothing may stop for longer than a moment.
+   - Give the machine another address by hand, that of a neighbor, and that of the gateway. Neither `ping` nor `arping` from there may get an answer.
+   - Watch a machine that asks for a lease at its first start, and one that finds no DHCP server.
+   - Let two machines share an address with keepalived, before and after it was allowed to both.
+   - Block the outbound traffic. Names must still be found, an open SSH connection must go on, and `curl` to an address that was not allowed must fail. Then allow one, with a port.
+   - Clone, back up and restore such a machine. The copy must not answer with the address of the first one, and must stay blocked.
+   - Look with `pve-firewall compile` or `nft list ruleset` whether “everything” is written as the design says, and whether the renamed list counts at once.
+   - Restore the configuration of ProxCenter on a test server. The walls must rest until you let them go on.
+   - Measure how long a round of the job takes with all guests: it reads about eight paths for each, every five minutes.
+7. **Backups:** open the files of a backup, put one back through the agent and one over SSH, and let a restore drill run.
+8. **Ceph:** set it up from the app, then remove and add a disk, a monitor and a filesystem.
+9. **Updates:** empty a node, update it, and then a whole cluster. Pull the plug of the ProxCenter server during one run and look at how it goes on.
+10. **Replication and recovery:** rehearse, move and move back. Then switch the first cluster off and do an emergency start. Check that no guest ever runs twice.
+11. **Migrations:** one machine from each platform you have, offline and warm. Cancel one in the middle.
+12. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
+13. **Graphics cards:** compare the load with `nvidia-smi`.
+14. **Two servers:** stop the first one and see that the second takes over and the app follows.
 
 ## Never tried at all
 
@@ -70,6 +81,8 @@ These came over from the original as they were:
 
 ## Known limits
 
+- A wall stops a guest from sending with foreign addresses, but not errors of ICMP and packets that fit an open connection, with the newer firewall of Proxmox. Closing that needs a program on each node.
+- After a rollback to a snapshot with other addresses, the lists of a guest follow within five minutes. Until then it is cut off.
 - Replication makes a full copy each time, and there is no automatic way back after an emergency start.
 - ProxCenter does not make its database highly available.
 - Nodes for migrations from XCP-ng are not prepared by a button.
