@@ -106,6 +106,7 @@ var native = []page{
 	{in: provider, id: "vdcs", title: "Virtual datacenters", view: (*App).vdcs},
 	{in: provider, id: "shared", title: "Shared networks", view: (*App).sharedNetworks},
 	{in: provider, id: "policies", title: "Storage policies", view: (*App).policies},
+	{in: provider, id: "balancers", title: "Load balancers", view: (*App).balancers},
 	{in: provider, id: "dns", title: "DNS servers", view: (*App).dnsServers},
 	{in: provider, id: "databases", title: "Databases", view: (*App).databasePlatforms},
 	{in: provider, id: "graphics", title: "Graphics cards", view: (*App).graphics},
