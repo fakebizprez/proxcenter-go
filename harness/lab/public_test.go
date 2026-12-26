@@ -2,6 +2,7 @@ package lab
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -12,6 +13,9 @@ func TestPublicStage(t *testing.T) {
 	t.Run("no quorum", publicQuorum)
 	t.Run("resource pools", publicPools)
 	t.Run("networks", publicNetworks)
+	t.Run("clone", publicClone)
+	t.Run("backup", publicBackup)
+	t.Run("two configurations", publicTwoConfigurations)
 }
 
 // A snapshot has the cards of its time and not the firewall. A rollback brings them
@@ -142,5 +146,93 @@ func publicNetworks(t *testing.T) {
 	c.Settle()
 	if got := has("/cluster/sdn/vnets", "tag", "running", "1"); fmt.Sprint(got) != "[200]" {
 		t.Errorf("once it is applied %v runs", got)
+	}
+}
+
+const publicMAC = "BC:24:11:00:01:02"
+
+// withAddress gives both guests of the street a public card, with its filter and rules.
+func withAddress(c *Cluster) {
+	c.Change(100, func(g *Guest) {
+		g.Config["net1"], g.Config["ipconfig1"] = "virtio="+publicMAC+",bridge=vmbr5,tag=200,firewall=1", "ip=203.0.113.10/24,gw=203.0.113.1"
+	})
+	c.Change(101, func(g *Guest) {
+		g.Config["net1"] = "name=eth1,hwaddr=" + publicMAC + ",bridge=vmbr5,tag=200,ip=203.0.113.10/24,gw=203.0.113.1,firewall=1"
+	})
+	for _, vmid := range []int{100, 101} {
+		c.GuestSet(vmid, "ipfilter-net1", "[pc-wall]", "203.0.113.10")
+		c.Edit(fmt.Sprint("guest/", vmid), func(rows []obj) []obj {
+			return append(rows, obj{"type": "in", "action": "DROP", "iface": "net1", "enable": 1, "comment": "[pc-public]"})
+		})
+	}
+}
+
+// A clone has the public card with its address, its filter and its rules. Only the
+// hardware address is a new one, so nothing but that tells it from the card that the
+// address belongs to.
+func publicClone(t *testing.T) {
+	c := street(t)
+	withAddress(c)
+	for from, to := range map[int]int{100: 200, 101: 201} {
+		kind := c.Guest(from).Kind
+		does(t, c, "POST", fmt.Sprintf("/nodes/pve1/%s/%d/status/stop", kind, from))
+		does(t, c, "POST", fmt.Sprintf("/nodes/pve1/%s/%d/clone", kind, from), "newid", fmt.Sprint(to))
+		old, copied := c.Guest(from).Config, c.Guest(to).Config
+		was, is := old["net1"].(string), copied["net1"].(string)
+		mac := c.Guest(to).card("net1").mac
+		if mac == publicMAC || mac == "" || strings.Replace(is, mac, publicMAC, 1) != was || copied["ipconfig1"] != old["ipconfig1"] {
+			t.Errorf("the copy of %s has %s", was, is)
+		}
+		if got := fmt.Sprint(c.Sets(to)["ipfilter-net1 [pc-wall]"], c.Rules(to)); got != "[203.0.113.10] [in DROP [pc-public]]" {
+			t.Errorf("the copy has the firewall %s", got)
+		}
+	}
+	if a, b := c.Guest(100).Config["smbios1"], c.Guest(200).Config["smbios1"]; a == b {
+		t.Errorf("the copy of a machine has its identity %v", b)
+	}
+}
+
+// A backup brings back the card, with its old hardware address, and its firewall.
+func publicBackup(t *testing.T) {
+	c := New(t, "pve1", map[string]*Vault{"vault": {}})
+	for vmid, g := range map[int]*Guest{100: street(t).Guest(100), 101: street(t).Guest(101)} {
+		c.Put(vmid, *g)
+	}
+	withAddress(c)
+	for vmid, field := range map[int]string{100: "archive", 101: "ostemplate"} {
+		g, volume := c.Guest(vmid), c.BackUp(vmid, "vault")
+		c.Drop(vmid)
+		pairs := []string{"vmid", fmt.Sprint(vmid), field, volume, "storage", "disks"}
+		if g.Kind == "lxc" {
+			pairs = append(pairs, "restore", "1")
+		}
+		does(t, c, "POST", "/nodes/pve1/"+g.Kind, pairs...)
+		if back := c.Guest(vmid); back.Config["net1"] != g.Config["net1"] || back.Config["ipconfig1"] != g.Config["ipconfig1"] {
+			t.Errorf("the backup of %d brought %v", vmid, back.Config)
+		}
+		if got := fmt.Sprint(c.Sets(vmid)["ipfilter-net1 [pc-wall]"], c.Rules(vmid)); got != "[203.0.113.10] [in DROP [pc-public]]" {
+			t.Errorf("the backup of %d brought the firewall %s", vmid, got)
+		}
+	}
+}
+
+// A machine that cannot unplug a card keeps it until it was off.
+func publicTwoConfigurations(t *testing.T) {
+	c := street(t)
+	withAddress(c)
+	c.Change(100, func(g *Guest) { g.Fixed = true })
+	const guest = "/nodes/pve1/qemu/100"
+	cards := func() string {
+		next, now := does(t, c, "GET", guest+"/config").(obj), does(t, c, "GET", guest+"/config", "current", "1").(obj)
+		return fmt.Sprint(next["net1"] != nil, now["net1"] != nil)
+	}
+	does(t, c, "PUT", guest+"/config", "delete", "net1,ipconfig1")
+	if got := cards(); got != "false true" {
+		t.Errorf("after the card was taken out the two configurations have it: %s", got)
+	}
+	does(t, c, "POST", guest+"/status/stop")
+	does(t, c, "POST", guest+"/status/start")
+	if got := cards(); got != "false false" {
+		t.Errorf("after a restart the two configurations have it: %s", got)
 	}
 }
