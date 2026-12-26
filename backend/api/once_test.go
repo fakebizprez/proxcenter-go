@@ -422,6 +422,30 @@ func TestOnceEnds(t *testing.T) {
 		m.post(t, body, "leaves").is(t, "again", 201, "", "true")
 		m.runs(t, 1)
 	})
+
+	// However long a route takes, nobody calls its end unknown while it works.
+	t.Run("takes long", func(t *testing.T) {
+		m.requests.Beat = 20 * time.Millisecond
+		defer func() { m.requests.Beat = 0 }()
+		r := m.request(t, things, body, "long")
+		ctx, leave := context.WithCancel(t.Context())
+		m.do = func(c *Call) error {
+			leave()
+			for range 3 {
+				m.sql(t, `UPDATE once_requests SET beat = now() AT TIME ZONE 'UTC' - interval '3 minutes' WHERE state = 'running'`)
+				for wait := time.Now(); m.count(t, `SELECT count(*) FROM once_requests WHERE state = 'running' AND beat > now() AT TIME ZONE 'UTC' - interval '1 minute'`) != 1; time.Sleep(5 * time.Millisecond) {
+					if time.Since(wait) > 10*time.Second {
+						t.Error("nobody says that the route still works")
+						return made(c)
+					}
+				}
+				m.post(t, body, "long").is(t, "while it works", 409, "ONCE_RUNNING", "false")
+			}
+			return made(c)
+		}
+		send(m.Kit, r.WithContext(ctx)).is(t, "the first", 201, "", "false")
+		m.runs(t, 1)
+	})
 }
 
 // The areas that offer a route to others need to know whether it takes keys.

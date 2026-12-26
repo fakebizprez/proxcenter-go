@@ -217,6 +217,42 @@ func TestDeadServer(t *testing.T) {
 	is(t, s, ask(), once.Done)
 }
 
+// A request that takes long goes on saying that it runs until it ends, also when
+// its client has left. Otherwise another one with its key would hear that nobody
+// knows, and to look and take a new key.
+func TestBeat(t *testing.T) {
+	k := apitest.New(t)
+	s := store(k)
+	s.Beat = 20 * time.Millisecond
+	ctx, leave := context.WithCancel(t.Context())
+	work, _, err := s.Begin(ctx, ask())
+	if err != nil {
+		t.Fatal(err)
+	}
+	leave()
+	age := func() {
+		apitest.Exec(t, k, `UPDATE once_requests SET beat = now() AT TIME ZONE 'UTC' - interval '3 minutes'`)
+	}
+	young := func() bool {
+		return text(t, k, `SELECT (beat > now() AT TIME ZONE 'UTC' - interval '1 minute')::text FROM once_requests`) == "true"
+	}
+	for range 3 {
+		age()
+		for wait := time.Now(); !young(); time.Sleep(5 * time.Millisecond) {
+			if time.Since(wait) > 10*time.Second {
+				t.Fatal("nobody says that the request goes on")
+			}
+		}
+		is(t, s, ask(), once.Running)
+	}
+	work.End(http.StatusOK, []byte(`{}`))
+	age()
+	time.Sleep(10 * s.Beat)
+	if young() {
+		t.Error("it goes on saying so after its end")
+	}
+}
+
 func TestExpired(t *testing.T) {
 	k := apitest.New(t)
 	s := store(k)
