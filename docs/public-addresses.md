@@ -210,7 +210,7 @@ Without a pool no recorded route sends anything new to Proxmox, and no answer or
 
 ## Not proven
 
-Read in the source of Proxmox, and still to be seen on a real cluster: that a card can be plugged with its cable out and then in, that a container takes the new way out while it runs, what cloud-init does with the second card in common images, that a restore and a clone bring the rules as described, and how fast routers find an address on another guest. `docs/final-test.md` gets a line for each.
+Read in the source of Proxmox, and still to be seen on a real cluster: that the zones and VNets it lists with `running=1` are those the nodes have, that a card can be plugged with its cable out and then in, that a container takes the new way out while it runs, what cloud-init does with the second card in common images, that a restore and a clone bring the rules as described, and how fast routers find an address on another guest. `docs/final-test.md` gets a line for each.
 
 ## Left out on purpose
 
