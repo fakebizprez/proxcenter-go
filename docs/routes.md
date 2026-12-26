@@ -31,6 +31,7 @@ Node has nothing like these:
 - `vdcs/{id}/databases`: GET, POST
 - `vdcs/{id}/databases/{database}`: GET, PATCH
 - `vdcs/{id}/databases/{database}/continue`: POST
+- `vdcs/{id}/databases/{database}/backups`: GET, POST
 - `vdcs/{id}/databases/{database}/password/show` and `…/reset`: POST
 
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.

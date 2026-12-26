@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
@@ -44,6 +45,12 @@ func large() shape {
 	return s
 }
 
+func again() shape {
+	s, at := small(), time.Date(2026, 12, 24, 18, 30, 0, 123e6, time.UTC)
+	s.Source, s.SourceAt = "db-zyxwvutsrqpo", &at
+	return s
+}
+
 var (
 	named   = &k8stargets.Target{Endpoint: "s3.example.test", Bucket: "backups", Folder: "pg", Region: "eu-1", AccessKey: "the-key", Secret: "the-secret"}
 	numbers = &k8stargets.Target{Endpoint: "192.0.2.7:9000", Bucket: "backups", Insecure: true, AccessKey: "the-key", Secret: "the-secret"}
@@ -71,9 +78,10 @@ func object(t *testing.T, all []thing, kind string) k8s.Object {
 // Everything that is sent, as stored examples.
 func TestObjects(t *testing.T) {
 	for name, all := range map[string][]thing{
-		"space": append(spaceThings("pxc-db-abcdefghij", grant{5, 16, 65536, 500}), keysThing("pxc-db-abcdefghij", named)),
-		"one":   append([]thing{small().login("a-password")}, small().things(named)...),
-		"three": append([]thing{large().login("a-password")}, large().things(numbers)...),
+		"space":    append(spaceThings("pxc-db-abcdefghij", grant{5, 16, 65536, 500}), keysThing("pxc-db-abcdefghij", named)),
+		"one":      append([]thing{small().login("a-password")}, small().things(named)...),
+		"restored": again().things(named),
+		"three":    append([]thing{large().login("a-password")}, large().things(numbers)...),
 	} {
 		var b bytes.Buffer
 		e := json.NewEncoder(&b)
@@ -176,7 +184,7 @@ func TestKindsKnowTheObjects(t *testing.T) {
 	if c := cluster(); k8s.Text(c, "status", "phase") != k8stest.Healthy || k8s.Int(c, "status", "readyInstances") != 3 || pg.Password(s.Name) != "a-password" {
 		t.Fatalf("the database is %v", k8s.At(c, "status"))
 	}
-	if keys := f.bucket.Keys(); !slices.ContainsFunc(keys, func(k string) bool { return strings.HasPrefix(k, s.folder()+"/"+s.Name+"/base/") }) {
+	if keys := f.bucket.Keys(); !slices.ContainsFunc(keys, func(k string) bool { return strings.HasPrefix(k, folderOf(s.Name)+"/"+s.Name+"/base/") }) {
 		t.Errorf("the first backup is not in %v", keys)
 	}
 	if n := len(f.kube.Paths("/persistentvolumeclaims/" + s.Name)); n != 3 {

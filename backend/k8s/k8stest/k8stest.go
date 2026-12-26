@@ -10,6 +10,7 @@ import (
 	"crypto/x509/pkix"
 	"encoding/json"
 	"encoding/pem"
+	"io"
 	"maps"
 	"math/big"
 	"net"
@@ -48,13 +49,14 @@ type Server struct {
 	// number is that of the last change, for versions and identifiers.
 	number   int
 	applied  map[string]object // what was applied, by path and by who did it
+	logs     map[string]string // of pods, by the path that shows them
 	operator *Postgres
 }
 
 // New starts a server.
 func New(t *testing.T) *Server {
 	t.Helper()
-	s := &Server{objects: map[string]object{}, refuse: map[string]int{}, answers: map[string]http.HandlerFunc{}, applied: map[string]object{}}
+	s := &Server{objects: map[string]object{}, refuse: map[string]int{}, answers: map[string]http.HandlerFunc{}, applied: map[string]object{}, logs: map[string]string{}}
 	l, err := net.Listen("tcp", net.JoinHostPort(address(t), "0"))
 	if err != nil {
 		t.Fatal(err)
@@ -285,6 +287,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	applies := strings.HasPrefix(r.Header.Get("Content-Type"), "application/apply-patch+yaml")
 	switch {
+	case r.Method == http.MethodGet && s.logs[path] != "":
+		_, _ = io.WriteString(w, s.logs[path])
 	case r.Method == http.MethodGet && has:
 		answer(http.StatusOK, was)
 	case r.Method == http.MethodGet && isList(path):

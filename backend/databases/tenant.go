@@ -33,6 +33,10 @@ func registerTenant(k *api.Kit) {
 		"PATCH": {Do: changes("update", changeDatabase), Audit: row("update")},
 	})
 	k.Path(all+"/{database}/continue", map[string]api.Route{"POST": {Do: changes("continue", continueWork), Audit: row("continue")}})
+	k.Path(all+"/{database}/backups", map[string]api.Route{
+		"GET":  {Do: sees(listBackups)},
+		"POST": {Do: changes("backup", takeBackup), Audit: row("backup")},
+	})
 	k.Path(all+"/{database}/password/show", map[string]api.Route{"POST": {Do: changes("password_show", showPassword), Audit: row("password_show")}})
 	k.Path(all+"/{database}/password/reset", map[string]api.Route{"POST": {Do: changes("password_reset", resetPassword), Audit: row("password_reset")}})
 }

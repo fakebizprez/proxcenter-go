@@ -26,7 +26,7 @@ type database struct {
 	Spread, HasRoom                    bool
 	Address                            string
 	Allowed                            allowed
-	Source                             string // the database whose backup it began with
+	Source, SourceObject               string // the database whose backup it began with, and its name in the cluster
 	SourceAt                           *time.Time
 	Run, Work                          string // the last work on it, and its name in works
 	CA, Problem                        string
@@ -36,13 +36,13 @@ type database struct {
 }
 
 const databaseColumns = `d.id, d.vdc_id, d.tenant_id, d.platform_id, d.cluster_id, d.namespace, d.object, coalesce(d.uid, ''), d.name, d.image, d.size, d.vcpus, d.memory_mb, d.storage_gb, d.storage_class, d.instances, d.spread, d.has_room,
-	coalesce(d.address, ''), d.allowed_addresses, d.allowed_networks, d.allowed_shared, coalesce(d.source_id, ''), d.source_at, coalesce(d.run_id, ''), d.work, coalesce(d.ca, ''), d.problem,
+	coalesce(d.address, ''), d.allowed_addresses, d.allowed_networks, d.allowed_shared, coalesce(d.source_id, ''), coalesce(d.source_object, ''), d.source_at, coalesce(d.run_id, ''), d.work, coalesce(d.ca, ''), d.problem,
 	d.created_at, d.ready_at, d.deleted_at, d.kept_until, d.purged_at, d.recover_from, d.recover_to`
 
 func scanDatabase(row pgx.CollectableRow) (*database, error) {
 	d := &database{}
 	return d, row.Scan(&d.ID, &d.VDC, &d.Tenant, &d.Platform, &d.Cluster, &d.Namespace, &d.Object, &d.UID, &d.Name, &d.Image, &d.Size.Name, &d.Size.VCPUs, &d.Size.MemoryMB, &d.StorageGB, &d.Class, &d.Instances, &d.Spread, &d.HasRoom,
-		&d.Address, &d.Allowed.Addresses, &d.Allowed.Networks, &d.Allowed.Shared, &d.Source, &d.SourceAt, &d.Run, &d.Work, &d.CA, &d.Problem,
+		&d.Address, &d.Allowed.Addresses, &d.Allowed.Networks, &d.Allowed.Shared, &d.Source, &d.SourceObject, &d.SourceAt, &d.Run, &d.Work, &d.CA, &d.Problem,
 		&d.Created, &d.Ready, &d.Deleted, &d.Kept, &d.Purged, &d.From, &d.To)
 }
 
@@ -82,7 +82,7 @@ func (d *database) needs() need { return need{d.Size.VCPUs, d.Size.MemoryMB, d.S
 // shape is what the database is in its cluster.
 func (d *database) shape(p *platform, from []netip.Prefix, server string) shape {
 	return shape{ID: d.ID, Namespace: d.Namespace, Name: d.Object, Image: d.Image, Size: d.Size, StorageGB: d.StorageGB, Class: d.Class, Instances: d.Instances, Spread: d.Spread,
-		Pool: p.pool(), Address: d.Address, From: from, Days: p.Days, Server: server}
+		Pool: p.pool(), Address: d.Address, From: from, Days: p.Days, Server: server, Source: d.SourceObject, SourceAt: d.SourceAt}
 }
 
 // random returns n letters and digits that nobody can guess.

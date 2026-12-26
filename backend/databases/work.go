@@ -42,6 +42,7 @@ var (
 	aSpace   = step{Key: "space", Title: "Prepare its place"}
 	aLogin   = step{Key: "login", Title: "Make its password"}
 	aMake    = step{Key: "make", Title: "Make it"}
+	aRestore = step{Key: "make", Title: "Make it from the backup"}
 	anUpdate = step{Key: "make", Title: "Change it"}
 	anIP     = step{Key: "address", Title: "Get its address"}
 	aWait    = step{Key: "wait", Title: "Wait until it answers"}
@@ -55,6 +56,7 @@ var works = map[string]struct {
 	steps        []step
 }{
 	"create":    {"Make the database", "creating", []step{aRoom, aSpace, aLogin, aMake, anIP, aWait}},
+	"restore":   {"Restore the database", "restoring", []step{aRoom, aSpace, aLogin, aRestore, anIP, aWait}},
 	"allowed":   {"Change who may connect", "changing", []step{aSpace, anUpdate, aList}},
 	"size":      {"Change the size", "changing", []step{aRoom, aSpace, anUpdate, aWait}},
 	"storage":   {"Give it more storage", "changing", []step{aSpace, anUpdate, aDisk}},
@@ -103,6 +105,12 @@ func (t *told) Unwrap() error { return t.err }
 // errLost says that the object in the cluster is not the one that was made. Nothing is
 // made again by itself: an empty database in place of a lost one is the worst answer.
 var errLost = &told{"The database is not where it was. The provider has to look at it first", nil}
+
+var (
+	errNothingAfter = &told{"Nothing was written after the chosen time, so PostgreSQL cannot stop there. Delete this one, and choose an earlier time or the newest state", nil}
+	errNoBackup     = &told{"There is no backup from before the chosen time. Delete this one, and choose a later time or the newest state", nil}
+	errNoRestore    = &told{"The backup could not be restored", nil}
+)
 
 // job is one step of a run.
 type job struct {
@@ -180,7 +188,9 @@ var every = 3 * time.Second
 const (
 	untilAddress = 5 * time.Minute
 	untilServing = 30 * time.Minute
-	misses       = 20 // looks at a cluster that does not answer
+	// The files of a large database come from the bucket, and then the log of days.
+	untilRestored = 24 * time.Hour
+	misses        = 20 // looks at a cluster that does not answer
 )
 
 // until is Until for a cluster that may be away for a moment, such as while its servers
@@ -365,6 +375,9 @@ func (j *job) make() error {
 func (j *job) address() error {
 	if j.d.Address == "" {
 		if err := j.until(untilAddress, "MetalLB gave it no address", func() (bool, error) {
+			if err := j.recovers(); err != nil {
+				return false, err
+			}
 			o, err := j.client.Get(j.Context(), k8s.Path(core, j.d.Namespace, "services", j.d.Object+"-lb"))
 			if err != nil && !k8s.IsNotFound(err) {
 				return false, err
@@ -409,8 +422,11 @@ func (j *job) object() (k8s.Object, error) {
 
 // wait returns when every instance runs as the database wants it.
 func (j *job) wait() error {
-	said := ""
-	if err := j.until(untilServing, "not all of it runs", func() (bool, error) {
+	said, within := "", untilServing
+	if j.restores() {
+		within = untilRestored
+	}
+	if err := j.until(within, "not all of it runs", func() (bool, error) {
 		o, err := j.object()
 		if err != nil {
 			return false, err
@@ -419,6 +435,9 @@ func (j *job) wait() error {
 		if phase != said {
 			said = phase
 			j.Say("%s", phase)
+		}
+		if err := j.recovers(); err != nil {
+			return false, err
 		}
 		return j.serves(o)
 	}); err != nil {

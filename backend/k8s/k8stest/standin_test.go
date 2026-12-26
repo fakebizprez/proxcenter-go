@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s/k8stest"
@@ -307,6 +308,45 @@ func TestStandIn(t *testing.T) {
 		f.send(http.MethodDelete, postgres+"/clusters/"+db, nil, "")
 		if len(f.s.Paths(postgres+"/backups/"+db)) != 0 || !slices.ContainsFunc(f.b.Keys(), func(k string) bool { return strings.Contains(k, "/base/") }) {
 			t.Errorf("after the deletion there is %v and %v", f.s.Paths(postgres), f.b.Keys())
+		}
+	})
+	t.Run("a restore", func(t *testing.T) {
+		f := newStage(t)
+		f.order("1")
+		restore := func(name, target string) string {
+			f.apply(stores+"/"+name, `{apiVersion: barmancloud.cnpg.io/v1, kind: ObjectStore, metadata: {name: `+name+`}, spec: {configuration: {destinationPath: "s3://backups/far/databases/`+name+`"}}}`)
+			f.apply(postgres+"/clusters/"+name, `
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: {name: `+name+`}
+spec:
+  instances: 1
+  bootstrap: {recovery: {source: `+db+`, secret: {name: `+db+`-login}`+target+`}}
+  storage: {size: 20Gi}
+  externalClusters: [{name: `+db+`, plugin: {name: barman-cloud.cloudnative-pg.io, parameters: {barmanObjectName: `+db+`}}}]
+  plugins: [{name: barman-cloud.cloudnative-pg.io, parameters: {barmanObjectName: `+name+`}}]`)
+			return k8s.String(f.get(postgres+"/clusters/"+name), "status", "readyInstances")
+		}
+		log := func(name string) string {
+			raw, err := f.cl.Raw(t.Context(), k8s.Request{Path: shop + "/pods/" + name + "-1-full-recovery-x/log"}, 1000)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return string(raw)
+		}
+		if got := restore("early", ""); got != "" || !strings.Contains(log("early"), "no target backup found") {
+			t.Errorf("without a backup %s run, and the log is %s", got, log("early"))
+		}
+		f.apply(postgres+"/backups/one", `{apiVersion: postgresql.cnpg.io/v1, kind: Backup, metadata: {name: one}, spec: {cluster: {name: `+db+`}, method: plugin}}`)
+		f.p.Wrote(db, time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC))
+		if got := restore("newest", ""); got != "1" || f.p.Source("newest") != "far/databases/"+db+"/"+db {
+			t.Errorf("the newest state: %s run, from %q", got, f.p.Source("newest"))
+		}
+		if got := restore("before", `, recoveryTarget: {targetTime: "2026-11-30T00:00:00Z"}`); got != "1" || f.p.Source("before") != "far/databases/"+db+"/"+db+" 2026-11-30T00:00:00Z" {
+			t.Errorf("a time: %s run, from %q", got, f.p.Source("before"))
+		}
+		if got := restore("after", `, recoveryTarget: {targetTime: "2026-12-01T00:00:01Z"}`); got != "" || !strings.Contains(log("after"), "recovery ended before configured recovery target was reached") {
+			t.Errorf("a time after the last change: %s run, and the log is %s", got, log("after"))
 		}
 	})
 	t.Run("a full disk", func(t *testing.T) {

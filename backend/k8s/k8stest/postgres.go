@@ -27,8 +27,8 @@ const (
 // authority and an address, and its log goes to the bucket. Everything happens
 // within the request that asks for it. Use Rest to see what is there before.
 //
-// It recovers a Cluster only when the bucket has a backup of its source, and does
-// not know up to when.
+// It recovers a Cluster only when the bucket has a backup of its source, and not to a
+// time after what Wrote was told.
 type Postgres struct {
 	s         *Server
 	bucket    *Bucket
@@ -37,11 +37,13 @@ type Postgres struct {
 	broken    string          // why backups fail
 	lost      map[string]bool // nodes
 	stays     map[string]bool // claims whose volume outlives them
+	wrote     map[string]time.Time
 	known     map[string]*database
 }
 
 type database struct {
 	uid, primary, password string
+	source                 string // the folder whose backup it began with, and the time
 	serial, restarts       int
 	settings               string           // a change of these restarts it
 	full                   map[string]int64 // the size of each claim that has no room
@@ -52,7 +54,7 @@ type database struct {
 func (s *Server) Postgres(b *Bucket, addresses ...string) *Postgres {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.operator = &Postgres{s: s, bucket: b, addresses: addresses, lost: map[string]bool{}, stays: map[string]bool{}, known: map[string]*database{}}
+	s.operator = &Postgres{s: s, bucket: b, addresses: addresses, lost: map[string]bool{}, stays: map[string]bool{}, wrote: map[string]time.Time{}, known: map[string]*database{}}
 	return s.operator
 }
 
@@ -89,6 +91,13 @@ func (p *Postgres) Fill(name string) {
 		}
 	})
 }
+
+// Wrote says when something was last written into a database. PostgreSQL recovers to no
+// later time, because it finds nothing there to stop at.
+func (p *Postgres) Wrote(name string, at time.Time) { p.change(func() { p.wrote[name] = at }) }
+
+// Source returns the folder whose backup a database began with, and up to when, or "".
+func (p *Postgres) Source(name string) string { return p.look(name).source }
 
 // Password returns the password that a database takes now.
 func (p *Postgres) Password(name string) string { return p.look(name).password }
@@ -237,19 +246,25 @@ func (p *Postgres) store(space, server string, plugin any) (prefix, problem stri
 	return folder + "/" + server, ""
 }
 
-// sourced reports whether a database that begins with a backup finds one.
-func (p *Postgres) sourced(space string, o object) bool {
+// sourced looks for the backup that a database begins with. why is what the job of the
+// operator logs before it fails.
+func (p *Postgres) sourced(space string, o object) (from, why string) {
 	source := text(o, "spec", "bootstrap", "recovery", "source")
-	if source == "" {
-		return true
-	}
 	for _, e := range items(o, "spec", "externalClusters") {
-		if text(e, "name") == source {
-			prefix, problem := p.store(space, source, at(e, "plugin"))
-			return problem == "" && slices.ContainsFunc(p.bucket.Keys(), func(k string) bool { return strings.HasPrefix(k, prefix+"/base/") })
+		if source == "" || text(e, "name") != source {
+			continue
 		}
+		prefix, problem := p.store(space, source, at(e, "plugin"))
+		if problem != "" || !slices.ContainsFunc(p.bucket.Keys(), func(k string) bool { return strings.HasPrefix(k, prefix+"/base/") }) {
+			return "", "no target backup found"
+		}
+		until := text(o, "spec", "bootstrap", "recovery", "recoveryTarget", "targetTime")
+		if t, err := time.Parse(time.RFC3339, until); until != "" && (err != nil || !p.wrote[source].IsZero() && t.After(p.wrote[source])) {
+			return "", "recovery ended before configured recovery target was reached"
+		}
+		return strings.TrimSpace(prefix + " " + until), ""
 	}
-	return false
+	return "", ""
 }
 
 func (p *Postgres) cluster(path string, o object) {
@@ -298,9 +313,16 @@ func (p *Postgres) cluster(path string, o object) {
 		way = "recovery"
 	}
 	login := p.s.objects[core+"secrets/"+text(o, "spec", "bootstrap", way, "secret", "name")]
-	if d.primary == "" && (login == nil || !p.sourced(space, o)) {
-		waits("Setting up primary", "Creating primary instance "+name+"-1")
-		return
+	if d.primary == "" {
+		from, why := p.sourced(space, o)
+		if job := core + "pods/" + name + "-1-full-recovery-x"; why != "" {
+			p.s.keep(job, object{"kind": "Pod", "apiVersion": "v1", "metadata": owned(object{"cnpg.io/jobRole": "full-recovery"}), "status": object{"phase": "Failed"}})
+			p.s.logs[job+"/log"] = `{"level":"info","logger":"postgres","msg":"record","record":{"error_severity":"FATAL","message":"` + why + `"}}`
+		}
+		if d.source = from; login == nil || why != "" {
+			waits("Setting up primary", "Creating primary instance "+name+"-1")
+			return
+		}
 	}
 	if d.primary == "" || text(login, "metadata", "labels", "cnpg.io/reload") == "true" {
 		raw, _ := base64.StdEncoding.DecodeString(text(login, "data", "password"))

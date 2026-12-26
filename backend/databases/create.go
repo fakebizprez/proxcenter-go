@@ -38,6 +38,7 @@ type wanted struct {
 	StorageGB int     `json:"storageGb"`
 	Instances int     `json:"instances"`
 	Allowed   allowed `json:"allowed"`
+	From      *origin `json:"from"` // the backup that it begins with
 }
 
 // check says what is wrong with an order, whatever the platform offers.
@@ -127,9 +128,10 @@ func (p *platform) counts(instances int) error {
 	return nil
 }
 
-// make fills the row of a new database with what the platform offers.
+// make fills the row of a new database with what the platform offers. One that is
+// restored has the version of its source, also when that is not offered any more.
 func (p *platform) make(w *wanted, d *database) (err error) {
-	if !slices.Contains(p.Versions, w.Version) {
+	if w.From == nil && !slices.Contains(p.Versions, w.Version) {
 		return wrong("version", "This version is not offered")
 	}
 	if err := p.counts(w.Instances); err != nil {
@@ -155,9 +157,16 @@ func createDatabase(c *api.Call, v vdc.Place) (*database, error) {
 	if err != nil {
 		return nil, err
 	}
+	work := "create"
+	if w.From != nil {
+		if err := w.restores(c, v); err != nil {
+			return nil, err
+		}
+		work = "restore"
+	}
 	d := &database{ID: ids.CUID(), VDC: v.ID, Tenant: v.Tenant, Platform: p.ID, Cluster: p.Cluster, Name: w.Name, Object: "db-" + random(12), Created: time.Now().UTC()}
 	if err := w.Allowed.alone(c, func() error {
-		return begin(c, d, "create", func(tx pgx.Tx) error {
+		return begin(c, d, work, func(tx pgx.Tx) error {
 			ctx := c.Context()
 			p, err := offered(ctx, tx, d.Platform, v)
 			if err != nil {
@@ -165,6 +174,11 @@ func createDatabase(c *api.Call, v vdc.Place) (*database, error) {
 			}
 			if err := p.open(ctx, tx); err != nil {
 				return err
+			}
+			if w.From != nil {
+				if err := w.begins(ctx, tx, d); err != nil {
+					return err
+				}
 			}
 			if err := p.make(&w, d); err != nil {
 				return err
@@ -193,10 +207,10 @@ func (d *database) insert(ctx context.Context, tx pgx.Tx, by string) error {
 		return err
 	}
 	_, err := tx.Exec(ctx, `INSERT INTO databases (id, vdc_id, tenant_id, platform_id, cluster_id, namespace, object, name, image, size, vcpus, memory_mb, storage_gb, storage_class, instances,
-			allowed_addresses, allowed_networks, allowed_shared, source_id, source_at, created_by, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, nullif($19, ''), $20, nullif($21, ''), $22)`,
+			allowed_addresses, allowed_networks, allowed_shared, source_id, source_object, source_at, created_by, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, nullif($19, ''), nullif($20, ''), $21, nullif($22, ''), $23)`,
 		d.ID, d.VDC, d.Tenant, d.Platform, d.Cluster, d.Namespace, d.Object, d.Name, d.Image, d.Size.Name, d.Size.VCPUs, d.Size.MemoryMB, d.StorageGB, d.Class, d.Instances,
-		d.Allowed.Addresses, d.Allowed.Networks, d.Allowed.Shared, d.Source, d.SourceAt, by, d.Created)
+		d.Allowed.Addresses, d.Allowed.Networks, d.Allowed.Shared, d.Source, d.SourceObject, d.SourceAt, by, d.Created)
 	var e *pgconn.PgError
 	if errors.As(err, &e) && e.ConstraintName == "databases_vdc_id_name_key" {
 		return refuse(http.StatusConflict, "NAME_TAKEN", "Another database here has this name", nil)

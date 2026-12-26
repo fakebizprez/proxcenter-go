@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sbricks"
@@ -117,10 +118,13 @@ type shape struct {
 	From      []netip.Prefix // who may connect
 	Days      int            // one can go back
 	Server    string         // the address of the API server, as ProxCenter reaches it
+	Source    string         // the object of the database whose backup it began with, or ""
+	SourceAt  *time.Time     // up to when, or nil for the newest state
 }
 
-// folder is where the backups are, below the folder of the bucket.
-func (s shape) folder() string { return "databases/" + s.Name }
+// folderOf is where the backups of a database are, below the folder of the bucket, by its
+// name in the cluster.
+func folderOf(object string) string { return "databases/" + object }
 
 func (s shape) of(base, plural, version, kind, name string, rest k8s.Object) thing {
 	return newThing(base, plural, version, kind, s.Namespace, name, k8s.Object{label: s.ID}, rest)
@@ -130,7 +134,7 @@ func (s shape) of(base, plural, version, kind, name string, rest k8s.Object) thi
 // Secret with its label.
 func (s shape) login(password string) thing {
 	t := s.of(core, "secrets", "v1", "Secret", s.Name+"-login", k8s.Object{"type": "kubernetes.io/basic-auth",
-		"data": k8s.Object{"username": base64.StdEncoding.EncodeToString([]byte("app")), "password": base64.StdEncoding.EncodeToString([]byte(password))}})
+		"data": k8s.Object{"username": base64.StdEncoding.EncodeToString([]byte(user)), "password": base64.StdEncoding.EncodeToString([]byte(password))}})
 	k8s.Map(t.Object, "metadata", "labels")["cnpg.io/reload"] = "true"
 	return t
 }
@@ -181,9 +185,19 @@ func (s shape) policy(t *k8stargets.Target) thing {
 
 // store is the folder of the database in the bucket.
 func (s shape) store(t *k8stargets.Target) thing {
-	return s.of(barman, "objectstores", "barmancloud.cnpg.io/v1", "ObjectStore", s.Name, k8s.Object{"spec": k8s.Object{
-		"configuration":   t.DatabasePlace(s.folder()),
-		"retentionPolicy": strconv.Itoa(s.Days) + "d",
+	o := s.folder(t, s.Name, s.Name)
+	k8s.Map(o.Object, "spec")["retentionPolicy"] = strconv.Itoa(s.Days) + "d"
+	return o
+}
+
+// origin is the folder of the database whose backup this one begins with. The plugin asks
+// for it as long as the Cluster names it, also when its database is long gone. It says
+// nothing about how long backups are kept, so that nothing is ever deleted there.
+func (s shape) origin(t *k8stargets.Target) thing { return s.folder(t, s.Name+"-from", s.Source) }
+
+func (s shape) folder(t *k8stargets.Target, name, of string) thing {
+	return s.of(barman, "objectstores", "barmancloud.cnpg.io/v1", "ObjectStore", name, k8s.Object{"spec": k8s.Object{
+		"configuration": t.DatabasePlace(folderOf(of)),
 		"instanceSidecarConfiguration": k8s.Object{"resources": k8s.Object{
 			"requests": k8s.Object{"cpu": strconv.Itoa(sidecarCPU) + "m", "memory": strconv.Itoa(sidecarMemory) + "Mi"},
 			"limits":   k8s.Object{"memory": strconv.Itoa(sidecarMemoryUp) + "Mi"},
@@ -224,7 +238,7 @@ func (s shape) cluster() thing {
 		"resources":             k8s.Object{"requests": resources, "limits": k8s.Clone(resources)},
 		"storage":               k8s.Object{"size": strconv.Itoa(s.StorageGB) + "Gi", "storageClass": s.Class},
 		"affinity":              k8s.Object{"enablePodAntiAffinity": true, "podAntiAffinityType": "required", "topologyKey": hostLabel},
-		"bootstrap":             k8s.Object{"initdb": k8s.Object{"database": "app", "owner": "app", "secret": k8s.Object{"name": s.Name + "-login"}, "dataChecksums": true}},
+		"bootstrap":             k8s.Object{"initdb": k8s.Object{"database": user, "owner": user, "secret": k8s.Object{"name": s.Name + "-login"}, "dataChecksums": true}},
 		"postgresql":            postgres,
 		"plugins":               []any{k8s.Object{"name": plugin, "isWALArchiver": true, "parameters": k8s.Object{"barmanObjectName": s.Name}}},
 		"managed": k8s.Object{"services": k8s.Object{
@@ -236,6 +250,14 @@ func (s shape) cluster() thing {
 				"spec": k8s.Object{"type": "LoadBalancer", "externalTrafficPolicy": "Local", "allocateLoadBalancerNodePorts": false, "loadBalancerSourceRanges": from},
 			}}},
 		}},
+	}
+	if s.Source != "" {
+		recovery := k8s.Object{"source": s.Source, "database": user, "owner": user, "secret": k8s.Object{"name": s.Name + "-login"}}
+		if s.SourceAt != nil {
+			recovery["recoveryTarget"] = k8s.Object{"targetTime": s.SourceAt.UTC().Format("2006-01-02T15:04:05.000Z07:00")}
+		}
+		spec["bootstrap"] = k8s.Object{"recovery": recovery}
+		spec["externalClusters"] = []any{k8s.Object{"name": s.Source, "plugin": k8s.Object{"name": plugin, "parameters": k8s.Object{"barmanObjectName": s.Name + "-from", "serverName": s.Source}}}}
 	}
 	if s.Spread {
 		spec["topologySpreadConstraints"] = []any{k8s.Object{"maxSkew": 1, "topologyKey": k8sinfra.ZoneLabel, "whenUnsatisfiable": "DoNotSchedule", "labelSelector": k8s.Object{"matchLabels": k8s.Object{member: s.Name}}}}
@@ -258,5 +280,9 @@ func (s shape) schedule() thing {
 // things are the objects of a database but for its login, in the order in which they
 // are made: what the operator needs comes before the Cluster.
 func (s shape) things(t *k8stargets.Target) []thing {
-	return []thing{s.policy(t), s.store(t), s.cluster(), s.schedule()}
+	all := []thing{s.policy(t), s.store(t)}
+	if s.Source != "" {
+		all = append(all, s.origin(t))
+	}
+	return append(all, s.cluster(), s.schedule())
 }

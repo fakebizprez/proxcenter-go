@@ -74,7 +74,8 @@ CREATE UNIQUE INDEX "database_spaces_cluster_id_namespace_key" ON "database_spac
 -- the instances stand on different Proxmox nodes, which is settled once, because a
 -- change would restart them. has_room says that nodes were found for this size and number
 -- of instances. Until then neither goes to the cluster. allowed_… is who may connect: rows of public_ips and
--- vdc_vnets, and everybody behind the addresses of the platform. run_id is the last work
+-- vdc_vnets, and everybody behind the addresses of the platform. source_… is the database whose
+-- backup it began with, its name in the cluster, and up to when. run_id is the last work
 -- on it, in k8s_runs, and work the kind of that. ca is the authority that signs the
 -- certificate of the database. problem is why the last work stopped, in words for the
 -- tenant. ready_at is when it first served, and deleted_at when its deletion began. kept_until is set once the database is gone and its backups are left.
@@ -104,6 +105,7 @@ CREATE TABLE "databases" (
     "allowed_networks" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
     "allowed_shared" BOOLEAN NOT NULL DEFAULT false,
     "source_id" TEXT,
+    "source_object" TEXT,
     "source_at" TIMESTAMP(3),
     "run_id" TEXT,
     "work" TEXT NOT NULL DEFAULT '',
