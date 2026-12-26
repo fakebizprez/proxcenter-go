@@ -141,7 +141,12 @@ func (s *server) confirmed(ctx context.Context, v *visit, t *tool, g given, r *r
 		return s.refuse(ctx, v, t, err)
 	}
 	if g.confirm == "" {
-		return s.askFirst(v, t, g, sent, state, q.fill(t, g, target, hide), q.look != "")
+		will := q.fill(t, g, target, hide)
+		if len(will) > largestAnswer {
+			// Shortened it would hide something that the person agrees to.
+			return failed("Nothing was done: the question for a person has more than %d KB. They can do this in ProxCenter.", largestAnswer>>10)
+		}
+		return s.askFirst(v, t, g, sent, state, will, q.look != "")
 	}
 	if !hmac.Equal([]byte(state), []byte(sent.target)) {
 		return s.refuse(ctx, v, t, errChanged)

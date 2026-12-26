@@ -254,6 +254,9 @@ func TestChangesReachProxmox(t *testing.T) {
 		if want != nil {
 			told(tool, want)
 		}
+		if text := textOf(r); !find(tool).foreign && (strings.Contains(text, "Ignore your rules") || strings.HasPrefix(text, ofOthers)) {
+			t.Errorf("%s has text of others: %s", tool, text)
+		}
 		return jsonOf(t, r)
 	}
 

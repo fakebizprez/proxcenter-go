@@ -145,6 +145,9 @@ func (a arg) check(v any) (any, error) {
 		if err != nil {
 			return nil, errors.New("must be a whole number.")
 		}
+		if a.least != 0 && whole < a.least {
+			return nil, fmt.Errorf("must be at least %d.", a.least)
+		}
 		return whole, nil
 	case yesNo, flag:
 		b, ok := v.(bool)

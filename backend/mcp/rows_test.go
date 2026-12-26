@@ -88,6 +88,7 @@ func (t *tool) wrong(others []*tool) (found []string) {
 	say(e.Method == http.MethodDelete && t.asks == nil, "it deletes and does not ask")
 	say(!reads && t.asks == nil && slices.ContainsFunc(t.args, arg.opens), "it opens something and does not ask")
 	say(t.new && e.Method != http.MethodPost, "it makes something and does not add")
+	say(t.foreign == (t.plain != ""), "it does not say whether others wrote its answer")
 	if t.asks == nil {
 		return found
 	}
@@ -153,6 +154,9 @@ func (a arg) wrong() (found []string) {
 	if has && len(a.of) == 0 {
 		found = append(found, a.name+" has no fields")
 	}
+	if a.least != 0 && a.is != number {
+		found = append(found, a.name+" has a least value and is no number")
+	}
 	if !has && a.of != nil {
 		found = append(found, a.name+" has fields and is no object")
 	}
@@ -174,15 +178,15 @@ func (a arg) opens() bool {
 // here. First each mistake is made once.
 func TestRows(t *testing.T) {
 	start := func() tool {
-		return tool{name: "start_thing", entry: "vm-power", about: "Start a thing.", harmless: "it only runs again",
+		return tool{name: "start_thing", entry: "vm-power", about: "Start a thing.", harmless: "it only runs again", plain: aTask,
 			args: []arg{aGuest}, fixed: map[string]any{"action": "start"}}
 	}
 	remove := func() tool {
-		return tool{name: "delete_thing", entry: "vm-snapshot-delete", about: "Delete a thing.", args: []arg{aGuest, {name: "snapshot", at: "name", about: "Its name."}},
+		return tool{name: "delete_thing", entry: "vm-snapshot-delete", about: "Delete a thing.", plain: aTask, args: []arg{aGuest, {name: "snapshot", at: "name", about: "Its name."}},
 			asks: &asks{look: "vm-config-get", same: []string{"data.digest"}, says: `Delete "{args.snapshot}" of "{data.name|data.hostname}" ({args.guest}).`}}
 	}
 	add := func() tool {
-		return tool{name: "make_thing", entry: "vm-clone", about: "Make a thing.", new: true, args: []arg{aGuest, {name: "ports", about: "Which ports.", is: objects, of: []arg{{name: "port", about: "One.", is: number}}}},
+		return tool{name: "make_thing", entry: "vm-clone", about: "Make a thing.", new: true, plain: aTask, args: []arg{aGuest, {name: "ports", about: "Which ports.", is: objects, of: []arg{{name: "port", about: "One.", is: number}}}},
 			asks: &asks{says: "Make {args.guest} with {args.ports}."}}
 	}
 	for want, change := range map[string]func() tool{
@@ -219,6 +223,11 @@ func TestRows(t *testing.T) {
 			r.args = append(r.args, arg{name: "note", about: "X.", onlyOn: "vm"})
 			return r
 		},
+		"note has a least value and is no number": func() tool {
+			r := start()
+			r.args = append(r.args, arg{name: "note", about: "X.", least: 1})
+			return r
+		},
 		"list has no fields": func() tool {
 			r := start()
 			r.args = append(r.args, arg{name: "list", about: "X.", is: objects})
@@ -237,6 +246,7 @@ func TestRows(t *testing.T) {
 		"it only reads, and asks or makes something":      func() tool { r := start(); r.entry, r.fixed, r.new = "vm-status", nil, true; return r },
 		"it changes something and shows a list":           func() tool { r := start(); r.list = "data"; return r },
 		"it has pages and no list":                        func() tool { r := start(); r.pages = "data.total"; return r },
+		"it does not say whether others wrote its answer": func() tool { r := start(); r.plain = ""; return r },
 		"it always asks for the same part of a list":      func() tool { r := start(); r.fixed["pageSize"] = "100000"; return r },
 		"it makes something and does not add":             func() tool { r := remove(); r.new = true; return r },
 		"there is no entry to look with":                  func() tool { r := remove(); r.asks.look = "nothing"; return r },
@@ -274,6 +284,10 @@ func TestRows(t *testing.T) {
 		if want == "" && got != nil || want != "" && !slices.Contains(got, want) {
 			t.Errorf("want %q, found %q", want, got)
 		}
+	}
+	both := start()
+	if both.foreign = true; !slices.Equal(both.wrong(tools), []string{"it does not say whether others wrote its answer"}) {
+		t.Errorf("text of others, and a reason why there is none: %q", both.wrong(tools))
 	}
 	inside, secret := start(), remove()
 	inside.args = append(inside.args, arg{name: "way", at: "outbound.way", about: "X."})
@@ -354,6 +368,9 @@ func TestSchema(t *testing.T) {
 	}
 	if got := schema("clone_guest"); !strings.Contains(names(got), "confirm") || !slices.Contains(got["required"].([]string), "request_id") || slices.Contains(got["required"].([]string), "confirm") {
 		t.Errorf("clone_guest: %v", got)
+	}
+	if ttl := schema("set_dns_record")["properties"].(map[string]any)["ttl"].(map[string]any); ttl["minimum"] != int64(1) || ttl["type"] != "integer" {
+		t.Errorf("the TTL of a record: %v", ttl)
 	}
 	if got := schema("create_snapshot"); strings.Contains(names(got), "request_id") {
 		t.Errorf("create_snapshot: %v", got)

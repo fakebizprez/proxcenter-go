@@ -65,7 +65,11 @@ func TestWallTools(t *testing.T) {
 			t.Fatalf("a question told Proxmox %v and left %d rows", calls, rows()-was)
 		}
 		args["confirm"] = q.Confirm
-		return jsonOf(t, w.use(a, "set_guest_walls", args))["data"].(map[string]any)
+		r := w.use(a, "set_guest_walls", args)
+		if !strings.HasPrefix(textOf(r), ofOthers+"\n") {
+			t.Errorf("notes of others are not marked: %.200s", textOf(r))
+		}
+		return jsonOf(t, r)["data"].(map[string]any)
 	}
 	if data := wall(); data["state"] != "open" || data["name"] != "web" {
 		t.Errorf("the walls are %v", data)

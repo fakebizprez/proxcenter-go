@@ -10,7 +10,7 @@ func init() {
 		tool{name: "list_network_addresses", entry: "vdc-vnet-ipam", foreign: true, list: "data.allocations", args: []arg{aVDC, aNetwork},
 			about: "List the addresses of a network that are taken, and by which guest."},
 
-		tool{name: "create_vdc_network", entry: "vdc-vnet-create", new: true, noKey: "its name refuses a second one", harmless: "a new network has nobody on it",
+		tool{name: "create_vdc_network", entry: "vdc-vnet-create", plain: "it shows the new network as the call described it", new: true, noKey: "its name refuses a second one", harmless: "a new network has nobody on it",
 			about: "Make a network in a virtual datacenter.",
 			args: []arg{aVDC,
 				{name: "name", at: "displayName", about: "A name of up to 20 small letters, digits and dashes that starts with a letter."},
@@ -20,7 +20,7 @@ func init() {
 					{name: "gateway", about: "The address of the gateway, such as 10.42.0.1."},
 					{name: "dnsServers", is: texts, optional: true, about: "The name servers for its guests."},
 				}}}},
-		tool{name: "delete_vdc_network", entry: "vdc-vnet-delete", args: []arg{aVDC, aNetwork},
+		tool{name: "delete_vdc_network", entry: "vdc-vnet-delete", plain: done, args: []arg{aVDC, aNetwork},
 			about: "Delete a network of a virtual datacenter. It is refused while a guest has a card on it.",
 			asks: &asks{look: "vdc-vnet-get", same: []string{"data.id", "data.vdcId", "data.pveName", "data.displayName"},
 				says: `Delete the network "{data.displayName}" ({data.pveName}).`}},

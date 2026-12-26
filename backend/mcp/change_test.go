@@ -303,11 +303,11 @@ func TestEveryChangeAsks(t *testing.T) {
 // it saw.
 func TestQuestionsOfOtherRows(t *testing.T) {
 	with(t,
-		tool{name: "open_thing", entry: "vdc-vnet-create", about: "Open a thing.",
+		tool{name: "open_thing", entry: "vdc-vnet-create", about: "Open a thing.", plain: done,
 			args: []arg{{name: "vdc", at: "id", about: "Where."}, {name: "name", about: "Its name."}, {name: "listeners", is: objects, about: "What it opens.", of: []arg{{name: "port", is: number, about: "The port."}, {name: "key", secret: true, optional: true, about: "A key."}}},
 				{name: "from", at: "sources", is: texts, optional: true, missing: "everywhere", about: "Who may come in."}, {name: "password", secret: true, optional: true, about: "A password."}},
 			asks: &asks{says: "Open {args.name} with {args.listeners} for {args.from}. It gets a password."}},
-		tool{name: "remove_thing", entry: "vdc-vnet-delete", about: "Remove a thing.",
+		tool{name: "remove_thing", entry: "vdc-vnet-delete", about: "Remove a thing.", plain: done,
 			args: []arg{{name: "vdc", at: "id", about: "Where."}, {name: "thing", at: "vnet", about: "Which."}, {name: "way", optional: true, about: "How."}},
 			asks: &asks{look: "vdc-vnet-get", with: []string{"way"}, same: []string{"data.id", "data.guest"}, says: `Remove {data.name} from "{data.guest}", {args.way}.`, send: map[string]string{"name": "data.name", "seen": "data.seen"}}})
 	for _, r := range tools[len(tools)-2:] {
@@ -391,7 +391,7 @@ func TestQuestionsAboutAChange(t *testing.T) {
 	more := []arg{aVDC, aThing, {name: "ways", at: "outbound.allowed", is: objects, optional: true, missing: "as before", about: "Who gets through.", of: []arg{{name: "to", about: "Where to."}}},
 		{name: "names", is: texts, optional: true, about: "Some names."}, {name: "count", is: number, optional: true, about: "How many."}, {name: "on", is: yesNo, optional: true, about: "Whether."}}
 	with(t,
-		tool{name: "change_thing", entry: change, about: "Change a thing.", args: more,
+		tool{name: "change_thing", entry: change, about: "Change a thing.", plain: done, args: more,
 			asks: &asks{look: "vdc-vnet-get", with: []string{"ways", "names", "count", "on"}, same: []string{"seen"}, send: map[string]string{"seen": "seen"},
 				says: `Change "{target.name}" ({target.of.kind|a thing}): {target.says|args.ways}, {args.names}, {args.count}, {args.on}. Before: {target.before}. Notes: {target.note|none}.`}})
 	r := tools[len(tools)-1]

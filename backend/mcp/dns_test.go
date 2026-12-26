@@ -63,7 +63,11 @@ func TestDNSTools(t *testing.T) {
 			}
 		}
 		args["confirm"] = q.Confirm
-		return jsonOf(t, w.use(a, tool, args))
+		r := w.use(a, tool, args)
+		if marked := strings.HasPrefix(textOf(r), ofOthers+"\n"); marked != (tool != "delete_dns_zone") {
+			t.Errorf("%s marks its answer as text of others: %v", tool, marked)
+		}
+		return jsonOf(t, r)
 	}
 
 	list := jsonOf(t, w.use(a, "list_dns_zones", map[string]any{"vdc": "v"}))
@@ -91,6 +95,23 @@ func TestDNSTools(t *testing.T) {
 	if r := w.use(a, "set_dns_record", args); !r.IsError || !strings.Contains(textOf(r), "the target has changed") || stored("www.shop.cust.net", "A") != "[203.0.113.99]" {
 		t.Errorf("a set that somebody changed: %s", textOf(r))
 	}
+	// The route takes 0 for no TTL at all, so nobody is asked about one of 0.
+	if r := w.use(a, "set_dns_record", in(map[string]any{"type": "A", "name": "www", "records": []any{"203.0.113.13"}, "ttl": 0})); !r.IsError || textOf(r) != `The argument "ttl" must be at least 1.` {
+		t.Errorf("a TTL of 0: %s", textOf(r))
+	}
+	// A question that nobody can read is not asked.
+	var long []string
+	for i := range 40 {
+		long = append(long, strings.TrimSpace(strings.Repeat(fmt.Sprintf(`"%02d%s" `, i, strings.Repeat("a", 200)), 20)))
+	}
+	dns.Change("shop.cust.net", "long.shop.cust.net", "TXT", long...)
+	dns.Calls()
+	for tool, args := range map[string]map[string]any{"delete_dns_record": in(map[string]any{"type": "TXT", "name": "long"}), "set_dns_record": in(map[string]any{"type": "TXT", "name": "long", "records": []any{"short"}})} {
+		if r := w.use(a, tool, args); !r.IsError || !strings.HasPrefix(textOf(r), "Nothing was done: the question for a person has more than 64 KB.") {
+			t.Errorf("%s of 160 KB: %.300s", tool, textOf(r))
+		}
+	}
+	dns.Change("shop.cust.net", "long.shop.cust.net", "TXT")
 	// A name cannot leave its place in the path.
 	if r := w.use(a, "set_dns_record", in(map[string]any{"type": "A", "name": "../../x", "records": []any{"203.0.113.13"}})); !r.IsError || !strings.HasPrefix(textOf(r), `The argument "name" cannot`) {
 		t.Errorf("a name with slashes: %s", textOf(r))

@@ -21,6 +21,7 @@ type tool struct {
 	pages   string         // for a route that cuts its list itself, by page and pageSize: where it says how many entries there are
 	drop    []string       // what to leave out of the answer, such as "data.clusters.nodes.guests"
 	foreign bool           // the answer has text that others wrote
+	plain   string         // why it has none, when it is not foreign
 	new     bool           // it makes something
 	noKey   string         // why the route of one that makes something takes no key, see docs/safe-retries.md
 
@@ -57,6 +58,7 @@ type arg struct {
 	is       kind
 	of       []arg    // the fields of an object
 	only     []string // the values a text can have
+	least    int64    // the least a number can be, when that is not 0
 	onlyOn   string   // "qemu" or "lxc": it is for such a guest, and the route ignores it for others
 	optional bool
 	missing  string // what a question says when it is not given or empty
@@ -190,6 +192,9 @@ func (a arg) schema() map[string]any {
 	}
 	if a.only != nil {
 		s["enum"] = a.only
+	}
+	if a.least != 0 {
+		s["minimum"] = a.least
 	}
 	s["description"] = a.about
 	return s

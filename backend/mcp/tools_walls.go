@@ -7,7 +7,7 @@ func init() {
 		tool{name: "get_guest_walls", entry: "vm-walls-get", foreign: true, args: []arg{aGuest},
 			about: "Show the walls of a guest: from which addresses each network card may send, whether its outbound traffic is blocked and what it may reach all the same, and what is wrong. \"changes\" and \"wakes\" are what would happen if it were held to its own addresses."},
 		// The route reads the target together with the order, and says what that does.
-		tool{name: "set_guest_walls", entry: "vm-walls-update",
+		tool{name: "set_guest_walls", entry: "vm-walls-update", foreign: true,
 			about: "Change the walls of a guest. Give only what should change. The question names every change, and what else takes effect, such as firewall rules that were asleep.",
 			args: []arg{aGuest,
 				{name: "own_addresses_only", at: "spoofing.on", is: yesNo, optional: true, missing: asIs, about: "Whether it can send only from the addresses that belong to it. Only the provider can switch this off."},
