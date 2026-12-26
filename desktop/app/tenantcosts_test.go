@@ -100,6 +100,7 @@ func TestCostsForTenants(t *testing.T) {
 	w.click("Save")
 	w.until("Prices are numbers from 0 up, or empty.", true)
 	w.overwrite("Lab addresses", "7,3")
+	w.scrolls(900) // the prices of all meters stand above
 	w.takes("Datacenter", "Shop for Acme")
 	w.takes("What", "Lab addresses")
 	w.fill("Its price", "14.6")
