@@ -25,7 +25,7 @@ func init() {
 		ofOne    = program + "/tokens"
 	)
 	with := func(more ...string) []string { return append([]string{"GET " + program}, more...) }
-	add(area{path: "access-keys", title: "Access keys", menu: account, order: 20, needs: "admin.apitokens", in: customers,
+	add(area{path: "access-keys", title: "Access keys", menu: ofTenant, order: 20, needs: "admin.apitokens", in: customers,
 		when: func(v *visit) bool { return v.tenant.APISelfService },
 		pages: []page{
 			{show: accessKeys, asks: []string{"GET " + tokens, "GET " + programs}},

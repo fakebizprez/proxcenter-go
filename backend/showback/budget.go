@@ -15,6 +15,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/alerts"
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
@@ -84,6 +85,7 @@ func saveBudget(c *api.Call) error {
 	if err != nil {
 		return err
 	}
+	audit.Called(c.Context(), p.Name)
 	shown, err := loadChoice(c.Context(), c.DB, p.Tenant)
 	if err != nil {
 		return err

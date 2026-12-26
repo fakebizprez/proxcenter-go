@@ -34,7 +34,7 @@ const (
 var toCosts = ui.Link{Word: "Costs", To: address("costs")}
 
 func init() {
-	add(area{path: "costs", title: "Costs", menu: account, order: 5, needs: "costs.view", when: func(v *visit) bool { return v.tenant.CostsShown },
+	add(area{path: "costs", title: "Costs", menu: ofTenant, order: 5, needs: "costs.view", when: func(v *visit) bool { return v.tenant.CostsShown },
 		overview: costsOnOverview, pages: []page{
 			{show: showCosts, asks: []string{costsRoute}},
 			{at: "{vdc}/file", show: costsFile, asks: []string{costsRoute + "/export"}},

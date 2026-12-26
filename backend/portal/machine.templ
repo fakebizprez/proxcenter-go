@@ -8,7 +8,9 @@ import (
 )
 
 // machinePage has the parts that change while something is done in parts that stay
-// fresh. The others take longer to read, so they come only with the whole page.
+// fresh. The others take longer to read, so they come only with the whole page. First
+// comes what the machine is and how to get it back, then who reaches it, and then what
+// was done with it.
 templ machinePage(v *visit, m machine, p machineParts) {
 	{{
 		usual, seldom := offered(v, m)
@@ -23,20 +25,22 @@ templ machinePage(v *visit, m machine, p machineParts) {
 	@ui.Live{ID: "made-of", Busy: busy}.With() {
 		@sizePart(v, m)
 		@disksPart(v, m)
-		@cardsPart(v, m)
-	}
-	if !v.live() {
-		if v.seesFirewall(m) {
-			@firewallPart(v, m, p.firewall, p.wall, p.noFirewall)
-		}
-		@wallPart(m, p.wall, p.noWall)
-		@v.partsOfMachine(m.guest())
 	}
 	@ui.Live{ID: "snapshots", Busy: busy}.With() {
 		@snapshotsPart(v, m, p.snapshots, p.noSnapshots)
 	}
 	if !v.live() {
 		@backupsPart(v, m, p.backups, p.noBackups)
+	}
+	@ui.Live{ID: "networks", Busy: busy}.With() {
+		@cardsPart(v, m)
+	}
+	if !v.live() {
+		@v.partsOfMachine(m.guest())
+		if v.seesFirewall(m) {
+			@firewallPart(v, m, p.firewall, p.wall, p.noFirewall)
+		}
+		@wallPart(m, p.wall, p.noWall)
 		@notesPart(v, m, p.notes, p.noNotes)
 	}
 	@ui.Live{ID: "tasks", Busy: busy}.With() {

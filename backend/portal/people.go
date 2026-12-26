@@ -34,7 +34,7 @@ const (
 
 func init() {
 	maps.Copy(peopleWords, inviteWords)
-	add(area{path: "people", title: "People", menu: account, order: 10, needs: "admin.users.view", in: customers, words: peopleWords,
+	add(area{path: "people", title: "People", menu: ofTenant, order: 10, needs: "admin.users.view", in: customers, words: peopleWords,
 		pages: slices.Concat([]page{
 			{show: showPeople, asks: []string{accountsRoute, givenRoute, rolesRoute, invitesRoute}},
 			{at: "roles/{role}", show: showRole, asks: []string{"GET /api/v1/rbac/roles/{id}"}},
