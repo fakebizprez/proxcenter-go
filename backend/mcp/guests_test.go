@@ -180,6 +180,12 @@ func usedOf(args map[string]any, in string, names map[string]bool) {
 				usedOf(fields, in+" "+name, names)
 			}
 		}
+		if list, ok := v.([]any); ok {
+			for _, one := range list {
+				fields, _ := one.(map[string]any)
+				usedOf(fields, in+" "+name, names)
+			}
+		}
 	}
 }
 

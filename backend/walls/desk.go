@@ -14,8 +14,9 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
-// settling is firewall.Settling. Tests make it shorter.
-var settling = firewall.Settling
+// Settling is how long a change with a lost answer may still go on, see firewall.Settling.
+// Tests make it shorter, also those of who uses this package.
+var Settling = firewall.Settling
 
 // patience is how long work at one guest waits for work at another one. Tests make it
 // shorter.
@@ -122,7 +123,7 @@ func (w *work) beside(want settings) (out []string) {
 	if want.Blocked && !had.Blocked {
 		var rules []string
 		for _, r := range w.letOut() {
-			rules = append(rules, "“"+ruleText(r)+"”")
+			rules = append(rules, "“"+RuleText(r)+"”")
 		}
 		if len(rules) > 0 {
 			out = append(out, "What rules of people let out still goes out: "+shortened(rules)+".")

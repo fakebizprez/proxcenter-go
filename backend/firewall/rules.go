@@ -1,6 +1,7 @@
 package firewall
 
 import (
+	"cmp"
 	"net/http"
 	"net/url"
 	"strings"
@@ -53,6 +54,9 @@ func addRule(list func(*request) string) func(*request) error {
 		if err != nil {
 			return err
 		}
+		if ofAddress(text(in, "comment")) {
+			return errMarked
+		}
 		return r.change("POST", list(r), newRuleForm(in), http.StatusCreated, created)
 	}
 }
@@ -83,9 +87,14 @@ func changeRule(list func(*request) string, answer object) func(*request) error 
 		if err != nil {
 			return err
 		}
+		if ofAddress(text(in, "comment")) {
+			return errMarked
+		}
 		form := ruleForm(in)
 		if in["digest"] != nil { // of the list the caller saw, which Node did not take
 			form.Add("digest", pveform.Text(in["digest"]))
+		} else if r.digest != "" {
+			form.Add("digest", r.digest)
 		}
 		return r.change("PUT", at(list, r), form, http.StatusOK, answer)
 	}
@@ -118,7 +127,7 @@ func ruleForm(in loose.Object) proxmox.Form {
 func removeRule(list func(*request) string, answer object) func(*request) error {
 	return func(r *request) error {
 		path := at(list, r)
-		if digest := r.R.URL.Query().Get("digest"); digest != "" { // as above
+		if digest := cmp.Or(r.R.URL.Query().Get("digest"), r.digest); digest != "" { // as above
 			path += "?digest=" + url.QueryEscape(digest)
 		}
 		return r.change("DELETE", path, nil, http.StatusOK, answer)

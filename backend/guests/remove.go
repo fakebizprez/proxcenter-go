@@ -11,6 +11,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
 
@@ -45,6 +46,10 @@ func (i *inventory) remove(c *api.Call) error {
 	if err != nil {
 		return err
 	}
+	public, err := g.publicCard(c.Context(), c.Kit, conn)
+	if err != nil && public == nil {
+		return err
+	}
 
 	var options []string
 	if query.Get("purge") == "1" {
@@ -71,6 +76,13 @@ func (i *inventory) remove(c *api.Call) error {
 	i.forget(g)
 
 	answer := map[string]any{"success": true, "data": task, "message": "VM " + g.vmid + " deleted"}
+	if public != nil {
+		held.Deleting(c.Kit)
+	}
+	if public != nil && public.Owner == "" && public.IsFor(c.Caller.Tenant) {
+		answer["publicAddress"] = public.Address
+		answer["notice"] = "The virtual datacenter keeps the public address " + public.Address + ", and it still costs. Take it off and give it back when nobody needs it."
+	}
 	details := map[string]any{"upid": task}
 	if g.kind == "qemu" {
 		// A guest created later with this number must not inherit the addresses.

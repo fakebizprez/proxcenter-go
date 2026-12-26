@@ -27,12 +27,12 @@ func (f *fixture) network(id, vdc, cidr string) {
 	}
 }
 
-// publicAddress gives a virtual datacenter a public address, as docs/public-addresses.md
-// stores it.
+// publicAddress gives a virtual datacenter a public address, as backend/publicips stores
+// it. One that was given back rests.
 func (f *fixture) publicAddress(id, vdc, address, givenBack string) {
 	f.Helper()
-	apitest.Exec(f.T, f.k, `CREATE TABLE IF NOT EXISTS public_ips (id TEXT PRIMARY KEY, vdc_id TEXT NOT NULL, address TEXT NOT NULL, given_back_at TIMESTAMP(3))`,
-		fmt.Sprintf(`INSERT INTO public_ips (id, vdc_id, address, given_back_at) VALUES ('%s', '%s', '%s', %s)`, id, vdc, address, givenBack))
+	apitest.Exec(f.T, f.k, fmt.Sprintf(`INSERT INTO public_ips (id, vdc_id, vdc_name, tenant_id, tenant_name, address, pool_id, pool_name, mac, taken_at, given_back_at, busy)
+		SELECT '%s', v.id, v.name, v.tenant_id, v.tenant_id, '%s', 'pool', 'Internet', '', now(), %s, true FROM vdcs v WHERE v.id = '%s'`, id, address, givenBack, vdc))
 }
 
 // choose is what a request does with a choice.

@@ -11,6 +11,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 )
 
 // migration is a move of a guest to another node of its cluster.
@@ -278,7 +279,12 @@ type plan struct {
 	Disks   []disk   `json:"disks,omitempty"`
 	Reason  string   `json:"reason,omitempty"`
 	Volumes []string `json:"volids,omitempty"`
+
+	address string // the public one that keeps the guest where it is
 }
+
+// noPublicNetwork is a target without the network of the public address of the guest.
+const noPublicNetwork = "public-network"
 
 var direct = plan{Kind: "direct"}
 
@@ -296,6 +302,11 @@ func storageCheck(c *api.Call) error {
 }
 
 func (m migration) plan(c *api.Call) (plan, error) {
+	if address, err := m.lacksPublic(c); err != nil {
+		return plan{}, err
+	} else if address != "" {
+		return plan{Kind: "blocked", Reason: noPublicNetwork, address: address}, nil
+	}
 	if m.storage == "" {
 		return direct, nil
 	}
@@ -388,8 +399,11 @@ var planText = map[string]string{
 }
 
 // refusal says why the migration must not start as asked, or nil.
-func (p plan) refusal(storage string) error {
+func (p plan) refusal(storage, target string) error {
 	var code, text string
+	if p.address != "" {
+		return held.Refuse("This guest has %s, and the node %s does not have that network. Choose another node, or take the address off first.", p.address, target)
+	}
 	switch p.Kind {
 	case "direct":
 		return nil
@@ -437,7 +451,7 @@ func migrate(c *api.Call) error {
 	}
 	if p, err := m.plan(c); err != nil {
 		c.Log.Warn("migration starts without the check of its storage", "connection", m.conn, "vmid", m.vmid, "error", err)
-	} else if err := p.refusal(m.storage); err != nil {
+	} else if err := p.refusal(m.storage, m.target); err != nil {
 		return err
 	}
 

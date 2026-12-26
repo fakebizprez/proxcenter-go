@@ -20,7 +20,7 @@ var writers = map[string]bool{"netguard": true, "sdn": true}
 // readers are the other files that name a path below /cluster/sdn. They only read,
 // so before you add one, see that it does. A write there without a note would pause
 // everybody: use netguard.Guard.Send, or a function of backend/vdcnet.
-var readers = []string{"clusters/choices.go", "clusters/networks.go", "clusters/placement.go", "guests/segments.go", "k8s/k8stest/pve.go", "providerconns/cluster.go"}
+var readers = []string{"clusters/choices.go", "clusters/networks.go", "clusters/placement.go", "guests/segments.go", "k8s/k8stest/pve.go", "providerconns/cluster.go", "publicips/wiring.go"}
 
 // A package that applies by itself, or that changes the network without a note,
 // would finish the work of others or pause everybody with its own.

@@ -13,8 +13,7 @@ import (
 	"unicode"
 	"unicode/utf16"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/pveform"
@@ -94,7 +93,7 @@ func (p *publisher) publish(r *request) error {
 
 	// A half applied operation is worse than a caller who no longer listens.
 	ctx := context.WithoutCancel(r.Context())
-	e := &executor{source: r.source(), db: r.DB, digests: d.digests, scopes: map[string]*list{}, watch: p.watch, started: time.Now()}
+	e := &executor{source: r.source(), kit: r.Kit, tenant: r.Caller.Tenant, digests: d.digests, scopes: map[string]*list{}, watch: p.watch, started: time.Now()}
 	out := e.apply(ctx, d.ops)
 	// Before the answer, or a view that is asked for next shows the old state.
 	for _, op := range d.ops {
@@ -146,7 +145,8 @@ func (s *stop) Error() string { return s.text }
 // changed the list in between. After each change the list is read again.
 type executor struct {
 	source
-	db      *pgxpool.Pool
+	kit     *api.Kit
+	tenant  string // of the caller
 	digests map[string]string
 	scopes  map[string]*list // what was read last, and options by "scope#options"
 	watch   *watch
@@ -269,6 +269,13 @@ func (e *executor) run(ctx context.Context, op operation) error {
 	}
 	if err := checkPlace(*l.Rules, op); err != nil {
 		return err
+	}
+	if op.scope.kind == "guest" {
+		if address, err := e.keptFor(ctx, op.scope, (*l.Rules)[op.pos]); err != nil {
+			return err
+		} else if address != "" {
+			return &stop{"MANAGED_RULE", ofAnAddress + address}
+		}
 	}
 	path := op.scope.path() + "/rules/" + strconv.Itoa(op.pos)
 	switch op.kind {
@@ -450,13 +457,13 @@ func (e *executor) wall(ctx context.Context, s scope) (*Wall, error) {
 	if s.kind != "guest" {
 		return nil, nil
 	}
-	return Walled(ctx, e.db, e.conn.ID, s.vmType, s.vmid)
+	return Walled(ctx, e.kit.DB, e.conn.ID, s.vmType, s.vmid)
 }
 
 // handOver goes on after a change of options, which may have failed.
 func (e *executor) handOver(ctx context.Context, w *Wall, options map[string]string, err error) error {
 	if err == nil || proxmox.MaybeDone(err) {
-		err = errors.Join(err, w.handOver(ctx, e.db, options))
+		err = errors.Join(err, w.handOver(ctx, e.kit.DB, options))
 	}
 	return err
 }

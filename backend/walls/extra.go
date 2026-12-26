@@ -89,7 +89,7 @@ func (w *work) wanted(ctx context.Context, c *api.Call, all []extra) (out []clai
 		if !slices.Contains(marked.Cards(w.Config), e.Card) {
 			return nil, at(bad("This guest has no card %s", e.Card), field+"card", i)
 		}
-		n := w.nets[bridgeOf(w.Config, e.Card)]
+		n := w.nets.of(w.Config, e.Card)
 		if n == nil || n.Public {
 			return nil, at(bad("The addresses of the network of %s are not managed here, so it needs no extra ones", e.Card), field+"card", i)
 		}
@@ -161,7 +161,7 @@ func notRefused(err error) error {
 // free refuses an extra address that somebody else has, or that is not one for
 // guests. It names no guest, because the caller may not see it.
 func (w *work) free(c claim) error {
-	n := w.nets[bridgeOf(w.Config, c.Card)]
+	n := w.nets.of(w.Config, c.Card)
 	if n == nil {
 		return nil
 	}

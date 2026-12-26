@@ -311,3 +311,10 @@ func TestPausedNetworks(t *testing.T) {
 		t.Error("another error is taken for a paused cluster, or one without a list")
 	}
 }
+
+func TestPublicAddressKeepsMachine(t *testing.T) {
+	b := Blocker{Code: "PUBLIC_ADDRESS", Context: map[string]any{"address": "203.0.113.10"}}
+	if text := b.String(); !strings.Contains(text, "public address") || strings.Contains(text, "PUBLIC_ADDRESS") {
+		t.Errorf("it says %q", text)
+	}
+}

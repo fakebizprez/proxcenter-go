@@ -13,12 +13,15 @@ import (
 	"time"
 )
 
-// Snapshot is a state that a guest can go back to.
+// Snapshot is a state that a guest can go back to. It has its configuration and not
+// its firewall.
 type Snapshot struct {
 	Name, Description string
 	Time              int64
 	Memory            bool // it has the memory too
 	Config            obj
+
+	parent string // the one before it
 }
 
 // digest is what a change can name, so that it is refused when the configuration
@@ -221,18 +224,23 @@ func gigabytes(size string) int {
 	return int(n)
 }
 
+// snapshot answers below snapshot, as AbstractConfig in pve-guest-common does.
 func (c *Cluster) snapshot(method string, path []string, vmid int, g *Guest, form url.Values, still func(string, func()) any) any {
 	kind := map[string]string{"qemu": "qm", "lxc": "vz"}[g.Kind]
 	if len(path) == 0 && method == "GET" {
-		out := []any{obj{"name": "current", "description": "You are here!", "digest": g.digest(), "running": g.Status == "running"}}
-		for i, s := range g.Snapshots {
+		out := []any{}
+		for _, s := range g.Snapshots {
 			row := obj{"name": s.Name, "description": s.Description, "snaptime": s.Time, "vmstate": map[bool]int{true: 1}[s.Memory]}
-			if i > 0 {
-				row["parent"] = g.Snapshots[i-1].Name
+			if s.parent != "" {
+				row["parent"] = s.parent
 			}
 			out = append(out, row)
 		}
-		return out
+		now := obj{"name": "current", "description": "You are here!", "digest": g.digest(), "running": g.Status == "running"}
+		if g.parent != "" {
+			now["parent"] = g.parent
+		}
+		return append(out, now)
 	}
 	name := form.Get("snapname")
 	if len(path) > 0 {
@@ -244,28 +252,44 @@ func (c *Cluster) snapshot(method string, path []string, vmid int, g *Guest, for
 			return refuse(500, "snapshot name '%s' already used", name)
 		}
 		return still(kind+"snapshot", func() {
-			g.Snapshots = append(g.Snapshots, Snapshot{Name: name, Description: form.Get("description"), Time: time.Now().Unix(), Memory: on(form.Get("vmstate")), Config: maps.Clone(g.Config)})
+			g.Snapshots = append(g.Snapshots, Snapshot{Name: name, Description: form.Get("description"), Time: time.Now().Unix(), Memory: on(form.Get("vmstate")), Config: maps.Clone(g.Config), parent: g.parent})
+			g.parent = name
 		})
 	}
 	if at < 0 {
 		return refuse(500, "snapshot '%s' does not exist", name)
 	}
+	s := g.Snapshots[at]
 	switch method + " " + strings.Join(path[1:], "/") {
 	case "GET config":
-		return maps.Clone(g.Snapshots[at].Config)
+		config := maps.Clone(s.Config)
+		config["snaptime"] = s.Time
+		return config
 	case "PUT config":
 		g.Snapshots[at].Description = form.Get("description")
 		return nil
 	case "POST rollback":
 		return still(kind+"rollback", func() {
-			g.Config, g.Status = maps.Clone(g.Snapshots[at].Config), "stopped"
-			if g.Snapshots[at].Memory {
+			config := maps.Clone(s.Config)
+			if delete(config, "description"); g.Config["description"] != nil {
+				config["description"] = g.Config["description"]
+			}
+			g.Config, g.Status, g.parent = config, "stopped", name
+			if s.Memory || on(form.Get("start")) {
 				g.boot()
 			}
 		})
 	case "DELETE ":
 		return still(kind+"delsnapshot", func() {
 			g.Snapshots = slices.DeleteFunc(slices.Clone(g.Snapshots), func(s Snapshot) bool { return s.Name == name })
+			for i := range g.Snapshots {
+				if g.Snapshots[i].parent == name {
+					g.Snapshots[i].parent = s.parent
+				}
+			}
+			if g.parent == name {
+				g.parent = s.parent
+			}
 		})
 	}
 	return refuse(501, "Method '%s snapshot/%s' not implemented", method, strings.Join(path, "/"))

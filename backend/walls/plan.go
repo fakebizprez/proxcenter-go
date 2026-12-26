@@ -31,7 +31,7 @@ type work struct {
 	g   Guest
 	row *row // nil when nothing is stored
 	*sight
-	nets    map[string]*network // by bridge
+	nets    places
 	claims  []claim
 	nodes   []netip.Addr // name servers of its node, when they matter
 	next    object       // a configuration that is about to be written, if there is one
@@ -169,7 +169,7 @@ func (w *work) plan(config, now object, want settings) plan {
 				continue
 			}
 			// What it may use in its next network may belong to somebody in this one.
-			if n := w.nets[bridgeOf(now, name)]; n != nil && bridgeOf(now, name) != bridgeOf(config, name) && !next.Only && next.How != Open {
+			if n := w.nets.of(now, name); n != nil && bridgeOf(now, name) != bridgeOf(config, name) && !next.Only && next.How != Open {
 				var left []netip.Prefix
 				for _, one := range next.List {
 					left = append(left, minus(one, append(w.g.others(n, w.claims, For{}), only(n.Gateway)))...)
@@ -185,7 +185,7 @@ func (w *work) plan(config, now object, want settings) plan {
 	for name, a := range p.Allowed {
 		bridge := bridgeOf(from[name], name)
 		l := list{Bridge: bridge, How: a.How, Entries: a.List}
-		n := w.nets[bridge]
+		n := w.nets.of(from[name], name)
 		if n != nil {
 			l.Subnet = n.Subnet
 		}
@@ -237,7 +237,7 @@ func (w *work) leaving(card string, a Allowed, at time.Time) (out []old) {
 		holes = append(holes, c.Net)
 	}
 	subnet := ""
-	if n := w.nets[bridgeOf(w.Runs, card)]; n != nil {
+	if n := w.nets.of(w.Runs, card); n != nil {
 		holes, subnet = append(append(holes, w.g.others(n, w.claims, For{})...), only(n.Gateway)), n.Subnet
 	}
 	for _, e := range s.Entries {
@@ -299,7 +299,7 @@ func (s *sight) wakes(p plan) (out []string) {
 	}
 	for _, r := range s.Rules {
 		if isOn(r["enable"]) && !marks(r["comment"]) {
-			rules = append(rules, "The rule “"+ruleText(r)+"” takes effect.")
+			rules = append(rules, "The rule “"+RuleText(r)+"” takes effect.")
 		}
 	}
 	const most = 20
@@ -330,7 +330,8 @@ func (s *sight) wakes(p plan) (out []string) {
 	return out
 }
 
-func ruleText(r object) string {
+// RuleText writes a rule of Proxmox for people.
+func RuleText(r object) string {
 	parts := []string{}
 	for _, key := range []string{"type", "action", "macro", "iface", "source", "dest", "proto", "dport", "sport", "comment"} {
 		v, _ := r[key].(string)
@@ -542,7 +543,7 @@ func (w *work) seen(p plan, changes, wakes []string) string {
 
 func rulesOnly(rules []object) (out []string) {
 	for _, r := range rules {
-		out = append(out, fmt.Sprint(ruleText(r), isOn(r["enable"])))
+		out = append(out, fmt.Sprint(RuleText(r), isOn(r["enable"])))
 	}
 	return out
 }
