@@ -19,6 +19,21 @@ func TestAccount(t *testing.T) {
 			s.Error("the name is not stored")
 		}
 		b.Open("/portal/account/name").Press("Change it", "name", "  ").Is(422).Has("Type a name.")
+
+		// The page allows 100 characters. Whoever goes around that gets no name that is in the way of a sign-in.
+		form := b.Open("/portal/account/name")
+		form.Press("Change it", "name", strings.Repeat("ä", 201)).Is(400).Has("A name has 200 characters at most.")
+		form.Press("Change it", "name", strings.Repeat("ä", 200)).Is(200).At("/portal/account")
+		if s.Count(`SELECT length(name) FROM users WHERE id = 'viewer'`) != 200 {
+			s.Error("a name of 200 characters is not stored")
+		}
+		// An identity provider, or a time before the limit, can have given a longer one.
+		s.Exec(`UPDATE users SET name = repeat('x', 100000) WHERE id = 'viewer'`)
+		fresh := s.Nobody()
+		fresh.Open("/portal/sign-in").Press("Sign in", "email", portaltest.Mail(portaltest.Viewer), "password", portaltest.Password).At("/portal")
+		if n := len(fresh.Cookie(s.Kit.Sessions.CookieName())); n == 0 || n > 4000 {
+			s.Errorf("the session has %d bytes in its first cookie", n)
+		}
 	})
 
 	s.Run("sessions", func(s *portaltest.Stage) {

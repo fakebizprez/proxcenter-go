@@ -186,7 +186,7 @@ func TestSignOn(t *testing.T) {
 			s.Errorf("without an identity provider: %s", page)
 		}
 		s.Nobody().Open("/portal/sign-in?error=%3Cscript%3E").Is(200).Has("The sign-in did not work.").Lacks("<script>")
-		s.Nobody().Open("/portal/sign-in/with/nonsense").Is(200).At("/portal/sign-in?error=OAuthSignin")
+		s.Nobody().Open("/portal/sign-in/with/nonsense").Is(200).Follow("Go on").Is(200).At("/portal/sign-in?error=OAuthSignin")
 	})
 
 	s.Run("of a tenant", func(s *portaltest.Stage) {
@@ -213,7 +213,8 @@ func TestSignOn(t *testing.T) {
 	s.Run("at once, but not after a sign-out", func(s *portaltest.Stage) {
 		s.Exec(`UPDATE oidc_config SET force_sso_redirect = true`)
 		b := s.Nobody()
-		there := b.Open("/portal/sign-in?at=acme&to=%2Fportal%2Faccount")
+		// An address can come from anybody, so the first time it takes a click.
+		there := b.Open("/portal/sign-in?at=acme&to=%2Fportal%2Faccount").Is(200).Follow("Sign in with the login of acme")
 		page := back(s, b, there, "oidc-acme", "worker@acme.example").Is(200).At("/portal/account")
 
 		out := page.Press("Sign out").Is(200).Has("You are signed out here")
@@ -262,5 +263,87 @@ func TestSignOn(t *testing.T) {
 		if at := b.Open(web).Address; !strings.HasPrefix(at, idp.URL) {
 			s.Errorf("the browser is at %s", at)
 		}
+	})
+
+	s.Run("a link that somebody prepared", func(s *portaltest.Stage) {
+		s.Exec(`DELETE FROM oidc_config`)
+		connect(s, idp, "beta", "force_sso_redirect = true")
+		const with = "/portal/sign-in/with/oidc-beta"
+		underway := func(b *portaltest.Browser) bool { return b.Cookie("next-auth.state") != "" }
+
+		// Whoever is signed in stays who they are, wherever the link was.
+		b := s.As(portaltest.Admin)
+		for _, open := range []func(string) *portaltest.Page{b.Lured, b.Open} {
+			open(with).Is(200).At("/portal").Has("You are signed in as "+portaltest.Mail(portaltest.Admin)+".", "sign out first")
+			if underway(b) {
+				s.Error("a link starts a sign-in for somebody who is signed in")
+			}
+		}
+		b.Lured("/portal/sign-in?at=beta").At("/portal")
+		b.Lured("/portal/sign-in?at=beta&error=x").Is(200).Follow("Sign in with the login of beta").At("/portal").Has("You are signed in as")
+		if underway(b) || b.Cookie("pc_portal_at") != "" {
+			s.Error("the browser keeps something of the link")
+		}
+
+		// Nobody else goes to the identity provider without a click on a page of ours.
+		for _, address := range []string{with, with + "?at=beta", with + "?at=acme", "/portal/sign-in?at=beta", "/login/beta"} {
+			for name, open := range map[string]func(*portaltest.Browser) *portaltest.Page{
+				"another site": func(b *portaltest.Browser) *portaltest.Page { return b.Lured(address) },
+				"a letter":     func(b *portaltest.Browser) *portaltest.Page { return b.Open(address) },
+			} {
+				b := s.Nobody()
+				if page := open(b).Is(200); !strings.HasPrefix(page.Address, "/portal/sign-in") || underway(b) {
+					s.Errorf("%s from %s leads to %s", address, name, page.Address)
+				}
+				// The browser has not learned where it signs in.
+				b.Open("/portal").Is(200).At("/portal/sign-in").Lacks("the login of beta")
+			}
+		}
+		s.Nobody().Lured(with+"?at=beta").Has("the login of beta", "Go on only if")
+		s.Nobody().Lured(with + "?at=acme").Lacks("the login of beta")
+
+		// After the click it works, and the way back is still known.
+		b = s.Nobody()
+		there := b.Lured(with + "?at=beta&to=%2Fportal%2Faccount").Follow("Go on")
+		if b.Cookie("pc_portal_at") != "" {
+			s.Error("the browser remembers a tenant before anybody has signed in there")
+		}
+		back(s, b, there, "oidc-beta", "bo@beta.example").Is(200).At("/portal/account").Has("bo@beta.example")
+		s.Exec(`UPDATE sessions SET revoked_at = now()`)
+		if at := b.Open("/portal").Address; !strings.HasPrefix(at, idp.URL) {
+			s.Errorf("after a sign-in there, the browser is at %s", at)
+		}
+	})
+
+	s.Run("forgetting a tenant", func(s *portaltest.Stage) {
+		s.Exec(`UPDATE oidc_config SET force_sso_redirect = false, show_local_login = false`)
+		b := s.Nobody()
+		back(s, b, b.Open("/portal/sign-in?at=beta").Follow("Sign in with the login of beta"), "oidc-beta", "bo@beta.example").At("/portal")
+		s.Exec(`UPDATE sessions SET revoked_at = now()`)
+		page := b.Open("/portal/account").Has("Sign in with the login of beta").Lacks("Password")
+		page = page.Follow("Sign in another way").Is(200).Has("Password").Lacks("the login of beta")
+		if to := page.Form("Sign in").Get("to"); to != "/portal/account" {
+			s.Errorf("the way back is %q", to)
+		}
+		b.Open("/portal").Has("Password").Lacks("the login of beta")
+	})
+
+	s.Run("a sign-in that led elsewhere", func(s *portaltest.Stage) {
+		// Somebody starts there, and then uses a password.
+		b := s.Nobody()
+		b.Open("/portal/sign-in?at=beta").Follow("Sign in with the login of beta")
+		b.Open("/portal/sign-in").Press("Sign in", "email", portaltest.Mail(portaltest.Viewer), "password", portaltest.Password).At("/portal")
+		if b.Cookie("pc_portal_at") != "" {
+			s.Error("the browser remembers a tenant where nobody has signed in")
+		}
+		// Somebody signs in with the provider's own while the address names a tenant that
+		// has none. Later that one gets its own.
+		s.Exec(`DELETE FROM oidc_config`)
+		connect(s, idp, "default", "")
+		b = s.Nobody()
+		back(s, b, b.Open("/portal/sign-in?at=beta").Follow("Sign in with the login of default"), "oidc", "cy@example.test").At("/portal")
+		connect(s, idp, "beta", "force_sso_redirect = true")
+		s.Exec(`UPDATE sessions SET revoked_at = now()`)
+		b.Open("/portal").At("/portal/sign-in").Has("the login of default").Lacks("the login of beta")
 	})
 }
