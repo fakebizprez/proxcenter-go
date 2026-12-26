@@ -339,3 +339,42 @@ func TestClearFolder(t *testing.T) {
 		t.Error("cut off, and nobody says so")
 	}
 }
+
+// While databases write to a bucket, only its keys can change, and no cluster writes
+// there with its own backups.
+func TestBucketOfDatabases(t *testing.T) {
+	k := apitest.New(t)
+	b := k8stest.NewPlainBucket(t)
+	b.Register(t, k, "b")
+	apitest.Exec(t, k, `INSERT INTO kubernetes_clusters (id, tenant_id, name, api_server_url, credential_enc, credential_type, updated_at) VALUES ('c1', 'default', 'pg', 'https://x', 'x', 'token', now())`)
+	body := func(more string) string {
+		return `{"name": "b", "endpoint": "` + b.Host + `", "bucket": "backups", "insecure": true, "accessKey": "other", "secretKey": "new"` + more + `}`
+	}
+	moved := strings.Replace(body(""), `"backups"`, `"elsewhere"`, 1)
+	if err := NotOfDatabases(apitest.Call(t, k, ""), "b"); err != nil {
+		t.Fatal(err)
+	}
+	apitest.Exec(t, k, `INSERT INTO database_platforms (id, cluster_id, name, storage_class, target_id, versions, instances, days, keep_days, created_at, updated_at) VALUES ('p', 'c1', 'Main', 'x', 'b', '{18}', '{1}', 7, 14, now(), now())`)
+	refused := func(err error) string {
+		var r *api.Refusal
+		if !errors.As(err, &r) {
+			return "accepted"
+		}
+		raw, _ := json.Marshal(r.Body)
+		return string(raw)
+	}
+	for name, text := range map[string]string{"another bucket": moved, "a folder": body(`, "folder": "x"`), "another region": body(`, "region": "eu"`)} {
+		if got := refused(update(apitest.Call(t, k, text, "targetId", "b"))); got != `{"error":"used_by_databases"}` {
+			t.Errorf("%s: %s", name, got)
+		}
+	}
+	if err := update(apitest.Call(t, k, body(""), "targetId", "b")); err != nil {
+		t.Errorf("new keys: %v", err)
+	}
+	if got := refused(remove(apitest.Call(t, k, "", "targetId", "b"))); got != `{"clusters":["pg"],"error":"in_use"}` {
+		t.Errorf("deleting it: %s", got)
+	}
+	if got := refused(NotOfDatabases(apitest.Call(t, k, ""), "b")); got != `{"error":"used_by_databases"}` {
+		t.Errorf("for another cluster: %s", got)
+	}
+}

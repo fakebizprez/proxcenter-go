@@ -265,7 +265,9 @@ func (p *Postgres) cluster(path string, o object) {
 	o["status"] = status
 	waits := func(phase, why string) { status["phase"], status["phaseReason"] = phase, why }
 	core := "/api/v1/namespaces/" + space + "/"
+	inherited, _ := at(o, "spec", "inheritedMetadata", "labels").(object)
 	owned := func(labels object) object {
+		maps.Copy(labels, inherited)
 		labels[member] = name
 		return object{"labels": labels, "ownerReferences": []any{object{"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster", "name": name, "uid": uid, "controller": true}}}
 	}

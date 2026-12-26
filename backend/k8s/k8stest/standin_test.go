@@ -88,6 +88,7 @@ spec:
   imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie
   bootstrap: {initdb: {database: app, owner: app, secret: {name: `+db+`-login}}}
   storage: {size: `+size+`, storageClass: fast}
+  inheritedMetadata: {labels: {of: me}}
   plugins: [{name: barman-cloud.cloudnative-pg.io, isWALArchiver: true, parameters: {barmanObjectName: `+db+`}}]
   managed: {services: {additional: [{selectorType: rw, serviceTemplate: {metadata: {name: `+db+`-lb}, spec: {type: LoadBalancer, loadBalancerSourceRanges: [192.0.2.1/32]}}}]}}`)
 }
@@ -168,6 +169,9 @@ func TestStandIn(t *testing.T) {
 		}
 		if got := f.claims(); !slices.Equal(got, []string{db + "-1 20Gi", db + "-2 20Gi", db + "-3 20Gi"}) || len(f.s.Paths("/api/v1/persistentvolumes/")) != 3 {
 			t.Errorf("the volumes are %v and %v", got, f.s.Paths("/api/v1/persistentvolumes/"))
+		}
+		if claim := f.get(shop + "/persistentvolumeclaims/" + db + "-1"); k8s.Text(claim, "metadata", "labels", "of") != "me" || k8s.Text(claim, "metadata", "labels", "cnpg.io/cluster") != db {
+			t.Errorf("a claim does not say whose it is: %v", claim["metadata"])
 		}
 		nodes := map[string]bool{}
 		for _, p := range f.s.Paths(shop + "/pods/") {

@@ -1,0 +1,126 @@
+-- PostgreSQL databases for tenants, see docs/databases.md. All times are in UTC.
+
+-- A cluster of the provider that serves databases. pool is the pool of a MetalLB
+-- that others installed, and empty for that of ProxCenter. days is how far one can
+-- go back, and keep_days how long backups outlive their database. The lets_…
+-- columns and nat_addresses say what a tenant may choose to let in.
+CREATE TABLE "database_platforms" (
+    "id" TEXT NOT NULL,
+    "cluster_id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "storage_class" TEXT NOT NULL,
+    "pool" TEXT NOT NULL DEFAULT '',
+    "target_id" TEXT NOT NULL,
+    "versions" TEXT[] NOT NULL,
+    "instances" INTEGER[] NOT NULL,
+    "days" INTEGER NOT NULL,
+    "keep_days" INTEGER NOT NULL,
+    "lets_addresses" BOOLEAN NOT NULL DEFAULT false,
+    "lets_networks" BOOLEAN NOT NULL DEFAULT false,
+    "nat_addresses" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    "created_by" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "database_platforms_pkey" PRIMARY KEY ("id")
+);
+
+CREATE UNIQUE INDEX "database_platforms_cluster_id_key" ON "database_platforms"("cluster_id");
+
+CREATE UNIQUE INDEX "database_platforms_name_key" ON "database_platforms"("name");
+
+CREATE INDEX "database_platforms_target_id_idx" ON "database_platforms"("target_id");
+
+CREATE TABLE "database_sizes" (
+    "platform_id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "vcpus" INTEGER NOT NULL,
+    "memory_mb" INTEGER NOT NULL,
+
+    CONSTRAINT "database_sizes_pkey" PRIMARY KEY ("platform_id", "name")
+);
+
+-- How much of a platform a virtual datacenter may use. The last three count times
+-- the instances.
+CREATE TABLE "database_grants" (
+    "platform_id" TEXT NOT NULL,
+    "vdc_id" TEXT NOT NULL,
+    "databases" INTEGER NOT NULL,
+    "vcpus" INTEGER NOT NULL,
+    "memory_mb" INTEGER NOT NULL,
+    "storage_gb" INTEGER NOT NULL,
+
+    CONSTRAINT "database_grants_pkey" PRIMARY KEY ("platform_id", "vdc_id")
+);
+
+CREATE INDEX "database_grants_vdc_id_idx" ON "database_grants"("vdc_id");
+
+-- The namespace of a virtual datacenter in the cluster of a platform. It and the
+-- databases describe what a cluster has now, so nothing points at them or out of
+-- them: a restored configuration may not take them away.
+CREATE TABLE "database_spaces" (
+    "platform_id" TEXT NOT NULL,
+    "vdc_id" TEXT NOT NULL,
+    "cluster_id" TEXT NOT NULL,
+    "namespace" TEXT NOT NULL,
+    "uid" TEXT,
+
+    CONSTRAINT "database_spaces_pkey" PRIMARY KEY ("platform_id", "vdc_id")
+);
+
+CREATE UNIQUE INDEX "database_spaces_cluster_id_namespace_key" ON "database_spaces"("cluster_id", "namespace");
+
+-- object is the name in the cluster, and uid what Kubernetes gave it. spread says that
+-- the instances stand on different Proxmox nodes, which is settled once, because a
+-- change would restart them. allowed_… is who may connect: rows of public_ips and
+-- vdc_vnets, and everybody behind the addresses of the platform. kept_until is set
+-- once the database is gone and its backups are left.
+CREATE TABLE "databases" (
+    "id" TEXT NOT NULL,
+    "vdc_id" TEXT NOT NULL,
+    "tenant_id" TEXT NOT NULL,
+    "platform_id" TEXT NOT NULL,
+    "cluster_id" TEXT NOT NULL,
+    "namespace" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "object" TEXT NOT NULL,
+    "uid" TEXT,
+    "image" TEXT NOT NULL,
+    "size" TEXT NOT NULL,
+    "vcpus" INTEGER NOT NULL,
+    "memory_mb" INTEGER NOT NULL,
+    "storage_gb" INTEGER NOT NULL,
+    "storage_class" TEXT NOT NULL,
+    "instances" INTEGER NOT NULL,
+    "spread" BOOLEAN NOT NULL DEFAULT false,
+    "address" TEXT,
+    "allowed_addresses" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    "allowed_networks" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    "allowed_shared" BOOLEAN NOT NULL DEFAULT false,
+    "source_id" TEXT,
+    "source_at" TIMESTAMP(3),
+    "run_id" TEXT,
+    "created_by" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL,
+    "ready_at" TIMESTAMP(3),
+    "deleted_at" TIMESTAMP(3),
+    "kept_until" TIMESTAMP(3),
+
+    CONSTRAINT "databases_pkey" PRIMARY KEY ("id")
+);
+
+CREATE UNIQUE INDEX "databases_vdc_id_name_key" ON "databases"("vdc_id", "name") WHERE "kept_until" IS NULL;
+
+CREATE UNIQUE INDEX "databases_cluster_id_object_key" ON "databases"("cluster_id", "object");
+
+CREATE INDEX "databases_platform_id_idx" ON "databases"("platform_id");
+
+ALTER TABLE "database_platforms" ADD CONSTRAINT "database_platforms_cluster_id_fkey" FOREIGN KEY ("cluster_id") REFERENCES "kubernetes_clusters"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "database_platforms" ADD CONSTRAINT "database_platforms_target_id_fkey" FOREIGN KEY ("target_id") REFERENCES "backup_targets"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "database_sizes" ADD CONSTRAINT "database_sizes_platform_id_fkey" FOREIGN KEY ("platform_id") REFERENCES "database_platforms"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "database_grants" ADD CONSTRAINT "database_grants_platform_id_fkey" FOREIGN KEY ("platform_id") REFERENCES "database_platforms"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "database_grants" ADD CONSTRAINT "database_grants_vdc_id_fkey" FOREIGN KEY ("vdc_id") REFERENCES "vdcs"("id") ON DELETE CASCADE ON UPDATE CASCADE;

@@ -84,3 +84,26 @@ func TestRemoveMachines(t *testing.T) {
 		t.Errorf("%v %s: %d machines are left", err, body, left())
 	}
 }
+
+// A cluster that serves databases stays, and so does one that still has a row of a
+// database, even when nothing knows its platform any more.
+func TestPlatformGuards(t *testing.T) {
+	k := apitest.New(t)
+	k8stest.New(t).Register(t, k, "c1")
+	apitest.Exec(t, k, `INSERT INTO backup_targets (id, tenant_id, name, endpoint, bucket, access_key, secret_key_enc, updated_at) VALUES ('b', 'default', 'b', 'x', 'x', 'x', 'x', now())`,
+		`INSERT INTO database_platforms (id, cluster_id, name, storage_class, target_id, versions, instances, days, keep_days, created_at, updated_at) VALUES ('p', 'c1', 'Main', 'x', 'b', '{18}', '{1}', 7, 14, now(), now())`)
+	try := func(what string) {
+		t.Helper()
+		if err := remove(apitest.Call(t, k, "", "id", "c1")); err == nil || err.Error() != "database_platform" {
+			t.Errorf("%s: %v", what, err)
+		}
+	}
+	try("a platform")
+	apitest.Exec(t, k, `DELETE FROM database_platforms`, `INSERT INTO databases (id, vdc_id, tenant_id, platform_id, cluster_id, namespace, name, object, image, size, vcpus, memory_mb, storage_gb, storage_class, instances, created_at, kept_until)
+		VALUES ('d', 'v', 't', 'p', 'c1', 'pxc-db-x', 'shop', 'db-x', 'x', 'small', 1, 1024, 10, 'x', 1, now(), now())`)
+	try("a database without its platform")
+	apitest.Exec(t, k, `DELETE FROM databases`)
+	if err := remove(apitest.Call(t, k, "", "id", "c1")); err != nil {
+		t.Errorf("without databases: %v", err)
+	}
+}

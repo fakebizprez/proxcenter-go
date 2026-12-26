@@ -143,6 +143,8 @@ type Request struct {
 	// Guests are the numbers of the machines that the caller confirmed: the ones
 	// behind the nodes that are only known by their name.
 	Guests []int `json:"guests"`
+	// Also is part of the transaction that stores the run. It may be nil.
+	Also func(pgx.Tx) error `json:"-"`
 }
 
 func install(c *api.Call) error {
@@ -215,14 +217,17 @@ func Install(c *api.Call, cluster string, in Request) (run string, err error) {
 	case p.MetalLB != nil:
 		err = checkMetalLB(c, cl, d, bricks, &p, vdc)
 	case p.Databases != nil:
-		err = checkDatabases(c, cl, d, bricks, p.Databases)
+		var wrong []error
+		if wrong, err = databaseProblems(c, cl, d, bricks, p.Databases); err == nil && len(wrong) > 0 {
+			err = wrong[0]
+		}
 	default:
 		err = checkKyverno(c, cl, d, &p)
 	}
 	if err != nil {
 		return "", err
 	}
-	return start(c, cl, p, secret)
+	return start(c, cl, p, secret, in.Also)
 }
 
 func checkCSI(c *api.Call, cl *k8s.Cluster, d *k8sinfra.Detection, p *plan, confirmed []int) error {
@@ -416,11 +421,11 @@ func uninstall(c *api.Call) error {
 		return conflict("needed_by_databases")
 	}
 	if name == "databases" {
-		if err := noDatabases(c, cl); err != nil {
+		if err := notNeeded(c, cl); err != nil {
 			return err
 		}
 	}
-	id, err := start(c, cl, plan{Op: "uninstall", Brick: name}, nil)
+	id, err := start(c, cl, plan{Op: "uninstall", Brick: name}, nil, nil)
 	if err != nil {
 		return err
 	}
@@ -439,7 +444,7 @@ var steps = map[string][]k8sruns.Step{
 	"uninstall databases": {{Key: "unplug", Title: "Uninstall the backup plugin"}, {Key: "remove", Title: "Uninstall the operator"}, {Key: "clear", Title: "Take away its addresses and certificates"}},
 }
 
-func start(c *api.Call, cl *k8s.Cluster, p plan, secret any) (string, error) {
+func start(c *api.Call, cl *k8s.Cluster, p plan, secret any, also func(pgx.Tx) error) (string, error) {
 	var options any
 	switch {
 	case p.CSI != nil:
@@ -458,6 +463,11 @@ func start(c *api.Call, cl *k8s.Cluster, p plan, secret any) (string, error) {
 	}
 	_, err := k8sruns.Of(c.Kit).Start(c, k8sruns.New{ID: id, Kind: "addon", Title: title, Target: cl.Name, Lock: "addon:" + cl.ID + "/" + p.Brick, Cluster: cl.ID, Plan: p, Secret: secret, Steps: steps[p.Op+" "+p.Brick]},
 		func(tx pgx.Tx) error {
+			if also != nil {
+				if err := also(tx); err != nil {
+					return err
+				}
+			}
 			if p.Op == "uninstall" {
 				_, err := tx.Exec(c.Context(), `UPDATE k8s_infra_bricks SET status = 'uninstalling', operation_id = $3, run_id = $3, error = NULL, updated_by = $4, updated_at = $5 WHERE cluster_id = $1 AND brick = $2`,
 					cl.ID, p.Brick, id, k8s.By(c), time.Now().UTC())

@@ -33,13 +33,19 @@ type Bucket struct {
 	// before the first request.
 	Trouble func(http.ResponseWriter, *http.Request) bool
 
+	plain bool // without TLS
 	mu    sync.Mutex
 	files map[string]string
 }
 
-// NewBucket starts one.
-func NewBucket(t *testing.T) *Bucket {
-	b := &Bucket{files: map[string]string{}}
+// NewBucket starts one with a certificate that nobody can check.
+func NewBucket(t *testing.T) *Bucket { return newBucket(t, false) }
+
+// NewPlainBucket starts one without TLS.
+func NewPlainBucket(t *testing.T) *Bucket { return newBucket(t, true) }
+
+func newBucket(t *testing.T, plain bool) *Bucket {
+	b := &Bucket{plain: plain, files: map[string]string{}}
 	s := httptest.NewUnstartedServer(b)
 	l, err := net.Listen("tcp", net.JoinHostPort(address(t), "0"))
 	if err != nil {
@@ -47,7 +53,11 @@ func NewBucket(t *testing.T) *Bucket {
 	}
 	_ = s.Listener.Close()
 	s.Listener = l
-	s.StartTLS()
+	if plain {
+		s.Start()
+	} else {
+		s.StartTLS()
+	}
 	t.Cleanup(s.Close)
 	b.Host = l.Addr().String()
 	return b
@@ -74,7 +84,7 @@ func (b *Bucket) Register(t *testing.T, k *api.Kit, id string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := k.DB.Exec(t.Context(), `INSERT INTO backup_targets (id, tenant_id, name, endpoint, bucket, skip_tls_verify, access_key, secret_key_enc, updated_at) VALUES ($1, 'default', $1, $2, 'backups', true, 'key', $3, now())`, id, b.Host, sealed); err != nil {
+	if _, err := k.DB.Exec(t.Context(), `INSERT INTO backup_targets (id, tenant_id, name, endpoint, bucket, insecure, skip_tls_verify, access_key, secret_key_enc, updated_at) VALUES ($1, 'default', $1, $2, 'backups', $4, NOT $4, 'key', $3, now())`, id, b.Host, sealed, b.plain); err != nil {
 		t.Fatal(err)
 	}
 }

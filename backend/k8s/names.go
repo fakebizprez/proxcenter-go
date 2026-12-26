@@ -14,6 +14,10 @@ func ValidName(s string) bool { return objectName.MatchString(s) }
 // ValidNamespace reports whether a name can be one of a namespace.
 func ValidNamespace(s string) bool { return namespaceName.MatchString(s) }
 
+// DatabaseSpaces is how the namespaces begin that hold the databases of tenants. Only
+// backend/databases makes, changes and deletes them.
+const DatabaseSpaces = "pxc-db-"
+
 // ValidRef reports whether both can go into a path. Either may be empty.
 func ValidRef(namespace, name string) bool {
 	return (namespace == "" || ValidNamespace(namespace)) && (name == "" || ValidName(name))

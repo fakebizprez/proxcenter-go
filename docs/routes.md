@@ -21,12 +21,20 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 - `cluster-runs` with the kind `backup-server`, and `cluster-runs/backup-server`: `pbs/{id}/update` and `pbs/{id}/update/preflight`, see `docs/updates.md`
 - `zones` and what is below it: `firewall/microseg/{connectionId}/*` and `connections/{id}/log-collection` with all below it, see `docs/zones.md`
 
+Node has nothing like these:
+
+- `admin/database-platforms`: GET, POST, see `docs/databases.md`
+- `admin/database-platforms/check`: POST
+- `admin/database-platforms/{id}`: GET, PUT, DELETE
+- `admin/database-platforms/{id}/grants/{vdcId}`: PUT, DELETE
+
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
 
 ## Requests that can be sent again
 
 These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second guest, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
 
+- `admin/database-platforms`
 - `connections/{id}/guests/{type}/{node}`
 - `connections/{id}/guests/{type}/{node}/{vmid}/clone`
 - `connections/{id}/nodes/{node}/restore`

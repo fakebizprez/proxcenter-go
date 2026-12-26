@@ -243,4 +243,8 @@ func readProject(body k8s.Object) (in input, err error) {
 	return in, nil
 }
 
-func isProtected(namespace string) bool { return slices.Contains(Protected, namespace) }
+// IsProtected reports whether a namespace is one of Protected, or has databases of
+// tenants.
+func IsProtected(namespace string) bool {
+	return slices.Contains(Protected, namespace) || strings.HasPrefix(namespace, k8s.DatabaseSpaces)
+}

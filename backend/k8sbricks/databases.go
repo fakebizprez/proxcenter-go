@@ -13,16 +13,19 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"math/big"
 	"net/http"
 	"net/netip"
-	"net/url"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sinfra"
+	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
 // DatabaseOptions say which addresses databases get: a range for the MetalLB of
@@ -34,8 +37,12 @@ type DatabaseOptions struct {
 	Pool    string `json:"pool,omitempty"`
 }
 
-// DatabasePool is the pool with the range of DatabaseOptions.
-const DatabasePool = "pxc-databases"
+const (
+	// DatabasePool is the pool with the range of DatabaseOptions.
+	DatabasePool = "pxc-databases"
+	// OperatorSpace is the namespace of the operator that makes databases.
+	OperatorSpace = "cnpg-system"
+)
 
 func (o *DatabaseOptions) formed() bool {
 	if len(o.Range) > 100 || len(o.CIDR) > 40 || len(o.Gateway) > 40 {
@@ -47,41 +54,85 @@ func (o *DatabaseOptions) formed() bool {
 	return o.Range != "" && o.CIDR != ""
 }
 
-func checkDatabases(c *api.Call, cl *k8s.Cluster, d *k8sinfra.Detection, bricks []k8sinfra.Brick, o *DatabaseOptions) error {
+// DatabaseProblems returns everything that keeps what databases need out of a cluster,
+// or keeps these addresses from them. Read them with Said.
+func DatabaseProblems(c *api.Call, cl *k8s.Cluster, o DatabaseOptions) ([]error, error) {
+	bricks, err := k8sinfra.Bricks(c.Context(), c.DB, &cl.Row)
+	if err != nil {
+		return nil, err
+	}
+	d, err := detect(c, cl, bricks)
+	if err != nil {
+		return nil, err
+	}
+	wrong, err := databaseProblems(c, cl, d, bricks, &o)
+	if d.Databases == "foreign" {
+		wrong = append([]error{conflict("present_foreign")}, wrong...)
+	}
+	return wrong, err
+}
+
+// Said returns the code of a refusal of this package, and what else it says as
+// text that can follow a sentence.
+func Said(err error) (code, detail string) {
+	var refused *api.Refusal
+	if !errors.As(err, &refused) {
+		return "failed", ""
+	}
+	if e, ok := refused.Body.(web.Error); ok {
+		return e.Error, ""
+	}
+	body, _ := refused.Body.(map[string]any)
+	code, _ = body["error"].(string)
+	var more []string
+	for _, key := range []string{"reason", "address"} {
+		if s, ok := body[key].(string); ok {
+			more = append(more, s)
+		}
+	}
+	if len(more) > 0 {
+		detail = " (" + strings.Join(more, " ") + ")"
+	}
+	return code, detail
+}
+
+func databaseProblems(c *api.Call, cl *k8s.Cluster, d *k8sinfra.Detection, bricks []k8sinfra.Brick, o *DatabaseOptions) ([]error, error) {
 	client, err := cl.Client()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	switch {
 	case d.MetalLB == "absent":
-		return conflict("no_metallb")
+		return []error{conflict("no_metallb")}, nil
 	case d.MetalLB == "foreign" && o.Pool == "":
-		return bad("pool_required")
+		return []error{bad("pool_required")}, nil
 	case d.MetalLB == "foreign":
-		pools, err := client.List(c.Context(), "/apis/metallb.io/v1beta1/ipaddresspools", url.Values{"limit": {"500"}})
+		pools, err := client.All(c.Context(), "/apis/metallb.io/v1beta1/ipaddresspools", nil)
 		if err != nil {
-			return errUnreachable
+			return nil, errUnreachable
 		}
-		for _, p := range pools.Items {
-			if k8s.Name(p) == o.Pool {
-				return nil
-			}
+		if !slices.ContainsFunc(pools.Items, func(p any) bool { return k8s.Name(p) == o.Pool }) {
+			return []error{bad("unknown_pool")}, nil
 		}
-		return bad("unknown_pool")
+		return nil, nil
 	case o.Range == "":
-		return bad("range_required")
+		return []error{bad("range_required")}, nil
 	}
-	span, _ := parseRange(o.Range)
+	span, what := parseRange(o.Range)
+	if what != "" {
+		return []error{refuse(http.StatusBadRequest, "invalid_range", map[string]any{"reason": what})}, nil
+	}
+	var wrong []error
 	if other, ok := rangeOf(bricks, "metallb"); ok && other.meets(span) {
-		return errRangeInUse
+		wrong = append(wrong, errRangeInUse)
 	}
 	if err := span.refused(o.CIDR, reservedIn(cl, d, o.Gateway)); err != nil {
-		return err
+		wrong = append(wrong, err)
 	}
 	// A database keeps its address as long as it is there.
 	services, err := client.All(c.Context(), "/api/v1/services", nil)
 	if err != nil {
-		return errUnreachable
+		return nil, errUnreachable
 	}
 	for _, s := range services.Items {
 		if k8s.Text(s, "metadata", "annotations", "metallb.io/address-pool") != DatabasePool {
@@ -89,11 +140,11 @@ func checkDatabases(c *api.Call, cl *k8s.Cluster, d *k8sinfra.Detection, bricks 
 		}
 		for _, in := range k8s.Items(s, "status", "loadBalancer", "ingress") {
 			if a, err := netip.ParseAddr(k8s.Text(in, "ip")); err == nil && !span.Has(a) {
-				return refuse(http.StatusBadRequest, "range_conflict", map[string]any{"reason": "address_in_use", "address": a.String()})
+				return append(wrong, refuse(http.StatusBadRequest, "range_conflict", map[string]any{"reason": "address_in_use", "address": a.String()})), nil
 			}
 		}
 	}
-	return nil
+	return wrong, nil
 }
 
 // databasesOf names all databases of a cluster, also those that ProxCenter did not
@@ -110,7 +161,15 @@ func databasesOf(ctx context.Context, client *k8s.Client) ([]string, error) {
 	return names, err
 }
 
-func noDatabases(c *api.Call, cl *k8s.Cluster) error {
+// notNeeded refuses while a platform or a database rests on the operator.
+func notNeeded(c *api.Call, cl *k8s.Cluster) error {
+	var platform bool
+	if err := c.DB.QueryRow(c.Context(), `SELECT EXISTS (SELECT 1 FROM database_platforms WHERE cluster_id = $1)`, cl.ID).Scan(&platform); err != nil {
+		return err
+	}
+	if platform {
+		return conflict("database_platform")
+	}
 	client, err := cl.Client()
 	if err != nil {
 		return err
@@ -146,7 +205,7 @@ var pairs = []struct {
 const (
 	lasts   = 3650 // days, of a certificate
 	soon    = 365  // days before its end, when an installation makes a new one
-	secrets = "/api/v1/namespaces/cnpg-system/secrets"
+	secrets = "/api/v1/namespaces/" + OperatorSpace + "/secrets"
 )
 
 // certificates makes what cert-manager would make for the plugin, without having to

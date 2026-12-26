@@ -131,6 +131,50 @@ func TestRoundTrip(t *testing.T) {
 	}
 }
 
+// Platforms of databases come back with their sizes and grants. Without their cluster
+// they are left out, and one that has databases is never taken away.
+func TestRoundTripDatabases(t *testing.T) {
+	k := apitest.New(t)
+	platform := func(id, cluster, name string) string {
+		return `INSERT INTO database_platforms (id, cluster_id, name, storage_class, target_id, versions, instances, days, keep_days, created_at, updated_at) VALUES ('` + id + `', '` + cluster + `', '` + name + `', 'fast', 'b', '{18}', '{1,3}', 7, 14, now(), now())`
+	}
+	cluster := func(id string) string {
+		return `INSERT INTO kubernetes_clusters (id, tenant_id, name, api_server_url, credential_enc, credential_type, updated_at) VALUES ('` + id + `', 'default', '` + id + `', 'https://x', 'x', 'token', now())`
+	}
+	apitest.Exec(t, k, cluster("k1"), cluster("k2"), `INSERT INTO backup_targets (id, tenant_id, name, endpoint, bucket, access_key, secret_key_enc, updated_at) VALUES ('b', 'default', 'b', 'x', 'x', 'x', 'x', now())`,
+		`WITH c AS (INSERT INTO "Connection" (id, name, type, "baseUrl", "apiTokenEnc", "updatedAt") VALUES ('c', 'c', 'pve', 'https://x', '', now()) RETURNING id) INSERT INTO provider_connections (connection_id) SELECT id FROM c`,
+		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, enabled, created_at, updated_at) VALUES ('v', 'default', 'c', 'V', 'v', 'p', true, now(), now())`,
+		platform("p1", "k1", "One"), platform("p2", "k2", "Two"), `INSERT INTO database_sizes VALUES ('p1', 'small', 1, 1024), ('p2', 'small', 1, 1024)`, `INSERT INTO database_grants VALUES ('p1', 'v', 5, 10, 20480, 100), ('p2', 'v', 1, 1, 1, 1)`)
+	c := apitest.Call(t, k, `{"passphrase": "`+pass+`"}`)
+	if err := export(c); err != nil {
+		t.Fatal(err)
+	}
+	file := c.W.(*httptest.ResponseRecorder).Body.Bytes()
+	all := func() string {
+		return one[string](t, k, `SELECT concat_ws(' | ', (SELECT string_agg(id || ' ' || cluster_id || ' ' || name, ', ' ORDER BY id) FROM database_platforms), (SELECT string_agg(platform_id || ' ' || name, ', ' ORDER BY platform_id, name) FROM database_sizes),
+			(SELECT string_agg(platform_id || ' ' || databases, ', ' ORDER BY platform_id) FROM database_grants), (SELECT string_agg(id, ', ') FROM databases))`)
+	}
+	back := func(what, want string) {
+		t.Helper()
+		if err := restore(send(t, k, file)); err != nil {
+			t.Fatalf("%s: %v", what, err)
+		}
+		if got := all(); got != want {
+			t.Errorf("%s: %s", what, got)
+		}
+	}
+	apitest.Exec(t, k, `DELETE FROM database_platforms WHERE id = 'p1'`, `UPDATE database_grants SET databases = 9`)
+	back("one that was deleted", "p1 k1 One, p2 k2 Two | p1 small, p2 small | p1 5, p2 1")
+	apitest.Exec(t, k, `DELETE FROM database_platforms WHERE id = 'p1'`, `DELETE FROM kubernetes_clusters WHERE id = 'k1'`)
+	back("without its cluster", "p2 k2 Two | p2 small | p2 1")
+
+	// The cluster is another platform by now, with a database that the file does not know.
+	apitest.Exec(t, k, `DELETE FROM database_platforms`, platform("p3", "k2", "Two"), `INSERT INTO database_sizes VALUES ('p3', 'large', 4, 4096)`,
+		`INSERT INTO databases (id, vdc_id, tenant_id, platform_id, cluster_id, namespace, name, object, image, size, vcpus, memory_mb, storage_gb, storage_class, instances, created_at)
+			VALUES ('d', 'v', 'default', 'p3', 'k2', 'pxc-db-x', 'shop', 'db-x', 'x', 'large', 4, 4096, 10, 'x', 1, now())`)
+	back("a newer platform with a database", "p3 k2 Two | p3 large | d")
+}
+
 // Restored plans copy and delete nothing until a person turns them on, and a copy
 // that the database does not know is none.
 func TestPlansRest(t *testing.T) {

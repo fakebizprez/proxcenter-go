@@ -34,13 +34,13 @@ var addOns = map[string]*addOn{
 	"kyverno": {"Kyverno", "kyverno-3.10.0.tgz", "1.20.0",
 		k8scharts.Fixed{SHA256: "55961392dc0821eb367323f0e9585c061dd4407ef7ada921bd56ea1642c2a301", Namespace: "kyverno", Release: "kyverno"}},
 	"databases": {"what databases need", "cloudnative-pg-0.30.0.tgz", "1.31.0",
-		k8scharts.Fixed{SHA256: "993da831f6ef8dd38b8d22da88a4c21fc4d5a520c02a1ceee4cde4f593e77c3c", Namespace: "cnpg-system", Release: "cloudnative-pg"}},
+		k8scharts.Fixed{SHA256: "993da831f6ef8dd38b8d22da88a4c21fc4d5a520c02a1ceee4cde4f593e77c3c", Namespace: OperatorSpace, Release: "cloudnative-pg"}},
 }
 
 // barman is the second chart of the add-on for databases: the plugin that writes
 // their backups. It must be in the namespace of the operator.
 var barman = &addOn{"the backup plugin", "plugin-barman-cloud-0.9.0.tgz", "0.16.0",
-	k8scharts.Fixed{SHA256: "7fb78e89f25c18737e5649ae3c5e840065052f89757d541eaf310a1706ebd7dd", Namespace: "cnpg-system", Release: "plugin-barman-cloud"}}
+	k8scharts.Fixed{SHA256: "7fb78e89f25c18737e5649ae3c5e840065052f89757d541eaf310a1706ebd7dd", Namespace: OperatorSpace, Release: "plugin-barman-cloud"}}
 
 func init() {
 	for _, a := range append(slices.Collect(maps.Values(addOns)), barman) {

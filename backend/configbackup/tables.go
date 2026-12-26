@@ -41,7 +41,13 @@ var sections = []section{
 		table{name: "license_mappings", imported: "license_id IN (SELECT id FROM licenses)"})},
 	{"tenants", append(append([]table{{name: "tenants", kept: "id = 'default'"}}, // a trigger forbids to delete the provider
 		plain("vdcs", "vdc_nodes", "vdc_storages", "vdc_iso_libraries", "vdc_quotas", "vdc_shared_bridges", "vdc_vnets", "vdc_vlan_pools", "vdc_storage_policies", "tenant_networks", "tenant_network_members", "vdc_subnets", "vdc_ipam_allocations")...),
-		table{name: "vdc_pbs_namespaces", after: []string{"Connection"}}, table{name: "vdc_pbs_pve_storages"})},
+		table{name: "vdc_pbs_namespaces", after: []string{"Connection"}}, table{name: "vdc_pbs_pve_storages"},
+		// Neither the clusters nor the buckets are in a file, and a platform that has
+		// databases stays whatever the file says.
+		table{name: "database_platforms", kept: "id IN (SELECT platform_id FROM databases)", imported: `cluster_id IN (SELECT id FROM kubernetes_clusters) AND target_id IN (SELECT id FROM backup_targets)
+			AND NOT EXISTS (SELECT 1 FROM database_platforms p WHERE p.id <> r.id AND (p.cluster_id = r.cluster_id OR p.name = r.name))`},
+		table{name: "database_sizes", kept: "platform_id IN (SELECT platform_id FROM databases)", imported: "platform_id IN (SELECT id FROM database_platforms)"},
+		table{name: "database_grants", imported: "platform_id IN (SELECT id FROM database_platforms)"})},
 	{"access", slices.Concat(plain("users", "user_tenants", "user_totp_recovery_codes", "rbac_roles"),
 		[]table{{name: "rbac_role_permissions", imported: knownPermission}, {name: "rbac_user_roles"}, {name: "rbac_user_permissions", imported: knownPermission}},
 		plain("api_tokens", "ldap_config", "oidc_config", "security_policies"))},

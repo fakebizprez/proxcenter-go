@@ -179,6 +179,12 @@ func TestDatabasesAddOn(t *testing.T) {
 		t.Errorf("an uninstall with a database: %s", code(err))
 	}
 	f.kube.Put(t, "/apis/postgresql.cnpg.io/v1/namespaces/shop/clusters/pg", "")
+	apitest.Exec(t, f.k, `INSERT INTO backup_targets (id, tenant_id, name, endpoint, bucket, access_key, secret_key_enc, updated_at) VALUES ('b', 'default', 'b', 'x', 'x', 'x', 'x', now())`,
+		`INSERT INTO database_platforms (id, cluster_id, name, storage_class, target_id, versions, instances, days, keep_days, created_at, updated_at) VALUES ('p', 'one', 'Main', 'x', 'b', '{18}', '{1}', 7, 14, now(), now())`)
+	if _, err := f.uninstall("root", "databases"); code(err) != "database_platform" {
+		t.Errorf("an uninstall under a platform: %s", code(err))
+	}
+	apitest.Exec(t, f.k, `DELETE FROM database_platforms`)
 	story := f.done(f.uninstall("root", "databases"))
 	for _, gone := range []string{operatorApps, balancers + "ipaddresspools/pxc-databases", balancers + "l2advertisements/pxc-databases", operatorSpace + "/secrets/", "webhookconfigurations/cnpg"} {
 		if left := f.kube.Paths(gone); len(left) > 0 {
