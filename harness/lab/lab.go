@@ -194,6 +194,8 @@ type Cluster struct {
 	more    []obj          // storages, see storages.go
 	denied  []string       // rights the account lacks
 	split   bool           // it has no quorum
+	numbers NextID         // see number.go
+	used    map[int]bool   // numbers that a guest had
 	tb      testing.TB
 }
 
@@ -232,6 +234,7 @@ func (c *Cluster) Put(vmid int, g Guest) {
 func (c *Cluster) Drop(vmid int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.remember()
 	delete(c.guests, vmid)
 	delete(c.fire.guests, vmid)
 }
@@ -371,6 +374,7 @@ func (c *Cluster) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer = refuse(500, "cluster not ready - no quorum?")
 	} else {
 		c.mu.Lock()
+		c.remember()
 		if r.Method != http.MethodGet {
 			line := r.Method + " " + path
 			if len(form) > 0 {
@@ -604,14 +608,8 @@ func (c *Cluster) cluster(method string, path []string, form url.Values) any {
 			out = append(out, obj{"type": "node", "id": "node/" + n, "name": n, "nodeid": i + 1, "ip": "127.0.0.1", "online": number[!c.down[n]], "local": 1})
 		}
 		return out
-	case call == "GET nextid" && form.Get("vmid") == "":
-		return strconv.Itoa(c.next())
 	case call == "GET nextid":
-		n, _ := strconv.Atoi(form.Get("vmid"))
-		if c.guests[n] != nil {
-			return refuse(400, "Parameter verification failed. vmid: guest ID %d is already in use", n)
-		}
-		return form.Get("vmid")
+		return c.nextID(form)
 	case call == "GET tasks":
 		return c.log(func(obj) bool { return true })
 	case path[1] == "backup":
@@ -811,6 +809,9 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 		}
 		return taken("restore", vmid, g)
 	}
+	if why := c.retired(vmid); old == nil && why != "" {
+		return refuse(500, "unable to restore VM %d - %s", vmid, why)
+	}
 	a, _ := c.archive(name)
 	if a == nil || a.Kind != kind {
 		return refuse(500, "volume '%s' does not exist", name)
@@ -940,6 +941,9 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		to, _ := strconv.Atoi(form.Get("newid"))
 		if there := c.guests[to]; there != nil {
 			return refuse(500, "unable to create VM %d: config file already exists", to)
+		}
+		if why := c.retired(to); why != "" {
+			return refuse(500, "unable to create VM %d: %s", to, why)
 		}
 		if g.Status == "running" && g.Kind == "lxc" {
 			return refuse(500, "Full clone of a running container is only possible from a snapshot")

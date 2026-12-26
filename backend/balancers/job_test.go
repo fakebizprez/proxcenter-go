@@ -100,6 +100,11 @@ func TestFollowsTargets(t *testing.T) {
 	s.lab.Trouble = nil
 	s.lab.Drop(105)
 	now("it is gone for certain", "t2 10.0.0.12:8080")
+	s.machine(105, "vdc-acme-shop", "front", webMAC)
+	now("it is back once more", "t1 10.0.0.31:8080", "t2 10.0.0.12:8080")
+	s.lab.GivesNumbers(lab.NextID{Enforce: true, Unique: true})
+	s.lab.Drop(105)
+	now("it is gone, and nobody gets its number any more", "t2 10.0.0.12:8080")
 }
 
 // What nobody asked for is shown, and nothing is done about it.

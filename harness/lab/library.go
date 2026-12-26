@@ -10,13 +10,6 @@ import (
 // imageSize is how large every image in a library is, in GiB.
 const imageSize = 2
 
-// Next is the number that the cluster would offer now.
-func (c *Cluster) Next() int {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.next()
-}
-
 // Library adds a storage for files, such as "import/debian.qcow2", "iso/setup.iso",
 // or "9000/vm-9000-disk-0.qcow2" for the disk of a guest.
 func (c *Cluster) Library(name string, files ...string) {
@@ -26,15 +19,6 @@ func (c *Cluster) Library(name string, files ...string) {
 		c.files = map[string][]string{}
 	}
 	c.files[name] = files
-}
-
-// next is the lowest number that no guest has.
-func (c *Cluster) next() int {
-	n := 100
-	for c.guests[n] != nil {
-		n++
-	}
-	return n
 }
 
 // size is what the list of a cluster says a guest holds. Like Proxmox it knows only

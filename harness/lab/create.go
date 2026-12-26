@@ -27,6 +27,8 @@ func (c *Cluster) create(node, kind string, vmid int, form url.Values, trouble T
 	switch {
 	case c.guests[vmid] != nil:
 		return taken("create", vmid, c.guests[vmid])
+	case c.retired(vmid) != "":
+		return refuse(500, "unable to create VM %d - %s", vmid, c.retired(vmid))
 	case c.noPool(form.Get("pool")) != nil:
 		return c.noPool(form.Get("pool"))
 	}

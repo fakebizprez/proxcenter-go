@@ -142,7 +142,7 @@ While somebody works on a balancer, it shows `building`, `changing` or `deleting
 A job (lease `balancers`) sends each machine one command a minute that only reads: the SHA-256 of the files, what HAProxy says it runs, who has the address, the certificates on the disk, and the state of each target. It changes something in two cases only, and both finish what a person asked for:
 
 - A saved change that a machine could not take is sent again.
-- The address of a chosen guest changed, or the guest is gone. The configuration follows. What GET shows has the new address, and the version stays. Proxmox leaves out of its list of guests what the account may not see, so one that is missing there is gone only when Proxmox also says that its number is free. Otherwise it stays as it is, and it cannot be chosen anew. A target that was left out is `down` and says why. A listener without a target stays open and answers nobody.
+- The address of a chosen guest changed, or the guest is gone. The configuration follows. What GET shows has the new address, and the version stays. Proxmox leaves out of its list of guests what the account may not see, so one that is missing there is gone only when Proxmox also says that no guest has its number. Otherwise it stays as it is, and it cannot be chosen anew. A target that was left out is `down` and says why. A listener without a target stays open and answers nobody.
 
 Everything else is shown with a button: a machine that is off or gone, a file that somebody changed by hand, a newer template, two machines with the address. Nothing is started, renewed or deleted by itself. While a run works on a balancer, the job leaves it alone. While the platform is paused after an import, it only reads (see “What is stored”).
 

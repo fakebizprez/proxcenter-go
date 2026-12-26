@@ -244,6 +244,16 @@ func TestNumberTakenOver(t *testing.T) {
 		t.Errorf("a guest that is gone is %s", s.stored(102))
 	}
 
+	// The cluster gives a number to nobody twice. Then it is certain as well.
+	s.lab.Put(102, *hidden)
+	s.on(102)
+	s.lab.GivesNumbers(lab.NextID{Enforce: true, Unique: true})
+	s.lab.Drop(102)
+	s.round()
+	if s.round(); s.stored(102) != "none" {
+		t.Errorf("a guest whose number is retired is %s", s.stored(102))
+	}
+
 	// A guest that never came goes after a day.
 	apitest.Exec(t, s.k, `INSERT INTO guest_walls (connection_id, vmid, kind, spoofing, state, created_at, updated_at) VALUES ('c', 300, 'qemu', false, 'waiting', now() AT TIME ZONE 'UTC' - interval '25 hours', now()), ('c', 301, 'qemu', false, 'waiting', now() AT TIME ZONE 'UTC', now())`)
 	s.round()

@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -272,10 +271,9 @@ func (w *work) numberIsFree(ctx context.Context) (bool, error) {
 	if nodes == 0 {
 		return false, nil
 	}
-	_, err = proxmox.Get[any](ctx, w.Proxmox, w.conn, fmt.Sprintf("/cluster/nextid?vmid=%d", w.VMID))
-	var no *proxmox.StatusError
-	if errors.As(err, &no) {
-		return false, nil // it has a guest, or nobody can tell
+	number, err := marked.Ask(ctx, w.Proxmox, w.conn, w.VMID)
+	if no := (*proxmox.StatusError)(nil); errors.As(err, &no) {
+		return false, nil // nobody can tell
 	}
-	return err == nil, err
+	return number.Free(), err
 }
