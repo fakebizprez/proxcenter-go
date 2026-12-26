@@ -251,7 +251,7 @@ func newMachinePage(v *visit, o offers) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = ui.Form{Long: true, Post: v.sends(address("machines", "new", v.vdc.ID, o.from)), Wrong: v.wrong(), Do: ui.Button{Word: "Review it"}}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Form{Long: true, Post: v.makes(address("machines", "new", v.vdc.ID, o.from), v.stillUnsure()...), Wrong: v.wrong(), Do: ui.Button{Word: "Review it"}}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

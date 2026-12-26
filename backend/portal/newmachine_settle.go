@@ -427,6 +427,9 @@ func (v *visit) settle(from, noKeys string) (o order, no *problem) {
 			return o, no
 		}
 	}
+	if n, err := strconv.Atoi(v.typed(unsure)); err == nil {
+		number.Data = n
+	}
 	o.plan = plan{Connection: v.vdc.Connection, Node: node, Number: number.Data, Name: o.name}
 
 	storage := w.storage()

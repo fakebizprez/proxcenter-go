@@ -43,6 +43,7 @@ type problem struct {
 	seen    string
 	changes ui.Changes
 	look    string // what to look for, such as “guest 105”
+	about   thing  // what the request was about that the key belongs to
 	instead string // what the button says that takes a new key
 	retry   string // the address that reads again
 }
@@ -217,7 +218,7 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 	}
 	no.used = said.Code == "ONCE_BAD_KEY"
 	if no.kind == asUnknown || no.kind == asLost {
-		no.used, no.instead = true, "It is not there, make it"
+		no.used, no.instead, no.about = true, "It is not there, make it", said.Look
 		if about := said.Look.String(); about != "" {
 			no.look = "Look whether " + about + " is there. Only if it is not, make it again."
 		}

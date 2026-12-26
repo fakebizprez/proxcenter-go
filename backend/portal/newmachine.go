@@ -126,12 +126,15 @@ type plan struct {
 	Body             json.RawMessage
 }
 
-// makeIt is the form of the second page: what was typed, and what became of it.
+// makeIt is the form of the second page: what was typed, and what became of it. Its
+// key is that of the first page. A browser that goes back to the second one sends the
+// first form again and gets another number, and then the key still says that the
+// machine was made.
 func (v *visit) makeIt(o order) ui.Post {
 	sent, _ := json.Marshal(o.plan) // these values always can
 	values := maps.Clone(v.form)
 	values.Set("plan", string(sent))
-	return v.sealed(values, newKey())
+	return v.sealed(values, v.key())
 }
 
 // changeIt leads back to the first page, as it was typed.
@@ -165,17 +168,30 @@ func makeMachine(v *visit) templ.Component {
 	return v.done(address("machines", p.Connection, "qemu", strconv.Itoa(p.Number)), p.Name+" is being made.", more)
 }
 
-// notMade is again for a machine. Once nobody knew whether it was made, a number that
-// is taken is most likely the one of that machine. Then the page offers no other
-// number, because that would make a second one.
+// unsure is where a form keeps the number of a machine when nobody knows whether it
+// was made.
+const unsure = "unsure"
+
+// stillUnsure carries that number through the first page.
+func (v *visit) stillUnsure() []ui.Value {
+	if number := v.typed(unsure); number != "" {
+		return []ui.Value{{Name: unsure, Value: number}}
+	}
+	return nil
+}
+
+// notMade is again for a machine. Once nobody knew whether the one with this number
+// was made, a number that is taken is most likely that of this machine. Then the page
+// offers no other number, because that would make a second one. settle keeps to the
+// number until then.
 func (v *visit) notMade(p plan, no *problem) templ.Component {
-	const unsure = "unsure"
-	if no.taken && v.form.Has(unsure) {
-		return v.failed(&problem{status: http.StatusConflict, say: "There is a machine with the number " + strconv.Itoa(p.Number) + " already.",
+	number := strconv.Itoa(p.Number)
+	if no.taken && v.typed(unsure) == number {
+		return v.failed(&problem{status: http.StatusConflict, say: "There is a machine with the number " + number + " already.",
 			do: "It is most likely the one from before. Look at it before you make another one.", link: toMachines})
 	}
-	if no.kind == asUnknown || no.kind == asLost {
-		v.form.Set(unsure, "yes")
+	if no.kind == asLost || no.kind == asUnknown && no.about.ID == number {
+		v.form.Set(unsure, number)
 	}
 	return v.again(no)
 }

@@ -141,7 +141,7 @@ Today `Create` and `Clone` in `desktop/client/create.go` ask for the next number
 
 Both send their requests through `Kit.Ask` (`docs/mcp.md`), and set the header in the `Question`. Each question starts from an empty context, so what one request changed never counts for another.
 
-- **The portal** puts a fresh key into each form that makes something, as a hidden field. So a double click, or loading the page again after sending, creates one thing. A form that comes back with an error to correct keeps its key only when the key is free.
+- **The portal** puts a fresh key into each form that makes something, as a hidden field. Where two pages make one thing, the first one has the key and the second one passes it on. So a double click, or loading the page again after sending, creates one thing. A form that comes back with an error to correct keeps its key only when the key is free.
 - **MCP** offers a tool that makes a guest, or another thing that could be there twice, only when its route has `Once`. The tool takes the key as `request_id`, and its text tells the model to send the same one again after a lost answer. A tool that asks first, such as `create_balancer`, passes the key on only with the confirmed call. A confirmation works once, so after a lost answer the agent is asked again and keeps its `request_id`.
 - **The assistant** uses `Kit.Ask` too, and sends no key: each of its cards runs only once.
 

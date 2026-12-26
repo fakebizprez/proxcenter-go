@@ -257,7 +257,7 @@ func TestNewMachine(t *testing.T) {
 			s.Errorf("the machine is %+v", g)
 		}
 
-		golden := page.Press("Review it", "image", "custom-golden", "name", "copy", "storage", "disks", "network", "vmbr9", "keys", annsKey).Is(200).Has("Office. It asks there for an address.")
+		golden := admin.Open(newMachine).Press("Review it", "image", "custom-golden", "name", "copy", "storage", "disks", "network", "vmbr9", "keys", annsKey).Is(200).Has("Office. It asks there for an address.")
 		ready(s, golden.Press("Make copy")).Has("copy is ready").Lacks("Reach it")
 		config(s, next+1, map[string]string{"bios": "ovmf", "machine": "q35", "sata0": "size=20G", "net0": "bridge=vmbr9", "ipconfig0": "ip=dhcp"})
 
@@ -559,6 +559,10 @@ func TestNewMachineFails(t *testing.T) {
 func TestNewMachineOnce(t *testing.T) {
 	s, making := newStage(t)
 	allowsBlank(s, true)
+	limit := func(cores int) {
+		s.Exec(fmt.Sprintf(`UPDATE vdc_quotas SET max_vcpus = %d, max_vms = 100 WHERE vdc_id = 'production'`, cores))
+	}
+	limit(200)
 	called := func(s *portaltest.Stage, name string) (all []int) {
 		for _, vmid := range s.Lab.Numbers() {
 			if s.Lab.Guest(vmid).Config["name"] == name {
@@ -593,17 +597,78 @@ func TestNewMachineOnce(t *testing.T) {
 		one(s, "twice-empty", 1)
 	})
 
+	// Nothing keeps the second page, because it is the answer to a form. So whoever goes
+	// back to it sends the first form again, and gets a page with a fresh number.
+	s.Run("back, and the first form again", func(s *portaltest.Stage) {
+		admin := s.As(portaltest.Admin)
+		for _, from := range []string{"image", "blank"} {
+			name := "back-" + from
+			first, typed := admin.Open(newMachine), []string{"image", "custom-shop", "name", name, "keys", annsKey}
+			done := func(p *portaltest.Page) { ready(s, p) }
+			if from == "blank" {
+				first, typed = admin.Open(fromBlank), []string{"name", name}
+				done = func(*portaltest.Page) {} // it is there at once
+			}
+			number := s.Lab.Next()
+			done(first.Press("Review it", typed...).Has(fmt.Sprintf("Number %d", number)).Press("Make " + name))
+			back := first.Press("Review it", typed...).Is(200).Has(fmt.Sprintf("Number %d", number+1))
+			asked := back.Press("Make "+name).Is(422).Has("This form was sent before, with other values", fmt.Sprintf("That was about guest %d “%s”. Look at it first.", number, name))
+			one(s, name, 1)
+
+			// It may be what the person wants.
+			done(asked.Press("Make another one"))
+			if all := called(s, name); !slices.Equal(all, []int{number, number + 1}) || making.asked.Swap(0) != 1 {
+				s.Errorf("there are the machines %v", all)
+			}
+
+			// A form that somebody opens afresh is for another machine.
+			done(admin.Open(first.Address).Press("Review it", append(typed, "name", name+"-2")...).Press("Make " + name + "-2"))
+			one(s, name+"-2", 1)
+		}
+	})
+
+	// The number of the second page is of no use after a refusal, but its key is.
+	s.Run("back after a refusal", func(s *portaltest.Stage) {
+		admin := s.As(portaltest.Admin)
+		first := admin.Open(fromBlank)
+		allowsBlank(s, false)
+		second := func() *portaltest.Page {
+			allowsBlank(s, true)
+			return first.Press("Review it", "name", "refused").Is(200)
+		}
+		page := second()
+		allowsBlank(s, false)
+		page.Press("Make refused").Is(403)
+		second().Press("Make refused")
+		one(s, "refused", 1)
+	})
+
+	// The end of the first machine is not known, and the number of the second page is
+	// that of somebody else by now. It is not the machine from before.
+	s.Run("another one after a lost answer", func(s *portaltest.Stage) {
+		first := s.As(portaltest.Admin).Open(fromBlank)
+		number := s.Lab.Next()
+		making.trouble.Store(&lab.Trouble{Lost: true})
+		first.Press("Review it", "name", "unsure").Press("Make unsure").Has("Nobody knows whether this was done")
+		making.trouble.Store(nil)
+		asked := first.Press("Review it", "name", "unsure").Press("Make unsure").Is(422).Has(fmt.Sprintf("That was about guest %d “unsure”", number))
+		s.Lab.Put(number+1, lab.Guest{Kind: "qemu", Config: map[string]any{"name": "of somebody else"}})
+		asked.Press("Make another one").Has("Make unsure?", "Somebody took the number", fmt.Sprintf("Number %d", number+2)).Lacks("most likely the one from before")
+		making.asked.Store(0)
+	})
+
 	s.Run("the answer of Proxmox is lost", func(s *portaltest.Stage) {
 		page := s.As(portaltest.Admin).Open(fromBlank).Press("Review it", "name", "lost").Is(200)
+		look := fmt.Sprintf("Look whether guest %d “lost” is there.", s.Lab.Next())
 		making.trouble.Store(&lab.Trouble{Lost: true})
-		lost := page.Press("Make lost").Has("Nobody knows whether this was done", "Look whether guest 104 “lost” is there.")
+		lost := page.Press("Make lost").Has("Nobody knows whether this was done", look)
 		making.trouble.Store(nil)
-		// The same form again, by the way back of the browser.
-		page.Press("Make lost").Is(409).Has("Look whether guest 104 “lost” is there.")
+		// The second page once more, as when it was still open.
+		page.Press("Make lost").Is(409).Has(look)
 		one(s, "lost", 1)
 		// And against the advice. The number is taken, so Proxmox refuses, and nobody is
 		// offered another one: it is most likely the machine from before.
-		lost.Press("It is not there, make it").Is(409).Has("There is a machine with the number 104 already", "most likely the one from before").Lacks("105", "Make lost?")
+		lost.Press("It is not there, make it").Is(409).Has("There is a machine with the number", "most likely the one from before").Lacks("Number", "Make lost?")
 		if all := called(s, "lost"); len(all) != 1 {
 			s.Errorf("there are the machines %v", all)
 		}
@@ -616,8 +681,14 @@ func TestNewMachineOnce(t *testing.T) {
 		making.trouble.Store(&lab.Trouble{Away: true}) // it never arrived, and nobody can know that
 		lost := page.Press("Make gone").Has("Nobody knows whether this was done")
 		making.trouble.Store(nil)
+		// The page stays at this number, also when something else is in the way first.
+		number := fmt.Sprintf("Number %d", next)
 		s.Lab.Put(next, lab.Guest{Kind: "lxc", Config: map[string]any{"hostname": "of somebody else"}})
-		lost.Press("It is not there, make it").Is(409).Has(fmt.Sprintf("There is a machine with the number %d already", next)).Lacks("Make gone?")
+		limit(1)
+		full := lost.Press("It is not there, make it").Is(409).Has("This is more than you may have", number)
+		full = full.Press("Change something").Press("Review it", "size", "small").Has(number)
+		limit(200)
+		full.Press("Make gone").Is(409).Has(fmt.Sprintf("There is a machine with the number %d already", next)).Lacks("Make gone?")
 		making.asked.Store(0)
 	})
 

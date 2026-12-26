@@ -18,7 +18,7 @@ templ newMachinePage(v *visit, o offers) {
 			@ui.Empty{Title: "There is no " + o.from + " for you yet", Text: "The provider chooses which ones " + v.tenant.Name + " can use."}
 		}
 	} else {
-		@ui.Form{Long: true, Post: v.sends(address("machines", "new", v.vdc.ID, o.from)), Wrong: v.wrong(), Do: ui.Button{Word: "Review it"}}.With() {
+		@ui.Form{Long: true, Post: v.makes(address("machines", "new", v.vdc.ID, o.from), v.stillUnsure()...), Wrong: v.wrong(), Do: ui.Button{Word: "Review it"}}.With() {
 			switch o.from {
 				case withImage:
 					@ui.Part{Title: "Machine"}.With() {
