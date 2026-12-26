@@ -283,7 +283,7 @@ func (p *Page) form(button string) (*html.Node, url.Values) {
 			switch {
 			case name == "":
 			case f.Data == "textarea":
-				values.Add(name, words(f))
+				values.Add(name, raw(f)) // its lines matter
 			case f.Data == "select":
 				var first, chosen *html.Node
 				for o := range f.Descendants() {
@@ -434,6 +434,17 @@ func words(n *html.Node) string {
 	}
 	add(n)
 	return strings.Join(strings.Fields(all.String()), " ")
+}
+
+// raw is the text of an element as it stands.
+func raw(n *html.Node) string {
+	var all strings.Builder
+	for c := range n.Descendants() {
+		if c.Type == html.TextNode {
+			all.WriteString(c.Data)
+		}
+	}
+	return all.String()
 }
 
 // Code is what an authenticator app shows for a secret now, or some steps of 30

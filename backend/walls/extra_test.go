@@ -10,6 +10,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
+	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/vdcnet"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
@@ -227,5 +228,63 @@ func TestExtraNeedsRoom(t *testing.T) {
 			s.out("10.0.0.8", 100, lab.All)
 			s.out("10.0.0.8", 102, lab.None)
 		})
+	}
+}
+
+// Whoever shares an address of another guest must be the one who may change the wall of
+// that guest too. Otherwise the right on one guest is enough to pass for any shared
+// address of the network.
+func TestWhoMayShare(t *testing.T) {
+	s := standing(t)
+	s.person("admin", "acme", "role_tenant_admin", "global", "")
+	s.person("both", "acme", "role_vm_admin", "vm", "c:pve1:qemu:100")
+	apitest.Exec(t, s.k, `INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('both2', 'both', 'role_vm_admin', 'vm', 'c:pve1:qemu:102', 'acme', now())`)
+	s.person("one", "acme", "role_vm_admin", "vm", "c:pve1:qemu:102")
+	s.person("looks", "acme", "role_vm_admin", "vm", "c:pve1:qemu:102")
+	apitest.Exec(t, s.k, `INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('looks2', 'looks', 'role_viewer', 'vm', 'c:pve1:qemu:100', 'acme', now())`)
+	token := func(tenant string) []string {
+		return []string{"Authorization", s.token(tenant, principal.Connections{All: true}, "walls:write")}
+	}
+	for _, vmid := range []int{100, 102} {
+		s.on(vmid)
+	}
+	s.must(100, extras("10.0.0.9"))
+	refused := func(user string, headers ...string) {
+		t.Helper()
+		before := fmt.Sprint(s.lab.Sets(102))
+		r := s.ask(user, "PUT", s.path(102), extras("10.0.0.9"), headers...)
+		if r.status != http.StatusConflict || r.Code != "ADDRESS_TAKEN" || strings.Contains(r.text, "100") || strings.Contains(r.text, "web") {
+			t.Errorf("%s: %d %s", user, r.status, r.text)
+		}
+		s.out("10.0.0.9", 102, lab.None)
+		if now := fmt.Sprint(s.lab.Sets(102)); now != before || s.extra(102) != "none" {
+			t.Errorf("%s: a refusal left %s and %s", user, now, s.extra(102))
+		}
+	}
+	refused("one")
+	refused("looks")
+	for name, headers := range map[string][]string{"admin": nil, "both": nil, "root": nil, "": token("acme")} {
+		if r := s.ask(name, "PUT", s.path(102), extras("10.0.0.9"), headers...); r.status != http.StatusOK {
+			t.Errorf("%q may change both: %d %s", name, r.status, r.text)
+		}
+		s.out("10.0.0.9", 102, lab.All)
+		s.out("10.0.0.9", 100, lab.All)
+		// Who may change only one of them keeps what it has, and takes it away.
+		if r := s.ask("one", "PUT", s.path(102), extras("10.0.0.9", "10.0.0.10")); r.status != http.StatusOK {
+			t.Errorf("what the guest has already: %d %s", r.status, r.text)
+		}
+		if r := s.ask("one", "PUT", s.path(102), extras()); r.status != http.StatusOK {
+			t.Errorf("taking it away: %d %s", r.status, r.text)
+		}
+		refused("one")
+	}
+
+	// One that nobody can find any more is no reason to give its address away.
+	s.lab.Drop(100)
+	refused("one")
+	refused("root")
+	apitest.Exec(t, s.k, `UPDATE guest_walls SET gone_at = now() WHERE vmid = 100`)
+	if r := s.ask("one", "PUT", s.path(102), extras("10.0.0.9")); r.status != http.StatusOK {
+		t.Errorf("after the other one was deleted: %d %s", r.status, r.text)
 	}
 }

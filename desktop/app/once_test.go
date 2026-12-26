@@ -27,12 +27,12 @@ func TestDialogsMakeOnce(t *testing.T) {
 	}
 	pve := lab.New(t, "pve1", nil)
 	pve.Put(100, lab.Guest{Kind: "qemu", Status: "running", Config: map[string]any{"name": "web", "memory": 1024, "scsi0": "disks:vm-100-disk-0,size=4G"}})
-	pve.Images("disks:import/house.qcow2")
+	pve.Library("files", "import/house.qcow2")
 	made, err := client.Send[struct{ Data struct{ ID string } }](ctx, c, http.MethodPost, "/api/v1/connections", pve.Connection("lab"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := c.SaveImage(ctx, client.OwnImage{Name: "House", Vendor: "us", Version: "1", Arch: "amd64", Format: "qcow2", Source: client.FromVolume, Volume: "disks:import/house.qcow2", Cluster: made.Data.ID, Node: "pve1",
+	if err := c.SaveImage(ctx, client.OwnImage{Name: "House", Vendor: "us", Version: "1", Arch: "amd64", Format: "qcow2", Source: client.FromVolume, Volume: "files:import/house.qcow2", Cluster: made.Data.ID, Node: "pve1",
 		Disk: "4G", LeastMemory: 512, Memory: 512, LeastCores: 1, Cores: 1, OSType: "l26"}); err != nil {
 		t.Fatal(err)
 	}

@@ -206,10 +206,7 @@ One case is left that the guard judges wrongly: a deletion has no value to compa
 
 ## Build order
 
-All steps are built, but for two things:
-
-- The list of packages in `CLAUDE.md` has no line for `backend/netguard` yet. A person changes that file.
-- `vdc.Free` came with another part of the groundwork, and this one was built without it. When both are merged, `remove` for a vDC and for a network must ask it before `Clear`, and step 10 needs its test: what still holds something is refused for that while the cluster is paused, and nothing is read from Proxmox.
+All steps are built, but for one test. `remove` for a vDC and for a network asks `vdc.Free` before `Clear`. Step 10 still needs a test that shows it: what holds something is refused for that while the cluster is paused, and nothing is read from Proxmox.
 
 Each step starts with the test that fails first. The guard is part of the groundwork in `docs/self-service.md`, because later features change networks too.
 

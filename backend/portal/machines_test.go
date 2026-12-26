@@ -36,6 +36,16 @@ func TestMachines(t *testing.T) {
 		s.As(portaltest.OneVDC).Open("/portal/machines").Has("web-01").Lacks("test-01")
 	})
 
+	// The way to a new one is there for who may make it, and nowhere else.
+	s.Run("a new one", func(s *portaltest.Stage) {
+		for _, from := range []string{"/portal", "/portal/machines"} {
+			s.As(portaltest.Admin).Open(from).Follow("New machine").At("/portal/machines/new").Is(200)
+			for _, who := range []string{portaltest.Operator, portaltest.Viewer, portaltest.OneVDC} {
+				s.As(who).Open(from).Is(200).Withholds("New machine")
+			}
+		}
+	})
+
 	s.Run("many of them", func(s *portaltest.Stage) {
 		b := s.As(portaltest.Viewer)
 		b.Open("/portal/machines").Press("Go", "vdc", portaltest.Staging).Has("61 in Staging", "1 to 50 of 61", "many-00").Lacks("many-50").

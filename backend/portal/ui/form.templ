@@ -8,6 +8,7 @@ type Form struct {
 	Wrong  string // what the route said about all of it
 	Do     Button // the button at the end, which is Main unless it says otherwise
 	Beside Link   // the way out, worded as what stays: "Leave it open"
+	Long   bool   // its contents are Parts, and it is most of the page
 }
 
 func (f Form) button() Button {
@@ -18,7 +19,7 @@ func (f Form) button() Button {
 }
 
 templ (f Form) With() {
-	<form class="form" method="post" action={ f.Post.To }>
+	<form class={ "form", templ.KV("long", f.Long) } method="post" action={ f.Post.To }>
 		@f.Post.hidden()
 		if f.Wrong != "" {
 			@Note{Kind: Wrong, Title: f.Wrong, New: true}

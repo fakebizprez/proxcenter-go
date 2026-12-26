@@ -34,8 +34,8 @@ func TestSendOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := made.Data.ID
-	pve.Images("disks:import/house.qcow2")
-	if err := c.SaveImage(ctx, OwnImage{Name: "House", Vendor: "us", Version: "1", Arch: "amd64", Format: "qcow2", Source: FromVolume, Volume: "disks:import/house.qcow2", Cluster: id, Node: "pve1",
+	pve.Library("files", "import/house.qcow2")
+	if err := c.SaveImage(ctx, OwnImage{Name: "House", Vendor: "us", Version: "1", Arch: "amd64", Format: "qcow2", Source: FromVolume, Volume: "files:import/house.qcow2", Cluster: id, Node: "pve1",
 		Disk: "4G", LeastMemory: 512, Memory: 512, LeastCores: 1, Cores: 1, OSType: "l26"}); err != nil {
 		t.Fatal(err)
 	}

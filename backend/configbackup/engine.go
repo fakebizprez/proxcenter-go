@@ -120,7 +120,7 @@ type replacement struct {
 
 // dependent is a table outside the file whose rows go with the deleted ones,
 // such as sessions with users. They are set aside, and come back if what they
-// point at does.
+// point at does. So do the rows that stay beside those of the file.
 type dependent struct {
 	table, copy string
 	checks      []string
@@ -171,7 +171,7 @@ func (r *replacement) run(ctx context.Context) error {
 	if r.order = ordered(names, parents); len(r.order) == 0 {
 		return nil
 	}
-	aside, err := r.setAside(ctx, links)
+	aside, err := r.setAside(ctx, links, parents, specs)
 	if err != nil {
 		return err
 	}
@@ -193,6 +193,13 @@ func (r *replacement) run(ctx context.Context) error {
 		}
 	}
 	for _, d := range aside {
+		if beside := specs[d.table].beside; beside != "" && slices.Contains(r.order, d.table) {
+			if err := r.exec(ctx, `DELETE FROM `+quote(d.copy)+` k WHERE NOT (`+beside+`)`); err != nil {
+				return err
+			}
+		}
+	}
+	for _, d := range aside {
 		var names []string
 		for _, c := range r.columns[d.table] {
 			names = append(names, quote(c.Name))
@@ -208,7 +215,7 @@ func (r *replacement) run(ctx context.Context) error {
 			return err
 		}
 	}
-	if err := r.pauseReplication(ctx); err != nil {
+	if err := r.pause(ctx); err != nil {
 		return err
 	}
 	if err := r.pauseWalls(ctx); err != nil {
@@ -217,30 +224,36 @@ func (r *replacement) run(ctx context.Context) error {
 	return r.checkAdmins(ctx)
 }
 
-// setAside locks all tables that change and copies the dependent ones.
-func (r *replacement) setAside(ctx context.Context, links []foreignKey) (out []dependent, err error) {
+// setAside locks all tables that change and copies the dependent ones, parents first.
+func (r *replacement) setAside(ctx context.Context, links []foreignKey, parents map[string][]string, specs map[string]table) (out []dependent, err error) {
+	// What hangs only on a dependent table goes with it as well.
+	going := slices.Clone(r.order)
+	for i := 0; i < len(going); i++ {
+		for _, l := range links {
+			if l.Parent == going[i] && r.present[l.Child] && !slices.Contains(going, l.Child) {
+				going = append(going, l.Child)
+			}
+		}
+	}
 	locked := []string{}
-	for _, name := range r.order {
+	for _, name := range going {
 		locked = append(locked, quote(name))
 	}
-	at := map[string]int{}
-	for _, l := range links {
-		if !slices.Contains(r.order, l.Parent) || slices.Contains(r.order, l.Child) || !r.present[l.Child] {
-			continue
+	aside := slices.DeleteFunc(slices.Clone(going), func(name string) bool { return slices.Contains(r.order, name) && specs[name].beside == "" })
+	for i, name := range ordered(aside, parents) {
+		d := dependent{table: name, copy: "_pcx_keep_" + strconv.Itoa(i), checks: []string{"true"}}
+		for _, l := range links {
+			if l.Child != name || l.Parent == name || !slices.Contains(going, l.Parent) {
+				continue
+			}
+			var empty, match []string
+			for n, c := range l.ChildColumns {
+				empty = append(empty, "k."+quote(c)+" IS NULL")
+				match = append(match, "p."+quote(l.ParentColumns[n])+" = k."+quote(c))
+			}
+			d.checks = append(d.checks, "("+strings.Join(empty, " OR ")+" OR EXISTS (SELECT 1 FROM "+quote(l.Parent)+" p WHERE "+strings.Join(match, " AND ")+"))")
 		}
-		i, known := at[l.Child]
-		if !known {
-			i = len(out)
-			at[l.Child] = i
-			out = append(out, dependent{table: l.Child, copy: "_pcx_keep_" + strconv.Itoa(i)})
-			locked = append(locked, quote(l.Child))
-		}
-		var empty, match []string
-		for n, c := range l.ChildColumns {
-			empty = append(empty, "k."+quote(c)+" IS NULL")
-			match = append(match, "p."+quote(l.ParentColumns[n])+" = k."+quote(c))
-		}
-		out[i].checks = append(out[i].checks, "("+strings.Join(empty, " OR ")+" OR EXISTS (SELECT 1 FROM "+quote(l.Parent)+" p WHERE "+strings.Join(match, " AND ")+"))")
+		out = append(out, d)
 	}
 	slices.Sort(locked) // two restores ask in the same order
 	if err := r.exec(ctx, `LOCK TABLE `+strings.Join(locked, ", ")+` IN SHARE ROW EXCLUSIVE MODE`); err != nil {
@@ -299,14 +312,15 @@ func (r *replacement) fill(ctx context.Context, t table, key string) error {
 	return nil
 }
 
-// pauseReplication keeps restored jobs from starting full copies on their own,
-// or from deleting anything.
-func (r *replacement) pauseReplication(ctx context.Context) error {
+// pause keeps restored jobs from starting full copies on their own,
+// or from deleting anything, and restored DNS servers from being written to.
+func (r *replacement) pause(ctx context.Context) error {
 	for name, sql := range map[string]string{
 		"replication_plans": `UPDATE replication_plans SET enabled = false, leaving = false, next_at = NULL`,
 		// A copy that this database does not know counts as none.
 		"replication_guests": `UPDATE replication_guests g SET state = CASE WHEN state = 'leaving' THEN 'copying' ELSE state END, copy_id = (SELECT id FROM replication_runs r WHERE r.id = g.copy_id)`,
 		"drill_plans":        `UPDATE drill_plans SET enabled = false, next_at = NULL`,
+		"dns_servers":        `UPDATE dns_servers SET paused = true`,
 	} {
 		if slices.Contains(r.order, name) {
 			if err := r.exec(ctx, sql); err != nil {

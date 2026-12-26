@@ -34,6 +34,8 @@ Read these files in this order. The first ones can do the most harm.
 | Signs people in to the portal, and sends what they typed to the routes, also once more and sealed | `backend/portal/signin.go`, `ask.go`, `visit.go`, `again.go`, see `docs/portal.md` |
 | Lets AI agents use the API, and decides which changes ask first | `backend/mcp`, above all `gate.go`, `confirm.go` and the rows in `tools_*.go`, see `docs/mcp.md` |
 | Deletes machines and disks from the portal, replaces a machine with a backup, and goes back to a snapshot | `backend/portal/remove.go`, `copies.go`, `disks.go`, `snapshots.go` |
+| Decides which tenant gets which DNS name, and deletes zones from the name servers of the provider | `backend/tenantdns`, above all `names.go`, `proof.go`, `zones.go` and `remove.go`, see `docs/tenant-dns.md` |
+| Settles a new machine of a tenant, with its password and keys sealed in the page | `backend/portal/newmachine_settle.go`, `newmachine.go` |
 
 The rules of the comparison itself changed too: the log of `harness/` shows each change, and every `Intended` in a scenario gives a reason to check.
 
@@ -42,25 +44,11 @@ The rules of the comparison itself changed too: the log of `harness/` shows each
 Start with a cluster that holds only test guests.
 
 1. **Connection:** add the cluster and the Backup Server, and compare the lists with Proxmox. Look at the Kubernetes, Ceph and storage pages for empty or odd values.
-2. **Guests:** make, start, copy, move, snapshot, back up, restore and delete a machine and a container. Send a creation and a copy with the header `Idempotency-Key`, break the connection to Proxmox in the middle, and send the same again. There must be one guest, and the answer must not say that nothing was done when it is there. Try it also with a proxy in front of Proxmox: which status it sends then decides this.
+2. **Guests:** make, start, copy, move, snapshot, back up, restore and delete a machine and a container. Send a creation and a copy with the header `Idempotency-Key`, break the connection to Proxmox in the middle, and send the same again. There must be one guest, and the answer must not say that nothing was done when it is there. Try it also with a proxy in front of Proxmox: which status it sends then decides this. Then make machines in the portal as a tenant: from an image, a blueprint and a disc, with a key and with a password. Sign in with the command that the last page names, and look whether the user is right for each vendor.
 3. **Screens:** open the screen of a machine, a shell on a node and one in a container, and leave each open for an hour.
    In the portal, open the screen of a graphical system and of a text console, on a fast and on a bad line, in Chrome, Firefox and Safari. Paste a text with capital letters and symbols. Resize the window, use the full screen, and leave a machine without a mouse pointer to see the dot.
 4. **SSH:** test it on every node, as root and with sudo. Compare what `systemctl list-units` shows for running guests (`GuestsCommand` in `backend/nodessh/commands.go`) with the guests of the node, because an update relies on it.
 5. **Firewall and zones:** watch a zone first, then enforce it, and try each connection that must and must not work. A zone filters only what comes in. How Proxmox orders the rules was read from its source and never tried.
-6. **Backups:** open the files of a backup, put one back through the agent and one over SSH, and let a restore drill run.
-7. **Ceph:** set it up from the app, then remove and add a disk, a monitor and a filesystem.
-8. **Updates:** empty a node, update it, and then a whole cluster. Pull the plug of the ProxCenter server during one run and look at how it goes on.
-9. **Replication and recovery:** rehearse, move and move back. Then switch the first cluster off and do an emergency start. Check that no guest ever runs twice.
-10. **Migrations:** one machine from each platform you have, offline and warm. Cancel one in the middle.
-11. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
-12. **Graphics cards:** compare the load with `nvidia-smi`.
-13. **Two servers:** stop the first one and see that the second takes over and the app follows. Do it once more in the moment in which the app makes a guest. There must be one guest, and the app must find that out by itself or name the guest to look for.
-14. **Copied roles:** on an installation from before, look for roles that were copied from a built-in one, and add the new rights as "New rights" in `docs/install.md` says. Then let an administrator with such a role add a user as Tenant Viewer.
-15. **Invitations and passwords:** invite a mailbox outside of your own mail server, and ask it for a new password. Look whether the letters arrive or are taken for spam, and whether the date and the link in them are right. Then the same for an address that a tenant's identity provider knows. Its link leads to the portal.
-14. **AI agents:** connect a real agent to `/mcp` with a token that only reads, also through the reverse proxy you use, and let it list guests. Then turn changes on, and let it start, change and delete a test guest. Look whether it shows you the question before it deletes, or confirms it by itself. Write an instruction into the notes of a guest, and see whether the agent follows it.
-14. **Costs:** before a tenant sees any, compare one month of one virtual datacenter with its guests by hand. Then let one tenant see them, set a budget that is nearly used, and wait for the letter.
-14. **Networks:** put a change aside in Proxmox under "Datacenter", "SDN", and one of the cards of a node, without applying them. Then a tenant can change no network, nothing in Proxmox is different, and an alert says so. Apply both on the page "Networks", and see that the list names them and the alert ends. Do the same with a zone that a virtual datacenter uses. Once more, let somebody put a change aside in the seconds in which a tenant makes a network, so that the network waits. Then apply in Proxmox, and see that the network has its firewall about a minute later. After an update of Proxmox, look whether something shows as changed that nobody touched. On a large cluster, look how long making a network takes. Try it also with the token of the connection: without `SDN.Allocate` on `/sdn` it does not see all that waits.
-14. **AI agents:** connect a real agent to `/mcp` with a token that only reads, also through the reverse proxy you use, and let it list guests. Then turn changes on, and let it start, change and delete a test guest. Look whether it shows you the question before it deletes or sets a tag, or confirms it by itself. Write an instruction into the notes of a guest, and see whether the agent follows it.
 6. **Walls:** read “Not proven without a real cluster” in `docs/guest-walls.md` first. Do all of this once with the older firewall and once with the newer one (`nftables` in the options of a node), and with a Linux and a Windows machine:
    - Put a wall around a running machine that has the firewall off, while you ping it and copy a file from it. Nothing may stop for longer than a moment.
    - Give the machine another address by hand, that of a neighbor, and that of the gateway. Neither `ping` nor `arping` from there may get an answer.
@@ -68,9 +56,11 @@ Start with a cluster that holds only test guests.
    - Let two machines share an address with keepalived, before and after it was allowed to both.
    - Block the outbound traffic. Names must still be found, an open SSH connection must go on, and `curl` to an address that was not allowed must fail. Then allow one, with a port.
    - Clone, back up and restore such a machine. The copy must not answer with the address of the first one, and must stay blocked.
+   - Restore a backup from before the wall over such a machine, with a start. It must not run before its wall is there again.
+   - Make a machine without a card, start it, and put a card on the network. Right after that it must not pass for the gateway.
    - Look with `pve-firewall compile` or `nft list ruleset` whether “everything” is written as the design says, and whether the renamed list counts at once.
    - Restore the configuration of ProxCenter on a test server. The walls must rest until you let them go on.
-   - Measure how long a round of the job takes with all guests: it reads about eight paths for each, every five minutes.
+   - Measure how long a round of the job takes with all guests: it reads about ten paths for each, every five minutes. Then measure a creation in a network where many guests ask for a lease, because each of them loses the new address first.
 7. **Backups:** open the files of a backup, put one back through the agent and one over SSH, and let a restore drill run.
 8. **Ceph:** set it up from the app, then remove and add a disk, a monitor and a filesystem.
 9. **Updates:** empty a node, update it, and then a whole cluster. Pull the plug of the ProxCenter server during one run and look at how it goes on.
@@ -78,7 +68,13 @@ Start with a cluster that holds only test guests.
 11. **Migrations:** one machine from each platform you have, offline and warm. Cancel one in the middle.
 12. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
 13. **Graphics cards:** compare the load with `nvidia-smi`.
-14. **Two servers:** stop the first one and see that the second takes over and the app follows.
+14. **Two servers:** stop the first one and see that the second takes over and the app follows. Do it once more in the moment in which the app makes a guest. There must be one guest, and the app must find that out by itself or name the guest to look for.
+15. **Copied roles:** on an installation from before, look for roles that were copied from a built-in one, and add the new rights as "New rights" in `docs/install.md` says. Then let an administrator with such a role add a user as Tenant Viewer.
+16. **Invitations and passwords:** invite a mailbox outside of your own mail server, and ask it for a new password. Look whether the letters arrive or are taken for spam, and whether the date and the link in them are right. Then the same for an address that a tenant's identity provider knows. Its link leads to the portal.
+17. **AI agents:** connect a real agent to `/mcp` with a token that only reads, also through the reverse proxy you use, and let it list guests. Then turn changes on, and let it start, change and delete a test guest. Look whether it shows you the question before it deletes or sets a tag, or confirms it by itself. Write an instruction into the notes of a guest, and see whether the agent follows it.
+18. **Costs:** before a tenant sees any, compare one month of one virtual datacenter with its guests by hand. Then let one tenant see them, set a budget that is nearly used, and wait for the letter.
+19. **Networks:** put a change aside in Proxmox under "Datacenter", "SDN", and one of the cards of a node, without applying them. Then a tenant can change no network, nothing in Proxmox is different, and an alert says so. Apply both on the page "Networks", and see that the list names them and the alert ends. Do the same with a zone that a virtual datacenter uses. Once more, let somebody put a change aside in the seconds in which a tenant makes a network, so that the network waits. Then apply in Proxmox, and see that the network has its firewall about a minute later. After an update of Proxmox, look whether something shows as changed that nobody touched. On a large cluster, look how long making a network takes. Try it also with the token of the connection: without `SDN.Allocate` on `/sdn` it does not see all that waits.
+20. **DNS:** add your PowerDNS server, which should not be the one that serves your own domains, and press the test. Prove a domain that is registered for this, make its records, enter your name servers at the registrar, and ask for it from outside. Then try to get a domain that somebody else has, and one that points to your name servers without a zone. Change a record by hand in PowerDNS and look at what the page says. Only PowerDNS 4.8.3 with SQLite was ever tried, so repeat this with the version and the database you have.
 
 ## Never tried at all
 
@@ -104,6 +100,7 @@ These came over from the original as they were:
 ## Known limits
 
 - A wall stops a guest from sending with foreign addresses, but not errors of ICMP and packets that fit an open connection, with the newer firewall of Proxmox. Closing that needs a program on each node.
+- A guest whose firewall is off but has a rule, or a policy, gets no wall by itself, because that would wake up. So a tenant who may change the firewall can keep its own guest out of the wall. The provider sees such a guest in the list of the virtual datacenter.
 - After a rollback to a snapshot with other addresses, the lists of a guest follow within five minutes. Until then it is cut off.
 - Replication makes a full copy each time, and there is no automatic way back after an emergency start.
 - ProxCenter does not make its database highly available.

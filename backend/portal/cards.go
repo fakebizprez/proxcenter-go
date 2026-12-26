@@ -65,33 +65,21 @@ func (c card) with(name, value string) string {
 
 // networks are those a card can be in.
 func (d vdc) networks() (out []ui.Option) {
-	for _, n := range d.Networks {
+	for _, n := range d.joinable() {
 		word := n.Name
 		if n.Subnet != nil {
 			word += " (" + n.Subnet.CIDR + ")"
 		}
 		out = append(out, ui.Option{Value: n.Key, Word: word})
 	}
-	for _, s := range d.Shared {
-		word := s.Label
-		if word == "" {
-			word = s.Bridge
-		}
-		out = append(out, ui.Option{Value: s.Bridge, Word: word})
-	}
 	return out
 }
 
 // network is what a network is called, or its key when nobody here knows it.
 func (d vdc) network(key string) string {
-	for _, n := range d.Networks {
+	for _, n := range d.joinable() {
 		if n.Key == key {
 			return n.Name
-		}
-	}
-	for _, s := range d.Shared {
-		if s.Bridge == key && s.Label != "" {
-			return s.Label
 		}
 	}
 	return key

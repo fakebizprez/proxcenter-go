@@ -45,14 +45,17 @@ func Register(k *api.Kit) {
 // guestOf finds the guest of a path for a caller who holds a permission on it. It
 // may have moved to another node since the caller looked.
 func (d *desk) guestOf(c *api.Call, permission string) (g Guest, err error) {
-	kind, node, number := c.Param("type"), c.Param("node"), c.Param("vmid")
+	return d.allowed(c, permission, c.Param("id"), c.Param("type"), c.Param("node"), c.Param("vmid"))
+}
+
+func (d *desk) allowed(c *api.Call, permission, connection, kind, node, number string) (g Guest, err error) {
 	if err := tenant.CheckGuestPath(kind, node, number); err != nil {
 		return g, err
 	}
-	if err := c.Can(permission, authz.VM(c.Param("id"), node, kind, number)); err != nil {
+	if err := c.Can(permission, authz.VM(connection, node, kind, number)); err != nil {
 		return g, err
 	}
-	if g.Conn, err = c.PVE(c.Param("id")); err != nil {
+	if g.Conn, err = c.PVE(connection); err != nil {
 		return g, err
 	}
 	g.Kind, g.Node = kind, node
@@ -249,11 +252,13 @@ func (w *work) state(p plan) (state string, problems []string) {
 		problems = append(problems, "The cards of this container were changed outside of ProxCenter. Check that it is still the same one.")
 	}
 	switch {
-	case w.row == nil || w.row.State == listed || !p.needed() && w.row.State != waiting:
+	case w.row == nil && w.marked() && w.foreign() == "":
+		return "changed", append(problems, "This guest has lists or rules of a wall that this server does not know, such as from another cluster or from before an older database came back. Nobody keeps them up to date. Switch the wall on to take them over, or off to take them away.")
+	case w.row == nil || w.row.State == listed || !p.needed() && !w.row.begun():
 		return Open, problems
 	case w.row.State == paused:
 		return paused, append(problems, "Walls rest since the configuration was imported.")
-	case w.row.Up == nil || w.row.State == waiting:
+	case w.row.Up == nil || w.row.begun():
 		return waiting, problems
 	}
 	if gone := w.byHand(p); len(gone) > 0 {

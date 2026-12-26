@@ -1,6 +1,7 @@
 package provision
 
 import (
+	"cmp"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -8,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
@@ -192,6 +194,149 @@ func TestFollowsTheCard(t *testing.T) {
 			for name := range h.lab.Sets(web) {
 				if strings.HasPrefix(name, "pcw-") {
 					t.Errorf("a list is left: %s", name)
+				}
+			}
+		})
+	}
+}
+
+// A guest that gets its first card on a network with walls after it was made is held
+// like a new one. Otherwise a tenant would only have to make it in two steps.
+func TestCardComesLater(t *testing.T) {
+	const (
+		machine = `/qemu/a`
+		box     = `/lxc/a`
+		image   = `"ostemplate":"vault:vztmpl/x.tar.zst"`
+	)
+	sleeps := map[string]any{"type": "in", "action": "ACCEPT", "enable": 1, "source": "10.9.0.0/16"}
+	asleep := func(h *house) { h.lab.Wall(105, map[string]any{}, sleeps) }
+	listed := func(h *house) {
+		asleep(h)
+		h.made(h.change(105, `{"net0":"virtio,bridge=net"}`))
+		if state := h.settledRow(105); state != "listed" {
+			h.Fatalf("it is %s", state)
+		}
+		h.made(h.change(105, `{"delete":"net0"}`))
+	}
+	for name, tt := range map[string]struct {
+		kind, make string
+		before     func(*house)
+		user       string // ann when empty
+		change     string
+		trouble    *lab.Trouble
+		status     int    // 200 when 0
+		state      string // held when empty
+		job        bool   // it has to look before that is so
+		uses       string // an address when it does not get its own one
+	}{
+		"a machine without a card":          {kind: machine, make: `{"vmid":105}`, change: `{"net0":"virtio,bridge=net"}`},
+		"a card with its own address":       {kind: machine, make: `{"vmid":105}`, change: `{"net0":"virtio=BC:24:11:00:05:05,bridge=net"}`},
+		"the provider does it":              {kind: machine, make: `{"vmid":105}`, user: "root", change: `{"net0":"virtio,bridge=net"}`},
+		"a machine that runs":               {kind: machine, make: `{"vmid":105,"start":1}`, change: `{"net0":"virtio,bridge=net"}`},
+		"a machine on another network":      {kind: machine, make: `{"vmid":105,"net0":"virtio,bridge=bare"}`, change: `{"net0":"virtio,bridge=net"}`},
+		"a second card":                     {kind: machine, make: `{"vmid":105,"net1":"virtio,bridge=bare"}`, change: `{"net0":"virtio,bridge=net"}`},
+		"a machine that asks for a lease":   {kind: machine, make: `{"vmid":105}`, change: `{"net0":"virtio,bridge=net","ipconfig0":"ip=dhcp"}`, uses: "10.0.0.13"},
+		"a container without a card":        {kind: box, make: `{"vmid":105,` + image + `}`, change: `{"net0":"name=eth0,bridge=net,ip=10.0.0.12/28"}`, uses: "10.0.0.12"},
+		"a container on another network":    {kind: box, make: `{"vmid":105,` + image + `,"net0":"name=eth0,bridge=bare,ip=10.0.0.12/28"}`, change: `{"net0":"name=eth0,bridge=net,ip=10.0.0.12/28"}`, uses: "10.0.0.12"},
+		"a container that asks for a lease": {kind: box, make: `{"vmid":105,` + image + `}`, change: `{"net0":"name=eth0,bridge=net,ip=dhcp"}`, uses: "10.0.0.13"},
+		"a rule sleeps":                     {kind: machine, make: `{"vmid":105}`, before: asleep, change: `{"net0":"virtio,bridge=net"}`, state: "listed"},
+		"it was listed once": {kind: machine, make: `{"vmid":105}`, before: func(h *house) {
+			listed(h)
+			h.lab.Wall(105, map[string]any{})
+		}, change: `{"net0":"virtio,bridge=net"}`},
+		"it was listed, and the change is refused": {kind: machine, make: `{"vmid":105}`, before: listed, change: `{"net0":"virtio,bridge=net"}`, trouble: &lab.Trouble{Status: 500, Message: "no"}, status: 500, state: "listed"},
+		"the change is refused":                    {kind: machine, make: `{"vmid":105}`, change: `{"net0":"virtio,bridge=net"}`, trouble: &lab.Trouble{Status: 500, Message: "no"}, status: 500, state: "none"},
+		"the answer is lost":                       {kind: machine, make: `{"vmid":105}`, change: `{"net0":"virtio,bridge=net"}`, trouble: &lab.Trouble{Lost: true}, status: 500, job: true},
+		"nobody knows, and it was not done":        {kind: machine, make: `{"vmid":105}`, change: `{"net0":"virtio,bridge=net"}`, trouble: &lab.Trouble{Away: true}, status: 500, state: "waiting"},
+		"walls are off": {kind: machine, make: `{"vmid":105}`, before: func(h *house) {
+			apitest.Exec(h.T, h.Kit, `INSERT INTO vdc_walls (vdc_id, automatic) VALUES ('v', false)`)
+		}, change: `{"net0":"virtio,bridge=net"}`, state: "none"},
+		"another network without walls": {kind: machine, make: `{"vmid":105}`, change: `{"net0":"virtio,bridge=bare"}`, state: "none"},
+		"it had a card there before": {kind: machine, make: `{"vmid":105}`, before: func(h *house) {
+			h.lab.Change(105, func(g *lab.Guest) { g.Config["net0"] = "virtio=BC:24:11:00:05:05,bridge=net,firewall=1" })
+		}, change: `{"net1":"virtio,bridge=net"}`, state: "none"},
+		"its outbound traffic is blocked": {kind: machine, make: `{"vmid":105,"net0":"virtio,bridge=bare"}`, before: func(h *house) {
+			h.wall(105, `{"outbound":{"blocked":true,"dns":["192.0.2.53"]}}`)
+		}, change: `{"net0":"virtio=BC:24:11:00:05:05,bridge=net"}`},
+		"it is blocked, and the change is refused": {kind: machine, make: `{"vmid":105,"net0":"virtio,bridge=bare"}`, before: func(h *house) {
+			h.wall(105, `{"outbound":{"blocked":true,"dns":["192.0.2.53"]}}`)
+		}, change: `{"net0":"virtio,bridge=net"}`, trouble: &lab.Trouble{Status: 500, Message: "no"}, status: 500, state: "held, open"},
+		"it is blocked, and the answer is lost": {kind: machine, make: `{"vmid":105,"net0":"virtio,bridge=bare"}`, before: func(h *house) {
+			h.wall(105, `{"outbound":{"blocked":true,"dns":["192.0.2.53"]}}`)
+		}, change: `{"net0":"virtio,bridge=net"}`, trouble: &lab.Trouble{Lost: true}, status: 500, job: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHouse(t)
+			h.made(h.ask("ann", "POST", guestsPath+tt.kind, tt.make))
+			h.settled(105)
+			if tt.before != nil {
+				tt.before(h)
+			}
+			state := func() string {
+				var text string
+				if err := h.DB.QueryRow(t.Context(), `SELECT coalesce((SELECT concat_ws(', ', state, CASE WHEN state = 'held' AND NOT spoofing THEN 'open' END) FROM guest_walls WHERE vmid = 105), 'none')`).Scan(&text); err != nil {
+					t.Fatal(err)
+				}
+				return text
+			}
+			was := fmt.Sprint(h.lab.Sets(105), h.lab.WallOptions(105), h.lab.Rules(105))
+			h.ails(func(method, path string, _ url.Values) *lab.Trouble {
+				if method != "GET" && strings.HasSuffix(path, "/105/config") {
+					if state := state(); tt.state == "" && !strings.HasPrefix(state, "waiting") {
+						t.Errorf("before the change is asked for, its wall is %s", state)
+					}
+					if tt.trouble != nil {
+						return tt.trouble
+					}
+				}
+				return nil
+			})
+			user := tt.user
+			if user == "" {
+				user = "ann"
+			}
+			status, text := h.ask(user, "PUT", guestsPath+tt.kind+"/105/config", tt.change)
+			h.ails(nil)
+			if status != max(tt.status, 200) {
+				t.Fatalf("%d %s", status, text)
+			}
+			want := map[bool]string{true: "held", false: tt.state}[tt.state == ""]
+			if tt.job {
+				if state := state(); state != "waiting" {
+					t.Errorf("before the job looks its wall is %s", state)
+				}
+				h.job(func() bool { return state() == want })
+			}
+			looks := 0
+			h.job(func() bool { looks++; return looks > 20 }) // and that changes nothing
+			if state := state(); state != want {
+				t.Fatalf("its wall is %s, want %s", state, want)
+			}
+			if tt.state != "" {
+				if now := fmt.Sprint(h.lab.Sets(105), h.lab.WallOptions(105), h.lab.Rules(105)); now != was {
+					t.Errorf("its firewall is %s, and was %s", now, was)
+				}
+				if want == "waiting" { // Proxmox could still do it, but not for ever
+					apitest.Exec(t, h.Kit, `UPDATE guest_walls SET created_at = created_at - interval '1 hour' WHERE vmid = 105`)
+					h.job(func() bool { return state() == "none" })
+					if state := state(); state != "none" {
+						t.Errorf("a card that never came leaves %s", state)
+					}
+				}
+				return
+			}
+			uses := cmp.Or(tt.uses, h.own(105), "10.0.0.13") // one that nobody has
+			if given := strings.Contains(tt.change, "BC:24:11"); given != (h.own(105) != "") {
+				t.Errorf("its address is %q", h.own(105))
+			}
+			blocked := strings.Contains(name, "blocked")
+			for _, ip := range []string{uses, "10.0.0.1", "10.0.0.2", "10.0.0.9"} {
+				want := map[bool]lab.Firewalls{true: lab.All, false: lab.None}[ip == uses]
+				if got := h.lab.Leaves(lab.Packet{VMID: 105, From: ip, To: "10.0.0.1", Proto: "arp"}); got != want {
+					t.Errorf("it sends from %s through %s, want %s", ip, got, want)
+				}
+				if got := h.lab.Leaves(lab.Packet{VMID: 105, From: ip, To: "192.0.2.1", Proto: "tcp", Port: 443}); blocked && got != lab.None || !blocked && got != want {
+					t.Errorf("it opens a connection from %s through %s", ip, got)
 				}
 			}
 		})

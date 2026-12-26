@@ -2,11 +2,13 @@ package templates
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -16,6 +18,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/once"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/provision"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
@@ -150,6 +153,9 @@ type job struct {
 
 	id     string
 	config map[string]any // of the record
+
+	asked time.Time // when Proxmox was asked about the number, see checkNumber
+	made  *bool     // whether the guest is there, nil while nobody knows
 }
 
 // deploy answers when the guest may be made. Making it goes on after that, and
@@ -220,6 +226,9 @@ func (j *job) prepare() error {
 	if j.conn, err = c.PVE(j.Connection); err != nil {
 		return err
 	}
+	if err := j.checkNumber(); err != nil {
+		return err
+	}
 	if err := j.chooseCPU(from); err != nil {
 		return err
 	}
@@ -276,6 +285,33 @@ type lease struct{ subnet, ip string }
 
 func (j *job) guest() authz.Resource {
 	return authz.VM(j.Connection, j.Node, "qemu", strconv.Itoa(j.VMID))
+}
+
+// keyed reports whether the client sent a key, see docs/safe-retries.md. For others
+// nothing changes.
+func (j *job) keyed() bool { return j.R.Header[once.Header] != nil }
+
+// checkNumber refuses a number that a guest has already. Otherwise that shows only
+// when the deployment has failed. A client with a key may take another number with
+// it after such a refusal. store refuses one that a guest is about to get.
+func (j *job) checkNumber() error {
+	if !j.keyed() {
+		return nil
+	}
+	j.asked = now()
+	_, err := proxmox.Get[any](j.Context(), j.Proxmox, j.conn, "/cluster/nextid?vmid="+strconv.Itoa(j.VMID))
+	var refused *proxmox.StatusError
+	switch {
+	case errors.As(err, &refused) && refused.Status == http.StatusBadRequest:
+		return j.numberTaken()
+	case err != nil: // whoever makes the guest will see
+		j.Log.Warn("cannot ask whether a number is free", "connection", j.conn.ID, "error", err)
+	}
+	return nil
+}
+
+func (j *job) numberTaken() error {
+	return &api.Refusal{Status: http.StatusConflict, Body: map[string]any{"error": "The number " + strconv.Itoa(j.VMID) + " is taken by another guest.", "code": "NUMBER_TAKEN"}}
 }
 
 func (j *job) mayDeploy() error {
@@ -527,6 +563,20 @@ func (j *job) store(body map[string]any) error {
 	j.id = ids.CUID()
 	return j.Tx(func(tx pgx.Tx) error {
 		ctx, at := j.Context(), now()
+		// Of two that want the same number at the same moment, the second one sees the
+		// record of the first.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "deployment:"+j.Connection+":"+strconv.Itoa(j.VMID)); err != nil {
+			return err
+		}
+		if j.keyed() {
+			promised, err := j.Tenants.In(tx).PromisedVMIDs(ctx, j.Connection, j.asked)
+			if err != nil {
+				return err
+			}
+			if promised[j.VMID] {
+				return j.numberTaken()
+			}
+		}
 		_, err := tx.Exec(ctx, `INSERT INTO deployments (id, tenant_id, connection_id, node, vmid, vm_name, image_slug, blueprint_id, blueprint_name, config, status, current_step, started_at, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', 'pending', $11, $11, $11)`,
 			j.id, j.Caller.Tenant, j.Connection, j.Node, j.VMID, optional(j.Name), j.Image, optional(j.Blueprint), optional(j.BlueprintName), j.config, at)
