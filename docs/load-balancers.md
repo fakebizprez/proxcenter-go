@@ -87,16 +87,20 @@ ProxCenter has no route into the network of a tenant, and needs none. Everything
 
 - **The file is built from values, not from text.** The code that writes a line takes only numbers, addresses, networks, fixed words, identifiers the server made, and a path or host name that fits a narrow pattern. No function takes other text, so nothing can add a word or a line. The compiler sees to that: a line is a constant with places for typed words. The name of a balancer is not in the file. Rows from the database pass the same types again.
 - `global` has `description pxc-…` with the SHA-256 of the rest of the file, and HAProxy tells it in `show info`. So the server knows what runs, and not only what lies on the disk.
-- A certificate and its key are one file, named by its SHA-256, in a folder that only root can open. So new content changes the configuration too. A key is never in a command, a log or an answer.
+- A certificate and its key are one file, named by its SHA-256, in the folder `/etc/haproxy/pxc` that only root can open. So new content changes the configuration too. A key is never in a command, a log or an answer.
+
+**Before the first file** a script prepares the machine, also one made from a template of the provider. It makes the folder, lets HAProxy listen on an address that is elsewhere, lets a card answer only for its own addresses, switches IPv6 off, switches on the card that nobody gave an address, and switches SSH off, because port 22 belongs to the tenant. It can run again at any time.
 
 A change goes to the machine without the public address first:
 
 1. New ports become openings.
-2. The files go into a folder that only root can enter, as in `backend/filerestore`.
+2. The files go into that folder. `filerestore.Agent` writes each one where only root can look, and gives it its rights before its name.
 3. `haproxy -c` reads the new file. If it refuses, nothing has changed.
 4. The state of the targets is saved, the file moves into its place in one step, and HAProxy reloads. Open connections finish on the old process, for 30 minutes at most.
 5. `show info` is asked until it tells the new `description`, for ten seconds. If it does not, the old file goes back and is loaded again, and the other machine is not touched.
 6. Openings and certificates that nobody needs go.
+
+Steps 3 to 5 are one script in the machine, so a server that stops in between leaves no half change. A lock in the machine keeps a second script out while one works, such as one whose answer was lost.
 
 ## States and the job
 
@@ -187,7 +191,8 @@ Nothing here changes what a recorded route sends to Proxmox, and without a balan
 ## Not proven without a real cluster
 
 - How long a switch takes, whether the routers of the provider believe the new MAC at once, and how many connections each size can hold, also during a reload.
-- keepalived 2.2 of Ubuntu 24.04. ProxCloud ran 2.3. Also what it does while nobody has the address of its peer.
+- keepalived 2.2 of Ubuntu 24.04 on virtual machines. ProxCloud ran 2.3. `TestRealPair` runs it with our file in two networks of one computer: a machine alone took the address, a dead one was replaced after 3.3 seconds and a stopped one after 0.6, and it stayed where it was when the other one came back.
+- How the network of Ubuntu behaves beside keepalived: that it leaves the public card alone, and that the card is on after a restart.
 - That VRRP passes by its name in both directions with DROP, in both firewalls of Proxmox.
 
 `docs/final-test.md` gets these. `backend/balancers` joins its list to review: it deletes machines, runs commands as root and handles keys.
@@ -207,7 +212,7 @@ First comes the groundwork of `docs/self-service.md`: the permissions with their
 
 1. **The file.** `TestConfig` with stored examples of each protocol. `FuzzConfig`: whatever is in a text field, the lines and words stay the same. `TestRealPrograms` gives the examples to `haproxy -c` and `keepalived -t`, and is skipped where they are not installed.
 2. **Targets.** `TestTargets`: a guest of a neighbor, a number nobody has, a used number with another MAC, no card, the gateway, the edges, a balancer's own address, outside, special ranges, an overlap with the public network.
-3. **Agent.** `TestAgent` in `harness/lab`: `exec`, `file-write`, and a guest that plays HAProxy, its reload and its refusal. `TestAgentPut` in `backend/filerestore`: what is behind `overAgent` gets an exported `Agent` with `Run` and `Put`.
+3. **Agent.** `TestAgent` in `harness/lab`: `exec`, `file-write`, and a guest that plays HAProxy, its reload and its refusal. `TestAgentPut` in `backend/filerestore`: what is behind `overAgent` gets an exported `Agent` with `Run` and `Put`. `TestRealMachine` runs our scripts with the real HAProxy in a sandbox, and `TestStandInMachine` does the same steps with the stand-in, so the two cannot drift apart.
 4. **Settings.** `TestPlatform`: who may, the pool of a vDC, a firewall that is off. `TestKnowsEveryColumn` in `backend/upkeep` and `TestRoundTrip` in `backend/configbackup` get the tables.
 5. **Template.** `TestPrepare`: a second one replaces the first, no internet, a template of the provider that stays. `TestSnippetCommands` in `backend/nodessh` gets one more name.
 6. **Make.** `TestCreate`: one and two machines, an address from a pool and one that the vDC holds, and what the firewall lets in and out. `TestCardsAreHeld`: each card sends only from its own address, also when walls are off for the vDC, and a held guest with DHCP cannot pass for the peer. `TestCreateLostAnswer` with `Trouble.Lost` at each change. `TestLastPlace`: two requests, one place.

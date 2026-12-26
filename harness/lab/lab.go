@@ -88,6 +88,8 @@ type Guest struct {
 	Paused bool
 	// Snapshots are its snapshots, the oldest first.
 	Snapshots []Snapshot
+	// Inside is what the guest agent reaches, for a machine that runs commands.
+	Inside *Inside
 
 	runs obj // the configuration it runs with, when that is another one
 }
@@ -96,6 +98,7 @@ func (g *Guest) copy() *Guest {
 	own := *g
 	own.Config, own.runs = maps.Clone(g.Config), maps.Clone(g.runs)
 	own.Snapshots = slices.Clone(g.Snapshots)
+	own.Inside = g.Inside.copy()
 	return &own
 }
 
@@ -110,7 +113,7 @@ func (g *Guest) now() obj {
 // boot starts a guest.
 func (g *Guest) boot() {
 	g.Status, g.Since, g.Paused, g.runs = "running", time.Now(), false, nil
-	if g.Dies {
+	if g.Inside.boot(); g.Dies {
 		g.Status = "stopped"
 	}
 }
@@ -165,6 +168,7 @@ type Cluster struct {
 	pools   map[string][]int
 	typed   map[int][]uint32
 	down    map[string]bool
+	held    map[string]int // who has a public address, see inside.go
 	tb      testing.TB
 }
 
@@ -399,6 +403,12 @@ func asForm(body []byte) url.Values {
 			v = 1
 		case false:
 			v = 0
+		}
+		if list, several := v.([]any); several {
+			for _, one := range list {
+				form.Add(key, fmt.Sprint(one))
+			}
+			continue
 		}
 		form.Set(key, fmt.Sprint(v))
 	}
@@ -808,6 +818,9 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 	if answer, known := c.machine(method, path, vmid, g, form, still); known {
 		return answer
 	}
+	if answer, known := c.agent(method, path, vmid, g, form); known {
+		return answer
+	}
 	switch method + " " + path {
 	case "GET config":
 		config := maps.Clone(g.Config)
@@ -881,7 +894,7 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		if no := c.noPool(form.Get("pool")); no != nil {
 			return no
 		}
-		n := &Guest{Kind: g.Kind, Node: g.Node, Status: "stopped", Pool: form.Get("pool"), Config: obj{"lock": "clone"}, Silent: g.Silent, Dies: g.Dies}
+		n := &Guest{Kind: g.Kind, Node: g.Node, Status: "stopped", Pool: form.Get("pool"), Config: obj{"lock": "clone"}, Silent: g.Silent, Dies: g.Dies, Inside: g.Inside.copy()}
 		c.guests[to] = n
 		return c.task(g.Node, prefix+"clone", vmid, trouble, func() {
 			n.Config = maps.Clone(g.Config)
