@@ -1,6 +1,7 @@
 package portal
 
 import (
+	"cmp"
 	"encoding/json"
 	"maps"
 	"net/http"
@@ -50,13 +51,7 @@ var toMachines = ui.Link{Word: "Machines", To: address("machines")}
 
 // askMachine shows the first page, or the second one again after a refusal.
 func askMachine(v *visit) templ.Component {
-	from := v.param("from")
-	if from == "" {
-		from = withImage
-	}
-	if !slices.Contains([]string{withImage, withBlueprint, withNothing}, from) {
-		return v.failed(&problem{status: http.StatusNotFound, say: "There is no such page.", link: ui.Link{Word: "New machine", To: address("machines", "new")}})
-	}
+	from := cmp.Or(v.param("from"), withImage)
 	if no := v.mayMake(from); no != nil {
 		return v.failed(no)
 	}
@@ -73,10 +68,13 @@ func askMachine(v *visit) templ.Component {
 	return newMachinePage(v, o)
 }
 
-// mayMake says why somebody can make no machine here. The routes decide it once
-// more. This is only so that nobody fills in a form for nothing.
+// mayMake says why somebody can make no machine here, or none in this way. The
+// routes decide it once more. This is only so that nobody fills in a form for
+// nothing.
 func (v *visit) mayMake(from string) *problem {
 	switch {
+	case !slices.Contains([]string{withImage, withBlueprint, withNothing}, from):
+		return &problem{status: http.StatusNotFound, say: "There is no such page.", link: ui.Link{Word: "New machine", To: address("machines", "new")}}
 	case !v.mayWide("vm.create"):
 		no := &problem{status: http.StatusForbidden, say: "Your role does not allow this.", do: v.whoGives("vm.create"), link: toMachines}
 		if v.may("vm.create") {
@@ -290,7 +288,7 @@ func (m making) steps() (out ui.Steps) {
 		case i > now:
 			step.Is, step.Word = ui.Off, "Waits"
 		case m.Status == "failed":
-			step.Is, step.Word, step.Under = ui.Wrong, "Failed", sentence(strings.TrimPrefix(m.Error, "PVE task failed: "))
+			step.Is, step.Word = ui.Wrong, "Failed"
 		default:
 			step.Is, step.Word = ui.Busy, "Runs"
 		}
@@ -298,6 +296,9 @@ func (m making) steps() (out ui.Steps) {
 	}
 	return out
 }
+
+// why is what the server says about a machine that was not finished.
+func (m making) why() string { return sentence(strings.TrimPrefix(m.Error, "PVE task failed: ")) }
 
 // after says what is left of a machine that was not finished.
 func (m making) after() string {

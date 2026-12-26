@@ -396,8 +396,10 @@ func (w wish) text(name string) string { return strings.TrimSpace(w.typed(name))
 // All else is up to the routes.
 func (v *visit) settle(from string) (o order, no *problem) {
 	w := wish{v, map[string]string{}}
-	if o.name = w.text("name"); len(o.name) > 63 || !hostName.MatchString(o.name) {
-		w.refuse("name", "This cannot be a name. It has letters, digits and dashes, such as web-01.")
+	if o.name = w.text("name"); o.name == "" {
+		w.refuse("name", "Give it a name.")
+	} else if len(o.name) > 63 || !hostName.MatchString(o.name) {
+		w.refuse("name", "This cannot be the name of a machine.")
 	}
 	var (
 		all          offers
@@ -637,7 +639,11 @@ func (o *order) disc(w wish, storage place, network vnet) {
 	o.fact("Made for", ui.Text(system))
 	o.fact("Size", ui.Text(machineSize(o.cores, o.memory)))
 	o.disks(w, storage)
-	o.where(network)
+	if network.managed() {
+		o.fact("Network", ui.Text(network.DisplayName+". A free address of "+network.Subnet.CIDR+" is reserved, and you see it next."))
+	} else {
+		o.where(network)
+	}
 	o.start(p.Start, "It starts from the disc. Install the system on its screen.", "It stays off.")
 	body := p.Settings()
 	body["vmid"] = o.plan.Number

@@ -9,7 +9,7 @@ import (
 // newMachinePage is the first page: what somebody has to decide, with an answer for
 // all but the name and the way in.
 templ newMachinePage(v *visit, o offers) {
-	@ui.Head{Title: "New machine", Back: toMachines, Under: []templ.Component{ui.Text("In " + v.vdc.Name), ui.Text(o.beginning())}, Acts: o.others(v)}
+	@ui.Head{Title: "New machine", Back: toMachines, Under: []templ.Component{ui.Text("In " + v.vdc.Name + ", " + o.beginning())}, Acts: o.others(v)}
 	if v.vdc.full() {
 		@ui.Note{Kind: ui.Care, Title: "You have all " + counted(*v.vdc.Quota.MaxVMs, "machine") + " you may have.", Text: "Delete one first, or ask the provider for more."}
 	}
@@ -19,20 +19,20 @@ templ newMachinePage(v *visit, o offers) {
 		}
 	} else {
 		@ui.Form{Long: true, Post: v.sends(address("machines", "new", v.vdc.ID, o.from)), Wrong: v.wrong(), Do: ui.Button{Word: "Review it"}}.With() {
-			@ui.Part{Title: "Name"}.With() {
-				@v.field(ui.Field{Name: "name", Label: "Name of the machine", Hint: "Letters, digits and dashes, such as web-01.", Required: true, Longest: 63, Complete: "off"})
-			}
 			switch o.from {
 				case withImage:
-					@ui.Part{Title: "System"}.With() {
+					@ui.Part{Title: "Machine"}.With() {
+						@nameField(v)
 						@v.pick(ui.Pick{Name: "image", Label: "Image", Required: true, Choices: imageChoices(o.images), Few: o.first(), Rest: "More images"})
 					}
 				case withBlueprint:
-					@ui.Part{Title: "System"}.With() {
+					@ui.Part{Title: "Machine"}.With() {
+						@nameField(v)
 						@v.pick(ui.Pick{Name: "blueprint", Label: "Blueprint", Required: true, Choices: blueprintChoices(o), Few: 8, Rest: "More blueprints"})
 					}
 				default:
-					@ui.Part{Title: "System", Under: "The machine starts with an empty disk. You install its system yourself, on its screen."}.With() {
+					@ui.Part{Title: "Machine", Under: "It starts with an empty disk. You install its system yourself, on its screen."}.With() {
+						@nameField(v)
 						@v.field(ui.Field{Name: "disc", Label: "Disc to install from", Options: discOptions(o.discs)})
 						if o.unread {
 							@ui.Note{Kind: ui.Care, Title: "Not all discs could be read.", Text: "Load this page again if yours is missing."}
@@ -47,25 +47,38 @@ templ newMachinePage(v *visit, o offers) {
 					@v.pick(ui.Pick{Name: "storage", Label: "Where its disk goes", Required: true, Choices: storageChoices(all)})
 				}
 			}
-			@ui.Part{Title: "Network"}.With() {
-				@v.pick(ui.Pick{Name: "network", Label: "Network of the machine", Required: true, Choices: networkChoices(v.vdc.networks(), o.from == withNothing)})
-			}
-			if o.from != withNothing {
-				@ui.Part{Title: "Signing in", Under: signInHint(o.from)}.With() {
+			@ui.Part{Title: "Reach it", Under: reachHint(o.from)}.With() {
+				@v.pick(ui.Pick{Name: "network", Label: "Network", Required: true, Choices: networkChoices(v.vdc.networks(), o.from == withNothing)})
+				if o.from != withNothing {
 					@v.field(ui.Field{Name: "keys", Label: "Public SSH keys", Lines: 4, Mono: true, Longest: longestKeys, Hint: "One in each line, from files that end in .pub."})
 					@v.field(ui.Field{Name: "user", Label: "User", Longest: 32, Complete: "off", Hint: "Empty is the one of the " + o.from + ", such as ubuntu or debian."})
-					@v.field(ui.Field{Name: "password", Label: "Password", Secret: true, Complete: "new-password", Hint: "Only if you want to sign in on the screen of the machine. Most images take no password over SSH."})
+					@v.field(ui.Field{Name: "password", Label: "Password", Secret: true, Complete: "new-password", Hint: passwordHint(v)})
 				}
 			}
 		}
 	}
 }
 
-func signInHint(from string) string {
-	if from == withBlueprint {
+func nameField(v *visit) ui.Field {
+	return v.field(ui.Field{Name: "name", Label: "Name", Hint: "Letters, digits and dashes, such as web-01.", Required: true, Longest: 63, Complete: "off"})
+}
+
+func passwordHint(v *visit) string {
+	const why = "Only if you want to sign in on the screen of the machine. Most images take no password over SSH."
+	if v.typed("password") != "" {
+		return "Type it again, because it never comes back in a page. " + why
+	}
+	return why
+}
+
+func reachHint(from string) string {
+	switch from {
+	case withImage:
+		return "Give a key or a password, otherwise nobody gets in."
+	case withBlueprint:
 		return "Leave out what the blueprint has already."
 	}
-	return "Give a key or a password, otherwise nobody gets in."
+	return ""
 }
 
 func (o offers) beginning() string {
@@ -148,7 +161,7 @@ func discOptions(discs []string) []ui.Option {
 
 func sizeChoices(v *visit, o offers) (out []ui.Choice) {
 	if o.from != withNothing {
-		out = append(out, ui.Choice{Value: asRecommended, Word: "As the " + o.from + " recommends", Under: "It stands beside each one above.", Chosen: true})
+		out = append(out, ui.Choice{Value: asRecommended, Word: "As recommended", Under: "What stands beside the " + o.from + " you choose.", Chosen: true})
 	}
 	for _, s := range sizes {
 		c := ui.Choice{Value: s.value, Word: s.word, Right: machineSize(s.cores, s.memory), Chosen: o.from == withNothing && s.value == "medium"}
@@ -193,6 +206,9 @@ func networkChoices(all []vnet, none bool) (out []ui.Choice) {
 		c := ui.Choice{Value: n.PVEName, Word: n.DisplayName, Under: "The machine asks there for an address.", Chosen: i == 0}
 		if n.managed() {
 			c.Under = "The machine gets a free address."
+			if none {
+				c.Under = "A free address is reserved. You type it in while you install the system."
+			}
 		}
 		if n.Subnet != nil {
 			c.Right = n.Subnet.CIDR
@@ -216,56 +232,61 @@ templ noNetworkPage(v *visit) {
 
 // reviewPage is the second page. It says all that is sent, but no host.
 templ reviewPage(v *visit, o order) {
-	@ui.Head{Title: "Make " + o.name + "?", Back: ui.Link{Word: "New machine", To: address("machines", "new", v.vdc.ID, v.param("from"))},
-		Under: []templ.Component{ui.Text("In " + v.vdc.Name), ui.Text("number " + strconv.Itoa(o.plan.Number))}}
+	@ui.Head{Title: "Make " + o.name + "?", Back: toMachines, Under: []templ.Component{ui.Text("In " + v.vdc.Name), ui.Text("Number " + strconv.Itoa(o.plan.Number))}}
 	if wrong := v.wrong(); wrong != "" {
 		@ui.Note{Kind: ui.Wrong, Title: wrong, New: true}
 	}
 	for _, note := range o.notes {
 		@note
 	}
-	@ui.Part{Title: "The machine", Acts: []ui.Button{{Word: "Change something", Post: v.changeIt()}}}.With() {
+	@ui.Part{Title: "The machine"}.With() {
 		@o.facts
 	}
 	@ui.Part{Title: "Your limits", Under: "With this machine."}.With() {
 		@v.vdc.with(o).limits()
 	}
 	@ui.Part{Title: "Make it"}.With() {
-		@ui.Form{Post: v.makeIt(o), Do: ui.Button{Word: "Make " + o.name}, Beside: ui.Link{Word: "Make nothing", To: toMachines.To}}.With()
-	}
-}
-
-// madePage follows a machine that is copied from an image.
-templ madePage(v *visit, m making) {
-	@ui.Head{Title: m.heading(), Back: toMachines, Under: []templ.Component{ui.Text("number " + strconv.Itoa(m.Number))}, Acts: m.acts(v)}
-	if m.address != "" {
-		@ui.Part{Title: "Reach it"}.With() {
-			@ui.Facts{{Name: "Address", Is: ui.Mono(m.address)}, {Name: "Sign in", Is: signInLine(m)}}
-			<p class="quiet">Its first start takes a minute or two.</p>
-		}
-	}
-	@ui.Part{Title: "Work", Under: m.under()}.With() {
-		<div
-			if m.runs() {
-				data-live="3"
-			}
-		>
-			@m.steps()
+		<div class="send">
+			@ui.Button{Word: "Make " + o.name, Look: ui.Main, Post: v.makeIt(o)}
+			@ui.Button{Word: "Change something", Post: v.changeIt()}
 		</div>
-		if m.Status == "failed" {
-			<p>{ m.after() }</p>
-		}
-		if m.runs() {
-			<p><a href={ v.here() }>Look again</a></p>
-		}
 	}
 }
 
-func (m making) under() string {
-	if m.runs() {
-		return "It goes on, also when you leave this page."
+// madePage follows a machine that is copied from an image. All of it is read again
+// while that goes on, because in the end all of it is another page.
+templ madePage(v *visit, m making) {
+	<div
+		if m.runs() {
+			data-live="3"
+		}
+	>
+		@ui.Head{Title: m.heading(), Back: toMachines, Under: []templ.Component{ui.Text("Number " + strconv.Itoa(m.Number))}, Acts: m.acts(v)}
+		if m.Status == "failed" {
+			@ui.Note{Kind: ui.Wrong, Title: m.why(), Text: m.after()}
+		}
+		if m.address != "" {
+			if m.Config.CloudInit != nil {
+				@ui.Part{Title: "Reach it", Under: "The first start takes a minute or two."}.With() {
+					@ui.Facts{{Name: "Address", Is: ui.Mono(m.address)}, {Name: "Sign in", Is: signInLine(m)}}
+				}
+			} else {
+				@ui.Part{Title: "Install it", Under: "Start it, and open its screen."}.With() {
+					@ui.Facts{{Name: "Address", Is: ui.Text(m.address + ". Type it in while you install the system.")}}
+				}
+			}
+		}
+		@workPart(v, m).With() {
+			@m.steps()
+		}
+	</div>
+}
+
+func workPart(v *visit, m making) ui.Part {
+	if !m.runs() {
+		return ui.Part{Title: "Work"}
 	}
-	return ""
+	return ui.Part{Title: "Work", Under: "It goes on, also when you leave this page.", Acts: []ui.Button{{Word: "Look again", To: v.here()}}}
 }
 
 func (m making) acts(v *visit) []ui.Button {

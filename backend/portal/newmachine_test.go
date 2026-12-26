@@ -96,7 +96,7 @@ func TestNewMachine(t *testing.T) {
 
 	s.Run("from an image", func(s *portaltest.Stage) {
 		admin := s.As(portaltest.Admin)
-		page := admin.Open(newMachine).Is(200).Has("New machine", "In Production", "Shop system", "3 cores, 3 GiB", "Ubuntu 26.04 LTS", "More images",
+		page := admin.Open(newMachine).Is(200).Has("New machine", "In Production, from an image", "Shop system", "3 cores, 3 GiB", "Ubuntu 26.04 LTS", "More images",
 			"28 cores, 60 GiB of memory, 3.9 TiB of storage and 18 machines are left", "Front", "10.20.0.0/24").
 			Lacks("Only on Far", "Given to nobody", "Hidden", "Without an image", "pve1")
 		if f := page.Form("Review it"); f.Get("image") != "custom-shop" || f.Get("size") != "recommended" || f.Get("network") != "front" {
@@ -106,7 +106,7 @@ func TestNewMachine(t *testing.T) {
 		// What cannot be right is said at its field, and the rest stays as typed. A
 		// private key does not come back.
 		page = page.Press("Review it", "image", "custom-shop", "name", "web 02", "size", "own", "cores", "0", "memory", "much", "disk", "-1", "user", "Ann Example", "keys", annsKey+"\nnonsense").
-			Is(422).Has("Shop system", "This cannot be a name", "A whole number from 1 to 128", "In GiB, such as 4 or 0.5", "A whole number of GiB", "Small letters", "Line 2 is no public key").
+			Is(422).Has("Shop system", "This cannot be the name of a machine.", "A whole number from 1 to 128", "In GiB, such as 4 or 0.5", "A whole number of GiB", "Small letters", "Line 2 is no public key").
 			Lacks("Make web 02")
 		if f := page.Form("Review it"); f.Get("image") != "custom-shop" || f.Get("name") != "web 02" || f.Get("size") != "own" || f.Get("keys") != annsKey+"\nnonsense" {
 			s.Errorf("what was typed is gone: %v", f)
@@ -118,7 +118,7 @@ func TestNewMachine(t *testing.T) {
 		// The second page says all of it, but no host and no password.
 		page = page.Press("Review it", "keys", "\r\n"+annsKey+"\r\n", "password", "correct horse").Is(200).
 			Has("Make web-02?", "Shop system", "3 cores", "3 GiB", "30 GiB", "Front", "10.20.0.0/24", "a free address", annsPrint, "ann@laptop", "Set. It is not shown again.", "It starts when it is ready",
-				"7 of 32 cores", "7 of 64 GiB", "3 of 20").
+				"7 of 32 cores", "7 of 64 GiB", "70 GiB of 4 TiB", "3 of 20").
 			Lacks("pve1", "correct horse", "disks")
 		if s.Lab.Changes(); s.Count(`SELECT count(*) FROM deployments`) != 0 {
 			s.Error("the second page made something")
@@ -186,7 +186,7 @@ func TestNewMachine(t *testing.T) {
 		allowsBlank(s, true)
 		page := admin.Open(newMachine).Follow("Without an image").Is(200).Has("debian.iso", "None", "Windows").Lacks("custom-beta-secret", "SSH", "pve1")
 		page = page.Press("Review it", "name", "empty-01", "disc", "files:iso/debian.iso").Is(200).
-			Has("Make empty-01?", "2 cores", "4 GiB", "32 GiB", "debian.iso", "Front", "It starts from the disc").Lacks("pve1")
+			Has("Make empty-01?", "2 cores", "4 GiB", "32 GiB", "debian.iso", "Front. A free address of 10.20.0.0/24 is reserved, and you see it next.", "It starts from the disc").Lacks("pve1")
 		// The provider decides, also between the two pages.
 		allowsBlank(s, false)
 		page.Press("Make empty-01").Is(403).Has("This vDC does not allow blank VMs")
@@ -241,7 +241,7 @@ func TestNewMachine(t *testing.T) {
 
 		disc := page.Press("Review it", "image", "custom-setup", "name", "by-hand", "storage", "disks").Is(200).
 			Has("Make by-hand?", "Setup disc", "Address", "/24, with the gateway 10.20.0.1", "Type them in", "It stays off").Lacks("SSH keys", "User")
-		ready(s, disc.Press("Make by-hand")).Has("by-hand is ready", "10.20.0.").Lacks("ssh ")
+		ready(s, disc.Press("Make by-hand")).Has("by-hand is ready", "10.20.0.", "Type it in while you install the system.").Lacks("ssh ", "Sign in", "first start")
 		config(s, next, map[string]string{"ide2": "files:iso/setup.iso", "bios": "ovmf", "sata0": "disks:", "net0": "e1000e"})
 		if g := s.Lab.Guest(next); g.Status != "stopped" {
 			s.Errorf("the machine is %+v", g)
@@ -262,7 +262,7 @@ func TestNewMachine(t *testing.T) {
 		page := admin.Open(newMachine).Press("Review it", "image", "custom-shop", "name", "large", "size", "own", "cores", "40", "memory", "8", "keys", annsKey).
 			Is(200).Has("This is more than you have left", "cores")
 		before := s.Lab.Numbers()
-		page = page.Press("Make large").Is(409).Has("Make large?", "This is more than you may have.", "VCPUs", "ask the provider for more").Lacks("more than you have left")
+		page = page.Press("Make large").Is(409).Has("Make large?", "This is more than you may have. Processors: 13 of 32 are used, and this takes 40 more. Take less, or ask the provider for more.").Lacks("more than you have left")
 		if !slices.Equal(s.Lab.Numbers(), before) {
 			s.Errorf("a machine was made: %v", s.Lab.Numbers())
 		}
@@ -310,7 +310,7 @@ func TestNewMachine(t *testing.T) {
 		admin := s.As(portaltest.Admin)
 		page := admin.Open(newMachine).Press("Review it", "image", "custom-shop", "name", "full", "keys", annsKey).Is(200)
 		making.trouble.Store(&lab.Trouble{Exit: "no space left on pve1"})
-		page = ready(s, page.Press("Make full")).Has("full was not finished", "Failed", "Make the machine", "No space left", "whether number 110 is there").Lacks("pve1", "is ready")
+		page = ready(s, page.Press("Make full")).Has("full was not finished", "Failed", "Make the machine", "No space left on (host).", "whether number 110 is there").Lacks("pve1", "is ready")
 		making.trouble.Store(nil)
 		page.Follow("Make another one").At(newMachine).Is(200)
 	})
@@ -330,6 +330,7 @@ func TestNewMachine(t *testing.T) {
 		admin := s.As(portaltest.Admin)
 		admin.Open(newMachine + "/beta/image").Is(404)
 		admin.Open(newMachine + "/production/nonsense").Is(404)
+		admin.Post(newMachine+"/production/nonsense", "tenant", "acme", "image", "custom-shop", "name", "x", "size", "recommended", "network", "front", "keys", annsKey).Is(404)
 		s.As(portaltest.Owner).Open(newMachine).At("/portal")
 
 		// What belongs to others cannot be named either.
@@ -340,7 +341,20 @@ func TestNewMachine(t *testing.T) {
 			admin.Post(newMachine+"/production/image", form...).Is(422).Has("not there any more").Lacks("Make x?")
 		}
 		admin.Post(fromBlank, "tenant", "acme", "name", "x", "size", "small", "disk", "8", "network", "front", "disc", "files:iso/custom-beta-secret.iso").Is(422).Has("not there any more")
-		s.As(portaltest.Neighbor).Open(newMachine).Is(200).Has("In Secret plans", "Hidden", "10.20.2.0/24").Lacks("Production", "10.20.0.0")
+		s.As(portaltest.Neighbor).Open(newMachine).Is(200).Has("In Secret plans,", "Hidden", "10.20.2.0/24").Lacks("Production", "10.20.0.0")
+
+		// A role of one's own that makes machines and does not start them, only on the
+		// connection.
+		s.Exec(`INSERT INTO rbac_roles (id, name, created_at, updated_at) VALUES ('maker', 'Maker', now(), now())`,
+			`INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT 'maker', id FROM rbac_permissions WHERE name = 'vm.create'`)
+		s.Person("maker", "acme", "role_tenant_viewer")
+		s.Give("maker", "acme", "maker", "connection", "lab")
+		next := s.Lab.Next()
+		off := s.As("maker").Open(newMachine).Press("Review it", "image", "custom-shop", "name", "off", "keys", annsKey).Is(200).Has("It stays off, because your role does not let you start it.")
+		ready(s, off.Press("Make off")).Has("off is ready")
+		if g := s.Lab.Guest(next); g == nil || g.Status != "stopped" {
+			s.Errorf("the machine is %+v", g)
+		}
 
 		// Another tab may open another virtual datacenter meanwhile.
 		page := admin.Open(newMachine)

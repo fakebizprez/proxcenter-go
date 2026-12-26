@@ -54,8 +54,11 @@ func (d vdc) limits() ui.Limits {
 		if most != nil && *most >= tib || most == nil && mb >= tib {
 			unit, word = tib, " TiB"
 		}
-		if most == nil {
+		switch {
+		case most == nil:
 			return figure(mb/unit) + word, ""
+		case mb > 0 && mb < unit: // not "0 of 4 TiB"
+			return sizeWord(mb), figure(*most/unit) + word
 		}
 		return figure(mb / unit), figure(*most/unit) + word
 	}

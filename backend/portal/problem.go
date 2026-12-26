@@ -1,6 +1,7 @@
 package portal
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -161,7 +162,7 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 		no.kind = asPage
 		no.say, no.link = "This is gone, or it is not yours.", v.back()
 	case len(said.Violations) > 0:
-		no.say, no.do = "This is more than you may have.", strings.Join(sentences(said.Violations), " ")+" Take less, or ask the provider for more."
+		no.say, no.do = "This is more than you may have.", strings.Join(limitWords(said.Violations), " ")+" Take less, or ask the provider for more."
 	case said.Seen != "" && a.Status == http.StatusConflict:
 		no.kind, no.sure, no.seen = asQuestion, true, said.Seen
 		for _, line := range said.Changes {
@@ -306,6 +307,37 @@ func sentence(text string) string {
 		runes = append(runes, '.')
 	}
 	return string(runes)
+}
+
+// overLimit is what the routes say about each limit that is too small.
+var overLimit = regexp.MustCompile(`^(vCPUs|RAM|Storage|VMs|Storage policy "(.+)" \([^()]*\)): ([0-9.]+)( GB| MB)?/([0-9.]+)( GB| MB)? used, (?:\+([0-9.]+)( GB| MB)? requested|cannot create)`)
+
+// limitWords puts them as the rest of the portal does: 60 of 64 GiB. What it does
+// not know stays as it is.
+func limitWords(all []string) (out []string) {
+	number := func(text string) string { return strings.TrimSuffix(text, ".0") }
+	unit := func(text string) string { return strings.Replace(text, "B", "iB", 1) }
+	for _, text := range all {
+		m := overLimit.FindStringSubmatch(text)
+		if m == nil {
+			out = append(out, sentence(text))
+			continue
+		}
+		what := map[string]string{"vCPUs": "Processors", "RAM": "Memory", "VMs": "Machines"}[m[1]]
+		if m[2] != "" {
+			what = "Storage “" + m[2] + "”"
+		}
+		used := number(m[3])
+		if m[4] != m[6] {
+			used += unit(m[4])
+		}
+		line := cmp.Or(what, m[1]) + ": " + used + " of " + number(m[5]) + unit(m[6]) + " are used"
+		if m[7] != "" {
+			line += ", and this takes " + number(m[7]) + unit(m[8]) + " more"
+		}
+		out = append(out, line+".")
+	}
+	return out
 }
 
 func sentences(all []string) (out []string) {
