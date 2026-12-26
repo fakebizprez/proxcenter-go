@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -130,6 +131,56 @@ func TestAllowed(t *testing.T) {
 		if _, err := f.choose(a); said(err) != "409 NOT_OFFERED" {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+}
+
+// A program that asks a person before a change reads in words who a choice lets in. An id
+// says nothing to them. Reading it changes nothing, and needs the right to change.
+func TestChoiceInWords(t *testing.T) {
+	s := serving(t)
+	s.member("vic", "acme", mayView)
+	s.network("n1", "shop", "10.1.0.0/24")
+	s.network("bare", "shop", "")
+	s.network("theirs", "other", "10.2.0.0/24")
+	s.publicAddress("a1", "shop", "203.0.113.10", "NULL")
+	s.publicAddress("a2", "other", "203.0.113.11", "NULL")
+	apitest.Exec(t, s.k, `UPDATE vdc_vnets SET display_name = 'web' WHERE id = 'n1'`)
+	id := s.created()
+	runs := s.count(`SELECT count(*) FROM k8s_runs`)
+	for _, path := range []string{mine, mine + "/" + id} {
+		look := func(user, choice string) (int, obj) {
+			t.Helper()
+			return s.ask(user, "GET", path+"?allowed="+url.QueryEscape(choice), nil)
+		}
+		for choice, want := range map[string]string{
+			`{"addresses":["a1"],"networks":["n1"],"shared":true}`: "[the public address 203.0.113.10 the network web (10.1.0.0/24) every machine behind a shared address of the provider, also those of other tenants]",
+			`{"addresses":[],"networks":["n1"],"shared":false}`:    "[the network web (10.1.0.0/24)]",
+			`{}`: "[nobody]",
+		} {
+			if status, out := look("ann", choice); status != http.StatusOK || fmt.Sprint(out["data"].(obj)["letsIn"]) != want {
+				t.Errorf("%s %s: %d %v, want %s", path, choice, status, out, want)
+			}
+		}
+		// What the order itself would be refused for.
+		for choice, want := range map[string]int{
+			`{"networks":["theirs"]}`: http.StatusNotFound, `{"networks":["none"]}`: http.StatusNotFound, `{"networks":["bare"]}`: http.StatusNotFound,
+			`{"addresses":["a2"]}`: http.StatusNotFound, `{"addresses":["none"]}`: http.StatusNotFound,
+			`{"network":["n1"]}`: http.StatusBadRequest, `[]`: http.StatusBadRequest, ``: http.StatusBadRequest,
+		} {
+			if status, out := look("ann", choice); status != want || strings.Contains(fmt.Sprint(out), "10.2.0.0") {
+				t.Errorf("%s %s: %d %v, want %d", path, choice, status, out, want)
+			}
+		}
+		if status, out := look("vic", `{"networks":["n1"]}`); status != http.StatusForbidden {
+			t.Errorf("%s for somebody who only looks: %d %v", path, status, out)
+		}
+		status, out := s.ask("vic", "GET", path, nil)
+		if _, there := out["data"].(obj)["letsIn"]; status != http.StatusOK || there {
+			t.Errorf("%s without a choice: %d %v", path, status, out)
+		}
+	}
+	if d := s.row(id); !d.Allowed.empty() || s.count(`SELECT count(*) FROM k8s_runs`) != runs {
+		t.Errorf("reading changed %+v", d.Allowed)
 	}
 }
 

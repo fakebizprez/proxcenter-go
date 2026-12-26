@@ -6,10 +6,13 @@ import (
 	"net/http"
 	"net/netip"
 	"slices"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 	"github.com/fakebizprez/proxcenter-go/backend/vdcnet"
 )
 
@@ -79,6 +82,56 @@ const (
 	widest   = 20      // the shortest prefix of a network
 	mostHeld = 1 << 14 // addresses, for all databases of a virtual datacenter
 )
+
+// inWords says who a choice lets in, for a person who is asked before a change. An id says
+// nothing to them. Whether the platform takes the choice is for the order itself.
+func (a allowed) inWords(ctx context.Context, k *api.Kit, vdc string) ([]string, error) {
+	n, err := namesFor(ctx, k, vdc, []*database{{Allowed: a}})
+	if err != nil {
+		return nil, err
+	}
+	out := []string{}
+	for _, id := range a.Addresses {
+		if !n.addresses[id].IsValid() {
+			return nil, errNoAddress
+		}
+		out = append(out, "the public address "+n.addresses[id].String())
+	}
+	for _, id := range a.Networks {
+		one := n.networks[id]
+		if one.CIDR == "" {
+			return nil, errNoNetwork
+		}
+		out = append(out, "the network "+one.Name+" ("+one.CIDR+")")
+	}
+	if a.Shared {
+		out = append(out, "every machine behind a shared address of the provider, also those of other tenants")
+	}
+	if len(out) == 0 {
+		out = append(out, "nobody")
+	}
+	return out, nil
+}
+
+// asked says in words who the choice in the query of a GET lets in, or nothing when there
+// is none. It needs the right to make that choice.
+func asked(c *api.Call, v vdc.Place) ([]string, error) {
+	q := c.R.URL.Query()
+	if !q.Has("allowed") {
+		return nil, nil
+	}
+	if _, err := vdc.May(c, manages, v.ID); err != nil {
+		return nil, err
+	}
+	var a allowed
+	if err := decode(strings.NewReader(q.Get("allowed")), &a); err != nil {
+		return nil, err
+	}
+	if err := a.check(); err != nil {
+		return nil, err
+	}
+	return a.inWords(c.Context(), c.Kit, v.ID)
+}
 
 func notOffered(what string) error {
 	return refuse(http.StatusConflict, "NOT_OFFERED", "Databases here cannot let in "+what, nil)

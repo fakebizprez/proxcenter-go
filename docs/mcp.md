@@ -90,7 +90,7 @@ These never get a tool, and a list in the code says why, also for those that are
 - What fetches from or sends to an address that the caller chooses: downloads to a storage, container images, charts, manifests. A text inside a guest could use an agent to carry data out.
 - Networks, storages and firewalls of nodes and clusters, and restores over a guest.
 - New DNS zones. A person shows that the domain is theirs, and enters its name servers at the registrar.
-- Removing the backups that a deleted database leaves. `delete_database` keeps them, also when it is called again.
+- Removing the backups that a deleted database leaves. `delete_database` keeps them, also when it is called again. It always takes the last backup first, and `create_database` never begins with one: a person does the rest.
 
 `TestEveryEntry` goes through the allowlist: each entry has a tool or a line on that list. So nobody forgets one. The lines are beside the tools of their area, as `without("why", "entry-id", …)`.
 
@@ -190,7 +190,7 @@ Sometimes only the route knows what a change does. Then the target is read toget
 
 With "Every change", a tool that is not dangerous asks with its name and arguments: Use change_guest on "web-01" (c1:qemu:pve1:101), with cores = 4. It names the guest when the scope of the tool also shows guests.
 
-The confirmation is signed with a key made from the same secret as the token hashes. It holds for five minutes, for one token, one tool, the same arguments, and the target as it was. For a guest that is the name and the digest of its configuration in Proxmox. What is only being made has no target yet, so its question is made of the arguments. That of `create_balancer` names the public address or the pool it comes from, the ports, the targets and the networks that may come in. That of `create_database` names who may connect. If anything of it differs, nothing runs, and the agent has to ask again. It works once, also with several servers: using it writes a row `mcp-confirm:…` into `scheduler_leases` before the route runs. It is used up whatever the route answers.
+The confirmation is signed with a key made from the same secret as the token hashes. It holds for five minutes, for one token, one tool, the same arguments, and the target as it was. For a guest that is the name and the digest of its configuration in Proxmox. What is only being made has no target yet, so its question is made of the arguments. That of `create_balancer` names the public address or the pool it comes from, the ports, the targets and the networks that may come in. That of `create_database` names who may connect. Networks and addresses have only ids there, so the route is asked who they are, and one that is not theirs is refused before anybody is asked. If anything of it differs, nothing runs, and the agent has to ask again. It works once, also with several servers: using it writes a row `mcp-confirm:…` into `scheduler_leases` before the route runs. It is used up whatever the route answers.
 
 The confirmation has two signatures, one of the call and one of the target. So a wrong one is refused before anything is read, and the agent hears whether the call was another one, it came too late, the target has changed or the confirmation was used.
 
@@ -258,7 +258,7 @@ The counts live in memory, as those of the API do. A tool keeps its place until 
 
 Each step starts with the test that fails. The first two belong to the groundwork that is built before all features. `backend/once`, `vdc.May` and the new permissions are built there too, so nothing below waits for another feature.
 
-**State:** steps 1 to 14 are built, and of step 15 the documents. The part in the app comes with the other pages of the app, which is stage 5 of `docs/self-service.md`. Until then the setting is changed through its route. Step 16 comes with each feature.
+**State:** steps 1 to 14 are built, and of step 15 the documents. The part in the app comes with the other pages of the app, which is stage 5 of `docs/self-service.md`. Until then the setting is changed through its route. Step 16 comes with each feature: costs, walls, DNS and databases have theirs.
 
 1. Groundwork: `TestOwnEntries` in `backend/apitoken`: the second lists with all our scopes, `add`, and `TestScopes` counting both. An entry with `otherPermissions` refuses a maker who lost that right. Node's three tests stay green, and the steps of `api-tokens` get their explained difference.
 2. Groundwork: `TestAskKeepsTheCaller` in `backend/api`: what `Kit.Ask` passes on, with the cookie and with a token, and never both. Two changes asked from one request leave two audit rows, with their mark. A crash, a reading whose `ctx` ends, and a change that goes on. The assistant then uses it, and its tests stay green. **Built**, with `TestAskGoesThroughEveryCheck` and `TestAskEnds` beside it.
@@ -275,4 +275,4 @@ Each step starts with the test that fails. The first two belong to the groundwor
 13. `TestTheSameRequestMakesOneGuest`: the answer to a clone is lost, and the same call with the same `request_id` gets the first answer, also with "Every change". Then `TestMakersTakeTheKey` for every tool that makes something.
 14. `TestEveryToolHasItsRoute` in `backend/server`: every row reaches a route that is registered, and is offered to a token with every scope. Each tool that reads is used once on stand-ins, so that its list is where the row says. `TestChangesReachProxmox` in `backend/mcp` does it for those that change something.
 15. The part "AI agents" in the app, with a test on `desktop/servertest`. Then `docs/routes.md`.
-16. For each new feature, once its routes are there: its two files. `TestOwnEntries` checks its entries by itself, and its rows get their tests in `TestRows`. `TestQuestionsAboutAChange` for a target that is read together with the change. `TestWallTools` with `TestWallsSayWhatWakes`, and `TestDNSTools`.
+16. For each new feature, once its routes are there: its two files. `TestOwnEntries` checks its entries by itself, and its rows get their tests in `TestRows`. `TestQuestionsAboutAChange` for a target that is read together with the change. `TestWallTools` with `TestWallsSayWhatWakes`, `TestDNSTools`, and `TestDatabaseTools`.

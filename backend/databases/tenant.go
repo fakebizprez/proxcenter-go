@@ -71,6 +71,10 @@ func changes(action string, do func(*api.Call, vdc.Place) (*database, error)) fu
 }
 
 func listDatabases(c *api.Call, v vdc.Place) error {
+	lets, err := asked(c, v)
+	if err != nil {
+		return err
+	}
 	of, err := offers(c.Context(), c.Kit, v.ID)
 	if err != nil {
 		return err
@@ -83,7 +87,11 @@ func listDatabases(c *api.Call, v vdc.Place) error {
 	if err != nil {
 		return err
 	}
-	return c.JSON(http.StatusOK, data{map[string]any{"offers": of, "databases": shown}})
+	return c.JSON(http.StatusOK, data{struct {
+		Offers    []offer  `json:"offers"`
+		Databases []view   `json:"databases"`
+		LetsIn    []string `json:"letsIn,omitempty"`
+	}{of, shown, lets}})
 }
 
 // showDatabase answers with a database, and returns it.
@@ -112,8 +120,22 @@ func (w in) show(c *api.Call, status int, id string) (*database, error) {
 }
 
 func getDatabase(c *api.Call, v vdc.Place) error {
-	_, err := showDatabase(c, http.StatusOK, inVDC(v.ID), c.Param("database"))
-	return err
+	lets, err := asked(c, v)
+	if err != nil {
+		return err
+	}
+	d, err := inVDC(v.ID).one(c.Context(), c.DB, c.Param("database"), "")
+	if err != nil {
+		return err
+	}
+	shown, err := views(c.Context(), c.Kit, v.ID, []*database{d})
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, data{struct {
+		view
+		LetsIn []string `json:"letsIn,omitempty"`
+	}{shown[0], lets}})
 }
 
 func continueWork(c *api.Call, v vdc.Place) (*database, error) {
