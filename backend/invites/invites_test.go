@@ -256,6 +256,29 @@ func TestInviteTellsNothing(t *testing.T) {
 	}
 }
 
+// The open ones come first, so that none of them is cut off.
+func TestLongList(t *testing.T) {
+	o, k := stage(t)
+	list := func() (all []invite, truncated bool) {
+		t.Helper()
+		got := as(t, k, "boss", "acme", o.list, "")
+		if err := json.Unmarshal(got.Data, &all); err != nil {
+			t.Fatal(err)
+		}
+		return all, strings.HasSuffix(strings.TrimSpace(got.raw), `"truncated":true}`)
+	}
+	add := `INSERT INTO invites (id, tenant_id, email, role_id, role_name, role_print, scope_type, inviter_id, inviter_email, inviter_tenant, created_at, expires_at, ended_at, outcome)
+		SELECT 'i' || n, 'acme', n || '@example.test', 'starter', 'Starter', '', 'inherit', 'boss', 'boss@example.test', 'acme', `
+	apitest.Exec(t, k, add+`'2026-01-01', '2100-01-01', '2026-01-02', 'revoked' FROM generate_series(1, 999) n`, add+`'2025-01-01', '2100-01-01', NULL, NULL FROM generate_series(1000, 1000) n`)
+	if all, truncated := list(); len(all) != 1000 || truncated || all[0].State != "open" {
+		t.Errorf("%d of 1000, truncated %v, the first is %s", len(all), truncated, all[0].State)
+	}
+	apitest.Exec(t, k, add+`'2026-01-01', '2100-01-01', '2026-01-02', 'revoked' FROM generate_series(1001, 1201) n`)
+	if all, truncated := list(); len(all) != 1000 || !truncated || all[0].State != "open" || all[1].State != "revoked" {
+		t.Errorf("%d of 1201, truncated %v, the first is %s", len(all), truncated, all[0].State)
+	}
+}
+
 func TestListAndRevoke(t *testing.T) {
 	o, k := stage(t)
 	make := func(user, tenant, body string) string {

@@ -138,3 +138,25 @@ func TestChangeOwnPassword(t *testing.T) {
 		}
 	}
 }
+
+// An administrator sets another password while somebody changes their own.
+func TestPasswordChangesDuringChange(t *testing.T) {
+	k, own := ownStage(t)
+	Register(k)
+	apitest.Exec(t, k, `UPDATE users SET password = '`+HashPassword("first password")+`' WHERE id = 'ann'`)
+	here := apitest.SignIn(t, k, "ann")
+	w := httptest.NewRecorder()
+	_ = apitest.Behind(t, k, []string{`UPDATE users SET password = 'by root' WHERE id = 'ann'`}, func() error {
+		r := httptest.NewRequest("POST", "/api/v1/auth/password", strings.NewReader(`{"password":"first password","new":"second password"}`))
+		r.Header.Set("Content-Type", "application/json")
+		r.AddCookie(here)
+		k.Answer(w, r)
+		return nil
+	})
+	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "PASSWORD_CHANGED") {
+		t.Errorf("%d %s", w.Code, w.Body)
+	}
+	if got := hashOfUser(t, k, "ann"); got != "by root" || own("ann") {
+		t.Errorf("the password of the administrator is gone: %s, her own %v", got, own("ann"))
+	}
+}

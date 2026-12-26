@@ -128,6 +128,19 @@ func TestResetRefuses(t *testing.T) {
 	}
 	noMore(t, letters)
 
+	// The rows about one link have an end.
+	apitest.Exec(t, k, `UPDATE users SET password = '`+signin.HashPassword(goodPassword)+`' WHERE id = 'carl'`)
+	dead := linkFor(t, o, k, letters, "carl")
+	apitest.Exec(t, k, `UPDATE users SET password = 'another' WHERE id = 'carl'`, `DELETE FROM audit_logs`)
+	for range mostRefusals + 10 {
+		if got := resets(t, o, k, dead, newPassword); got.status != unknown.status || got.raw != unknown.raw {
+			t.Fatalf("a dead link: %d %s", got.status, got.raw)
+		}
+	}
+	if n := one[int](t, k, `SELECT count(*) FROM audit_logs`); n != mostRefusals {
+		t.Errorf("%d rows about one dead link", n)
+	}
+
 	// Wrong tokens count together with those of invitations.
 	o.guesses.by = nil
 	for range mostGuesses {

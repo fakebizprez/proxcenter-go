@@ -5,9 +5,11 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/signin"
 )
 
 // The answer tells nothing. The reason is where whoever may know it finds it.
@@ -94,6 +96,29 @@ func TestAcceptRefuses(t *testing.T) {
 	}
 	if n := one[int](t, k, `SELECT count(*) FROM audit_logs`); n != mostRefusals {
 		t.Errorf("%d rows about one invitation", n)
+	}
+}
+
+// The password is hashed before anybody looks for an account. Otherwise a quick
+// refusal would tell that there is one: it takes a tenth of the time. Other work
+// on the computer makes both slower, so they take turns and the quickest of each
+// count.
+func TestAcceptTakesItsTime(t *testing.T) {
+	o, k := stage(t)
+	token, _ := invited(t, o, k, "boss", "acme", `{"email":"carl@example.test","role":"role_tenant_viewer"}`)
+	hash, answer := time.Hour, time.Hour
+	for range 10 {
+		start := time.Now()
+		signin.HashPassword(goodPassword)
+		hash = min(hash, time.Since(start))
+		start = time.Now()
+		if got := accept(t, o, k, token, "Eve", goodPassword); got.status != 404 {
+			t.Fatalf("%d %s", got.status, got.raw)
+		}
+		answer = min(answer, time.Since(start))
+	}
+	if answer < hash/2 {
+		t.Errorf("the answer about an address that has an account takes %v, and a hash alone %v", answer, hash)
 	}
 }
 
