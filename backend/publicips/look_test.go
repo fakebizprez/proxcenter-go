@@ -98,6 +98,9 @@ func TestLookFindsForeign(t *testing.T) {
 				if !strings.HasPrefix(got, all+", (") || !trouble.Away && trouble.Status != 0 && names != "gave no answer" && !strings.Contains(got, names) {
 					t.Errorf("%s with %+v: %s", path, trouble, got)
 				}
+				if strings.Contains(got, "{") {
+					t.Errorf("%s with %+v is not in plain words: %s", path, trouble, got)
+				}
 				if at := one[time.Time](s, `SELECT looked_at FROM public_ip_pools`); !at.Equal(before) {
 					t.Errorf("%s: a look that failed counts", path)
 				}
