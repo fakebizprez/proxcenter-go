@@ -130,7 +130,7 @@ func problems(ctx context.Context, k *api.Kit) ([]problem, error) {
 	add(cards.Priced && cards.Currency != v.settings.Currency, "CARDS_IN_ANOTHER_CURRENCY",
 		fmt.Sprintf("The prices of graphics cards are in %s and the others in %s. Tenants see the hours of cards and not what they cost.", cards.Currency, v.settings.Currency))
 	add(!sampling.Enabled, "NOT_MEASURED", "The usage of virtual datacenters is not being measured, so nothing new is counted.")
-	const short = "%s is kept for %d days. No month can be closed with less than %d, so a new price would change months that are over."
+	const short = "%s is kept for %d days. No month can be closed with less than %d, so a new price would change months that are over. What was deleted stays away: a month closes only when all of it was kept."
 	add(sampling.RetentionDays < leastDays, "HISTORY_TOO_SHORT", fmt.Sprintf(short, "The usage history", sampling.RetentionDays, leastDays))
 	add(cards.Days < leastDays, "CARD_HISTORY_TOO_SHORT", fmt.Sprintf(short, "The usage of graphics cards", cards.Days, leastDays))
 	return out, nil

@@ -27,8 +27,13 @@ const (
 	leastDays = 35
 )
 
-// history says for how many days what is priced here is kept.
-type history struct{ usage, cards int }
+// history says for how many days what is priced here is kept, and from when on
+// nothing of it was deleted yet. That goes back only as far as the shortest time that
+// was ever set.
+type history struct {
+	usage, cards int
+	whole        time.Time
+}
 
 func loadHistory(ctx context.Context, k *api.Kit) (history, error) {
 	s, err := vdc.LoadSampling(ctx, k.DB)
@@ -36,12 +41,30 @@ func loadHistory(ctx context.Context, k *api.Kit) (history, error) {
 		return history{}, err
 	}
 	cards, err := gpu.StateOf(ctx, k, clock())
-	return history{s.RetentionDays, cards.Days}, err
+	if err != nil {
+		return history{}, err
+	}
+	whole, err := vdc.WholeSince(ctx, k.DB)
+	return history{s.RetentionDays, cards.Days, whole}, err
 }
 
-// oldest is the time from which nothing was deleted yet.
+// oldest is the time from which nothing was deleted yet, and nothing is about to be.
 func (h history) oldest(now time.Time) time.Time {
-	return now.UTC().AddDate(0, 0, -min(h.usage, h.cards))
+	if kept := now.UTC().AddDate(0, 0, -min(h.usage, h.cards)); kept.After(h.whole) {
+		return kept
+	}
+	return h.whole
+}
+
+// isWhole reports whether everything that was counted in a month is still there. Ask
+// it after the month was worked out, because a part can be deleted meanwhile.
+func isWhole(ctx context.Context, k *api.Kit, month string, now time.Time) (bool, error) {
+	h, err := loadHistory(ctx, k)
+	if err != nil {
+		return false, err
+	}
+	from, err := time.Parse(monthOf, month)
+	return err == nil && !from.Before(h.oldest(now)), err
 }
 
 // closedMonth reads a month that is closed, or returns false.
@@ -70,9 +93,8 @@ func statementOf(ctx context.Context, k *api.Kit, p vdc.Place, month string) (st
 	if s, err = workOut(ctx, k, p.ID, month); err != nil {
 		return s, err
 	}
-	h, err := loadHistory(ctx, k)
-	from, _ := time.Parse(monthOf, month)
-	s.incomplete = from.Before(h.oldest(clock()))
+	whole, err := isWhole(ctx, k, month, clock())
+	s.incomplete = !whole
 	return s, err
 }
 
@@ -134,7 +156,7 @@ func closeMonths(ctx context.Context, k *api.Kit, take func(context.Context) (bo
 	}
 	first := h.oldest(now)
 	if month := monthStart(first); month.Before(first) {
-		first = month.AddDate(0, 1, 0)
+		first = month.AddDate(0, 1, 0) // of the one before, a part is gone
 	}
 	last := monthStart(now.UTC().Add(-closeAfter)).AddDate(0, -1, 0)
 	rows, err := k.DB.Query(ctx, closable, first, last)
@@ -175,6 +197,9 @@ func closeMonth(ctx context.Context, k *api.Kit, id, month string, now time.Time
 	if err != nil || s.total == nil {
 		return err
 	}
+	if whole, err := isWhole(ctx, k, month, now); err != nil || !whole {
+		return err
+	}
 	if _, err := k.DB.Exec(ctx, `INSERT INTO cost_months (vdc_id, month, tenant_id, vdc_name, currency, total, lines, closed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (vdc_id, month) DO NOTHING`,
 		id, month, p.Tenant, p.Name, s.currency, s.total, s.entries, now.UTC()); err != nil {
 		return fmt.Errorf("store a closed month: %w", err)
@@ -209,8 +234,7 @@ func rework(c *api.Call) error {
 		return err
 	}
 	ctx, tenant, month := c.Context(), c.Param("tenantId"), c.Param("month")
-	from, err := time.Parse(monthOf, month)
-	if err != nil || !isMonth(month) {
+	if !isMonth(month) {
 		return bad("month must be YYYY-MM")
 	}
 	rows, err := c.DB.Query(ctx, `SELECT vdc_id, vdc_name FROM cost_months WHERE tenant_id = $1 AND month = $2 ORDER BY vdc_name, vdc_id`, tenant, month)
@@ -241,13 +265,6 @@ func rework(c *api.Call) error {
 		return api.Refuse(http.StatusNotFound, "This month is not closed for this tenant")
 	}
 	gone := &api.Refusal{Status: http.StatusConflict, Body: map[string]any{"error": "A part of the usage history of this month was deleted, so the result would be too small", "code": "HISTORY_NOT_WHOLE"}}
-	h, err := loadHistory(ctx, c.Kit)
-	if err != nil {
-		return err
-	}
-	if from.Before(h.oldest(clock())) {
-		return gone
-	}
 	for i := range all {
 		o := &all[i]
 		was, _, err := closedMonth(ctx, c.DB, vdc.Place{ID: o.VDC, Tenant: tenant}, month)
@@ -262,6 +279,11 @@ func rework(c *api.Call) error {
 			return gone
 		}
 		o.Before, o.After, o.lines = amount{was.total, was.currency}, amount{is.total, is.currency}, is.entries
+	}
+	if whole, err := isWhole(ctx, c.Kit, month, clock()); err != nil {
+		return err
+	} else if !whole {
+		return gone
 	}
 	if err := c.Tx(func(tx pgx.Tx) error {
 		for _, o := range all {

@@ -3,7 +3,6 @@ package showback
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
@@ -53,8 +52,6 @@ func forget(ctx context.Context, k *api.Kit, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	if _, err := k.DB.Exec(ctx, `DELETE FROM meter_hours WHERE hour < $1`, now.UTC().AddDate(0, 0, -s.RetentionDays)); err != nil {
-		return fmt.Errorf("delete old hours of the meters: %w", err)
-	}
-	return nil
+	_, err = vdc.Purge(ctx, k.DB, "meter_hours", "hour", now.UTC().AddDate(0, 0, -s.RetentionDays), 0)
+	return err
 }

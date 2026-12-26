@@ -3,6 +3,7 @@ package showback
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
 
 // hourlyPass lets the job do what it does once an hour, at a moment.
@@ -158,6 +160,68 @@ func TestMonthStaysOpen(t *testing.T) {
 	apitest.Exec(t, k, `DELETE FROM cost_months`, `UPDATE tenant_cost_settings SET shown = false`)
 	keep("gpu.billing", 400)
 	stays("while costs are not shown")
+}
+
+// A provider who is told that the history is too short keeps it for longer. What was
+// deleted until then does not come back, so a month without it never closes.
+func TestMonthWithoutItsBeginningStaysOpen(t *testing.T) {
+	k := stage(t)
+	var a addresses
+	Measure(k, a.meter())
+	november := day(1).AddDate(0, -1, 0)
+	usage(t, k, "v1", november, day(5), 1, 0, 0, 0, `{}`)
+	show(t, k, "acme", "2026-11")
+	ask(t, k, "root", "PUT", "admin/showback/settings", `{"rates": {"vcpuHour": 0.01}}`, 200)
+	keep := func(days int) {
+		t.Helper()
+		apitest.Exec(t, k, fmt.Sprintf(`INSERT INTO settings (key, tenant_id, value) VALUES ('vdc.usageHistory', 'default', '{"retentionDays": %d}') ON CONFLICT (key, tenant_id) DO UPDATE SET value = excluded.value`, days))
+	}
+	purge := func(table, column string, before time.Time, want int64) {
+		t.Helper()
+		if n, err := vdc.Purge(t.Context(), k.DB, table, column, before, 0); err != nil || n != want {
+			t.Errorf("%d rows of %s were deleted, want %d (%v)", n, table, want, err)
+		}
+	}
+	open := func(what string, now time.Time) {
+		t.Helper()
+		hourlyPass(t, k, now)
+		if got := costsOf(t, k, "ann", "v1", "2026-11"); closedMonths(t, k) != "" || got.Closed || !got.Incomplete {
+			t.Errorf("%s: closed %v, incomplete %v, and %q", what, got.Closed, got.Incomplete, closedMonths(t, k))
+		}
+	}
+	keep(30)
+	purge("vdc_usage_history", "sampled_at", today.AddDate(0, 0, -30), 17*24+10)
+	open("kept for 30 days", today)
+	keep(400)
+	open("kept for longer afterwards", today)
+	open("a day later", today.AddDate(0, 0, 1))
+	// It can be deleted while the job works through many vDCs, so each one looks again.
+	if err := closeMonth(t.Context(), k, "v1", "2026-11", today); err != nil || closedMonths(t, k) != "" {
+		t.Errorf("deleted while the job worked: %v, and %s", err, closedMonths(t, k))
+	}
+	// Nothing is deleted with that, so the mark stays where it is.
+	purge("vdc_usage_history", "sampled_at", today.AddDate(0, 0, -400), 0)
+	if got := one[string](t, k, `SELECT string_agg(history || ' ' || to_char(until, 'YYYY-MM-DD HH24:MI'), ', ') FROM history_deleted`); got != "vdc_usage_history 2026-11-18 09:45" {
+		t.Errorf("what was deleted: %s", got)
+	}
+	ask(t, k, "root", "POST", tenants+"/acme/months/2026-11/rework", "", 404)
+
+	// The next month is whole again.
+	usage(t, k, "v1", day(5), day(32), 1, 0, 0, 0, `{}`)
+	hourlyPass(t, k, day(32).Add(4*24*time.Hour))
+	if got := closedMonths(t, k); got != "v1 2026-12 acme Shop EUR 7.44" {
+		t.Errorf("the month after it: %q", got)
+	}
+
+	// The hours of the cards and of the meters count in the same way.
+	for table, column := range map[string]string{"gpu_usage_hours": "hour", "meter_hours": "hour"} {
+		apitest.Exec(t, k, `DELETE FROM cost_months`, `DELETE FROM history_deleted`, `DELETE FROM gpu_usage_hours`, `DELETE FROM meter_hours`)
+		usage(t, k, "v1", november, november.Add(time.Hour), 1, 0, 0, 0, `{}`)
+		carded(t, k, "v2", "render", 104, "l4", november, november.Add(5*time.Hour), 3600, 0)
+		metered(t, k, "public-ip", "v2", "a", november, november.Add(5*time.Hour), 1)
+		purge(table, column, november.Add(3*time.Hour), 3)
+		open("without all of "+table, today)
+	}
 }
 
 func TestRework(t *testing.T) {

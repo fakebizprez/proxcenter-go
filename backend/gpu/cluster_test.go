@@ -138,6 +138,10 @@ func TestHoursOfUse(t *testing.T) {
 	if err := c.DB.QueryRow(t.Context(), `SELECT count(*) FROM gpu_usage_hours`).Scan(&left); err != nil || left != 0 {
 		t.Errorf("%d old rows left (%v)", left, err)
 	}
+	var gone string
+	if err := c.DB.QueryRow(t.Context(), `SELECT string_agg(history || to_char(until, ' YYYY-MM-DD HH24:MI'), ', ') FROM history_deleted`).Scan(&gone); err != nil || gone != "gpu_usage_hours 2026-05-02 10:55" {
+		t.Errorf("the hours were deleted until %q (%v)", gone, err)
+	}
 }
 
 func TestParseSettings(t *testing.T) {

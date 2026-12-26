@@ -17,6 +17,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/settings"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
 
 const samplerTick = time.Minute
@@ -50,7 +51,7 @@ func samplePass(ctx context.Context, k *api.Kit, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	if _, err := k.DB.Exec(ctx, `DELETE FROM gpu_usage_hours WHERE hour < $1`, now.UTC().AddDate(0, 0, -s.Retention)); err != nil {
+	if _, err := vdc.Purge(ctx, k.DB, "gpu_usage_hours", "hour", now.UTC().AddDate(0, 0, -s.Retention), 0); err != nil {
 		return err
 	}
 	if !s.Enabled {

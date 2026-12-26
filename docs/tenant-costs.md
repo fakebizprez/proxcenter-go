@@ -75,7 +75,8 @@ The provider's report puts today's prices on every month. For a tenant that woul
 - Months before the one the provider chose are never shown. If the provider chooses an earlier month, the job closes it at today's prices.
 - A month in which nothing has a price stays open, or a provider who turns this on before setting prices would have to work each month out again.
 - `months` has every closed month, and the last one also while it is open. An older one that is still open is not in the list, but can be asked for.
-- `rework` works a closed month out again at today's prices and replaces it. The answer and the audit log have the total of each vDC before and after. It is refused with 409 and the code `HISTORY_NOT_WHOLE` when the history of that month is not whole any more, because the result would be too small. That is so when the usage or the hours of cards are kept for a shorter time, and also when less of anything but storage is counted than before: then somebody kept them for a shorter time once. With a history of either that is kept for less than 35 days no month can be closed, and the provider's page says so.
+- `rework` works a closed month out again at today's prices and replaces it. The answer and the audit log have the total of each vDC before and after. It is refused with 409 and the code `HISTORY_NOT_WHOLE` when the history of that month is not whole any more, because the result would be too small. That is also so when less of anything but storage is counted than before.
+- **A month closes only when all of its history is there.** With a history of the usage or of the cards that is kept for less than 35 days none can, and the provider's page says so. Keeping it for longer brings nothing back. So whatever deletes old rows of the usage, the cards or the meters notes until when, in the same statement (`vdc.Purge`). A month that begins before the newest of these times stays open and has `incomplete: true`, however long the history is kept now. What was deleted before a server had this note is not known.
 
 ## What never leaves the server
 
@@ -160,7 +161,7 @@ The list of tenants has those that can have vDCs, with the months that can be wo
 
 ## What is stored
 
-Migration `20261226050000_tenant_costs.sql`. All times are in UTC.
+Migrations `20261226050000_tenant_costs.sql` and `20261226150000_tenant_costs_whole.sql`. All times are in UTC.
 
 | Table | Holds | In the backup of the configuration |
 |---|---|---|
@@ -169,6 +170,7 @@ Migration `20261226050000_tenant_costs.sql`. All times are in UTC.
 | `meter_prices` | meter, vDC or empty for the general one, price, and whether it is for a month. No foreign key, because the last month of a deleted vDC still needs its price | yes |
 | `meter_hours` | hour, meter, vDC, item, amount, and the names as they were, with an index on vDC and hour | no, it is history |
 | `cost_months` | vDC, month, tenant, name, currency, total, and the lines of each day as JSON | no, it is history |
+| `history_deleted` | until when rows of `vdc_usage_history`, `gpu_usage_hours` and `meter_hours` were deleted | no, it is about the history |
 
 Costs never keep a vDC from being deleted, so they have no line in `vdc.Uses`. Its budget goes with it. `cost_months` goes with its tenant. `meter_hours` is kept as long as the usage history. One Go server works, under the lease `tenant-costs`: meters every five minutes, months and budgets every hour. It takes the lease again before each vDC.
 
@@ -219,7 +221,7 @@ Steps 1 to 11 are built. Step 12 comes with the provider's pages of the other fe
 5. **Cards.** `TestBillOfVDC` in `backend/gpu`: the same figure as in the provider's bill. Then `TestCardsInAnotherCurrency`.
 6. **Forecast.** `TestForecast`: a steady vDC, one that has just grown, one that is not measured, one that is gone, the last hour of a month, and a kind without a price.
 7. **Meters.** `TestMeasure`: two passes, an hour in between, a server that was off, a reading that fails, something newer than the last pass, a vDC that is gone, a name that is taken. Then `TestMetersInTheReport`: both routes and the FOCUS file. `TestPrices`: a general price, one for this vDC, a monthly one, one of 0, none, costs that are off, and costs that are shown only from next month on. Public addresses, balancers and databases need this step.
-8. **Closed months.** `TestMonthCloses`: not on the second day, once on the fourth, and unchanged after a new price. Then `TestRework`: both totals in the answer, and a history that is not whole.
+8. **Closed months.** `TestMonthCloses`: not on the second day, once on the fourth, and unchanged after a new price. `TestMonthWithoutItsBeginningStaysOpen`: a history that is kept for a shorter time and then for longer. Then `TestRework`: both totals in the answer, and a history that is not whole.
 9. **File.** `TestCostsFile`: the sum of its lines, and a name that starts like a formula.
 10. **Budget.** `TestBudgetLetters` with `apitest.MailServer`: 79, 80 and 100 percent, a new month, a mail server that is off, another currency, and who gets the letter.
 11. **API tokens.** `TestCostsWithAToken`: a token with the scope, one without, one of another tenant, one for another connection, and a maker who lost the right. `backend/apitoken/ours_costs.go` adds the entries of the two GET routes to the second list, and `TestOwnEntries` checks them by itself. The maker must hold `costs.view` too, on each call. Then `docs/routes.md`, `docs/final-test.md` and the line about `showback` in `CLAUDE.md`.
