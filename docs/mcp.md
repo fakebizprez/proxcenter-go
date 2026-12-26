@@ -159,13 +159,15 @@ The row says the rest in fields:
 | `list` | where the list is in the answer, such as `data.vms`. The tool then has `start` and `limit` |
 | `drop` | fields to leave out, such as `data.clusters.nodes.guests` |
 | `foreign` | the answer has text of others. Almost every tool that reads has it |
-| `asks` | the question: `look` is the entry that reads the target, `with` the arguments for its query, `same` what must stay the same, and `says` the text. `{data.a}` comes from the target, `{data.a|data.b}` takes the first that is there, and `{args.a}` is an argument. `send` are fields of the request that come from the target: the name to type again, or `seen` |
+| `asks` | the question: `look` is the entry that reads the target, `with` the arguments for its query, `same` what must stay the same, and `says` the text. `{data.a}` comes from the target, `{data.a\|data.b}` takes the first that is there, and `{args.a}` is an argument. `send` are fields of the request that come from the target: the name to type again, or `seen` |
 | `harmless` | why a change need not ask. A change has either this or `asks` |
 | `new`, `noKey` | it makes something, and why its route takes no key |
 
 Whatever the routes of a feature have that agents must not use gets its reason in the same file, with `without`.
 
 `TestRows` checks every row, and makes each mistake once itself. The entry is there, and each part of the path has one argument or a fixed value. Every DELETE asks, and so does every tool with a field that opens ports, puts a public address on something or lets networks in. A question names every argument that is no part of the path, and never a secret one. Whoever may use the tool may also use the entry it looks with. The route of a row with `new` takes the key of `docs/safe-retries.md`, or the row says in `noKey` why not. `TestMakersTakeTheKey` calls each tool with a key twice, and `TestEveryToolHasItsRoute` in `backend/server` looks for the route of each and uses those that read. A new tool that reads needs its arguments there.
+
+The entry that a question looks with must be open to the scope that changes, and not only to the one that reads. Node's entries for guests are like that too.
 
 ## Changes
 
@@ -243,6 +245,8 @@ The counts live in memory, as those of the API do. A change keeps its place unti
 
 Each step starts with the test that fails. The first two belong to the groundwork that is built before all features. `backend/once`, `vdc.May` and the new permissions are built there too, so nothing below waits for another feature.
 
+**State:** steps 1 to 14 are built, and of step 15 the documents. The part in the app is not there yet, so for now the setting is changed through its route. Step 16 comes with each feature.
+
 1. Groundwork: `TestOwnEntries` in `backend/apitoken`: the second lists with all our scopes, `add`, and `TestScopes` counting both. An entry with `otherPermissions` refuses a maker who lost that right. Node's three tests stay green, and the steps of `api-tokens` get their explained difference.
 2. Groundwork: `TestAskKeepsTheCaller` in `backend/api`: what `Kit.Ask` passes on, with the cookie and with a token, and never both. Two changes asked from one request leave two audit rows, with their mark. A crash, a reading whose `ctx` ends, and a change that goes on. The assistant then uses it, and its tests stay green. **Built**, with `TestAskGoesThroughEveryCheck` and `TestAskEnds` beside it.
 3. `TestIdentify` in `backend/apitoken`: a token is checked without a route, with a count of its own and the usual refusals. `TestOpens`: which entries a token can use, for each reason to say no.
@@ -254,8 +258,8 @@ Each step starts with the test that fails. The first two belong to the groundwor
 9. `TestSetting` for the two routes, both ways: Tenant Admin, Operator, Viewer, a tenant without self-service, a token, a protected user. The table, and its place in `backend/configbackup/tables.go`.
 10. `TestChangesNeedTheSwitch` with the lab: off, on without the scope, on with it. The guest starts, and the audit row names the tool.
 11. `TestConfirm`: nothing changes without it. Another token, another tool, other arguments, a changed guest, too old and used twice are refused. Two calls at once delete once. A tool without a target asks with its arguments.
-12. `TestALostAnswerIsNotRepeated`: the lab drops the answer to a deletion, and MCP sends nothing again.
-13. `TestTheSameRequestMakesOneGuest`: the answer to a clone is lost, and the same call with the same `request_id` gets the first answer, also with "Every change". Then the other tools that make something.
-14. `TestEveryToolHasItsRoute` in `backend/server`: every row reaches a route that is registered.
+12. `TestALostAnswerIsNotRepeated`: the lab drops the answer to a deletion, and MCP sends nothing again. `TestAChangeGoesOn` when the client leaves.
+13. `TestTheSameRequestMakesOneGuest`: the answer to a clone is lost, and the same call with the same `request_id` gets the first answer, also with "Every change". Then `TestMakersTakeTheKey` for every tool that makes something.
+14. `TestEveryToolHasItsRoute` in `backend/server`: every row reaches a route that is registered, and is offered to a token with every scope. Each tool that reads is used once on stand-ins, so that its list is where the row says.
 15. The part "AI agents" in the app, with a test on `desktop/servertest`. Then `docs/routes.md`.
 16. For each new feature, once its routes are there: its two files. `TestOwnEntries` checks its entries by itself, and its rows get their tests in `TestRows`.

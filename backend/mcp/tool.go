@@ -107,6 +107,16 @@ func find(name string) *tool {
 	return nil
 }
 
+// Routes returns the entry behind each tool by the name of the tool. The server
+// must have a route for all of them.
+func Routes() map[string]apitoken.Entry {
+	out := map[string]apitoken.Entry{}
+	for _, t := range tools {
+		out[t.name] = t.Entry
+	}
+	return out
+}
+
 func (t *tool) reads() bool { return t.Method == http.MethodGet }
 
 // keyed reports whether the agent sends a key, so that the same call sent twice

@@ -3,9 +3,9 @@ package mcp
 func init() {
 	aCluster := arg{name: "cluster", at: "id", about: "The id of the cluster, from list_kubernetes_clusters."}
 	add(
-		tool{name: "list_kubernetes_clusters", entry: "k8s-clusters-list", foreign: true, list: "clusters",
+		tool{name: "list_kubernetes_clusters", entry: "k8s-clusters-list", foreign: true, list: "clusters", drop: []string{"clusters.caDataPem"},
 			about: "List the Kubernetes clusters with their version and state."},
-		tool{name: "get_kubernetes_cluster", entry: "k8s-cluster-get", foreign: true, args: []arg{aCluster},
+		tool{name: "get_kubernetes_cluster", entry: "k8s-cluster-get", foreign: true, args: []arg{aCluster}, drop: []string{"cluster.caDataPem"},
 			about: "Show one Kubernetes cluster as it was last seen."},
 		tool{name: "list_kubernetes_objects", entry: "k8s-cluster-resources", foreign: true, list: "items",
 			about: "List the objects of one kind in a Kubernetes cluster, with their state. Secrets come without their content.",

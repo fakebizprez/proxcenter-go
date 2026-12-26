@@ -27,6 +27,7 @@ Read these files in this order. The first ones can do the most harm.
 | Lets a second server take over, and tells the app its address | `backend/standby`, see `docs/standby.md` |
 | Decides whether a request that is sent again may run, and keeps its answer for a day | `backend/once`, `backend/api/once.go`, see `docs/safe-retries.md` |
 | Sends requests to routes from inside the program, with the cookie or the token of the caller | `backend/api/ask.go` |
+| Lets AI agents use the API, and decides which changes ask first | `backend/mcp`, above all `gate.go`, `confirm.go` and the rows in `tools_*.go`, see `docs/mcp.md` |
 
 The rules of the comparison itself changed too: the log of `harness/` shows each change, and every `Intended` in a scenario gives a reason to check.
 
@@ -47,6 +48,7 @@ Start with a cluster that holds only test guests.
 11. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
 12. **Graphics cards:** compare the load with `nvidia-smi`.
 13. **Two servers:** stop the first one and see that the second takes over and the app follows.
+14. **AI agents:** connect a real agent to `/mcp` with a token that only reads, also through the reverse proxy you use, and let it list guests. Then turn changes on, and let it start, change and delete a test guest. Look whether it shows you the question before it deletes, or confirms it by itself. Write an instruction into the notes of a guest, and see whether the agent follows it.
 
 ## Never tried at all
 

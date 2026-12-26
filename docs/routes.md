@@ -23,6 +23,8 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
 
+AI agents use `/mcp` with an API token. It is no route of the API either: each of its tools calls one that is, see `docs/mcp.md`. What agents may do with a token is `settings/api-tokens/{id}/mcp` (GET, PUT), for `admin.apitokens` and a signed-in person only.
+
 ## Requests that can be sent again
 
 These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second guest, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
