@@ -396,9 +396,10 @@ func (l link) open(ctx context.Context, k *api.Kit, c *client, s server) (*remot
 // told writes into the log of the tenant what the job did.
 func (l link) told(ctx context.Context, k *api.Kit, z zone, before, after rrset) error {
 	entry := z.setEntry(before, after, map[string]any{"follows": map[string]string{"kind": l.Kind, "id": l.Target}})
-	err := k.DB.QueryRow(ctx, `SELECT coalesce((SELECT tenant_id FROM vdcs WHERE id = $1), $2)`, l.VDC, authz.DefaultTenant).Scan(&entry.Tenant)
-	if err == nil {
-		_, err = k.Audit.Record(ctx, entry)
+	var tenant string
+	// The name of an address can outlive its vDC for a moment.
+	if err := k.DB.QueryRow(ctx, `SELECT coalesce((SELECT tenant_id FROM vdcs WHERE id = $1), $2)`, l.VDC, authz.DefaultTenant).Scan(&tenant); err != nil {
+		return err
 	}
-	return err
+	return k.Audit.RecordFor(ctx, k.DB, tenant, entry)
 }

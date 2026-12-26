@@ -304,7 +304,7 @@ func (n named) leads(host string) bool {
 
 func (n named) note(before, after rrset) {
 	z := zone{Name: n.zone, VDC: n.place.ID}
-	if _, err := n.Audit.Record(n.Context(), z.setEntry(before, after, map[string]any{"address": n.address.String()})); err != nil {
+	if err := n.Audit.RecordFor(n.Context(), n.DB, n.place.Tenant, z.setEntry(before, after, map[string]any{"address": n.address.String()})); err != nil {
 		n.Log.Error("cannot write the audit row of the name of an address", "address", n.address, "error", err)
 	}
 }

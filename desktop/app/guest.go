@@ -233,7 +233,14 @@ func (a *App) deleting(r Row, open *ui.Signal[bool], ref func() client.Ref) {
 			ui.Button("Cancel").OnClick(func() { open.Set(false) })
 			ui.Button("Delete it").Disabled(func() bool { return name.Get() != r.Name }).OnClick(func() {
 				open.Set(false)
-				a.change("“"+r.Name+"” is being deleted", func(ctx context.Context, c *client.Client) error { return c.Delete(ctx, ref()) }, func() {
+				notice := ""
+				a.change("“"+r.Name+"” is being deleted", func(ctx context.Context, c *client.Client) (err error) {
+					notice, err = c.Delete(ctx, ref())
+					return err
+				}, func() {
+					if notice != "" {
+						a.warn(notice)
+					}
 					a.opened.Set([2]string{})
 					a.refresh(false)
 				})

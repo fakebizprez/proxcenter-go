@@ -130,3 +130,30 @@ func TestForeignOrigin(t *testing.T) {
 		}
 	}
 }
+
+func TestFromOwnPage(t *testing.T) {
+	for name, tt := range map[string]struct {
+		header map[string]string
+		own    bool
+	}{
+		"a link of ours":                  {map[string]string{"Sec-Fetch-Site": "same-origin"}, true},
+		"another site":                    {map[string]string{"Sec-Fetch-Site": "cross-site"}, false},
+		"a sibling site":                  {map[string]string{"Sec-Fetch-Site": "same-site"}, false},
+		"typed, or a letter":              {map[string]string{"Sec-Fetch-Site": "none"}, false},
+		"another site that hides nothing": {map[string]string{"Sec-Fetch-Site": "cross-site", "Referer": "http://a/portal"}, false},
+		"plain HTTP":                      {map[string]string{"Referer": "http://a/portal/sign-in?at=x"}, true},
+		"plain HTTP, public address":      {map[string]string{"Referer": "https://px.example.test/portal"}, true},
+		"plain HTTP, another site":        {map[string]string{"Referer": "http://evil.example/"}, false},
+		"plain HTTP, a look-alike":        {map[string]string{"Referer": "http://a.evil.example/a"}, false},
+		"nothing says where from":         {nil, false},
+	} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Host = "a"
+		for k, v := range tt.header {
+			r.Header.Set(k, v)
+		}
+		if got := FromOwnPage(r, "https://px.example.test", ""); got != tt.own {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+}

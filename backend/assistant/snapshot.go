@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
-	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/fleet"
 	"github.com/fakebizprez/proxcenter-go/backend/inventory"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
@@ -58,15 +57,6 @@ type snapshot struct {
 	// restricted is set when something of the tenant is hidden. What cannot be
 	// placed on a cluster, a host or a guest is then not shown.
 	restricted bool
-}
-
-func (s snapshot) running() (n int) {
-	for _, g := range s.guests {
-		if g.status == "running" {
-			n++
-		}
-	}
-	return n
 }
 
 func (s snapshot) online() (n int) {
@@ -209,16 +199,4 @@ func (s snapshot) reached(c *api.Call, permission string) (snapshot, error) {
 			return slices.ContainsFunc(with.guests, func(o guest) bool { return o.conn == g.conn && o.kind == g.kind && o.vmid == g.vmid })
 		}),
 	}, nil
-}
-
-// resource is the guest as a check of permissions takes it.
-func (g guest) resource() authz.Resource {
-	vm := authz.VM(g.conn, g.node, g.kind, g.vmid)
-	if g.tags != nil {
-		vm.Tags = tenant.Tags(*g.tags)
-	}
-	if g.pool != nil {
-		vm.Pool = *g.pool
-	}
-	return vm
 }

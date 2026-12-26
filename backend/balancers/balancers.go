@@ -26,14 +26,12 @@
 package balancers
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/once"
-	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/tenantdns"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
@@ -148,19 +146,6 @@ func in(permission string, do func(*api.Call, vdc.Place) error) func(*api.Call) 
 		if err != nil {
 			return err
 		}
-		return quietly(c, do(c, home))
+		return c.Quiet(do(c, home))
 	}
-}
-
-var errAway = refuse(http.StatusServiceUnavailable, "CLUSTER_AWAY", "The cluster does not answer at the moment, so nothing was changed. Try again later.")
-
-// quietly keeps the words of Proxmox from a tenant. They could name a node.
-func quietly(c *api.Call, err error) error {
-	var said *proxmox.StatusError
-	var lost *proxmox.ConnError
-	if !errors.As(err, &said) && !errors.As(err, &lost) {
-		return err
-	}
-	c.Log.Error("a request about a balancer failed", "path", c.R.URL.Path, "error", err)
-	return errAway
 }

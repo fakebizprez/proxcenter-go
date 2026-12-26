@@ -66,7 +66,7 @@ func TestListOfVDC(t *testing.T) {
 	s.person("operator", "default", "role_operator", "global", "")
 	everywhere := principal.Connections{All: true}
 	const all = "100 held, 101 open, 102 wide"
-	const yes, no = http.StatusOK, http.StatusForbidden
+	const yes, no, none = http.StatusOK, http.StatusForbidden, http.StatusNotFound
 	for name, tt := range map[string]struct {
 		user, token string
 		tenant      int    // the answer to the list of the tenant
@@ -79,10 +79,10 @@ func TestListOfVDC(t *testing.T) {
 		"a right on one guest":     {user: "oneguest", tenant: yes, sees: "101 open", provider: no},
 		"who runs one guest":       {user: "vmadmin", tenant: yes, sees: "100 held", provider: no},
 		"no right at all":          {user: "nothing", tenant: no, provider: no},
-		"another tenant":           {user: "neighbor", tenant: no, provider: no},
-		"a viewer of the provider": {user: "watcher", tenant: no, provider: no},
-		"an operator there":        {user: "operator", tenant: no, provider: no},
-		"a super admin":            {user: "root", tenant: no, provider: yes},
+		"another tenant":           {user: "neighbor", tenant: none, provider: no},
+		"a viewer of the provider": {user: "watcher", tenant: none, provider: no},
+		"an operator there":        {user: "operator", tenant: none, provider: no},
+		"a super admin":            {user: "root", tenant: none, provider: yes},
 		"nobody":                   {tenant: http.StatusUnauthorized, provider: http.StatusUnauthorized},
 		"a token":                  {token: s.token("acme", everywhere, "walls:write"), tenant: http.StatusUnauthorized, provider: http.StatusUnauthorized},
 		"a token of the provider":  {token: s.token("default", everywhere, "walls:write", "admin:read"), tenant: http.StatusUnauthorized, provider: http.StatusUnauthorized},
@@ -118,6 +118,17 @@ func TestListOfVDC(t *testing.T) {
 			}
 		})
 	}
+	_, foreign, _ := s.lists("neighbor", "GET", ofTenant, "")
+	if _, text, _ := s.lists("neighbor", "GET", "/api/v1/vdcs/x/walls", ""); text != foreign {
+		t.Errorf("a vDC of somebody else is %s, and one that does not exist %s", foreign, text)
+	}
+	for _, trouble := range []lab.Trouble{{Away: true}, {Status: 500, Message: "hostname lookup 'pve2' failed"}} {
+		s.lab.Trouble = func(string, string, url.Values) *lab.Trouble { return &trouble }
+		if status, text, _ := s.lists("admin", "GET", ofTenant, ""); status != http.StatusServiceUnavailable || !strings.Contains(text, "CLUSTER_AWAY") {
+			t.Errorf("without the cluster a tenant reads %d %s", status, text)
+		}
+	}
+	s.lab.Trouble = nil
 	_, _, l := s.lists("admin", "GET", ofTenant, "")
 	if web, box := l.of(100), l.of(101); web.Name != "web" || web.Type != "qemu" || web.Node != "pve1" || web.Status != "running" || !web.Spoofing || !web.Blocked || !web.MayChange || box.Spoofing || box.Blocked {
 		t.Errorf("the guests are %+v", l.Guests)

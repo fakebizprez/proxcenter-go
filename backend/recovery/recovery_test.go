@@ -17,12 +17,14 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/lease"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips"
 	"github.com/fakebizprez/proxcenter-go/backend/replication"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
 func TestMain(m *testing.M) {
 	marked.Every, marked.Agile = 5*time.Millisecond, 20*time.Millisecond
+	publicips.Settling = 20 * time.Millisecond
 	os.Exit(m.Run())
 }
 
@@ -36,7 +38,9 @@ type stage struct {
 
 const body = `{"name":"Site","source":"a","target":"b","groups":[{"name":"Data","guests":[100]},{"name":"Front","guests":[101]}],"networks":[{"from":"vmbr0","to":"vmbr9"}],"settleSeconds":5}`
 
-func standing(t *testing.T) *stage {
+// standing has two clusters with copies of two guests. prepare changes things before the
+// copies are made.
+func standing(t *testing.T, prepare ...func(*stage)) *stage {
 	t.Helper()
 	k, vault := apitest.New(t), &lab.Vault{}
 	s := &stage{T: t, k: k, e: engineOf(k), from: lab.New(t, "near1", map[string]*lab.Vault{"vault": vault}), to: lab.New(t, "far1", map[string]*lab.Vault{"vault": vault})}
@@ -46,6 +50,9 @@ func standing(t *testing.T) *stage {
 		"scsi0": "disks:vm-100-disk-0,size=4G", "net0": "virtio=BC:24:11:00:00:01,bridge=vmbr0,tag=20", "hostpci0": "0000:01:00"}})
 	s.from.Put(101, lab.Guest{Kind: "lxc", Status: "running", Config: map[string]any{"hostname": "web", "rootfs": "disks:vm-101-disk-0,size=4G", "mp0": "/srv/live,mp=/data", "net0": "name=eth0,bridge=vmbr0,hwaddr=BC:24:11:00:00:02"}})
 	s.from.HA("vm:100", "started")
+	for _, f := range prepare {
+		f(s)
+	}
 
 	ctx, stop := context.WithCancel(t.Context())
 	done := make(chan struct{})

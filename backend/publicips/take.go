@@ -171,8 +171,7 @@ func noted(text string) error {
 }
 
 func logged(c *api.Call, tx pgx.Tx, action string, a address, v vdc.Place) error {
-	_, err := c.Audit.RecordTx(c.Context(), tx, audit.Entry{Action: action, Category: "sdn", ResourceType: "public_ip", ResourceID: a.ID, ResourceName: a.Address, Details: object{"vdcId": v.ID, "vdc": v.Name, "pool": a.PoolName}})
-	return err
+	return c.Audit.RecordFor(c.Context(), tx, v.Tenant, audit.Entry{Action: action, Category: "sdn", ResourceType: "public_ip", ResourceID: a.ID, ResourceName: a.Address, Details: object{"vdcId": v.ID, "vdc": v.Name, "pool": a.PoolName}})
 }
 
 func takeAddress(c *api.Call, v vdc.Place) error {

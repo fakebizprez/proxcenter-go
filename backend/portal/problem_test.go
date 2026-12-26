@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/iotest"
+	"unicode/utf8"
 
 	"github.com/a-h/templ"
 	"golang.org/x/net/html"
@@ -330,6 +332,32 @@ func TestForms(t *testing.T) {
 	}
 	if w := s.visits("/portal/try", url.Values{}, func(r *http.Request) { r.Header.Set("Content-Type", "multipart/form-data; boundary=x") }); w.Code != http.StatusUnsupportedMediaType {
 		t.Errorf("an upload: %d", w.Code)
+	}
+	// The database takes no text with a zero byte, and nobody types one.
+	for _, form := range []url.Values{{"a": {"x\x00y"}}, {"a\x00": {"x"}}} {
+		if w := s.visits("/portal/try", form); w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "This form cannot be read") {
+			t.Errorf("a zero byte: %d", w.Code)
+		}
+	}
+	if w := s.visits("/portal/try", url.Values{}, func(r *http.Request) { r.Body = io.NopCloser(iotest.TimeoutReader(strings.NewReader("a=b"))) }); w.Code != http.StatusRequestTimeout || !strings.Contains(w.Body.String(), "did not arrive") {
+		t.Errorf("half a form: %d", w.Code)
+	}
+}
+
+// TestLongLine has a line for the next page that repeats what somebody typed. It is in a
+// cookie, and a browser gives up when the head of an answer is too long.
+func TestLongLine(t *testing.T) {
+	s := newStage(t, tried(nil, nil, func(v *visit) templ.Component {
+		return v.done(home, strings.Repeat("ä", 100_000), strings.Repeat("b", 100_000))
+	}))
+	w := s.visits("/portal/try", url.Values{})
+	claims, err := s.Sessions.Unseal(noteCookie, w.Result().Cookies()[0].Value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	title, text := claims["title"].(string), claims["text"].(string)
+	if utf8.RuneCountInString(title) != 200 || !strings.HasSuffix(title, "ä…") || utf8.RuneCountInString(text) != 500 || len(w.Header().Get("Set-Cookie")) > 4096 {
+		t.Errorf("%d and %d characters in a cookie of %d bytes", utf8.RuneCountInString(title), utf8.RuneCountInString(text), len(w.Header().Get("Set-Cookie")))
 	}
 }
 

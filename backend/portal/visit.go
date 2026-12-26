@@ -2,6 +2,7 @@ package portal
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"math"
 	"mime"
@@ -101,11 +102,15 @@ func (v *visit) read() *problem {
 		return &problem{status: http.StatusUnsupportedMediaType, say: "This was not sent by a form of the portal."}
 	}
 	var sent bytes.Buffer
-	if _, err := sent.ReadFrom(http.MaxBytesReader(v.w, v.r.Body, maxForm)); err != nil {
+	_, err := sent.ReadFrom(http.MaxBytesReader(v.w, v.r.Body, maxForm))
+	if errors.As(err, new(*http.MaxBytesError)) {
 		return &problem{status: http.StatusRequestEntityTooLarge, say: "This is too much for one form.", do: "Together, the fields of a form may have 1 MiB."}
 	}
+	if err != nil { // the server waits for a slow browser only so long, see backend/edge
+		return &problem{status: http.StatusRequestTimeout, say: "The form did not arrive completely.", do: "Nothing was changed. Send it once more."}
+	}
 	values, err := url.ParseQuery(sent.String())
-	if err != nil {
+	if err != nil || strings.Contains(values.Encode(), "%00") { // the database takes no text with a zero byte
 		return &problem{status: http.StatusBadRequest, say: "This form cannot be read."}
 	}
 	v.form = values
@@ -216,13 +221,14 @@ func (v *visit) number(name string) any {
 // sends is what a form or a button carries, besides what a person types. to is the
 // address of a page with send, and empty for this one. Each form names the tenant
 // and, as "in", the virtual datacenter it was made for, because another tab can
-// change where a person works. The names tenant, in, vdc, key, seen and again are
+// change where a person works. It also names the person, because somebody else can
+// sign in there meanwhile. The names tenant, person, in, vdc, key, seen and again are
 // taken.
 func (v *visit) sends(to string, hidden ...ui.Value) ui.Post {
 	if to == "" {
 		to = v.r.URL.EscapedPath()
 	}
-	from := []ui.Value{{Name: "tenant", Value: v.tenant.ID}}
+	from := []ui.Value{{Name: "tenant", Value: v.tenant.ID}, {Name: "person", Value: v.person.ID}}
 	if v.vdc.ID != "" {
 		from = append(from, ui.Value{Name: "in", Value: v.vdc.ID})
 	}
@@ -474,14 +480,23 @@ const (
 	noteLife   = time.Minute
 )
 
-// note leaves a line for the next page.
+// note leaves a line for the next page. It can repeat what somebody typed, and a browser
+// takes only so much in a cookie.
 func (v *visit) note(n ui.Note) {
-	sealed, err := v.p.seal(noteCookie, map[string]any{"kind": string(n.Kind), "title": n.Title, "text": n.Text}, noteLife)
+	sealed, err := v.p.seal(noteCookie, map[string]any{"kind": string(n.Kind), "title": cut(n.Title, 200), "text": cut(n.Text, 500)}, noteLife)
 	if err != nil {
 		v.p.log.Error("cannot keep a line for the next page", "error", err)
 		return
 	}
 	v.setCookie(noteCookie, sealed, home, noteLife)
+}
+
+// cut shortens a text to a number of characters.
+func cut(text string, most int) string {
+	if all := []rune(text); len(all) > most {
+		return string(all[:most-1]) + "…"
+	}
+	return text
 }
 
 // noted returns the line that the page before left, and forgets it.

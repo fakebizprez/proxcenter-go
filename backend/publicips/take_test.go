@@ -205,7 +205,9 @@ func TestTakeOne(t *testing.T) {
 			t.Errorf("an address that rests: %s", r.Body)
 		}
 		s.want(409, "bob", "POST", "/vdcs/v2/public-ips", object{"pool": id, "address": b.text("address")})
-		s.want(200, "root", "PUT", adminPools+"/"+id, with(object{"first": "203.0.113.10", "last": "203.0.113.15"}))
+		if r := s.saved(id, object{"first": "203.0.113.10", "last": "203.0.113.15"}); r.Code != 200 {
+			t.Fatal(r.Body)
+		}
 		full := s.want(409, "ann", "POST", shop, object{"pool": id, "address": "203.0.113.14"})
 		if full.text("code") != "PUBLIC_IP_LIMIT" || full.text("until") != r2(s, b.text("id")) || !full.says("counts until") {
 			t.Errorf("the limit is full because one rests: %s", full.Body)
@@ -248,7 +250,9 @@ func TestTakeOne(t *testing.T) {
 			t.Errorf("the next one is %s", b.Body)
 		}
 		s.exec(`DELETE FROM public_ips`)
-		s.want(200, "root", "PUT", adminPools+"/"+id, with(object{"restHours": 2}))
+		if r := s.saved(id, object{"restHours": 2}); r.Code != 200 {
+			t.Fatal(r.Body)
+		}
 		a = s.want(201, "ann", "POST", shop, object{"pool": id})
 		s.want(200, "ann", "DELETE", shop+"/"+a.text("id"), nil)
 		s.want(200, "root", "DELETE", adminPools+"/"+id, nil)
@@ -520,13 +524,25 @@ func TestWhoHadIt(t *testing.T) {
 	r := s.want(200, "root", "GET", at+"?ip=203.0.113.10&at=2026-03-15T00:00:00Z", nil)
 	var all struct{ Data []object }
 	decode(t, r, &all)
-	if got := fmt.Sprint(all.Data[0]); got != "map[address:203.0.113.10 givenBackAt:2026-04-01T10:00:00.000Z givenBackBy:somebody holder:<nil> id:first note:my note poolName:Main restsUntil:2026-04-01T11:00:00.000Z state:over takenAt:2026-03-01T10:00:00.000Z takenBy:bob@example.test tenantId:left tenantName:Left Ltd vdcId:gone vdcName:Old shop]" {
+	if got := fmt.Sprint(all.Data[0]); got != "map[address:203.0.113.10 cards:[] givenBackAt:2026-04-01T10:00:00.000Z givenBackBy:somebody holder:<nil> id:first note:my note poolName:Main restsUntil:2026-04-01T11:00:00.000Z state:over takenAt:2026-03-01T10:00:00.000Z takenBy:bob@example.test tenantId:left tenantName:Left Ltd vdcId:gone vdcName:Old shop]" {
 		t.Errorf("the row is %s", got)
 	}
 	for _, query := range []string{"?ip=web", "?at=yesterday", "?ip=203.0.113.10&at="} {
 		if r := s.ask("root", "GET", at+query, nil); (r.Code != 400) != strings.HasSuffix(query, "at=") {
 			t.Errorf("%s: %d %s", query, r.Code, r.Body)
 		}
+	}
+	// It says when there are more than it tells.
+	more := func() any { return s.want(200, "root", "GET", at+"?ip=198.51.100.9", nil).body["more"] }
+	s.exec(row+`('m0', '198.51.100.9', 'before', 'Before', 'v2', 'Two', 'beta', 'Beta', 'x', '', '2026-03-05', NULL, NULL, NULL, NULL, true)`,
+		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, taken_at, given_back_at, rest_until, busy)
+			SELECT 'm' || n, '198.51.100.9', 'before', 'Before', 'v2', 'Two', 'beta', 'Beta', 'x', '2025-01-01', '2025-01-02', '2025-01-02', false FROM generate_series(1, 999) n`)
+	if got := more(); got != false {
+		t.Errorf("with 1000 there are more: %v", got)
+	}
+	s.exec(`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, taken_at, given_back_at, rest_until, busy) VALUES ('m1000', '198.51.100.9', 'before', 'Before', 'v2', 'Two', 'beta', 'Beta', 'x', '2025-01-01', '2025-01-02', '2025-01-02', false)`)
+	if got := more(); got != true || strings.Count(who("?ip=198.51.100.9"), ":") != mostTold {
+		t.Errorf("with 1001 there are more: %v", got)
 	}
 	s.want(404, "root", "GET", adminPools+"/none/addresses", nil)
 	s.role("looks", "admin.settings.view")

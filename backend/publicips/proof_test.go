@@ -490,3 +490,29 @@ func TestNotes(t *testing.T) {
 	s.lab.Drop(101)
 	hears("without the guest")
 }
+
+// The provider sees on which machines a balancer has an address, and what is wrong there.
+// Settling one says what helps then.
+func TestSettleOfBalancer(t *testing.T) {
+	s := newStage(t)
+	pool := s.pool(nil)
+	path := adminPools + "/" + pool + "/addresses"
+	const mac, other = "BC:24:11:00:00:01", "BC:24:11:00:00:02"
+	s.lab.Put(200, lab.Guest{Kind: "qemu", Node: "pve1", Status: "running", Config: object{"name": "lb-1", "smbios1": "uuid=x", "net1": card("qemu", mac, "bridge=vmbr1,tag=200")}})
+	s.row("b", "203.0.113.10", pool, 200, mac, "balancer")
+	s.exec(`INSERT INTO public_ip_cards (id, ip_id, connection_id, vmid, kind, name, node, identity, card, mac, state, way, owned, alerts, problem, created_at, updated_at) VALUES ('b2', 'b', 'c1', 201, 'qemu', 'lb-2', 'pve2', 'y', 'net1', '`+other+`', 'attaching', 'shared', true, '{`+wallGone+`}', 'It stopped.', now() + interval '1 second', now())`,
+		`UPDATE public_ip_cards SET way = 'shared', identity = 'x', name = 'lb-1', node = 'pve1' WHERE id = 'b'`)
+	var all struct{ Data []object }
+	decode(t, s.want(200, "root", "GET", path, nil), &all)
+	if got := fmt.Sprint(all.Data[0]["cards"]); got != "[map[card:net1 name:lb-1 node:pve1 problems:[] state:attached type:qemu vmid:200] map[card:net1 name:lb-2 node:pve2 problems:[It stopped. Nothing holds the guest lb-2 (201) to its public address 203.0.113.10 any more. Renew the load balancer.] state:attaching type:qemu vmid:201]]" {
+		t.Errorf("the machines are %s", got)
+	}
+	typed := object{"address": "203.0.113.10"}
+	if r := s.want(409, "root", "POST", path+"/b/settle", typed); !r.says("lb-1 (200) still has the card") || !r.says("renew or delete the load balancer") || r.says("take the address off") {
+		t.Errorf("while a machine has the card: %s", r.Body)
+	}
+	s.lab.Drop(200)
+	if r := s.want(200, "root", "POST", path+"/b/settle", typed); r.text("holder") != "balancer" || one[int](s, `SELECT count(*) FROM public_ip_cards`) != 0 {
+		t.Errorf("settled it is %s", r.Body)
+	}
+}

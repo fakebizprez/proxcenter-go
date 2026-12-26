@@ -556,7 +556,7 @@ func (e *edit) write(want rrset) error {
 
 // record writes the set before and after into the audit log.
 func (e *edit) record(after rrset, more map[string]any) {
-	if _, err := e.Audit.Record(e.Context(), e.zone.setEntry(e.before, after, more)); err != nil {
+	if err := e.Audit.RecordFor(e.Context(), e.DB, e.desk.place.Tenant, e.zone.setEntry(e.before, after, more)); err != nil {
 		e.Log.Error("cannot write the audit row of a DNS record", "zone", e.zone.Name, "error", err)
 	}
 }

@@ -127,7 +127,7 @@ func at(permission string, do func(*api.Call, vdc.Place) error) func(*api.Call) 
 		if err != nil {
 			return err
 		}
-		return do(c, p)
+		return c.Quiet(do(c, p))
 	}
 }
 

@@ -448,8 +448,7 @@ func (p plug) logged(c *api.Call, tx pgx.Tx, action string, more object) error {
 	for key, v := range more {
 		details[key] = v
 	}
-	_, err := c.Audit.RecordTx(c.Context(), tx, audit.Entry{Action: action, Category: "sdn", ResourceType: "public_ip", ResourceID: p.IP, ResourceName: p.Address.String(), Details: details})
-	return err
+	return c.Audit.RecordFor(c.Context(), tx, p.Tenant, audit.Entry{Action: action, Category: "sdn", ResourceType: "public_ip", ResourceID: p.IP, ResourceName: p.Address.String(), Details: details})
 }
 
 // accepted answers with the address while the work goes on.
@@ -614,8 +613,7 @@ func (e *engine) change(c *api.Call, v vdc.Place) error {
 				}
 			}
 		}
-		_, err := c.Audit.RecordTx(ctx, tx, audit.Entry{Action: "update", Category: "sdn", ResourceType: "public_ip", ResourceID: id, ResourceName: now.Address.String(), Details: details})
-		return err
+		return c.Audit.RecordFor(ctx, tx, v.Tenant, audit.Entry{Action: "update", Category: "sdn", ResourceType: "public_ip", ResourceID: id, ResourceName: now.Address.String(), Details: details})
 	}); err != nil {
 		return err
 	}

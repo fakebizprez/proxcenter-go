@@ -112,6 +112,9 @@ func TestReverse(t *testing.T) {
 		if got := s.names("root", "v1", "203.0.113.10", "mail.shop.org"); got.Code != 200 {
 			t.Errorf("the provider: %d %s", got.Code, got.Body)
 		}
+		if n := one[int](s, `SELECT count(DISTINCT tenant_id) FROM audit_logs WHERE resource_name = '10.113.0.203.in-addr.arpa PTR' AND user_id = 'root' AND tenant_id IN ('acme', 'default')`); n != 2 {
+			t.Errorf("%d logs say what the provider did", n)
+		}
 	})
 	t.Run("one of the provider", func(t *testing.T) {
 		got := s.want(200, "ann", "GET", reverseOf+"203.0.113.11", nil)

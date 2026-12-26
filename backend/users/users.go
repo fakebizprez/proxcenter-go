@@ -22,6 +22,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/password"
 	"github.com/fakebizprez/proxcenter-go/backend/rbac"
+	"github.com/fakebizprez/proxcenter-go/backend/session"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
@@ -203,6 +204,8 @@ var address = regexp.MustCompile(`^[^\s\pZ\x{feff}@]+@[^\s\pZ\x{feff}@][^\s\pZ\x
 
 func badRequest(message string) error { return api.Refuse(http.StatusBadRequest, message) }
 
+var errLongName = badRequest("A name has 200 characters at most.")
+
 // create adds a user without any right. Node makes the user a super admin in
 // the free edition with one tenant. Go never does: an administrator grants a
 // role afterwards.
@@ -245,6 +248,9 @@ func create(c *api.Call) error {
 		s, ok := body.Name.(string)
 		if !ok {
 			return api.Refuse(http.StatusInternalServerError, "The name must be text")
+		}
+		if session.LongName(s) {
+			return errLongName
 		}
 		name = &s
 	}

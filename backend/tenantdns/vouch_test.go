@@ -79,7 +79,7 @@ func TestVouch(t *testing.T) {
 		if r := give(201, "points.org", "v1"); r.text("state") != "active" || r.text("basis") != "provider" || s.dns.Zone("points.org") == nil {
 			t.Errorf("%s", r.Body)
 		}
-		if got := one[string](s, `SELECT resource_name || ' ' || (details->>'reason') || ' ' || (details->>'vdcId') || ' ' || (details->>'existed') || ' ' || user_id FROM audit_logs WHERE action = 'vouch' AND resource_name = 'points.org'`); got != "points.org They called v1 false root" {
+		if got := one[string](s, `SELECT resource_name || ' ' || (details->>'reason') || ' ' || (details->>'vdcId') || ' ' || (details->>'existed') || ' ' || user_id FROM audit_logs WHERE action = 'vouch' AND resource_name = 'points.org' AND tenant_id = 'default'`); got != "points.org They called v1 false root" {
 			t.Errorf("the log has %q", got)
 		}
 	})
@@ -106,7 +106,7 @@ func TestVouch(t *testing.T) {
 		}
 		s.dns.Put("lost.org", "pxc-lost")
 		give(201, "lost.org", "v1")
-		if got := one[string](s, `SELECT string_agg(resource_name || ' ' || (details->>'existed'), ', ' ORDER BY resource_name) FROM audit_logs WHERE action = 'vouch' AND resource_name IN ('old.org', 'lost.org')`); got != "lost.org true, old.org true" {
+		if got := one[string](s, `SELECT string_agg(resource_name || ' ' || (details->>'existed'), ', ' ORDER BY resource_name) FROM audit_logs WHERE action = 'vouch' AND resource_name IN ('old.org', 'lost.org') AND tenant_id = 'default'`); got != "lost.org true, old.org true" {
 			t.Errorf("the log does not say that the zones were there: %q", got)
 		}
 	})
@@ -292,4 +292,53 @@ func TestVouch(t *testing.T) {
 		}
 		s.dns.Down(false)
 	})
+}
+
+// What the provider does to a zone is in the log of its tenant too, who reads who it was and
+// not from where. What the job finds out later is there as well.
+func TestTenantIsTold(t *testing.T) {
+	s := newStage(t)
+	server := s.server(nil)
+	agent := []string{"User-Agent", "secret browser"}
+	told := func(kind, action, want string) {
+		t.Helper()
+		if got := one[string](s, `SELECT coalesce(string_agg(concat_ws(' ', tenant_id, user_id, user_agent, ip_address), ', ' ORDER BY tenant_id), '') FROM audit_logs WHERE resource_type = $1 AND action = $2 AND status = 'success'`, kind, action); got != want {
+			t.Errorf("%s of a %s: the logs have %q", action, kind, got)
+		}
+		s.exec(`DELETE FROM audit_logs`)
+	}
+	const both = "acme root, default root secret browser 192.0.2.1"
+	id := s.want(201, "root", "POST", under("v1"), object{"name": "told.cust.net"}, agent...).text("id")
+	told("dns_zone", "create", both)
+	at := under("v1") + "/" + id
+	seen := s.want(200, "root", "GET", at+"/records/A/www", nil).text("seen")
+	seen = s.want(200, "root", "PUT", at+"/records/A/www", object{"ttl": 300, "records": []string{"50.0.0.1"}, "seen": seen}, agent...).text("seen")
+	told("dns_record", "update", both)
+	s.want(200, "root", "DELETE", at+"/records/A/www?seen="+seen, nil, agent...)
+	told("dns_record", "delete", both)
+	s.want(200, "root", "DELETE", at+"?name=told.cust.net", nil, agent...)
+	told("dns_zone", "delete", both)
+	s.want(200, "root", "DELETE", "/admin/dns-servers/"+server+"/held/told.cust.net", nil, agent...)
+	told("dns_zone", "release", both)
+	s.want(201, "root", "POST", "/admin/dns-servers/"+server+"/zones", object{"name": "given.org", "vdcId": "v1", "reason": "They called"}, agent...)
+	if got := one[string](s, `SELECT string_agg(tenant_id || coalesce(' ' || (details->>'reason'), ''), ', ' ORDER BY tenant_id) FROM audit_logs WHERE action = 'vouch'`); got != "acme, default They called" {
+		t.Errorf("the reason is in %q", got)
+	}
+	told("dns_zone", "vouch", both)
+	s.want(201, "ann", "POST", under("v1"), object{"name": "mine.cust.net"}, agent...)
+	told("dns_zone", "create", "acme ann secret browser 192.0.2.1")
+
+	for _, z := range []struct{ id, state, basis, action string }{{"left", removing, byProof, "delete"}, {"made", making, byParent, "create"}, {"proven", making, byProof, "prove"}, {"vouched", making, byProvider, "vouch"}, {"late", waiting, byProof, "prove"}} {
+		s.exec(`INSERT INTO dns_zones (id, server_id, vdc_id, name, mark, state, basis, until, sent_at, created_at) VALUES ('` + z.id + `', '` + server + `', 'v1', '` + z.id + `.org', 'pxc-` + z.id + `', '` + z.state + `', '` + z.basis + `', now() + interval '1 day', now() AT TIME ZONE 'UTC' - interval '5 minutes', now())`)
+		if z.state != removing {
+			s.dns.Put(z.id+".org", "pxc-"+z.id)
+		}
+		s.exec(`UPDATE dns_servers SET looked_at = NULL`)
+		s.glance()
+		told("dns_zone", z.action, "acme")
+		s.glance()
+		if n := one[int](s, `SELECT count(*) FROM audit_logs`); n != 0 {
+			t.Errorf("the next look wrote %d rows about %s", n, z.id)
+		}
+	}
 }
