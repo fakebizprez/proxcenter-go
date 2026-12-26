@@ -78,6 +78,8 @@ type Guest struct {
 	// Since is when it was started. One that runs without it has been up for ten
 	// minutes, whenever somebody asks.
 	Since time.Time
+	// Pool is the resource pool it is in, if any.
+	Pool string
 }
 
 func (g *Guest) copy() *Guest {
@@ -336,6 +338,9 @@ func (c *Cluster) resources(kind string) []any {
 		}
 		if tags := g.Config["tags"]; tags != nil {
 			row["tags"] = tags
+		}
+		if g.Pool != "" {
+			row["pool"] = g.Pool
 		}
 		out = append(out, row)
 	}
