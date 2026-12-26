@@ -758,21 +758,34 @@ func resyncZone(c *api.Call) error {
 		if err != nil {
 			return err
 		}
-		if before.State == "pending" {
-			// It is what the database wants, so it is ours whoever put it aside.
-			netguard.Of(c.Kit).Claim(pve.conn, netguard.Zone, z.Zone, "vrf-vxlan", "controller", "mtu")
-		}
-		if err := pve.clear(); err != nil {
-			return err
-		}
-		if before.State == "missing" {
-			if err := pve.createEVPNZone(z, m.Controller); err != nil {
-				return err
-			}
-		}
-		if err := pve.apply(); err != nil {
+		if err := pve.resync(z, m, before.State); err != nil {
 			return err
 		}
 	}
 	return c.JSON(http.StatusOK, data{w.evpnState(z, m)})
+}
+
+func (p cluster) resync(z evpnRow, m evpnMember, state string) (err error) {
+	if state == "pending" {
+		// It is what the database wants, so it is ours whoever put it aside.
+		wanted := map[string]any{"vrf-vxlan": strconv.Itoa(z.VRF), "controller": m.Controller, "mtu": "deleted"}
+		if z.MTU != nil {
+			wanted["mtu"] = strconv.Itoa(*z.MTU)
+		}
+		drop := netguard.Of(p.Kit).Claim(p.conn, netguard.Zone, z.Zone, wanted)
+		defer func() {
+			if err != nil {
+				drop()
+			}
+		}()
+	}
+	if err := p.clear(); err != nil {
+		return err
+	}
+	if state == "missing" {
+		if err := p.createEVPNZone(z, m.Controller); err != nil {
+			return err
+		}
+	}
+	return p.apply()
 }

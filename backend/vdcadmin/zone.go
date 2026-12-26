@@ -141,7 +141,7 @@ func syncAlone(c *api.Call) error {
 	if err == nil && (!s.InSync || s.Live.State != nil) {
 		changed = true
 		// What was compared is ours: it is what the database wants, or will be.
-		drop := pve.Compared(*v.Zone)
+		drop := pve.Compared(*v.Zone, s.Live)
 		if err = pve.Clear(); err == nil && s.Live == nil {
 			_, err = pve.CreateZone(*v.Zone, s.Desired)
 		} else if err == nil && !s.InSync {
@@ -153,7 +153,9 @@ func syncAlone(c *api.Call) error {
 		if err == nil {
 			err = pve.Apply()
 		}
-		if err == nil {
+		if err != nil {
+			drop()
+		} else {
 			s, err = compare(pve, v)
 		}
 	}
@@ -349,7 +351,7 @@ func provision(c *api.Call) error {
 	held := false
 	if changed {
 		if err := pve.Apply(); err != nil {
-			held = vdcnet.Paused(err)
+			held = vdcnet.Waits(err)
 			c.Log.Warn("cannot apply the zone of a vDC after its interfaces were made", "vdc", v.ID, "error", err)
 		}
 	}

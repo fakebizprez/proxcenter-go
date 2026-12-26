@@ -2,6 +2,7 @@ package lab
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
 	"net/url"
 	"slices"
@@ -16,6 +17,8 @@ type sdn struct {
 	running, staged map[string]map[string]obj
 	lacks           map[string]bool
 	cards           map[string]*cards
+	walls           map[string]bool // networks with their firewall on
+	macs            int
 }
 
 // cards are the interfaces of a node: what was made here, and what somebody else
@@ -30,7 +33,7 @@ var parts = []string{"zones", "vnets", "subnets", "controllers", "fabrics", "nod
 
 func (c *Cluster) sdn() *sdn {
 	if c.net == nil {
-		c.net = &sdn{running: map[string]map[string]obj{}, staged: map[string]map[string]obj{}, lacks: map[string]bool{}, cards: map[string]*cards{}}
+		c.net = &sdn{running: map[string]map[string]obj{}, staged: map[string]map[string]obj{}, lacks: map[string]bool{}, cards: map[string]*cards{}, walls: map[string]bool{}}
 		for _, part := range parts {
 			c.net.running[part], c.net.staged[part] = map[string]obj{}, map[string]obj{}
 		}
@@ -126,6 +129,14 @@ func (c *Cluster) Net(part string) (running, staged map[string]map[string]any) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return maps.Clone(c.sdn().running[part]), maps.Clone(c.sdn().staged[part])
+}
+
+// Walled reports whether a network has its firewall on. Proxmox keeps that apart
+// from the two configurations.
+func (c *Cluster) Walled(vnet string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.sdn().walls[vnet]
 }
 
 func same(a, b any) bool {
@@ -270,8 +281,11 @@ func (c *Cluster) network(method string, path []string, form url.Values, trouble
 	case path[0] == "vnets" && path[2] == "subnets":
 		return s.subnets(method, path[1], path[3:], form)
 	case method == "PUT" && path[0] == "vnets" && strings.Join(path[2:], "/") == "firewall/options":
-		if s.staged["vnets"][path[1]] == nil {
-			return missing("vnet", path[1])
+		if s.running["vnets"][path[1]] == nil {
+			return missing("vnet", path[1]) // also one that waits to be made
+		}
+		if v := form.Get("enable"); v != "" {
+			s.walls[path[1]] = on(v)
 		}
 		return nil // it counts at once, and no apply takes it
 	}
@@ -294,6 +308,10 @@ func (s *sdn) collection(method, part, kind string, form url.Values) any {
 		return refuse(500, "create sdn vnet object failed: sdn zone '%s' does not exist", zone)
 	}
 	delete(row, kind)
+	if row["type"] == "evpn" && part == "zones" && row["mac"] == nil {
+		s.macs++
+		row["mac"] = fmt.Sprintf("BC:24:11:00:00:%02X", s.macs) // Proxmox takes a random one
+	}
 	s.stage(part, id, row)
 	return nil
 }

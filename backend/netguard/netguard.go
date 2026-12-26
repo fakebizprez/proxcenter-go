@@ -20,11 +20,12 @@ type Guard struct {
 
 	applies queue
 
-	mu     sync.Mutex
-	paused map[string]time.Time // since when, by connection
+	mu      sync.Mutex
+	paused  map[string]time.Time // since when, by connection
+	resting map[string]rest      // what is refused without another look
 }
 
 // Of returns the guard of a server.
 func Of(k *api.Kit) *Guard {
-	return api.Shared(k, func() *Guard { return &Guard{kit: k, paused: map[string]time.Time{}} })
+	return api.Shared(k, func() *Guard { return &Guard{kit: k, paused: map[string]time.Time{}, resting: map[string]rest{}} })
 }

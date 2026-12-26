@@ -25,6 +25,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/netguard"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
@@ -130,7 +131,7 @@ func has(text string, parts ...string) bool {
 	return false
 }
 
-var sdnFailure = regexp.MustCompile(`^Failed to (create|update|delete|read) SDN`)
+var sdnFailure = regexp.MustCompile(`^Failed to (create|update|delete) SDN`)
 
 // networkStatus is for errors about a network that spans vDCs.
 func networkStatus(text string) int {
@@ -167,10 +168,10 @@ func working(ctx context.Context, k *api.Kit) networks { return networks{k, ctx,
 func reads(c *api.Call) networks   { return working(c.Context(), c.Kit) }
 func changes(c *api.Call) networks { return working(context.WithoutCancel(c.Context()), c.Kit) }
 
-// held remembers a change that is made and could not be applied, because
-// somebody else is changing the network of the cluster.
+// held remembers a change that is made and waits, because the guard refused its
+// apply.
 func (w networks) held(err error) {
-	if isPaused(err) {
+	if netguard.Refused(err) {
 		w.late.Store(true)
 	}
 }

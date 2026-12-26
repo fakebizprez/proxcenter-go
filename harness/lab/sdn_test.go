@@ -67,18 +67,46 @@ func TestStagedNetwork(t *testing.T) {
 	want("without its state", zones, []obj{{"zone": "lab", "type": "vxlan", "peers": "10.0.0.1", "mtu": "1400"}})
 	want("nothing runs", zones+"?running=1", []obj{})
 
+	// The firewall of a network can be switched once the network runs.
+	do(400, "PUT", vnets+"/web/firewall/options", "enable=1")
 	task, _ := do(200, "PUT", "/cluster/sdn", "")["data"].(string)
 	if !strings.HasPrefix(task, "UPID:pve1:") {
 		t.Errorf("the task is %q", task)
 	}
 	want("applied", zones+"?pending=1", []obj{{"zone": "lab", "type": "vxlan", "peers": "10.0.0.1", "mtu": "1400"}})
 	want("it runs", vnets+"?running=1", []obj{{"vnet": "web", "type": "vnet", "zone": "lab", "tag": "10"}})
+	if c.Walled("web") {
+		t.Error("a refused switch of a firewall counts")
+	}
+	do(200, "PUT", vnets+"/web/firewall/options", "enable=1")
+	if !c.Walled("web") {
+		t.Error("the firewall is not on")
+	}
+	do(200, "PUT", vnets+"/web/firewall/options", "enable=0")
+	if c.Walled("web") {
+		t.Error("the firewall is not off")
+	}
 
 	do(200, "PUT", zones+"/lab", "peers=10.0.0.1,10.0.0.2&delete=mtu")
 	want("changed", zones+"?pending=1", []obj{{"zone": "lab", "type": "vxlan", "peers": "10.0.0.1", "mtu": "1400", "state": "changed", "pending": obj{"peers": "10.0.0.1,10.0.0.2", "mtu": "deleted"}}})
 	want("one zone", zones+"/lab?pending=1", obj{"zone": "lab", "type": "vxlan", "peers": "10.0.0.1", "mtu": "1400", "state": "changed", "pending": obj{"peers": "10.0.0.1,10.0.0.2", "mtu": "deleted"}})
 	do(200, "PUT", zones+"/lab", "peers=10.0.0.1&mtu=1400")
 	want("changed back", zones+"?pending=1", []obj{{"zone": "lab", "type": "vxlan", "peers": "10.0.0.1", "mtu": "1400"}})
+
+	// Proxmox gives an EVPN zone an address of its own, and another one when it is
+	// made again.
+	do(200, "POST", "/cluster/sdn/controllers", "controller=ec0&type=evpn&asn=65000")
+	mac := func() any {
+		t.Helper()
+		do(200, "POST", zones, "zone=ev&type=evpn&controller=ec0")
+		_, staged := c.Net("zones")
+		do(200, "DELETE", zones+"/ev", "")
+		return staged["ev"]["mac"]
+	}
+	if one, two := mac(), mac(); one == nil || one == two {
+		t.Errorf("the addresses of an EVPN zone: %v and %v", one, two)
+	}
+	do(200, "DELETE", "/cluster/sdn/controllers/ec0", "")
 
 	do(500, "DELETE", zones+"/lab", "")
 	do(400, "DELETE", vnets+"/web", "")

@@ -106,9 +106,15 @@ func TestApply(t *testing.T) {
 		}
 		return nil
 	}
-	for what, err := range map[string]error{"the first look": g.Clear(t.Context(), conn), "the look before the apply": g.Apply(t.Context(), conn)} {
-		if err == nil || errors.As(err, &paused) || !strings.Contains(err.Error(), "got timeout") {
-			t.Errorf("%s while nobody can tell: %v", what, err)
+	for what, tt := range map[string]struct {
+		err  error
+		late bool
+	}{"the first look": {g.Clear(t.Context(), conn), false}, "the look before the apply": {g.Apply(t.Context(), conn), true}} {
+		var unknown *Unknown
+		if !errors.As(tt.err, &unknown) || unknown.Late != tt.late || unknown.Connection != "c" || !Refused(tt.err) {
+			t.Errorf("%s while nobody can tell: %v", what, tt.err)
+		} else if text := tt.err.Error(); strings.Contains(text, "got timeout") || strings.Contains(text, "/cluster") || strings.Contains(text, "Nothing was changed") == tt.late {
+			t.Errorf("%s while nobody can tell: %q", what, text)
 		}
 	}
 	if _, _, err := g.Confirm(t.Context(), conn, ""); err == nil || errors.Is(err, ErrConfirm) {
@@ -155,12 +161,12 @@ func TestApplyFails(t *testing.T) {
 // ours, and a write nobody answered is not taken for applied.
 func TestApplyDuringLook(t *testing.T) {
 	g, c, conn := stage(t)
-	if err := g.put(t, conn, "POST", vnetsPath, "vnet=v1&zone=lab&tag=1&type=vnet"); err != nil {
-		t.Fatal(err)
-	}
+	c.Stage("subnets", "lab-10.0.0.0-24", row{"type": "subnet", "vnet": "web"})
+	c.Settle()
+	g.must(t, conn, "DELETE", vnetsPath+"/web/subnets/lab-10.0.0.0-24", "")
 	once := false
-	c.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
-		if path == "/nodes/pve1/network" && !once { // the lists were read before the nodes
+	c.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+		if method == "GET" && path == zonesPath && !once { // the subnets were read before the lists
 			once = true
 			if err := g.Apply(t.Context(), conn); err != nil {
 				t.Error(err)
@@ -220,5 +226,49 @@ func TestClearSeveral(t *testing.T) {
 	}
 	if len(c.Changes())+len(other.Changes()) != 0 {
 		t.Error("a look changed something")
+	}
+}
+
+// A node that hangs makes a look long, and nobody else can make a network while
+// one runs before a write. So a script that asks again and again gets the same
+// answer for a while, and the cluster is left alone.
+func TestSlowRefusal(t *testing.T) {
+	g, c, conn := stage(t)
+	asked := 0
+	hangs := func(_, path string, _ url.Values) *lab.Trouble {
+		if path == "/nodes/pve2/network" {
+			asked++
+			time.Sleep(slow + 50*time.Millisecond)
+			return &lab.Trouble{Status: 596, Message: "Connection timed out"}
+		}
+		return nil
+	}
+	c.Trouble = hangs
+	var paused *Paused
+	for range 3 {
+		if err := g.Clear(t.Context(), conn); !errors.As(err, &paused) || !slices.Equal(paused.Look.Unread, []string{"pve2"}) {
+			t.Fatalf("a node that hangs: %v", err)
+		}
+	}
+	if asked != 1 {
+		t.Errorf("it was asked %d times", asked)
+	}
+	// Whoever looks, such as the alert, and finds it well again ends that.
+	c.Trouble = nil
+	if err := g.Clear(t.Context(), conn); err == nil {
+		t.Error("the cluster was asked again at once")
+	}
+	g.see(t, conn)
+	if err := g.Clear(t.Context(), conn); err != nil {
+		t.Errorf("well again: %v", err)
+	}
+	// A refusal that took no time is not kept.
+	c.Stage("zones", "lab", row{"mtu": 1400})
+	if err := g.Clear(t.Context(), conn); err == nil {
+		t.Error("not paused")
+	}
+	c.Stage("zones", "lab", row{"mtu": nil})
+	if err := g.Clear(t.Context(), conn); err != nil {
+		t.Errorf("no longer paused: %v", err)
 	}
 }

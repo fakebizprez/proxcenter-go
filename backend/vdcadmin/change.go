@@ -135,7 +135,7 @@ func change(c *api.Call) error {
 	held := false
 	if changed {
 		if err := pve.Apply(); err != nil {
-			held = vdcnet.Paused(err)
+			held = vdcnet.Waits(err)
 			c.Log.Warn("cannot apply the zone of a vDC", "vdc", v.ID, "error", err)
 		}
 		networks, err := vdcnet.NetworksOf(ctx, c.Kit, v.ID)
@@ -313,11 +313,10 @@ func moveZone(pve vdcnet.Cluster, v vdc.Details, next vdc.Transport) (undo func(
 	return func() { _ = pve.UpdateZone(*v.Zone, old) }, true, nil
 }
 
-// zoneError gives a refusal by Proxmox to write a zone, or to say what waits, its
-// status.
+// zoneError gives a refusal by Proxmox to write a zone its status.
 func zoneError(err error) error {
 	text, _ := vdcnet.Words(err)
-	if strings.HasPrefix(text, "Failed to update SDN zone") || strings.HasPrefix(text, "Failed to read SDN") {
+	if strings.HasPrefix(text, "Failed to update SDN zone") {
 		return api.Refuse(http.StatusBadGateway, text)
 	}
 	return failed(http.StatusInternalServerError, "", err)

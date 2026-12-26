@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
+	"github.com/fakebizprez/proxcenter-go/backend/netguard"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
 
@@ -242,9 +243,11 @@ func (w networks) addMember(network, vdcID string) (membership, error) {
 	if err := w.alone(func() (err error) { m, pve, err = w.createMember(network, vdcID); return err }); err != nil {
 		return membership{}, err
 	}
-	pve.applyOrLog(m.PVEName)
-	if err := pve.firewall(m.PVEName, true); err != nil {
-		w.Log.Warn("cannot turn on the firewall of a network", "vnet", m.PVEName, "error", err)
+	// Without its firewall, or before it runs, the guard remembers that it needs one.
+	if waits := pve.applyOrLog(m.PVEName); !waits {
+		if err := pve.protect(m.PVEName, m.VNet); err != nil {
+			w.Log.Warn("cannot turn on the firewall of a network", "vnet", m.PVEName, "error", err)
+		}
 	}
 	zones, err := w.syncZones(network, false)
 	m.Zones = zones
@@ -353,6 +356,9 @@ func (w networks) createMember(network, vdcID string) (m membership, pve cluster
 	err = w.tx(func(tx pgx.Tx) error {
 		if _, err := tx.Exec(w.ctx, `INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, description, vxlan_tag, type, zone_name, firewall, created_by, created_at)
 			VALUES ($1, $2, $3, $4, $5, $6, 'vxlan', $7, true, $8, now())`, vnetID, vdcID, pveName, name, description, vni, *zone, createdBy); err != nil {
+			return err
+		}
+		if err := netguard.NeedsFirewall(w.ctx, tx, vnetID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(w.ctx, `INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway, dns_servers, ipam_enabled, created_at)

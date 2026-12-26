@@ -149,11 +149,15 @@ type object = map[string]any
 // then nothing of that kind can wait.
 func (g *Guard) ask(ctx context.Context, conn proxmox.Connection, r proxmox.Request) (json.RawMessage, error) {
 	raw, err := g.kit.Proxmox.PVE(ctx, conn, r)
-	var refusal *proxmox.StatusError
-	if errors.As(err, &refusal) && refusal.Status == http.StatusNotImplemented {
+	if unknownPath(err) {
 		return nil, nil
 	}
 	return raw, err
+}
+
+func unknownPath(err error) bool {
+	var refusal *proxmox.StatusError
+	return errors.As(err, &refusal) && refusal.Status == http.StatusNotImplemented
 }
 
 func rows(raw json.RawMessage) ([]object, error) {
@@ -173,40 +177,53 @@ type part struct {
 	found      []object
 }
 
+// read asks for the networks and the nodes first, then for what is in each of
+// them, which takes longest, and for the lists at the end. So what somebody puts
+// into a list while the guard looks is found.
 func (g *Guard) read(ctx context.Context, conn proxmox.Connection) (all []Change, unread []string, err error) {
+	const networks = "/cluster/sdn/vnets?pending=1"
 	var (
+		before      = part{path: networks}
+		machines    = part{path: "/nodes"}
 		zones       = part{kind: Zone, path: "/cluster/sdn/zones?pending=1"}
-		vnets       = part{kind: VNet, path: "/cluster/sdn/vnets?pending=1"}
+		vnets       = part{kind: VNet, path: networks}
 		controllers = part{kind: Controller, path: "/cluster/sdn/controllers?pending=1"}
 		// Without verbose it names the lists that wait, and not what changes.
 		prefixLists = part{kind: prefixList, path: "/cluster/sdn/prefix-lists?pending=1&verbose=1"}
 		routeMaps   = part{kind: routeMap, path: "/cluster/sdn/route-maps/entries?pending=1"}
-		machines    = part{path: "/nodes"}
 		fabrics     = part{kind: fabric}
 		members     = part{kind: fabricNode}
 	)
-	var jobs []func() error
-	for _, p := range []*part{&zones, &vnets, &controllers, &prefixLists, &routeMaps, &machines} {
-		jobs = append(jobs, func() error {
-			raw, err := g.ask(ctx, conn, proxmox.Request{Path: p.path})
-			if err == nil {
-				p.found, err = rows(raw)
-			}
-			return err
-		})
+	list := func(parts ...*part) (jobs []func() error) {
+		for _, p := range parts {
+			jobs = append(jobs, func() error {
+				raw, err := g.ask(ctx, conn, proxmox.Request{Path: p.path})
+				if err == nil {
+					p.found, err = rows(raw)
+				}
+				return err
+			})
+		}
+		return jobs
 	}
-	jobs = append(jobs, func() (err error) { fabrics.found, members.found, err = g.fabrics(ctx, conn); return err })
-	if err := together(jobs); err != nil {
+	if err := together(list(&before, &machines)); err != nil {
 		return nil, nil, err
 	}
 
-	jobs = nil
-	subnets := make([][]Change, len(vnets.found))
-	for i, v := range vnets.found {
-		if name := loose.Text(v[VNet]); name != "" {
-			jobs = append(jobs, func() (err error) { subnets[i], err = g.subnets(ctx, conn, name, v["state"] == isDeleted); return err })
+	var subnets []*[]Change
+	asked := map[string]bool{}
+	inside := func(vnets part) (jobs []func() error) {
+		for _, v := range vnets.found {
+			name, found := loose.Text(v[VNet]), new([]Change)
+			if name == "" || asked[name] {
+				continue
+			}
+			asked[name], subnets = true, append(subnets, found)
+			jobs = append(jobs, func() (err error) { *found, err = g.subnets(ctx, conn, name, v["state"] == isDeleted); return err })
 		}
+		return jobs
 	}
+	jobs := inside(before)
 	var (
 		cards = make([]string, len(machines.found))
 		blind = make([]bool, len(machines.found))
@@ -221,10 +238,21 @@ func (g *Guard) read(ctx context.Context, conn proxmox.Connection) (all []Change
 		return nil, nil, err
 	}
 
+	jobs = append(list(&zones, &vnets, &controllers, &prefixLists, &routeMaps),
+		func() (err error) { fabrics.found, members.found, err = g.fabrics(ctx, conn); return err })
+	if err := together(jobs); err != nil {
+		return nil, nil, err
+	}
+	if err := together(inside(vnets)); err != nil { // of networks that came meanwhile
+		return nil, nil, err
+	}
+
 	for _, p := range []part{zones, vnets, controllers, prefixLists, routeMaps, fabrics, members} {
 		all = append(all, waiting(p.kind, p.found)...)
 	}
-	all = append(all, slices.Concat(subnets...)...)
+	for _, found := range subnets {
+		all = append(all, *found...)
+	}
 	for i, m := range machines.found {
 		name := loose.Text(m[node])
 		if cards[i] != "" {
@@ -372,10 +400,8 @@ func value(key string, v any) *string {
 		raw, _ := json.Marshal(v)
 		text = string(raw)
 	case string:
-		if key == "nodes" || key == "exitnodes" {
-			parts := strings.Split(text, ",")
-			slices.Sort(parts)
-			text = strings.Join(parts, ",")
+		if key != "peers" { // a person knows them in the order somebody chose
+			text = sorted(key, text)
 		}
 	}
 	return &text

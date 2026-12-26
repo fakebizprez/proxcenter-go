@@ -170,15 +170,21 @@ func (p Cluster) DeleteNetwork(name string) error { return p.in.deleteVNet(name)
 // is changing the network of the cluster.
 func (p Cluster) Clear() error { return p.in.clear() }
 
-// Compared counts the peers and the MTU of a zone as ours, when they wait and are
-// what the database wants, or are about to be written. drop takes that back.
-func (p Cluster) Compared(zone string) (drop func()) {
-	return netguard.Of(p.in.Kit).Claim(p.Conn, netguard.Zone, zone, "peers", "mtu")
+// Compared counts the peers and the MTU that wait in a zone as ours, when they are
+// what the database wants, or are about to be written over. drop takes that back.
+func (p Cluster) Compared(zone string, z *LiveZone) (drop func()) {
+	seen := map[string]any{}
+	for _, name := range []string{"peers", "mtu"} {
+		if z != nil && z.Pending[name] != nil {
+			seen[name] = z.Pending[name]
+		}
+	}
+	return netguard.Of(p.in.Kit).Claim(p.Conn, netguard.Zone, zone, seen)
 }
 
-// Paused reports whether an error is about a cluster whose network somebody else
-// is changing.
-func Paused(err error) bool { return isPaused(err) }
+// Waits reports whether an error of Apply says that the change waits, because
+// somebody else is changing the network of the cluster or nobody can tell.
+func Waits(err error) bool { return netguard.Refused(err) }
 
 // Apply makes the cluster use the pending changes.
 func (p Cluster) Apply() error { return p.in.apply() }

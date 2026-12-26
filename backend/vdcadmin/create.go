@@ -90,7 +90,7 @@ func create(c *api.Call) error {
 	held := false
 	if p.zone != "" {
 		if err := pve.Apply(); err != nil {
-			held = vdcnet.Paused(err)
+			held = vdcnet.Waits(err)
 			c.Log.Warn("cannot apply the zone of a new vDC", "vdc", p.id, "error", err)
 		}
 	}

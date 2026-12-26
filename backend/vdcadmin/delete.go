@@ -189,7 +189,7 @@ func clearCluster(ctx context.Context, k *api.Kit, pve vdcnet.Cluster, v vdc.Det
 	defer func() {
 		if touched {
 			if err := pve.Apply(); err != nil {
-				held = vdcnet.Paused(err)
+				held = vdcnet.Waits(err)
 				k.Log.Warn("cannot apply the deletion of the networks of a vDC", "vdc", v.ID, "error", err)
 			}
 		}

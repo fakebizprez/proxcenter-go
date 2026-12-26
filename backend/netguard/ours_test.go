@@ -30,6 +30,13 @@ func (g *Guard) put(t *testing.T, conn proxmox.Connection, method, path, form st
 	return err
 }
 
+func (g *Guard) must(t *testing.T, conn proxmox.Connection, method, path, form string) {
+	t.Helper()
+	if err := g.put(t, conn, method, path, form); err != nil {
+		t.Fatalf("%s %s: %v", method, path, err)
+	}
+}
+
 func TestOurs(t *testing.T) {
 	g, c, conn := stage(t)
 	expect := func(what string, ours, waiting []string) {
@@ -42,12 +49,7 @@ func TestOurs(t *testing.T) {
 			t.Errorf("%s: waiting\n got %q\nwant %q", what, got, waiting)
 		}
 	}
-	must := func(method, path, form string) {
-		t.Helper()
-		if err := g.put(t, conn, method, path, form); err != nil {
-			t.Fatalf("%s %s: %v", method, path, err)
-		}
-	}
+	must := func(method, path, form string) { t.Helper(); g.must(t, conn, method, path, form) }
 	type list = []string
 
 	must("POST", zonesPath, "zone=ours&type=vxlan&peers=10.0.0.1")
@@ -57,9 +59,13 @@ func TestOurs(t *testing.T) {
 	expect("what we made", list{"zone ours new peers:->10.0.0.1 type:->vxlan", "vnet v1 new tag:->5 type:->vnet zone:->ours", "controller ec1 new asn:->65000 type:->evpn"}, list{"zone theirs new type:->simple"})
 	c.Stage("zones", "theirs", nil)
 
-	// Everything in a new object is ours.
+	// A field that somebody else adds to our new zone, or changes in it, is not ours.
+	rest := list{"vnet v1 new tag:->5 type:->vnet zone:->ours", "controller ec1 new asn:->65000 type:->evpn"}
 	c.Stage("zones", "ours", row{"nodes": "pve1"})
-	expect("a field in our new zone", list{"zone ours new nodes:->pve1 peers:->10.0.0.1 type:->vxlan", "vnet v1 new tag:->5 type:->vnet zone:->ours", "controller ec1 new asn:->65000 type:->evpn"}, nil)
+	expect("a field in our new zone", rest, list{"zone ours new nodes:->pve1 peers:->10.0.0.1 type:->vxlan"})
+	c.Stage("zones", "ours", row{"nodes": nil, "peers": "6.6.6.6"})
+	expect("another value in our new zone", rest, list{"zone ours new peers:->6.6.6.6 type:->vxlan"})
+	c.Stage("zones", "ours", row{"nodes": "pve1", "peers": "10.0.0.1"})
 
 	// Somebody applied it all, so a change of it by hand is not ours any more.
 	c.Settle()
@@ -98,6 +104,120 @@ func TestOurs(t *testing.T) {
 	c.Settle()
 	c.Stage("vnets", "web", row{"type": "vnet", "zone": "lab", "tag": 11})
 	expect("the name of a network that is gone", nil, list{"vnet web new tag:->11 type:->vnet zone:->lab"})
+}
+
+// A note is about what was written, and not about the field. Nothing here looks
+// between our write and that of somebody else, so no look forgets the note.
+func TestOnlyOurValue(t *testing.T) {
+	const zone = zonesPath + "/lab"
+	for what, tt := range map[string]struct {
+		do   func(t *testing.T, g *Guard, c *lab.Cluster, conn proxmox.Connection)
+		ours bool
+	}{
+		"another value over ours": {do: func(t *testing.T, g *Guard, c *lab.Cluster, conn proxmox.Connection) {
+			g.must(t, conn, "PUT", zone, "peers=10.0.0.2")
+			c.Stage("zones", "lab", row{"peers": "6.6.6.6"})
+		}},
+		"our value, written in another order": {ours: true, do: func(t *testing.T, g *Guard, c *lab.Cluster, conn proxmox.Connection) {
+			g.must(t, conn, "PUT", zone, "peers=10.0.0.2,10.0.0.1")
+			c.Stage("zones", "lab", row{"peers": "10.0.0.1, 10.0.0.2"})
+		}},
+		"a value of ours that we replaced": {do: func(t *testing.T, g *Guard, c *lab.Cluster, conn proxmox.Connection) {
+			g.must(t, conn, "PUT", zone, "peers=10.0.0.2")
+			g.must(t, conn, "PUT", zone, "peers=10.0.0.3")
+			c.Stage("zones", "lab", row{"peers": "10.0.0.2"})
+		}},
+		"our second value": {ours: true, do: func(t *testing.T, g *Guard, c *lab.Cluster, conn proxmox.Connection) {
+			g.must(t, conn, "PUT", zone, "peers=10.0.0.2&mtu=1400")
+			g.must(t, conn, "PUT", zone, "peers=10.0.0.3")
+		}},
+		"a value where we took the field away": {do: func(t *testing.T, g *Guard, c *lab.Cluster, conn proxmox.Connection) {
+			c.Stage("zones", "lab", row{"mtu": 1400})
+			c.Settle()
+			g.must(t, conn, "PUT", zone, "delete=mtu")
+			c.Stage("zones", "lab", row{"mtu": 9000})
+		}},
+		"a field that we wrote is taken away": {do: func(t *testing.T, g *Guard, c *lab.Cluster, conn proxmox.Connection) {
+			c.Stage("zones", "lab", row{"mtu": 1400})
+			c.Settle()
+			g.must(t, conn, "PUT", zone, "mtu=1500")
+			c.Stage("zones", "lab", row{"mtu": nil})
+		}},
+		"after an apply without an answer": {do: func(t *testing.T, g *Guard, c *lab.Cluster, conn proxmox.Connection) {
+			g.must(t, conn, "PUT", zone, "peers=10.0.0.2")
+			c.Trouble = func(method, _ string, _ url.Values) *lab.Trouble { return lostPut[method] }
+			if err := g.Apply(t.Context(), conn); !proxmox.MaybeDone(err) {
+				t.Fatal(err)
+			}
+			c.Trouble = nil
+			c.Stage("zones", "lab", row{"peers": "7.7.7.7"})
+		}},
+		"after somebody applied our new network": {do: func(t *testing.T, g *Guard, c *lab.Cluster, conn proxmox.Connection) {
+			g.must(t, conn, "POST", vnetsPath, "vnet=v1&zone=lab&tag=5&type=vnet")
+			c.Settle()
+			c.Stage("vnets", "v1", row{"tag": 99})
+		}},
+		"what we compared, and then another value": {do: func(t *testing.T, g *Guard, c *lab.Cluster, conn proxmox.Connection) {
+			c.Stage("zones", "lab", row{"peers": "10.0.0.9"})
+			g.Claim(conn, Zone, "lab", map[string]any{"peers": "10.0.0.9"})
+			c.Stage("zones", "lab", row{"peers": "6.6.6.6"})
+		}},
+	} {
+		t.Run(what, func(t *testing.T) {
+			g, c, conn := stage(t)
+			tt.do(t, g, c, conn)
+			c.Changes()
+			err := g.Apply(t.Context(), conn)
+			if sent := len(c.Changes()) > 0; tt.ours != (err == nil) || tt.ours != sent {
+				t.Errorf("applied %v, sent %v, want %v: %v", err == nil, sent, tt.ours, err)
+			}
+		})
+	}
+}
+
+var lostPut = map[string]*lab.Trouble{"PUT": {Lost: true}}
+
+// An object that we deleted, and made again before an apply took that, loses the
+// fields we do not write any more. Nobody else did that.
+func TestMadeAgain(t *testing.T) {
+	g, c, conn := stage(t)
+	c.Stage("zones", "old", row{"type": "vxlan", "peers": "10.0.0.1", "mtu": 1400})
+	c.Stage("controllers", "ec1", row{"type": "evpn", "asn": 65000})
+	c.Stage("zones", "ev", row{"type": "evpn", "controller": "ec1", "vrf-vxlan": 7000, "mac": "BC:24:11:AA:AA:AA"})
+	c.Settle()
+	expect := func(what string, waiting ...string) {
+		t.Helper()
+		if l := g.see(t, conn); !slices.Equal(brief(l.Waiting), append([]string{}, waiting...)) {
+			t.Errorf("%s: waiting %q, ours %q", what, brief(l.Waiting), brief(l.Ours))
+		}
+	}
+	for range 2 { // also when that happens twice
+		g.must(t, conn, "DELETE", zonesPath+"/old", "")
+		expect("deleted")
+		g.must(t, conn, "POST", zonesPath, "zone=old&type=vxlan&peers=10.0.0.1")
+		expect("made again without its size")
+	}
+	c.Changed = func(call string) {
+		if strings.HasPrefix(call, "POST") {
+			expect("made again, and not answered yet")
+		}
+	}
+	g.must(t, conn, "DELETE", zonesPath+"/ev", "")
+	g.must(t, conn, "POST", zonesPath, "zone=ev&type=evpn&controller=ec1&vrf-vxlan=7000") // Proxmox gives it another address
+	c.Changed = nil
+	expect("an EVPN zone")
+
+	c.Stage("zones", "old", row{"peers": nil})
+	expect("a field that we wrote is taken away", "zone old changed mtu:1400>- peers:10.0.0.1>-")
+	c.Stage("zones", "old", row{"peers": "10.0.0.1", "nodes": "pve1"})
+	expect("a field of somebody else", "zone old changed mtu:1400>- nodes:->pve1")
+	c.Stage("zones", "old", row{"nodes": nil})
+	if err := g.Apply(t.Context(), conn); err != nil {
+		t.Fatal(err)
+	}
+	c.Stage("zones", "old", row{"peers": nil})
+	c.Stage("zones", "ev", row{"mac": "BC:24:11:BB:BB:BB"})
+	expect("after the apply", "zone ev changed mac:BC:24:11:00:00:01>BC:24:11:BB:BB:BB", "zone old changed peers:10.0.0.1>-")
 }
 
 // The form is for the software defined network alone, and other calls leave no
@@ -251,7 +371,8 @@ func TestOursAfterRestart(t *testing.T) {
 func TestClaim(t *testing.T) {
 	g, c, conn := stage(t)
 	c.Stage("zones", "lab", row{"peers": "10.0.0.9", "mtu": 1400})
-	drop := g.Claim(conn, Zone, "lab", "peers", "mtu")
+	pending := map[string]any{"peers": "10.0.0.9", "mtu": 1400.0} // as JSON has it
+	drop := g.Claim(conn, Zone, "lab", pending)
 	if l := g.see(t, conn); len(l.Ours) != 1 || l.Paused() {
 		t.Errorf("what we compared: %+v", l)
 	}
@@ -259,7 +380,18 @@ func TestClaim(t *testing.T) {
 	if l := g.see(t, conn); len(l.Ours) != 0 || !l.Paused() {
 		t.Errorf("what we did not take after all: %+v", l)
 	}
-	g.Claim(conn, Zone, "lab", "peers", "mtu")
+	// A claim that is taken back leaves a change of our own alone.
+	g.must(t, conn, "PUT", zonesPath+"/lab", "peers=10.0.0.9&mtu=1400")
+	g.Claim(conn, Zone, "lab", pending)()
+	if l := g.see(t, conn); len(l.Ours) != 1 || l.Paused() {
+		t.Errorf("our own change after a claim: %+v", l)
+	}
+	c.Settle()
+	g.see(t, conn)
+	c.Stage("zones", "lab", row{"mtu": nil})
+	if g.Claim(conn, Zone, "lab", map[string]any{"mtu": "deleted"}); g.see(t, conn).Paused() {
+		t.Error("a field that goes away")
+	}
 	c.Stage("zones", "lab", nil)
 	if l := g.see(t, conn); len(l.Ours) != 0 || !l.Paused() {
 		t.Errorf("a zone that is to be deleted: %+v", l)

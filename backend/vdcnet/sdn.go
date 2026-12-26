@@ -119,6 +119,15 @@ func (p cluster) firewall(name string, on bool) error {
 		enable = "1"
 	}
 	_, err := p.send("PUT", vnetPath(name)+"/firewall/options", proxmox.Form{{"enable", enable}})
+	return firewallError(name, on, err)
+}
+
+// protect makes sure that a network that was just applied has its firewall.
+func (p cluster) protect(name, vnetID string) error {
+	return firewallError(name, true, netguard.Of(p.Kit).Firewall(p.ctx, p.conn, vnetID))
+}
+
+func firewallError(name string, on bool, err error) error {
 	if err == nil {
 		return nil
 	}
@@ -130,6 +139,12 @@ func (p cluster) firewall(name string, on bool) error {
 		return nil
 	}
 	return failed(`Failed to set VNet "`+name+`" firewall to `+strconv.FormatBool(on), err)
+}
+
+// waits reports whether a network was made and does not run yet.
+func (p cluster) waits(name string) bool {
+	v, err := get[struct{ State any }](p, vnetPath(name)+"?pending=1")
+	return err == nil && v.State == "new"
 }
 
 // createVLANZone makes the zone of the VLAN networks on a bridge. Proxmox may
@@ -304,11 +319,7 @@ func (w networks) clear(clusters ...cluster) error {
 	for i, p := range clusters {
 		conns[i] = p.conn
 	}
-	err := netguard.Of(w.Kit).Clear(w.ctx, conns...)
-	if _, ok := words(err); ok {
-		return failed("Failed to read SDN changes that wait", err)
-	}
-	return err
+	return netguard.Of(w.Kit).Clear(w.ctx, conns...)
 }
 
 func (p cluster) clear() error { return p.networks.clear(p) }
@@ -337,16 +348,19 @@ func isPaused(err error) bool {
 	return errors.As(err, &paused)
 }
 
-func (p cluster) applyOrLog(name string) {
-	if err := p.apply(); err != nil {
+// applyOrLog reports whether the change waits, because the guard did not apply it.
+func (p cluster) applyOrLog(name string) (waits bool) {
+	err := p.apply()
+	if err != nil {
 		p.held(err)
 		p.Log.Warn("cannot apply the network change of a cluster", "vnet", name, "error", err)
 	}
+	return netguard.Refused(err)
 }
 
 // reason words an error for an answer that goes on without what failed.
 func reason(err error) string {
-	if isPaused(err) {
+	if netguard.Refused(err) {
 		return err.Error()
 	}
 	if text, ok := words(err); ok {

@@ -11,7 +11,7 @@ import (
 )
 
 // Clear looks before the first write of a change. It returns a *Paused when
-// somebody else has put something aside on one of the clusters, and another error
+// somebody else has put something aside on one of the clusters, and an *Unknown
 // when nobody can tell.
 func (g *Guard) Clear(ctx context.Context, conns ...proxmox.Connection) error {
 	var clusters []proxmox.Connection // each once
@@ -20,21 +20,56 @@ func (g *Guard) Clear(ctx context.Context, conns ...proxmox.Connection) error {
 			clusters = append(clusters, conn)
 		}
 	}
-	paused, jobs := make([]*Paused, len(clusters)), []func() error{}
+	refusals, jobs := make([]error, len(clusters)), []func() error{}
 	for i, conn := range clusters {
-		jobs = append(jobs, func() error {
-			l, err := g.Look(ctx, conn)
-			if err == nil && l.Paused() {
-				paused[i] = g.refuse(conn, l, false)
-			}
-			return err
-		})
+		jobs = append(jobs, func() error { refusals[i] = g.clear(ctx, conn); return nil })
 	}
-	err := together(jobs)
-	for _, p := range paused {
-		if p != nil {
-			return p
+	_ = together(jobs)
+	var first error
+	for _, err := range refusals {
+		var paused *Paused
+		if errors.As(err, &paused) {
+			return err // which says more than that another one does not answer
 		}
+		if first == nil {
+			first = err
+		}
+	}
+	return first
+}
+
+// slow is a look that keeps others waiting: no network can be made while one runs
+// before a write. After a refusal that took so long the same answer is given
+// without a look, for rests times as long.
+const (
+	slow  = time.Second
+	rests = 10
+)
+
+// rest is a refusal that is given again for a while.
+type rest struct {
+	until time.Time
+	err   error
+}
+
+func (g *Guard) clear(ctx context.Context, conn proxmox.Connection) error {
+	g.mu.Lock()
+	r := g.resting[conn.ID]
+	g.mu.Unlock()
+	start := time.Now()
+	if start.Before(r.until) {
+		return r.err
+	}
+	l, err := g.Look(ctx, conn)
+	if err != nil {
+		err = g.unknown(conn, err, false)
+	} else if l.Paused() {
+		err = g.refuse(conn, l, false)
+	}
+	if took := time.Since(start); err != nil && took > slow {
+		g.mu.Lock()
+		g.resting[conn.ID] = rest{time.Now().Add(rests * took), err}
+		g.mu.Unlock()
 	}
 	return err
 }
@@ -46,7 +81,7 @@ func (g *Guard) Apply(ctx context.Context, conn proxmox.Connection) error {
 	return g.applies.do(conn.BaseURL, func() error {
 		l, err := g.Look(ctx, conn)
 		if err != nil {
-			return err
+			return g.unknown(conn, err, true)
 		}
 		if l.Paused() {
 			return g.refuse(conn, l, true)
@@ -103,6 +138,13 @@ func (g *Guard) apply(ctx context.Context, conn proxmox.Connection) (json.RawMes
 	raw, err := g.kit.Proxmox.PVE(ctx, conn, proxmox.Request{Method: "PUT", Path: "/cluster/sdn"})
 	if err == nil {
 		s.taken(before)
+		g.mu.Lock()
+		delete(g.resting, conn.ID)
+		g.mu.Unlock()
+	}
+	if err == nil || proxmox.MaybeDone(err) {
+		// The networks run from here on, before the nodes have loaded them.
+		g.protectAll(context.WithoutCancel(ctx), conn, func(string) bool { return true })
 	}
 	return raw, err
 }

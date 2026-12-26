@@ -161,6 +161,26 @@ func TestLook(t *testing.T) {
 	}
 }
 
+// Asking every node takes a while. What somebody puts aside meanwhile is found.
+func TestLookEndsWithTheLists(t *testing.T) {
+	g, c, conn := stage(t)
+	once := false
+	c.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
+		if path == "/nodes/pve2/network" && !once {
+			once = true
+			c.Stage("zones", "late", row{"type": "simple"})
+			c.Stage("vnets", "two", row{"type": "vnet", "zone": "late"})
+			c.Stage("subnets", "late-10.0.0.0-24", row{"type": "subnet", "vnet": "two"})
+			c.Stage("fabrics", "f1", row{"id": "f1", "protocol": "ospf"})
+		}
+		return nil
+	}
+	want := []string{"zone late new type:->simple", "vnet two new type:->vnet zone:->late", "subnet late-10.0.0.0-24 in two new type:->subnet", "fabric f1 new protocol:->ospf"}
+	if got := brief(g.see(t, conn).Waiting); !slices.Equal(got, want) {
+		t.Errorf("\n got %q\nwant %q", got, want)
+	}
+}
+
 // answers is a Proxmox that says the same to everybody.
 type answers struct {
 	mu   sync.Mutex

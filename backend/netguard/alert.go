@@ -17,8 +17,11 @@ import (
 
 const lookTime = 30 * time.Second // for a cluster that is paused, once a minute
 
-// Register adds the alert about paused clusters.
-func Register(k *api.Kit) { alerts.Also(k, "network-guard", Of(k).findings) }
+// Register adds the alert about paused clusters, and the job for firewalls.
+func Register(k *api.Kit) {
+	alerts.Also(k, "network-guard", Of(k).findings)
+	k.Background(Of(k).keepUp)
+}
 
 // findings looks again at the clusters that are paused, by the tenant that owns
 // them. A cluster that cannot say what waits stays paused.

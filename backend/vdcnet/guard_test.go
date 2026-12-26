@@ -14,6 +14,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/netguard"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
@@ -109,6 +110,23 @@ func (g *grounds) waits() []string {
 		}
 	}
 	return out
+}
+
+// walled fails for networks that run without the firewall the database promises,
+// and for those that still wait for it.
+func (g *grounds) walled(what string) {
+	g.Helper()
+	for id, c := range map[string]*lab.Cluster{"c1": g.near, "c2": g.far} {
+		running, _ := c.Net("vnets")
+		for name := range running {
+			if g.one(`SELECT EXISTS (SELECT FROM vdc_vnets n JOIN vdcs v ON v.id = n.vdc_id WHERE n.pve_name = '`+name+`' AND v.connection_id = '`+id+`' AND n.firewall)::text`) == "true" && !c.Walled(name) {
+				g.Errorf("%s: %s runs on %s without its firewall", what, name, id)
+			}
+		}
+	}
+	if n := g.one(`SELECT count(*)::text FROM vnet_firewall_waits`); n != "0" {
+		g.Errorf("%s: %s networks wait for their firewall", what, n)
+	}
 }
 
 const (
@@ -270,8 +288,8 @@ func TestClusterThatDoesNotSay(t *testing.T) {
 	}
 	before := g.book()
 	_, err := g.w.add(acme1, wishes{name: "web", kind: "vxlan"})
-	var paused *netguard.Paused
-	if text, ok := words(err); !ok || !strings.Contains(text, "got timeout") || errors.As(err, &paused) {
+	var unknown *netguard.Unknown
+	if _, ok := words(err); ok || !errors.As(err, &unknown) || strings.Contains(err.Error(), "got timeout") {
 		t.Errorf("%v", err)
 	}
 	if got := g.changes(); len(got) != 0 || g.book() != before {
@@ -419,6 +437,7 @@ func TestForeignInBetween(t *testing.T) {
 		if l := look(); len(l.Ours)+len(l.Waiting) != 0 {
 			t.Errorf("%s: left after the next apply: %+v", tt.name, l)
 		}
+		g.walled(tt.name)
 	}
 	// Nothing was held back, so the answer is as it always was.
 	if text, err := g.ask(addVNet, `{"displayName": "calm"}`, "", "id", "v1"); err != nil || strings.Contains(text, "notApplied") {
@@ -426,6 +445,148 @@ func TestForeignInBetween(t *testing.T) {
 	}
 	if text, err := g.ask(deleteVNet, "", "", "id", "v1", "vnet", "calm"); err != nil || strings.TrimSpace(text) != `{"success":true}` {
 		t.Errorf("%s, %v", text, err)
+	}
+}
+
+// A network that waits gets its firewall whoever applies it, also after a restart
+// of the server. Until then nobody asks Proxmox for it.
+func TestFirewallLater(t *testing.T) {
+	for name, apply := range map[string]func(*grounds, proxmox.Connection) error{
+		"the change of another tenant": func(g *grounds, _ proxmox.Connection) error {
+			_, err := g.w.add(place{vdc: "v3", tenant: "globex"}, wishes{name: "other", kind: "vxlan", firewall: true})
+			return err
+		},
+		"a person who confirms": func(g *grounds, conn proxmox.Connection) error {
+			g.near.Stage(foreign, theirs, row{"type": "simple"})
+			guard := netguard.Of(g.w.Kit)
+			_, seen, err := guard.Confirm(g.w.ctx, conn, "")
+			if !errors.Is(err, netguard.ErrConfirm) {
+				return fmt.Errorf("without a list: %w", err)
+			}
+			_, _, err = guard.Confirm(g.w.ctx, conn, seen.Digest)
+			return err
+		},
+		"a restart": func(g *grounds, conn proxmox.Connection) error {
+			return netguard.Of(apitest.Restart(g.T, g.w.Kit)).Apply(g.w.ctx, conn)
+		},
+		"somebody in Proxmox": func(g *grounds, _ proxmox.Connection) error {
+			guard := netguard.Of(g.w.Kit)
+			guard.CatchUp(g.w.ctx)
+			if got := g.changes(); len(got) != 0 {
+				g.Errorf("sent for networks that do not run: %q", got)
+			}
+			g.near.Settle()
+			guard.CatchUp(g.w.ctx)
+			return nil
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			g := ground(t)
+			apitest.Exec(t, g.w.Kit,
+				`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('globex', 'globex', 'Globex', 'iaas', now(), now())`,
+				`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, sdn_zone_name) VALUES ('v3', 'globex', 'c1', 'C', 'c', 'c', 'zc')`)
+			g.near.Stage("zones", "zc", row{"type": "vxlan", "peers": "127.0.0.1"})
+			g.near.Settle()
+			g.stretched()
+			waiting := func(what, want string) {
+				t.Helper()
+				if n := g.one(`SELECT count(*)::text FROM vnet_firewall_waits`); n != want {
+					t.Errorf("%s: %s networks wait for their firewall, want %s", what, n, want)
+				}
+			}
+			for _, one := range []string{"web", "open", "long"} {
+				g.near.Changed = func(call string) {
+					if strings.HasPrefix(call, "POST ") {
+						g.near.Stage(foreign, theirs, row{"type": "simple"})
+					}
+				}
+				var err error
+				if one == "long" {
+					_, err = g.w.addMember(g.long(), "v1")
+				} else {
+					_, err = g.w.add(acme1, wishes{name: one, kind: "vxlan", firewall: true})
+				}
+				if err != nil {
+					t.Fatalf("%s: %v", one, err)
+				}
+				g.near.Changed = nil
+				g.near.Stage(foreign, theirs, nil)
+			}
+			waiting("three were made", "3")
+
+			// The provider may think again while a network waits.
+			g.near.Stage(foreign, theirs, row{"type": "simple"})
+			for _, on := range []bool{false, true, false} {
+				if _, err := g.w.change(acme1, "open", nil, &on, nil, false); err != nil {
+					t.Errorf("switch the firewall %v while the network waits: %v", on, err)
+				}
+				waiting(fmt.Sprintf("switched %v", on), map[bool]string{true: "3", false: "2"}[on])
+			}
+			g.near.Stage(foreign, theirs, nil)
+			g.changes()
+
+			conn, err := g.w.pve("c1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := apply(g, conn); err != nil {
+				t.Fatal(err)
+			}
+			g.walled("applied")
+			if running, _ := g.near.Net("vnets"); len(running) < 3 {
+				t.Errorf("%d networks run", len(running))
+			}
+			if g.near.Walled(g.one(`SELECT pve_name FROM vdc_vnets WHERE display_name = 'open'`)) {
+				t.Error("a network has a firewall that the provider took away")
+			}
+		})
+	}
+}
+
+// A firewall that Proxmox did not turn on is not forgotten, unless the cluster is
+// too old to have one for networks.
+func TestFirewallRefused(t *testing.T) {
+	g := ground(t)
+	g.stretched()
+	trouble := lab.Trouble{Status: 500, Message: "got lock request timeout"}
+	g.near.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+		if strings.HasSuffix(path, "/firewall/options") {
+			return &trouble
+		}
+		return nil
+	}
+	if _, err := g.w.addMember(g.long(), "v1"); err != nil {
+		t.Fatal(err)
+	}
+	if n := g.one(`SELECT count(*)::text FROM vnet_firewall_waits`); n != "1" {
+		t.Errorf("%s networks wait for their firewall", n)
+	}
+	g.near.Trouble = nil
+	netguard.Of(g.w.Kit).CatchUp(g.w.ctx)
+	g.walled("a minute later")
+
+	// The tenant of a network of its own is told, and gets none without it.
+	trouble = lab.Trouble{Status: 501, Message: "Method 'PUT /cluster/sdn/vnets/web/firewall/options' not implemented"}
+	g.near.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+		if strings.HasSuffix(path, "/firewall/options") {
+			return &trouble
+		}
+		return nil
+	}
+	if _, err := g.w.add(acme1, wishes{name: "web", kind: "vxlan", firewall: true}); err == nil || !strings.Contains(err.Error(), "not supported") {
+		t.Errorf("an old cluster: %v", err)
+	}
+	if n := g.one(`SELECT count(*)::text FROM vdc_vnets WHERE display_name = 'web'`); n != "0" {
+		t.Error("a network without its firewall stays")
+	}
+	if _, err := g.w.add(acme1, wishes{name: "wide", kind: "evpn", vdcs: []string{"v1"}}); err != nil {
+		t.Errorf("a shared network on an old cluster: %v", err)
+	}
+	if n := g.one(`SELECT count(*)::text FROM vnet_firewall_waits`); n != "0" {
+		t.Errorf("%s networks wait for what never comes", n)
+	}
+	if got := g.waits(); len(got) != 0 {
+		t.Errorf("left: %q", got)
 	}
 }
 

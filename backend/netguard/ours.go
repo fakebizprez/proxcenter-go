@@ -19,11 +19,38 @@ import (
 // and not measured, so that they have an order. They are 0 until it is so.
 type note struct {
 	kind, in, id string
-	does         string   // isNew, isChanged or isDeleted
-	fields       []string // that were written
-	done         int      // when the write was answered
-	doubt        bool     // whether that answer was none
-	gone         int      // when it stopped to count for looks that begin later
+	does         string // isNew, isChanged or isDeleted
+	fields       []written
+	again        bool // it is made anew, before an apply took its deletion by us
+	done         int  // when the write was answered
+	doubt        bool // whether that answer was none
+	gone         int  // when it stopped to count for looks that begin later
+}
+
+// written is a field with the value that we wrote, or nil when it goes away.
+type written struct {
+	name  string
+	value *string
+	gone  int // when a later write of ours replaced it
+}
+
+// is reports whether a change of a field is what we wrote. Some lists come back in
+// another order.
+func (w written) is(f Field) bool {
+	if w.value == nil || f.To == nil {
+		return w.value == nil && f.To == nil
+	}
+	return sorted(w.name, *w.value) == sorted(w.name, *f.To)
+}
+
+// sorted brings a value that is a list into one form.
+func sorted(field, v string) string {
+	if field != "nodes" && field != "exitnodes" && field != "peers" {
+		return v
+	}
+	parts := strings.FieldsFunc(v, func(r rune) bool { return strings.ContainsRune(", ;\t\n", r) })
+	slices.Sort(parts)
+	return strings.Join(slices.Compact(parts), ",")
 }
 
 // site is what the guard remembers of one cluster.
@@ -32,6 +59,8 @@ type site struct {
 	now   int
 	notes []*note
 	looks []int // when the looks began that still go on
+
+	refused map[string]error // firewalls that the last try could not turn on, by network
 }
 
 // at returns the memory of a cluster. Connections with the same address share it.
@@ -74,9 +103,11 @@ func noteOf(method, path string, form proxmox.Form) (*note, error) {
 		case n.kind:
 			n.id = v
 		case "delete":
-			n.fields = append(n.fields, strings.Split(v, ",")...)
+			for one := range strings.SplitSeq(v, ",") {
+				n.fields = append(n.fields, written{name: one})
+			}
 		default:
-			n.fields = append(n.fields, name)
+			n.fields = append(n.fields, written{name: name, value: &v})
 		}
 	}
 	var wrong error
@@ -116,6 +147,9 @@ func (g *Guard) Send(ctx context.Context, conn proxmox.Connection, method, path 
 func (s *site) add(n *note) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	n.again = n.does == isNew && slices.ContainsFunc(s.notes, func(old *note) bool {
+		return old.does == isDeleted && old.gone == 0 && old.about(n.kind, n.in, n.id)
+	})
 	s.notes = append(s.notes, n)
 }
 
@@ -130,24 +164,44 @@ func (s *site) settle(n *note, err error) {
 		return
 	}
 	n.done, n.doubt = s.tick(), err != nil
-	if err == nil && n.does != isChanged {
-		// What was written before is not there any more.
-		for _, old := range s.notes {
-			if old != n && old.done != 0 && old.gone == 0 && old.about(n.kind, n.in, n.id) {
-				old.gone = n.done
-			}
+	for _, old := range s.notes {
+		if err == nil && old != n && old.done != 0 && old.gone == 0 && old.about(n.kind, n.in, n.id) {
+			old.replaced(n)
 		}
 	}
 	s.sweep()
 }
 
-// Claim counts fields of an object that waits already as ours, because ProxCenter
-// compared them with what the database wants, or is about to write them. drop
-// takes that back.
-func (g *Guard) Claim(conn proxmox.Connection, kind, id string, fields ...string) (drop func()) {
-	s, n := g.at(conn), &note{kind: kind, id: id, does: isChanged, fields: fields}
-	s.add(n)
-	s.settle(n, nil)
+// replaced forgets what a later write of ours took the place of.
+func (n *note) replaced(by *note) {
+	if by.does != isChanged {
+		n.gone = by.done // the object of before is not there any more
+		return
+	}
+	for i := range n.fields {
+		// One without an answer may still come after the later write.
+		if w := &n.fields[i]; !n.doubt && w.gone == 0 && slices.ContainsFunc(by.fields, func(o written) bool { return o.name == w.name }) {
+			w.gone = by.done
+		}
+	}
+}
+
+// Claim counts values that wait already as ours, because ProxCenter compared them
+// with what the database wants, or is about to write over them. They are as
+// Proxmox gives them in "pending". drop takes that back.
+func (g *Guard) Claim(conn proxmox.Connection, kind, id string, pending map[string]any) (drop func()) {
+	s, n := g.at(conn), &note{kind: kind, id: id, does: isChanged}
+	for name, v := range pending {
+		w := written{name: name}
+		if v != isDeleted {
+			w.value = value(name, v)
+		}
+		n.fields = append(n.fields, w)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n.done = s.tick()
+	s.notes = append(s.notes, n)
 	return func() {
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -211,29 +265,49 @@ func (n *note) explains(c Change) bool {
 
 // mine reports whether all of a change is ours, for a look that began at a time.
 func (s *site) mine(c Change, began int) bool {
-	var known, made, deleted bool
-	var fields []string
+	var known, made, again, deleted bool
+	var ours []written
+	past := func(gone int) bool { return gone != 0 && gone < began }
 	for _, n := range s.notes {
-		if n.gone != 0 && n.gone < began {
+		if past(n.gone) {
 			continue
 		}
 		if n.about(c.Kind, c.within(), c.ID) {
-			known, made, deleted, fields = true, made || n.does == isNew, deleted || n.does == isDeleted, append(fields, n.fields...)
+			known, made, again, deleted = true, made || n.does == isNew, again || n.again, deleted || n.does == isDeleted
+			for _, w := range n.fields {
+				if !past(w.gone) {
+					ours = append(ours, w)
+				}
+			}
 		}
 		if c.Kind == Subnet && n.does == isDeleted && n.about(VNet, "", c.within()) {
 			deleted = true // it goes with its network
 		}
 	}
-	if c.Kind == node {
+	switch {
+	case c.Kind == node:
 		return known
-	}
-	switch c.State {
-	case isNew:
-		return made
-	case isDeleted:
+	case c.State == isDeleted:
 		return deleted
+	case c.State == isNew && !made, len(c.Fields) == 0:
+		return false
 	}
-	return len(c.Fields) > 0 && !slices.ContainsFunc(c.Fields, func(f Field) bool { return !slices.Contains(fields, f.Name) })
+	for _, f := range c.Fields {
+		wrote, same := false, false
+		for _, w := range ours {
+			if w.name == f.Name {
+				wrote, same = true, same || w.is(f)
+			}
+		}
+		switch {
+		case same:
+		case again && !wrote && f.To == nil: // it went with the object that we deleted
+		case f.Name == "mac" && c.next["type"] == "evpn" && !wrote && (c.State == isNew || again): // Proxmox gives one to each new zone
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // known reports whether the database has a new object on this connection. So it

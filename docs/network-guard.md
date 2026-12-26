@@ -32,19 +32,21 @@ Nobody's change is applied or taken back by itself. A person applies it on the p
 - An older Proxmox answers that a network "does not exist" when it is asked for the subnets of one that waits to be deleted. Then the network alone is on the list. When a network goes away while the guard looks, it looks again.
 - A node that is off is not asked, because no apply reaches it. Every other state is asked.
 - Proxmox answers 501 for a path that its version does not have. Then nothing of that kind can wait. An empty list and no data mean the same. Any other error means that nobody knows.
-- Subnets and nodes are asked eight at a time. A cluster with 300 networks and three nodes needs 310 reads for one look.
+- Subnets and nodes are asked eight at a time. A cluster with 300 networks and three nodes needs 311 reads for one look.
+- The networks and the nodes are listed first, then come the subnets and the cards, and at the end the lists of all other kinds with that of the networks once more. So what somebody puts into a list while the guard asks the nodes is found. What changes in a subnet or in the cards of a node after it was asked, and before the apply, is not seen. That can be some seconds on a large cluster.
 
 ## Which changes are ours
 
 Ours is what ProxCenter itself put aside for a vDC, an EVPN zone or a stretched network. All these writes go through one function already, `cluster.send` in `backend/vdcnet/sdn.go`. It hands them to `Guard.Send`, which writes a note before it sends:
 
-- **Making**: the kind, the name and the fields. Everything in an object that waits as new is ours. When it ran before, because we deleted it and made it again, only the fields we wrote are.
-- **Changing**: the kind, the name and the fields. A zone whose peers we changed is ours only for `peers` and `mtu`. If `nodes` changed too, somebody else did that, and the zone is on the list.
+- **Making and changing**: the kind, the name, and each field with the value that we wrote. A field that waits is ours only when it waits with that value, and an object is ours only when all its fields are. If the `nodes` of a zone of ours changed too, or its peers are others than we wrote, somebody else did that, and the zone is on the list. That holds for new objects as well.
 - **Deleting**: the kind and the name. The subnets of a deleted network go with it. A network of a vDC that waits to be deleted is foreign when we did not delete it.
+- **Making again** what we deleted, before an apply took that: Proxmox shows a change, in which the fields that we do not write any more go away. Those are ours too.
+- **What Proxmox adds itself** is ours: the `mac` of a new EVPN zone. It adds nothing else to what ProxCenter makes. If a later version does, a new object is foreign until a person applies it once, so the list in `mine` must be made longer then.
+
+Values are compared as texts. The order in a list of nodes or peers does not count, and a later value of ours takes the place of the one before. The first look alone would not do: an object can wait for days while a cluster is paused, and an apply whose answer got lost leaves the note behind.
 
 A write below `/cluster/sdn` that the guard does not understand is refused as a mistake of the program. A switch of the firewall leaves no note, because it counts at once.
-
-Before the first write the guard has looked, and the object had nothing waiting from others. So a name and the fields are enough afterwards.
 
 A note goes away when Proxmox refused the write, but not when `proxmox.MaybeDone` says that it may be done. It also goes away when an apply took it, or when a later look finds that the object waits no more. After an apply without an answer the notes stay, and the next look decides. A write that is still on its way keeps its note, and so does one without an answer until a look finds nothing of it. A note that goes away while a look runs still counts for that look, because the look may have read the change before.
 
@@ -77,7 +79,7 @@ Taking back a change of our own is never refused by the first look.
 
 **Deleting a vDC** has a fixed order in `remove`: first what the vDC still holds (`vdc.Uses` in `backend/vdc/uses.go`), then the look, then `checkEmpty`, then the bindings. `checkEmpty` is a check that writes: it takes guests that are gone out of the pool. So it comes after the look, and a paused cluster is named before the guests that are left. A vDC without a zone and without networks is not looked at, because nothing is applied for it.
 
-**Syncing** a zone names an object that waits already. The route compares it with what the database wants, as today, and then counts the fields it compared as ours. A zone that waits to be deleted is not brought to an end this way any more. The sync of an EVPN zone compared what runs, and not what waits. So it applied a change that parted the zone from the database, and took a new zone for one that differs. It compares what will run now, as the zone of a vDC does.
+**Syncing** a zone names an object that waits already. The route compares it with what the database wants, as today, and then counts the values it compared as ours. When the sync does not come to its end, that is taken back. A zone that waits to be deleted is not brought to an end this way any more. The sync of an EVPN zone compared what runs, and not what waits. So it applied a change that parted the zone from the database, and took a new zone for one that differs. It compares what will run now, as the zone of a vDC does.
 
 **Interfaces of a transport network** are written into the same `interfaces.new`. A node where a change waits already gets the action `error`, with the reason, and the others go on. After a node loads its network, the route waits for that task. Otherwise the look before the apply would find our own change there. From the write to the end of that task the change of the node counts as ours, so that nobody else is paused by it. A node whose task fails gets the action `error` with what Proxmox says. Its change then waits there, and pauses the cluster until a person loads it or takes it back.
 
@@ -91,14 +93,18 @@ Taking back a change of our own is never refused by the first look.
 - `applyErrors` of EVPN zones and the errors of a sync name the reason.
 - Routes that already answer an error (new number, sync of a zone) give 409 with `NETWORK_CHANGE_WAITS` and say that the change is written down and waits.
 
-**When it cannot tell**: a cluster that does not answer gives the error of Proxmox, as its first write would, and nothing was changed. A node that is on but does not answer pauses the changes, and is named to the provider in `unread`. An apply reaches it over SSH and may load its network all the same, and nobody knows what waits there. Proxmox shows a dead node as off after a short time. From then on it is not asked.
+**The firewall of a network that waits.** It keeps tenants apart, and only the provider may leave it off. Proxmox takes its switch only for a network that runs (`check_vnet_access` in `pve-firewall`), so not while the network waits, and the next apply may be that of anybody. So a new network is written down together with a row in `vnet_firewall_waits`. Right after each apply that it sends, also a confirmed one, the guard turns on the firewall of all networks of the cluster that have such a row, and deletes the row. Proxmox has the new configuration before it answers, and the nodes load it later. Once a minute a job does the same for networks that somebody applied in Proxmox, and for a switch that failed: it reads what runs, and only while there are such rows. A cluster before Proxmox VE 8.3 answers 501 and has no such firewall. Then a tenant gets an error for a network of its own, and for one over several vDCs it is logged, as before, and nothing waits any more. The provider can still turn the firewall of a waiting network off or on, which changes only the row.
+
+**When it cannot tell**: 502, `{"error": "…", "code": "NETWORK_UNKNOWN"}`, and nothing was changed. The guard reads the networks of everybody, and an error of Proxmox names the path. So the text is the same for all, and only a user of the provider with `connection.manage` on the cluster gets `connectionId` and `reason`, with what Proxmox said. The audit log has the text without it, and the log of the server has all. Right before the apply it is as above: the change waits. A node that is on but does not answer pauses the changes, and is named to the provider in `unread`. An apply reaches it over SSH and may load its network all the same, and nobody knows what waits there. Proxmox shows a dead node as off after a short time. From then on it is not asked.
+
+**A cluster that is slow to refuse.** No other network can be made while a look before a write runs (`alone` in `backend/vdcnet`), and a node that hangs makes it take as long as a request may. So a refusal that took more than a second is given again without a look, for ten times as long as it took. It ends at once when any look finds nothing foreign, such as that of the alert, and with an apply.
 
 ## Two requests at once
 
 - A note is made before the write. So a look by a second request finds the change of the first one either not yet there, or as ours. No lock is needed between them.
 - Applies of one cluster still run one at a time, and those that wait share one (`queue` in `backend/netguard`). The look is part of the shared run, so it covers the changes of all who wait, and all get the same answer. The page "Networks" does not stand in this queue: its apply has a list of its own, and answers with the task at once, as today.
 - An apply can take a change of ours whose request is not finished. That is so today, and does no harm: the apply of that request follows.
-- Between the look and the `PUT` there is a moment in which somebody can put something aside. It then becomes real unseen. See the limits.
+- Between the look and the `PUT` there is a moment in which somebody can put something aside, and for subnets and cards it begins when they are asked. It then becomes real unseen. See the limits.
 
 ## Routes
 
@@ -136,7 +142,9 @@ An apply that somebody confirmed has `confirmed`, the names of what others had p
 
 ## What is stored
 
-Nothing. There is no migration and no new row in `backend/configbackup/tables.go`. In memory are the notes of what is ours, and since when a cluster is paused. The alert reads a paused cluster again each minute, with the check of the rules (`alerts.Also`), and only while it is paused.
+The table `vnet_firewall_waits`, with the networks that must get their firewall and do not have it yet. A row goes with its network. It is in `backend/configbackup/tables.go`, or a network from a backup would never get it.
+
+In memory are the notes of what is ours, and since when a cluster is paused. The alert reads a paused cluster again each minute, with the check of the rules (`alerts.Also`), and only while it is paused.
 
 ## The comparison harness
 
