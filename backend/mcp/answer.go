@@ -61,8 +61,8 @@ func (t *tool) doubt(status int) string {
 	return unsure
 }
 
-// fit writes an answer. Of a list it takes the entries that were asked for, and
-// fewer when they do not fit, and says where to go on.
+// fit writes an answer without what the row drops. Of a list it takes the entries
+// that were asked for, and fewer when they do not fit, and says where to go on.
 func (t *tool) fit(body any, g given, hide []string) (text string, ok bool) {
 	top, _ := body.(map[string]any)
 	holder, name := at(body, t.list)
@@ -84,16 +84,22 @@ func (t *tool) fit(body any, g given, hide []string) (text string, ok bool) {
 	}
 	from := min(g.start-first, len(list))
 	for count := min(g.limit, len(list)-from); ; count /= 2 {
+		next := first + from + count
+		if count == 0 && from < len(list) {
+			// Or an entry that is too large would hide all that come after it.
+			top["left_out"] = fmt.Sprintf("Entry %d does not fit into %d KB and is not shown.", next, largestAnswer>>10)
+			next++
+		}
 		holder[name] = list[from : from+count]
 		top["total"] = total
 		delete(top, "next")
-		if next := first + from + count; next < total {
+		if next < total {
 			top["next"] = next
 		}
 		if text = show(body, hide); len(text) <= largestAnswer {
 			return text, true
 		}
-		if count <= 1 {
+		if count == 0 {
 			return "", false
 		}
 	}

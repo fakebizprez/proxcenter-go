@@ -106,7 +106,29 @@ func TestAnswers(t *testing.T) {
 	if seen != 40 {
 		t.Errorf("%d entries in all", seen)
 	}
-	for name, body := range map[string]string{"one large entry": items(1, 70_000), "no list": `{"data":"` + strings.Repeat("a", 70_000) + `"}`} {
+	// Nor does an entry that never fits end the list: it is left out, and said so.
+	gives(200, `{"data":{"kept":2,"items":[{"n":0},{"n":1},{"n":2,"text":"`+strings.Repeat("a", 70_000)+`"},{"n":3},{"n":4,"text":"`+strings.Repeat("a", 70_000)+`"}]}}`)
+	seenNumbers, left := []float64{}, []any{}
+	for start, calls := any(0.0), 0; start != nil; calls++ {
+		if calls > 5 {
+			t.Fatalf("the list does not go on: %v", start)
+		}
+		answer := jsonOf(t, s.use(a, "test_answer", map[string]any{"start": start}))
+		for _, v := range answer["data"].(map[string]any)["items"].([]any) {
+			seenNumbers = append(seenNumbers, v.(map[string]any)["n"].(float64))
+		}
+		if answer["left_out"] != nil {
+			left = append(left, answer["left_out"])
+		}
+		if answer["total"] != 5.0 {
+			t.Errorf("%v entries in all", answer["total"])
+		}
+		start = answer["next"]
+	}
+	if !slices.Equal(seenNumbers, []float64{0, 1, 3}) || !slices.Equal(left, []any{"Entry 2 does not fit into 64 KB and is not shown.", "Entry 4 does not fit into 64 KB and is not shown."}) {
+		t.Errorf("shows %v, and says %v", seenNumbers, left)
+	}
+	for name, body := range map[string]string{"much beside a list": `{"data":{"items":[1],"more":"` + strings.Repeat("a", 70_000) + `"}}`, "no list": `{"data":"` + strings.Repeat("a", 70_000) + `"}`} {
 		gives(200, body)
 		if r := s.use(a, "test_answer", nil); !r.IsError || !strings.Contains(textOf(r), "Ask for less") || len(textOf(r)) > 200 {
 			t.Errorf("%s: %.300s", name, textOf(r))
