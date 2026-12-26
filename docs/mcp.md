@@ -80,7 +80,7 @@ A guest is named by one text, `connection:type:node:number`, as `list_guests` gi
 | Kubernetes | `list_kubernetes_clusters` `get_kubernetes_cluster` `list_kubernetes_objects` `list_kubernetes_events` | |
 | Provider | `list_tenants` `get_showback_report` | |
 
-`change_guest` takes name, cores, memory and start with the node, and nothing else of the route. A container has `hostname` for its name, as in Proxmox. Tags are a tool of their own, because a role can be given for a tag: whoever sets one can let somebody see, change and delete the guest. So `set_guest_tags` always asks, and names the old and the new tags. `back_up_guest` always makes the backup while the guest runs, because the other ways stop it. `deploy_blueprint` takes the hardware and the first settings as `list_blueprints` shows them, because the route does not read them from the blueprint. The two tools that change networks need `network:write`. It includes rights on nodes and connections that Tenant Admin does not have, so today only a token that the provider made has them.
+`change_guest` takes name, cores, memory and start with the node, and nothing else of the route. A container has `hostname` for its name, as in Proxmox. Tags are a tool of their own, because a role can be given for a tag: whoever sets one can let somebody see, change and delete the guest. So `set_guest_tags` always asks, and names the old and the new tags. `grow_disk` takes the whole new size and not how much to add, so the same call sent twice does nothing the second time. `back_up_guest` always makes the backup while the guest runs, because the other ways stop it. `deploy_blueprint` takes the hardware and the first settings as `list_blueprints` shows them, because the route does not read them from the blueprint. The two tools that change networks need `network:write`. It includes rights on nodes and connections that Tenant Admin does not have, so today only a token that the provider made has them.
 
 These never get a tool, and a list in the code says why, also for those that are only not there yet:
 
@@ -153,7 +153,7 @@ The row says the rest in fields:
 | Field | What it says |
 |---|---|
 | `args` | `name` is what the model sees, and `at` where the route takes it when it has another name there. A name in the path of the entry goes there. Everything else goes into the query of a GET or DELETE, and into the body otherwise, where `"subnet.cidr"` is a field of an object |
-| `is` of an argument | a text when missing, or `number`, `yesNo`, `flag` (sent as 1 or 0), `texts`, `object` and `objects` with their fields in `of`, and `guest`. `aGuest` is the usual argument for a guest |
+| `is` of an argument | a text when missing, or `size` such as 50G, `number`, `yesNo`, `flag` (sent as 1 or 0), `texts`, `object` and `objects` with their fields in `of`, and `guest`. `aGuest` is the usual argument for a guest |
 | `optional`, `only`, `secret` of an argument | `missing` is what a question says when an optional one is not given or empty. A secret one can only go into a body |
 | `fixed` | parts of the path and fields that are always the same |
 | `list` | where the list is in the answer, such as `data.vms`. The tool then has `start` and `limit` |

@@ -67,9 +67,11 @@ func init() {
 				{name: "tags", missing: "none", about: "All the tags it should have, separated by semicolons. They replace those it has, and an empty text takes all away."}}},
 		tool{name: "grow_disk", entry: "vm-disk-resize", harmless: "nothing on the disk changes",
 			about: "Make a disk of a guest larger. It cannot be made smaller again, and the system in the guest must take the new room into use.",
+			drop:  []string{"message"}, // it takes the new size for the difference
 			args: []arg{aGuest,
 				{name: "disk", about: "The name of the disk in the configuration, such as scsi0."},
-				{name: "by", at: "size", about: "How much larger, such as +10G."}}},
+				// Not how much larger: the same call sent again would do it twice.
+				{name: "to", at: "size", is: size, about: "Its whole new size with the unit, such as 50G. get_guest shows the size it has."}}},
 		tool{name: "migrate_guest", entry: "vm-migrate",
 			about: "Move a guest to another node of its cluster. A virtual machine that runs goes on running, and a container restarts.",
 			asks:  ofGuest("Move " + theGuest + ` to the node "{args.node}". Moves while it runs: {args.live}. Storage there: {args.storage}.`),

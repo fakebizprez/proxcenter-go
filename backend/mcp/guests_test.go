@@ -1,11 +1,15 @@
 package mcp
 
 import (
+	"bytes"
 	"encoding/json"
+	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -14,13 +18,16 @@ import (
 
 // knows gives the cluster c1 answers to what the lab has no answer for. The lab
 // still keeps what it was told.
-func (w *world) knows(answers map[string]any) {
+func (w *world) knows(answers map[string]func(url.Values) any) {
 	w.Helper()
 	front := httptest.NewTLSServer(http.HandlerFunc(func(out http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		r.Body = io.NopCloser(bytes.NewReader(body))
 		answer := httptest.NewRecorder()
 		w.one.ServeHTTP(answer, r)
-		if v, known := answers[r.Method+" "+strings.TrimPrefix(r.URL.Path, "/api2/json")]; known && answer.Code == http.StatusNotImplemented {
-			_ = json.NewEncoder(out).Encode(map[string]any{"data": v})
+		if do := answers[r.Method+" "+strings.TrimPrefix(r.URL.Path, "/api2/json")]; do != nil && answer.Code == http.StatusNotImplemented {
+			form, _ := url.ParseQuery(string(body))
+			_ = json.NewEncoder(out).Encode(map[string]any{"data": do(form)})
 			return
 		}
 		maps.Copy(out.Header(), answer.Header())
@@ -31,11 +38,13 @@ func (w *world) knows(answers map[string]any) {
 	apitest.Exec(w.T, w.Kit, `UPDATE "Connection" SET "baseUrl" = '`+front.URL+`' WHERE id = 'c1'`)
 }
 
+func gives(v any) func(url.Values) any { return func(url.Values) any { return v } }
+
 // Roles can be given for a tag. So who sets one hands out rights, and that is
 // never done without a question.
 func TestTagsAreRights(t *testing.T) {
 	w := newWorld(t)
-	w.knows(map[string]any{"GET /cluster/options": map[string]any{}})
+	w.knows(map[string]func(url.Values) any{"GET /cluster/options": gives(map[string]any{})})
 	apitest.Exec(t, w.Kit, `INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('tom', 'tom@example.test', 'user', now(), now())`,
 		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('tom', 'default', true, now())`,
 		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('tom', 'tom', 'role_vm_admin', 'tag', 'team-b', 'default', now())`)
@@ -76,5 +85,40 @@ func TestTagsAreRights(t *testing.T) {
 	}
 	if calls := w.one.Changes(); !slices.Equal(calls, []string{"POST /nodes/a/qemu/101/config background_delay=3&delete=tags&digest=d101"}) {
 		t.Errorf("Proxmox was told %v", calls)
+	}
+}
+
+// A disk cannot be made smaller again. So a call that is sent again after a lost
+// answer must not make it larger a second time.
+func TestADiskGrowsOnce(t *testing.T) {
+	w := newWorld(t)
+	size := 4
+	w.knows(map[string]func(url.Values) any{"PUT /nodes/a/qemu/101/resize": func(form url.Values) any {
+		// As Proxmox reads it: what to add with a plus, and the new size without.
+		more, adds := strings.CutPrefix(form.Get("size"), "+")
+		n, _ := strconv.Atoi(strings.TrimSuffix(more, "G"))
+		if adds {
+			n += size
+		}
+		size = n
+		return nil
+	}})
+	id, secret := w.token("default", "root", nil, "vms:read", "vms:write")
+	w.open(id, askDangerous)
+	args := map[string]any{"guest": "c1:qemu:a:101", "disk": "scsi0", "to": "14G"}
+	w.lost(secret, "grow_disk", args)
+	a := w.agent(secret)
+	r := w.use(a, "grow_disk", args)
+	if told := "PUT /nodes/a/qemu/101/resize disk=scsi0&size=14G"; r.IsError || size != 14 || !slices.Equal(w.one.Changes(), []string{told, told}) {
+		t.Errorf("sent twice: %s, and the disk has %d GB", textOf(r), size)
+	}
+	if strings.Contains(textOf(r), "resized by") {
+		t.Errorf("the answer takes the new size for the difference: %s", textOf(r))
+	}
+	for _, to := range []string{"+10G", "10", "", "-1G", "0G", "10G ", "1e3G", "10GB", "10g"} {
+		args["to"] = to
+		if r := w.use(a, "grow_disk", args); !r.IsError || textOf(r) != `The argument "to" must be a size with its unit, such as 50G.` || w.one.Changes() != nil {
+			t.Errorf("%q: %s", to, textOf(r))
+		}
 	}
 }

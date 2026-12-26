@@ -92,6 +92,7 @@ func check(args []arg, sent map[string]any, in string) (map[string]any, error) {
 
 var (
 	guestForm = regexp.MustCompile(`^[^:]+:(qemu|lxc):[^:]+:[1-9][0-9]{0,8}$`)
+	sizeForm  = regexp.MustCompile(`^[1-9][0-9]*[MGT]$`)
 	errLong   = errors.New("is longer than 4,000 characters.")
 )
 
@@ -108,9 +109,11 @@ func (a arg) check(v any) (any, error) {
 		}
 	}
 	switch a.is {
-	case text, guest:
+	case text, size, guest:
 		s, ok := v.(string)
 		switch {
+		case a.is == size && !sizeForm.MatchString(s):
+			return nil, errors.New("must be a size with its unit, such as 50G.")
 		case !ok:
 			return nil, errors.New("must be a text.")
 		case a.is == guest && !guestForm.MatchString(s):

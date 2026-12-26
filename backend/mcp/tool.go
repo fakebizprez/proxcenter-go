@@ -63,6 +63,7 @@ type kind int
 
 const (
 	text kind = iota
+	size      // a text such as 50G
 	number
 	yesNo
 	flag    // yes or no, which the route takes as 1 or 0
@@ -167,6 +168,8 @@ func fields(args []arg) map[string]any {
 func (a arg) schema() map[string]any {
 	s := map[string]any{"type": "string"}
 	switch a.is {
+	case size:
+		s["pattern"] = sizeForm.String()
 	case number:
 		s["type"] = "integer"
 	case yesNo, flag:

@@ -184,6 +184,8 @@ func (a arg) sample() any {
 	switch a.is {
 	case guest:
 		return "c1:qemu:a:101"
+	case size:
+		return "50G"
 	case number:
 		return 443
 	case yesNo, flag:
