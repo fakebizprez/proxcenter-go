@@ -95,21 +95,34 @@ func TestCostsForTenants(t *testing.T) {
 	w.until("Prices of services", true)
 	w.click("Prices of services")
 	w.until("Lab addresses", true)
-	w.until("Of one, in Address-Months.", true)
-	w.fill("Price of Lab addresses", "cheap")
+	w.until("For one month of one, in Address-Months.", true)
+	w.fill("Lab addresses", "cheap")
 	w.click("Save")
 	w.until("Prices are numbers from 0 up, or empty.", true)
-	w.overwrite("Price of Lab addresses", "7,3")
-	w.choose("Another price for", "Shop for Acme")
+	w.overwrite("Lab addresses", "7,3")
+	w.takes("Datacenter", "Shop for Acme")
+	w.takes("What", "Lab addresses")
 	w.fill("Its price", "14.6")
-	w.click("Add a price for a datacenter")
-	w.until("Shop for Acme: 14.6", true)
 	w.picture("prices-services")
+	w.click("Add price")
+	w.until("Shop for Acme: Lab addresses 14.6", true)
+	w.picture("prices-services-2")
 	w.click("Save")
 	w.until("The prices are saved", true)
 	m, err := c.Meters(ctx)
-	if err != nil || m.All[0].Price == nil || *m.All[0].Price != 7.3 || len(m.All[0].Own) != 1 || m.All[0].Own[0] != (client.OwnPrice{VDC: "v1", Price: 14.6}) {
-		t.Errorf("the prices are %+v %v", m, err)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, one := range m.All {
+		if one.Name != "lab-address" {
+			if one.Price != nil || len(one.Own) > 0 {
+				t.Errorf("%s got a price too: %+v", one.Name, one)
+			}
+			continue
+		}
+		if one.Price == nil || *one.Price != 7.3 || len(one.Own) != 1 || one.Own[0] != (client.OwnPrice{VDC: "v1", Price: 14.6}) {
+			t.Errorf("the price is %+v", one)
+		}
 	}
 	w.click("Prices")
 	w.until("Usual prices", true)

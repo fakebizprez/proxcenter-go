@@ -368,6 +368,12 @@ func statement(v client.Statement) {
 	}
 }
 
+// agreedPrice is what one virtual datacenter pays for one meter.
+type agreedPrice struct {
+	meter string
+	client.OwnPrice
+}
+
 // meterPrices is the dialog for the prices of what the server counts beside the
 // guests, such as public addresses.
 func (a *App) meterPrices(open *ui.Signal[bool], done func()) {
@@ -376,7 +382,7 @@ func (a *App) meterPrices(open *ui.Signal[bool], done func()) {
 		vdcs []client.Named
 	}
 	ui.Dialog(open, func(panel ui.Element) {
-		panel.Label("Prices of services").Style(s.Width(560))
+		panel.Label("Prices of services").Style(s.Width(600))
 		ui.Text("Prices of services").Style(title)
 		shut := func() { open.Set(false) }
 		settled(load(a, 0, func(ctx context.Context, c *client.Client) ([]state, error) {
@@ -392,24 +398,53 @@ func (a *App) meterPrices(open *ui.Signal[bool], done func()) {
 				ui.Row().Style(buttons).Children(func() { ui.PrimaryButton("Close").OnClick(shut) })
 				return
 			}
-			var reads []func() (client.Meter, bool)
+			usual, agreed := map[string]*ui.Signal[string]{}, ui.NewSignalFunc([]agreedPrice(nil), slices.Equal[[]agreedPrice])
+			var fields []func()
+			var all []agreedPrice
+			for _, m := range v.All {
+				text := ui.NewSignal(shownPrice(m.Price))
+				usual[m.Name] = text
+				unit := "For one hour of one"
+				if m.Monthly {
+					unit = "For one month of one"
+				}
+				fields = append(fields, func() {
+					ui.Field(m.Title, func() { ui.TextInput(text) }).Description(unit + ", in " + m.Unit + ".")
+				})
+				for _, o := range m.Own {
+					all = append(all, agreedPrice{m.Name, o})
+				}
+			}
+			agreed.Set(all)
 			ui.ScrollView().Style(wide, s.MaxHeight(440)).Children(func() {
 				ui.Column().Style(s.Gap(12), wide, s.Padding(0, 12, 0, 0)).Children(func() {
 					ui.Text("In " + v.Currency + ". What has no price is counted all the same, and shows without a cost. A price of 0 says that it is free. A new price counts for the whole of each month that is not closed yet.").Style(muted)
-					for _, m := range v.All {
-						reads = append(reads, a.meterPrice(m, v.vdcs))
+					heading("Usual prices")
+					if len(fields)%2 > 0 {
+						fields = append(fields, func() {})
 					}
+					for two := range slices.Chunk(fields, 2) {
+						beside(two...)
+					}
+					heading("Datacenters with prices of their own")
+					a.agreedPrices(v.All, v.vdcs, agreed)
 				})
 			})
 			ui.Row().Style(buttons).Children(func() {
 				ui.Button("Cancel").OnClick(shut)
 				ui.PrimaryButton("Save").OnClick(func() {
 					var next []client.Meter
-					for _, read := range reads {
-						m, ok := read()
+					for _, m := range v.All {
+						n, ok := price(usual[m.Name].Peek())
 						if !ok {
 							a.notify(wrongPrice)
 							return
+						}
+						m.Price, m.Own = n, nil
+						for _, p := range agreed.Peek() {
+							if p.meter == m.Name {
+								m.Own = append(m.Own, p.OwnPrice)
+							}
 						}
 						next = append(next, m)
 					}
@@ -417,6 +452,38 @@ func (a *App) meterPrices(open *ui.Signal[bool], done func()) {
 					a.change("The prices are saved", func(ctx context.Context, c *client.Client) error { return c.SetMeters(ctx, next) }, done)
 				})
 			})
+		})
+	})
+}
+
+// agreedPrices edits what single datacenters pay.
+func (a *App) agreedPrices(meters []client.Meter, vdcs []client.Named, all *ui.Signal[[]agreedPrice]) {
+	var whats []client.Named
+	for _, m := range meters {
+		whats = append(whats, client.Named{ID: m.Name, Name: m.Title})
+	}
+	called := func(all []client.Named, id string) string {
+		if n := pick(all, func(n client.Named) string { return n.ID }, id); n != nil {
+			return n.Name
+		}
+		return id // such as a datacenter that is deleted, whose last month still needs its price
+	}
+	entries(all, "Every datacenter has the usual prices.", func(p agreedPrice) string {
+		return called(vdcs, p.VDC) + ": " + called(whats, p.meter) + " " + plainNumber(p.Price)
+	})
+	vdc, what, cost := ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal("")
+	beside(choice("Datacenter", vdc, func() []client.Named { return vdcs }), choice("What", what, func() []client.Named { return whats }), entry("Its price", cost))
+	ui.Row().Children(func() {
+		ui.Button("Add price").Disabled(func() bool { return vdc.Get() == "" || what.Get() == "" }).OnClick(func() {
+			n, ok := price(cost.Peek())
+			if !ok || n == nil {
+				a.notify(wrongPrice)
+				return
+			}
+			next := agreedPrice{what.Peek(), client.OwnPrice{VDC: vdc.Peek(), Price: *n}}
+			all.Set(append(slices.DeleteFunc(slices.Clone(all.Peek()), func(p agreedPrice) bool { return p.meter == next.meter && p.VDC == next.VDC }), next))
+			what.Set("")
+			cost.Set("")
 		})
 	})
 }
@@ -431,42 +498,4 @@ func meterTitle(ctx context.Context, c *client.Client, name string) string {
 		return one.Title
 	}
 	return name
-}
-
-// meterPrice are the fields for one meter.
-func (a *App) meterPrice(m client.Meter, vdcs []client.Named) (read func() (client.Meter, bool)) {
-	unit := "for an hour"
-	if m.Monthly {
-		unit = "for a month"
-	}
-	usual, own, vdc, agreed := ui.NewSignal(shownPrice(m.Price)), ui.NewSignalFunc(m.Own, nil), ui.NewSignal(""), ui.NewSignal("")
-	heading(m.Title)
-	ui.Field("Price "+unit, func() { ui.TextInput(usual).Label("Price of " + m.Title) }).Description("Of one, in " + m.Unit + ".")
-	entries(own, "Every datacenter has this price.", func(o client.OwnPrice) string {
-		name := o.VDC
-		if v := pick(vdcs, func(n client.Named) string { return n.ID }, o.VDC); v != nil {
-			name = v.Name
-		}
-		return name + ": " + plainNumber(o.Price)
-	})
-	ui.Row().Style(s.Gap(12), wide, s.Align(s.End)).Children(func() {
-		ui.Column().Style(s.Grow(1), s.Basis(0)).Children(choice("Another price for", vdc, func() []client.Named { return vdcs }))
-		ui.Column().Style(s.Grow(1), s.Basis(0)).Children(entry("Its price", agreed))
-		ui.Button("Add").Label("Add a price for a datacenter").Disabled(func() bool { return vdc.Get() == "" }).OnClick(func() {
-			n, ok := price(agreed.Peek())
-			if !ok || n == nil {
-				a.notify(wrongPrice)
-				return
-			}
-			id := vdc.Peek()
-			own.Set(append(slices.DeleteFunc(slices.Clone(own.Peek()), func(o client.OwnPrice) bool { return o.VDC == id }), client.OwnPrice{VDC: id, Price: *n}))
-			vdc.Set("")
-			agreed.Set("")
-		})
-	})
-	return func() (client.Meter, bool) {
-		n, ok := price(usual.Peek())
-		m.Price, m.Own = n, own.Peek()
-		return m, ok
-	}
 }
