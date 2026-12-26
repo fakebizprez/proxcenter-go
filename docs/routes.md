@@ -30,6 +30,7 @@ These have no route of Node beside them:
 
 Node has nothing like these:
 
+- `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, which with `look` only says what it would change, see `docs/guest-walls.md`
 - `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, see `docs/guest-walls.md`. The GET takes an order in its query, such as `?outbound.blocked=true`, and says what that would do. Like the PUT it needs `vm.walls` then, but for the short `?outbound=blocked` and `?outbound=open`
 - `vdcs/{id}/walls`: GET, the walls of the guests of a virtual datacenter
 - `admin/vdcs/{id}/walls`: GET, PUT, the same for the provider, with the switch for new guests and the go-ahead after an import

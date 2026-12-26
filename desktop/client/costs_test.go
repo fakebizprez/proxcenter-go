@@ -2,8 +2,11 @@ package client
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
 )
@@ -11,8 +14,13 @@ import (
 // billed is signedIn with rows in the database that take time to come about.
 func billed(t *testing.T, sql ...string) (*Client, *servertest.Cluster, string) {
 	t.Helper()
-	pve := servertest.NewCluster(t)
 	server, db := servertest.StartDB(t)
+	return billedOn(t, server, db, sql...)
+}
+
+func billedOn(t *testing.T, server *httptest.Server, db *pgxpool.Pool, sql ...string) (*Client, *servertest.Cluster, string) {
+	t.Helper()
+	pve := servertest.NewCluster(t)
 	c, ctx := trusted(t, server), t.Context()
 	if err := c.Setup(ctx, servertest.SetupToken, "Ada", "ada@example.test", password); err != nil {
 		t.Fatal(err)

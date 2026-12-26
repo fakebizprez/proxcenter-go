@@ -48,6 +48,7 @@ func TestStoragePage(t *testing.T) {
 		pve.Answer(call, answer)
 	}
 
+	w.until("1 of 2", true) // a storage can be added once the clusters are read
 	// Add one: the node looks which exports the server has.
 	w.click("Storage")
 	w.until("templates", true)

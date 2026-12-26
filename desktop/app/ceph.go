@@ -40,7 +40,8 @@ func (a *App) byCluster(name string, view func(cluster string)) {
 		}
 		return name
 	}
-	chosen := ui.NewSignal("")
+	chosen := ui.NewSignal(a.cluster)
+	a.cluster = ""
 	ui.WatchFunc(ids, func(now, _ []string) {
 		if !slices.Contains(now, chosen.Peek()) {
 			chosen.Set(first(now))

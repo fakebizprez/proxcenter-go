@@ -94,11 +94,11 @@ func TestCreate(t *testing.T) {
 	box.Kind, box.Source, box.Password = "lxc", o.Sources[0], "hunter22"
 	windows.Kind, windows.Windows = "qemu", true
 	for _, p := range []Plan{machine, box, windows} {
-		if made, err := c.Create(ctx, p); err != nil || made != 101 {
+		if made, err := c.Create(ctx, c.Once(nil), p); err != nil || made != 101 {
 			t.Errorf("%+v: %d %v", p, made, err)
 		}
 	}
-	if made, err := c.Clone(ctx, Ref{id, "qemu", "pve1", 100}, "copy", true); err != nil || made != 101 {
+	if made, err := c.Clone(ctx, c.Once(nil), Ref{id, "qemu", "pve1", 100}, "copy", true); err != nil || made != 101 {
 		t.Errorf("clone %d %v", made, err)
 	}
 	calls := strings.ReplaceAll(strings.Join(pve.Calls(), "\n"), `\"`, `"`)
@@ -470,7 +470,7 @@ func TestJobs(t *testing.T) {
 	}
 	pve.Calls()
 	for _, err := range []error{c.ChangeJob(ctx, j, map[string]any{"enabled": false}), c.RunJob(ctx, j), c.DeleteJob(ctx, j),
-		c.AddJob(ctx, id, map[string]any{"storage": "local", "schedule": "02:30", "selectionMode": "all", "excludedVmids": []string{"100"}, "enabled": true, "keepDaily": "7"})} {
+		c.AddJob(ctx, c.Once(nil), id, map[string]any{"storage": "local", "schedule": "02:30", "selectionMode": "all", "excludedVmids": []string{"100"}, "enabled": true, "keepDaily": "7"})} {
 		if err != nil {
 			t.Error(err)
 		}

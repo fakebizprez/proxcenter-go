@@ -85,7 +85,7 @@ A new version can bring new rights. The built-in roles get them at the first sta
 
 This matters most for administrators with a copied role, such as a copy of Tenant Admin. Nobody can give a right that they do not hold. So they can no longer give Tenant Viewer, Tenant Operator or Tenant Admin, nor set the password of someone who has one of these. The app says "You can only grant permissions you hold yourself", with the names of what is missing. In the provider's own tenant the same happens to a copied role that gives VM Admin.
 
-After the update, a super admin compares each such role with the built-in one it came from, and adds what is missing, under "Roles and their rights". Only a super admin can change roles. A role that was made in the tenant of a customer shows only there: choose that tenant under "You work in" first. New are:
+After the update, a super admin opens the page "Rights" of the app. It names each such role, the built-in one it is closest to, and what it lacks. "Add new rights" ticks those, and "Save" gives them to everybody who has the role, so look at the list first. A role that is far from every built-in one is not named, because nobody can say what it should have. Only a super admin can change roles. A role that was made in the tenant of a customer shows only there: choose that tenant under "You work in" first. New are:
 
 | Right | Built-in roles that have it, beside Super Admin and Provider Admin |
 |---|---|

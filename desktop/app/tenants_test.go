@@ -61,6 +61,14 @@ func ada(t *testing.T, sql ...string) (w *window, c *client.Client, pve *servert
 func adaDB(t *testing.T, sql ...string) (w *window, c *client.Client, pve *servertest.Cluster, cluster string, db *pgxpool.Pool) {
 	t.Helper()
 	server, db := servertest.StartDB(t)
+	pve = servertest.NewCluster(t)
+	w, c, cluster = adaOn(t, server, db, pve.Connection(), sql...)
+	return w, c, pve, cluster, db
+}
+
+// adaOn is adaDB on a server that runs already, with another cluster.
+func adaOn(t *testing.T, server *httptest.Server, db *pgxpool.Pool, connection map[string]any, sql ...string) (w *window, c *client.Client, cluster string) {
+	t.Helper()
 	c, fingerprint := connected(t, server)
 	ctx := t.Context()
 	for _, q := range sql {
@@ -74,18 +82,17 @@ func adaDB(t *testing.T, sql ...string) (w *window, c *client.Client, pve *serve
 	if _, err := c.SignIn(ctx, "ada@example.test", password, ""); err != nil {
 		t.Fatal(err)
 	}
-	pve = servertest.NewCluster(t)
-	made, err := client.Send[struct{ Data struct{ ID string } }](ctx, c, http.MethodPost, "/api/v1/connections", pve.Connection())
+	made, err := client.Send[struct{ Data struct{ ID string } }](ctx, c, http.MethodPost, "/api/v1/connections", connection)
 	if err != nil {
 		t.Fatal(err)
 	}
 	w = windowOf(t, c, fingerprint)
 	w.db = db
-	return w, c, pve, made.Data.ID, db
+	return w, c, made.Data.ID
 }
 
-// customer makes a user in a tenant and opens their window.
-func customer(t *testing.T, c *client.Client, tenant client.Tenant, email, role string) *window {
+// member makes a user in a tenant.
+func member(t *testing.T, c *client.Client, tenant client.Tenant, email, role string) {
 	t.Helper()
 	ctx := t.Context()
 	if err := c.AddAccount(ctx, "", email, password); err != nil {
@@ -99,6 +106,13 @@ func customer(t *testing.T, c *client.Client, tenant client.Tenant, email, role 
 	if err := c.AddMember(ctx, tenant, all[at].ID, role, true); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// customer makes a user in a tenant and opens their window.
+func customer(t *testing.T, c *client.Client, tenant client.Tenant, email, role string) *window {
+	t.Helper()
+	ctx := t.Context()
+	member(t, c, tenant, email, role)
 	stranger, err := client.New(c.Server(), "")
 	if err != nil {
 		t.Fatal(err)

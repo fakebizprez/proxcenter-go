@@ -262,7 +262,6 @@ func (f *FirstStart) SetAddress(address, gateway string) {
 // Order is a guest to make from an image.
 type Order struct {
 	Cluster, Node string
-	Number        int    // of the guest, or 0 for the next free one
 	Image         string // its id
 	Blueprint     string // the id of the one it follows, or ""
 	Name          string
@@ -273,26 +272,34 @@ type Order struct {
 	Start, HA     bool
 }
 
-// Deploy starts to make a guest from an image and returns its number.
-func (c *Client) Deploy(ctx context.Context, o Order) (id int, err error) {
-	if id = o.Number; id == 0 {
-		if id, err = c.NextID(ctx, o.Cluster); err != nil {
-			return 0, err
+// Deploy starts to make guests from images, all on one cluster. It returns the
+// numbers of those that are being made, and stops at the first that is not.
+func (c *Client) Deploy(ctx context.Context, once *Once, orders ...Order) (made []int, err error) {
+	if len(orders) == 0 {
+		return nil, nil
+	}
+	ids, err := once.guests(ctx, c, orders[0].Cluster, len(orders))
+	if err != nil {
+		return nil, err
+	}
+	for i, o := range orders {
+		body := map[string]any{"connectionId": o.Cluster, "node": o.Node, "storage": o.Storage, "vmid": ids[i], "vmName": o.Name, "imageSlug": o.Image,
+			"hardware": o.Hardware, "cloudInit": o.First, "start": o.Start}
+		if o.HA {
+			body["ha"] = true
 		}
+		if o.Blueprint != "" {
+			body["blueprintId"] = o.Blueprint
+		}
+		if o.DiscStorage != "" {
+			body["isoStorage"] = o.DiscStorage
+		}
+		if _, err := SendOnce[struct{}](ctx, c, once.part(i), guest(ids[i], o.Name), "/api/v1/templates/deploy", body); err != nil {
+			return made, err
+		}
+		made = append(made, ids[i])
 	}
-	body := map[string]any{"connectionId": o.Cluster, "node": o.Node, "storage": o.Storage, "vmid": id, "vmName": o.Name, "imageSlug": o.Image,
-		"hardware": o.Hardware, "cloudInit": o.First, "start": o.Start}
-	if o.HA {
-		body["ha"] = true
-	}
-	if o.Blueprint != "" {
-		body["blueprintId"] = o.Blueprint
-	}
-	if o.DiscStorage != "" {
-		body["isoStorage"] = o.DiscStorage
-	}
-	_, err = Send[struct{}](ctx, c, http.MethodPost, "/api/v1/templates/deploy", body)
-	return id, err
+	return made, nil
 }
 
 // Deployment is a guest that is made from an image, or was.

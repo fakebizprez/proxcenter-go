@@ -45,6 +45,12 @@ func (a *App) roleList(edit func(*client.Role)) {
 	id := func(r client.Role) string { return r.ID }
 	current := ui.NewMemoFunc(func() *client.Role { return pick(l.list.Get(), id, chosen.Get()) }, nil)
 	fixed := func() bool { r := current.Get(); return r == nil || r.System }
+	behind := func(r *client.Role) *client.Behind {
+		if r == nil {
+			return nil
+		}
+		return r.Behind(l.list.Get())
+	}
 	with := func(f func(client.Role)) func() {
 		return func() {
 			if r := current.Peek(); r != nil {
@@ -57,6 +63,15 @@ func (a *App) roleList(edit func(*client.Role)) {
 		ui.Button("Change").Disabled(fixed).OnClick(with(func(r client.Role) { edit(&r) }))
 		ui.Button("Copy").Disabled(func() bool { return current.Get() == nil }).OnClick(with(func(r client.Role) {
 			edit(&client.Role{Name: r.Name + " copy", Description: r.Description, Rights: r.Rights, Holds: r.Holds})
+		}))
+		ui.Button("Add new rights").Disabled(func() bool { return behind(current.Get()) == nil }).OnClick(with(func(r client.Role) {
+			if b := ui.Untrack(func() *client.Behind { return behind(&r) }); b != nil {
+				r.Rights = slices.Clone(r.Rights)
+				for _, id := range b.Lacks {
+					r.Rights = append(r.Rights, client.Right{ID: id})
+				}
+				edit(&r)
+			}
 		}))
 		ui.Button("Delete").Disabled(fixed).OnClick(with(func(r client.Role) {
 			q.ask("Delete the role “"+r.Name+"”?", "It cannot be brought back.", func() {
@@ -71,6 +86,27 @@ func (a *App) roleList(edit func(*client.Role)) {
 		}).Style(muted, push)
 		ui.Button("Refresh").OnClick(l.again)
 	})
+	lacking := func() string {
+		if r := current.Get(); behind(r) != nil {
+			b := behind(r)
+			text := "“" + r.Name + "” is like the built-in role “" + b.Like.Name + "”, and lacks rights that came with an update: " + strings.Join(b.Lacks, ", ") + ". Nobody gets a new right by itself."
+			if slices.ContainsFunc(r.Rights, func(v client.Right) bool { return v.ID == "admin.rbac" }) {
+				text += " Who has only this role cannot give a built-in role with these rights, because nobody gives a right they do not hold."
+			}
+			return text + " Look whether its people should have them. Only a super admin can add them."
+		}
+		var names []string
+		for _, r := range l.list.Get() {
+			if behind(&r) != nil {
+				names = append(names, "“"+r.Name+"”")
+			}
+		}
+		if len(names) == 0 {
+			return ""
+		}
+		return "An update brought new rights, and roles that people made do not get them by themselves. Choose one to see what it lacks: " + strings.Join(names, ", ")
+	}
+	ui.Show(func() bool { return lacking() != "" }, func() { ui.Text(lacking).Style(warning, s.Padding(4, 12)).Selectable() })
 	l.shows("No roles.")
 	ui.Table(l.list, id, []ui.TableColumn{{Title: "Role", MinWidth: 160}, {Title: "For", Width: 100}, {Title: "Rights", Width: 70, Align: s.End}, {Title: "Users", Width: 70, Align: s.End}, {Title: "Description", MinWidth: 300}}, func(r client.Role, col int) {
 		kind := audiences[r.Audience]

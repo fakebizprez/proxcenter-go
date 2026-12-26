@@ -31,6 +31,7 @@ func (a *App) creating(open *ui.Signal[bool]) {
 			ui.Row().Style(buttons).Children(func() { ui.Button("Close").OnClick(func() { open.Set(false) }) })
 			return
 		}
+		once := a.once()
 		kind, on, name := ui.NewSignal(0), ui.NewSignal(labels[0]), ui.NewSignal("")
 		cores, memory, disk := ui.NewSignal("2"), ui.NewSignal("2048"), ui.NewSignal("32")
 		windows, start := ui.NewSignal(false), ui.NewSignal(false)
@@ -142,7 +143,7 @@ func (a *App) creating(open *ui.Signal[bool]) {
 				p := ui.Untrack(func() client.Plan { p, _ := plan(); return p })
 				open.Set(false)
 				a.change("“"+p.Name+"” is being made", func(ctx context.Context, c *client.Client) error {
-					_, err := c.Create(ctx, p)
+					_, err := c.Create(ctx, once, p)
 					return err
 				}, func() { a.refresh(true) })
 			})
@@ -170,6 +171,7 @@ func first(all []string) string {
 func (a *App) copying(r Row, open *ui.Signal[bool], ref func() client.Ref) {
 	ui.Dialog(open, func(panel ui.Element) {
 		panel.Label("Copy the guest").Style(s.Width(380))
+		once := a.once()
 		name, full := ui.NewSignal(r.Name+"-copy"), ui.NewSignal(true)
 		valid := func() bool { return hostName.MatchString(strings.TrimSpace(name.Get())) }
 		ui.Text("Copy “" + r.Name + "”").Style(title)
@@ -184,7 +186,7 @@ func (a *App) copying(r Row, open *ui.Signal[bool], ref func() client.Ref) {
 				name, full := strings.TrimSpace(name.Peek()), full.Peek()
 				open.Set(false)
 				a.change("“"+name+"” is being made", func(ctx context.Context, c *client.Client) error {
-					_, err := c.Clone(ctx, ref(), name, full)
+					_, err := c.Clone(ctx, once, ref(), name, full)
 					return err
 				}, func() { a.refresh(true) })
 			})
