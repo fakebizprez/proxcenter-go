@@ -322,7 +322,7 @@ func TestOverview(t *testing.T) {
 
 	// A tenant with guest 1 sees its pool job, and no task with a guest of
 	// others or one that can still come to them.
-	v := view{masked: true, pools: tenant.NewSet("mine")}
+	v := view{masked: true, pools: tenant.NewSet("mine"), part: &tenant.Cluster{Nodes: tenant.NewSet("n3")}}
 	mine := theirs{v.pools, map[int]string{1: "mine", 2: "theirs"}}
 	got := mine.overview(p, v)
 	if len(got.Jobs) != 1 || !slices.Equal(short(got.Jobs[0].runs), []string{"u5 scheduled running"}) || got.Manual.Last != nil {
@@ -330,6 +330,34 @@ func TestOverview(t *testing.T) {
 	}
 	if !got.has("n3", "u5") || got.has("n3", "u4") || got.has("n1", "u5") || got.has("n3", "u7") {
 		t.Error("a tenant can open the wrong tasks")
+	}
+
+	// It hears that something is missing, but neither what nor where.
+	says := func(what string, hidden, unread bool, change func(*past)) {
+		t.Helper()
+		now := *p
+		now.tasks = slices.Clone(p.tasks)
+		change(&now)
+		got := mine.overview(&now, v)
+		if got.Jobs[0].Hidden != hidden || got.Unread != unread || len(got.Unreachable)+len(got.Truncated) != 0 || !slices.Equal(short(got.Jobs[0].runs), []string{"u5 scheduled running"}) {
+			t.Errorf("%s: %+v", what, got)
+		}
+	}
+	run := func(node, command string) func(*past) {
+		return func(p *past) { p.tasks = append(p.tasks, did(node, "u9", 9000, "OK", command)) }
+	}
+	says("nothing is missing", false, false, func(*past) {})
+	says("a run with a guest that is gone", true, false, run("n3", "1 7 --storage q --quiet 1"))
+	says("a run of the pool in which nobody is left", true, false, run("n3", "--pool mine --storage q --quiet 1"))
+	says("a run with the options of the job for guests of others", false, false, run("n3", "2 --storage q"))
+	says("a run of another job", false, false, run("n3", "1 7 --storage other"))
+	says("a node of the tenant that does not answer", false, true, func(p *past) { p.unreachable = []string{"n3"} })
+	says("a node of the tenant with too many tasks", false, true, func(p *past) { p.truncated = []string{"n3"} })
+	says("a node of others", false, false, func(p *past) { p.unreachable, p.truncated = []string{"n1"}, []string{"n2"} })
+	says("a task whose log cannot be read", false, true, func(p *past) { p.tasks = append(p.tasks, facts{task: taskRow{UPID: "u9", Node: "n3"}, unread: true}) })
+	says("a log of others", false, false, func(p *past) { p.tasks = append(p.tasks, facts{task: taskRow{UPID: "u9", Node: "n1"}, unread: true}) })
+	if all := p.overview(nil); all.Unread || all.Jobs[2].Hidden {
+		t.Error("whoever sees everything misses nothing")
 	}
 }
 

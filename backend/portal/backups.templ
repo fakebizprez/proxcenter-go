@@ -138,13 +138,23 @@ func (j backupJob) next() templ.Component {
 
 templ lastRun(j backupJob) {
 	<span>
-		if len(j.runs) == 0 {
-			<span class="quiet">None in 30 days</span>
+		if len(j.past.Runs) == 0 {
+			<span class="quiet">
+				if j.past.missing() == "" {
+					None in 30 days
+				} else {
+					No run is known
+				}
+			</span>
 		} else {
-			@j.runs[0].state()
+			@j.past.Runs[0].state()
 			<br/>
 			<span class="quiet small">
-				@ui.Time(time.Unix(j.runs[0].Start, 0))
+				@ui.Time(time.Unix(j.past.Runs[0].Start, 0))
+				if j.past.missing() != "" {
+					<br/>
+					There may be a later one.
+				}
 			</span>
 		}
 	</span>
@@ -226,28 +236,39 @@ func storedRows(v *visit, s shelf) (rows []ui.Row) {
 		if damaged > 0 {
 			state = ui.State(ui.Wrong, strconv.Itoa(damaged)+" damaged")
 		}
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(newest.ofMachine(v, s.Server), newest.name(), newest.number()), ui.Text(strconv.Itoa(len(all))), ui.Time(time.Unix(newest.Made, 0)), state}})
+		about := newest.number()
+		if v.places(s.Server) > 1 {
+			about += ", in " + newest.place()
+		}
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(newest.ofMachine(v, s.Server), newest.name(), about), ui.Text(strconv.Itoa(len(all))), ui.Time(time.Unix(newest.Made, 0)), state}})
 	}
 	return rows
 }
 
 templ backupsOfOnePage(v *visit, all []keptBackup) {
 	@ui.Head{Title: "Backups of " + all[0].name(), Back: v.back(), Under: []templ.Component{ui.Text(all[0].number()), ui.Text(amount(len(all), "backup", "backups"))}}
-	@ui.Table{Columns: []ui.Column{{Name: "Made"}, {Name: "Size", Number: true}, {Name: "State"}}, Rows: oneBackupRows(v, all)}
+	@oneBackupTable(v, all)
 	<p class="quiet small">A Backup Server checks from time to time whether a backup can still be read. The provider says how often.</p>
 }
 
-func oneBackupRows(v *visit, all []keptBackup) (rows []ui.Row) {
-	may := v.mayOnServers("backup.delete")
+func oneBackupTable(v *visit, all []keptBackup) ui.Table {
+	may, several := v.mayOnServers("backup.delete"), v.places(v.param("server")) > 1
+	t := ui.Table{Columns: []ui.Column{{Name: "Made"}, {Name: "Size", Number: true}, {Name: "State"}}}
+	if several {
+		t.Columns = append(t.Columns, ui.Column{Name: "Where", Mono: true})
+	}
 	for _, b := range all {
 		made := ui.Time(time.Unix(b.Made, 0))
 		row := ui.Row{Of: "the one from " + made.String(), Cells: []templ.Component{made, ui.Text(inBytes(b.Size)), b.state()}}
 		if may && !b.Protected {
 			row.Acts = []ui.Button{{Word: "Delete", To: b.at(v, v.param("server"))}}
 		}
-		rows = append(rows, row)
+		if several {
+			row.Cells = append(row.Cells, ui.Text(b.place()))
+		}
+		t.Rows = append(t.Rows, row)
 	}
-	return rows
+	return t
 }
 
 func (b keptBackup) at(v *visit, server string) string {
@@ -280,14 +301,19 @@ templ jobPage(v *visit, j backupJob, noRuns *problem) {
 	@ui.Part{Title: "What it does", Acts: j.acts(v, mayChange)}.With() {
 		@ui.Facts(j.facts(v))
 	}
-	@ui.Live{ID: "runs"}.With() {
+	@ui.Live{ID: "runs", Busy: slices.ContainsFunc(j.past.Runs, func(r jobRun) bool { return r.Status == "running" })}.With() {
 		@ui.Part{Title: "Its runs", Under: "Of the last 30 days."}.With() {
 			if noRuns != nil {
 				@noRuns
-			} else if len(j.runs) == 0 {
-				@ui.Empty{Title: "It has not run yet", Text: "A run shows here a moment after it has begun."}
+			} else if len(j.past.Runs) == 0 && j.past.missing() == "" {
+				@ui.Empty{Title: "It has not run in this time", Text: "A run shows here a moment after it has begun."}
+			} else if len(j.past.Runs) == 0 {
+				@ui.Empty{Title: "No run is known", Text: j.past.missing()}
 			} else {
-				@ui.Table{Columns: []ui.Column{{Name: "Started"}, {Name: "Result"}, {Name: "Took", Number: true}, {Name: "Started by"}}, Rows: runRows(v, j.runs)}
+				@ui.Table{Columns: []ui.Column{{Name: "Started"}, {Name: "Result"}, {Name: "Took", Number: true}, {Name: "Started by"}}, Rows: runRows(v, j.past.Runs)}
+				if j.past.missing() != "" {
+					<p class="quiet">There may be more runs. { j.past.missing() }</p>
+				}
 			}
 		}
 	}
@@ -422,6 +448,9 @@ templ jobFields(v *visit, j backupJob, targets []jobTarget) {
 				}
 			}
 		</div>
+		if j.keeps() == keepsAll {
+			<p class="hint">All backups are kept now. With a number here, the job begins to delete the older ones.</p>
+		}
 		<p class="hint">After each run the job deletes what is more. Weekly means the last backup of each of so many weeks.</p>
 	</fieldset>
 	@v.pick(ui.Pick{Name: "mode", Label: "The machines are backed up", Choices: modesNow(j.Mode), Required: true})

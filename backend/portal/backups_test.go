@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/portal/portaltest"
 )
 
@@ -101,6 +102,45 @@ func TestBackupsPage(t *testing.T) {
 		near.tasks = near.tasks[:len(near.tasks)-1]
 	})
 
+	s.Run("a run that nobody shows", func(s *portaltest.Stage) {
+		// A run is not shown to a tenant when it had a machine that is gone, and neither
+		// is one on a host that does not answer. A job that ran must not look like one
+		// that never did.
+		tasks := near.tasks
+		b := s.As(portaltest.Admin)
+		never := []string{"None in 30 days", "It has not run in this time", "pve1", "102"}
+		near.tasks = nil
+		b.Open(list).Has("None in 30 days").Lacks("No run is known")
+		b.Open(job).Has("It has not run in this time")
+		near.ran("vzdump", 0, 26*time.Hour, 2*time.Minute, "OK", "vzdump 100 101 102 --storage vault --mode snapshot --prune-backups keep-last=3,keep-weekly=4 --quiet 1")
+		b.Open(list).Has("No run is known").Lacks(never...)
+		b.Open(job).Has("No run is known", "a machine that is gone by now").Lacks(never...)
+		near.tasks = append(near.tasks, tasks...)
+		b.Open(job).Has("1m 30s", "a machine that is gone by now").Lacks("No run is known")
+		b.Open(list).Has("There may be a later one.").Lacks("No run is known")
+		near.refuse("GET /nodes/pve1/tasks", "pve1: no quorum")
+		b.Open(list).Has("No run is known").Lacks(never...)
+		b.Open(job).Has("No run is known", "could not be read").Lacks(never...)
+		near.refuse("GET /nodes/pve1/tasks", "")
+		near.tasks = tasks
+		b.Open(job).Has("1m 30s").Lacks("No run is known", "gone by now", "could not be read")
+		b.Open(list).Lacks("There may be")
+	})
+
+	s.Run("a run that goes on", func(s *portaltest.Stage) {
+		tasks := near.tasks
+		live := func(every string) {
+			s.Helper()
+			if page := s.As(portaltest.Admin).Open(job); !strings.Contains(page.HTML, `<div id="runs" data-live="`+every+`">`) {
+				s.Errorf("the runs are not read again every %s seconds", every)
+			}
+		}
+		live("15")
+		near.ran("vzdump", 0, time.Minute, 0, "", "vzdump 100 101 --storage vault --mode snapshot --prune-backups keep-last=3,keep-weekly=4 --quiet 1")
+		live("3")
+		near.tasks = tasks
+	})
+
 	s.Run("by hand", func(s *portaltest.Stage) {
 		near.taken()
 		b := s.As(portaltest.Admin)
@@ -132,6 +172,12 @@ func TestBackupsPage(t *testing.T) {
 		if sent := near.taken(); len(sent) != 1 || strings.Contains(sent[0], "schedule") || strings.Contains(sent[0], "pool") {
 			s.Errorf("the cluster got %q", sent)
 		}
+		// A time alone says nothing, because nobody knows for which days.
+		b.Open(job+"/change").Press("Change it", "time", "05:00").Is(422).Has("Choose the days too.")
+		if sent := near.taken(); sent != nil {
+			s.Errorf("the cluster got %q", sent)
+		}
+		b.Open(job+"/change").Press("Change it", "days", "mon", "time", "05:00").Is(200).Has("Every Monday at 05:00")
 		b.Open(job).Press("Switch it off").At(job).Has("Often is switched off.", "Off")
 		if near.jobs[2]["enabled"] != 0 {
 			s.Error("the job still runs")
@@ -140,6 +186,26 @@ func TestBackupsPage(t *testing.T) {
 		b.Open(list).Has("The job that has it is switched off")
 		near.jobs[1]["all"] = 1
 		b.Open(job).Press("Switch it on").Has("Often is switched on.")
+	})
+
+	s.Run("a job that keeps everything", func(s *portaltest.Stage) {
+		b := s.As(portaltest.Admin)
+		prune := near.jobs[2]["prune-backups"]
+		for _, all := range []any{"keep-all=1", obj{"keep-all": 1}} {
+			near.jobs[2]["prune-backups"] = all
+			page := b.Open(job).Has("Keeps of each machine All").Follow("Change").Has("All backups are kept now.")
+			near.taken()
+			page.Press("Change it", "days", "", "time", "06:00").Is(200).Has("Every day at 06:00", "Keeps of each machine All")
+			if sent := near.taken(); len(sent) != 1 || strings.Contains(sent[0], "prune") {
+				s.Errorf("the cluster got %q", sent)
+			}
+		}
+		b.Open(job+"/change").Press("Change it", "keepLast", "5").Is(200).Has("Keeps of each machine 5 latest")
+		if got := near.jobs[2]["prune-backups"]; got != "keep-last=5" {
+			s.Errorf("the job keeps %v", got)
+		}
+		near.jobs[2]["prune-backups"] = prune
+		b.Open(job + "/change").Lacks("All backups are kept now.")
 	})
 
 	s.Run("who may not", func(s *portaltest.Stage) {
@@ -218,6 +284,29 @@ func TestBackupsPage(t *testing.T) {
 			s.Errorf("the backups are %v", left)
 		}
 		admin.Open(at("production", old)).Is(404)
+	})
+
+	s.Run("two places on one server", func(s *portaltest.Stage) {
+		b := s.As(portaltest.Admin)
+		b.Open(list).Has("web-01").Lacks("main/acme") // nobody asks where, as long as all are in one
+		s.Exec(`INSERT INTO vdc_pbs_namespaces (id, vdc_id, pbs_connection_id, datastore, namespace) VALUES ('old', 'production', 'pbs', 'main', 'aa-old')`)
+		for id, name := range map[string]string{"100": "web-01", "101": "db-01"} {
+			box.back("aa-old", "vm", id, name, 40*day, nil)
+		}
+		if w := apitest.Ask(s.T, s.Kit, portaltest.Admin, "GET", "/api/v1/pbs/pbs/backups?noCache=1", ""); w.Code != 200 {
+			s.Fatalf("%d %s", w.Code, w.Body)
+		}
+		page := b.Open(list).Has("Machine 100, in main/acme", "Machine 100, in main/aa-old", "Machine 101, in main/acme", "Machine 101, in main/aa-old").Lacks("Next", "of 4", "main/beta")
+		// Each place has its own newest one.
+		for place, ago := range map[string]time.Duration{"acme": day, "aa-old": 40 * day} {
+			newest := time.Now().Add(-ago).UTC().Format("2 January 2006")
+			if !regexp.MustCompile(`Machine 100, in main/` + place + ` \d+ ` + newest).MatchString(page.Text) {
+				s.Errorf("in %s the newest is not from %s: %s", place, newest, page.Text)
+			}
+		}
+		b.Open(list+"/production/stored/pbs/vm/100").Has("2 backups", "main/acme", "main/aa-old")
+		s.Exec(`DELETE FROM vdc_pbs_namespaces WHERE id = 'old'`)
+		b.Open(list + "/production/stored/pbs/vm/100").Has("1 backup").Lacks("main/")
 	})
 
 	s.Run("what cannot be read", func(s *portaltest.Stage) {

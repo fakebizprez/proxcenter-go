@@ -45,6 +45,16 @@ type vault struct {
 	Name   string `json:"pbsConnectionName"`
 }
 
+// places counts what the open virtual datacenter has on a server.
+func (v *visit) places(server string) (n int) {
+	for _, p := range v.vdc.Backups {
+		if p.Server == server {
+			n++
+		}
+	}
+	return n
+}
+
 // uncovered is what no job backs up.
 type uncovered struct {
 	Guests []struct {
@@ -87,7 +97,27 @@ type backupJob struct {
 	Prune    any   `json:"pruneBackups"`
 	Next     int64 `json:"nextRun"` // in seconds
 
-	runs []jobRun
+	past pastRuns
+}
+
+// pastRuns are what is known of the last 30 days of a job. The route leaves out what
+// the tenant may not see, and says so.
+type pastRuns struct {
+	Runs   []jobRun
+	Hidden bool `json:"runsHidden"` // some had a machine that is not in the virtual datacenter
+	unread bool // a host did not tell everything
+}
+
+// missing says why there may be more runs, or nothing.
+func (p pastRuns) missing() string {
+	var why []string
+	if p.Hidden {
+		why = append(why, "One that had a machine that is gone by now is not shown.")
+	}
+	if p.unread {
+		why = append(why, "A part of the history could not be read.")
+	}
+	return strings.Join(why, " ")
 }
 
 // jobRun is one time that a job ran.
@@ -139,16 +169,18 @@ func (v *visit) backupJob() (backupJob, jobList, *problem) {
 }
 
 // ran reads what the jobs did in the last 30 days, by their ids.
-func (v *visit) ran() (map[string][]jobRun, *problem) {
+func (v *visit) ran() (map[string]pastRuns, *problem) {
 	past, no := ask[data[struct {
 		Jobs []struct {
-			ID   string `json:"jobId"`
-			Runs []jobRun
+			ID string `json:"jobId"`
+			pastRuns
 		}
+		Unread bool
 	}]](v, get("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/runs"))
-	out := map[string][]jobRun{}
+	out := map[string]pastRuns{}
 	for _, j := range past.Data.Jobs {
-		out[j.ID] = j.Runs
+		j.unread = past.Data.Unread
+		out[j.ID] = j.pastRuns
 	}
 	return out, no
 }
@@ -156,6 +188,8 @@ func (v *visit) ran() (map[string][]jobRun, *problem) {
 // keptBackup is a backup on a server.
 type keptBackup struct {
 	ID        string
+	Datastore string
+	Namespace string
 	Kind      string `json:"backupType"`
 	Machine   string `json:"backupId"`
 	Name      string `json:"vmName"`
@@ -169,6 +203,9 @@ type keptBackup struct {
 func (b keptBackup) ofMachine(v *visit, server string) string {
 	return address("backups", v.vdc.ID, "stored", server, b.Kind, b.Machine)
 }
+
+// place is where on the server it is.
+func (b keptBackup) place() string { return strings.TrimSuffix(b.Datastore+"/"+b.Namespace, "/") }
 
 func (b keptBackup) name() string { return cmp.Or(b.Name, b.Machine) }
 
@@ -194,10 +231,11 @@ type shelf struct {
 	turns string // the name of the value that has the number of the page
 }
 
-// machines puts the backups of each machine together.
+// machines puts the backups of each machine together, as the route counts them: one
+// that has some in two places on the server is there twice.
 func (s shelf) machines() (out [][]keptBackup) {
 	for _, b := range s.Backups {
-		if n := len(out); n > 0 && out[n-1][0].Kind == b.Kind && out[n-1][0].Machine == b.Machine {
+		if n := len(out); n > 0 && out[n-1][0].Kind == b.Kind && out[n-1][0].Machine == b.Machine && out[n-1][0].place() == b.place() {
 			out[n-1] = append(out[n-1], b)
 		} else {
 			out = append(out, []keptBackup{b})
@@ -252,7 +290,7 @@ func backups(v *visit) templ.Component {
 	var (
 		found data[uncovered]
 		list  jobList
-		past  map[string][]jobRun
+		past  map[string]pastRuns
 	)
 	work := []func(){func() {
 		found, p.noWithout = ask[data[uncovered]](v, get("/api/v1/backups/coverage").where("connId", v.vdc.Connection))
@@ -271,7 +309,7 @@ func backups(v *visit) templ.Component {
 		p.noWithout = v.silent("This could not be read.")
 	}
 	for _, j := range list.Jobs {
-		j.runs = past[j.ID]
+		j.past = past[j.ID]
 		p.jobs = append(p.jobs, j)
 	}
 	return backupsPage(v, p)
@@ -281,13 +319,13 @@ func oneJob(v *visit) templ.Component {
 	var (
 		j          backupJob
 		no, noRuns *problem
-		past       map[string][]jobRun
+		past       map[string]pastRuns
 	)
 	atOnce(func() { j, _, no = v.backupJob() }, func() { past, noRuns = v.ran() })
 	if no != nil {
 		return v.failed(no)
 	}
-	j.runs, v.title = past[j.ID], j.name()
+	j.past, v.title = past[j.ID], j.name()
 	return jobPage(v, j, noRuns)
 }
 
@@ -364,13 +402,15 @@ func (j backupJob) keeps() string {
 	case len(words) > 0:
 		return strings.Join(words, ", ")
 	case all["keep-all"] == "1":
-		return "All"
+		return keepsAll
 	}
 	return asTheStorage
 }
 
-// asTheStorage is what a job keeps that says nothing about it.
-const asTheStorage = "As many as the storage is set to"
+const (
+	keepsAll     = "All"
+	asTheStorage = "As many as the storage is set to" // for a job that says nothing about it
+)
 
 // inList is keeps for a line below the name of a job.
 func (j backupJob) inList() string {
@@ -429,6 +469,8 @@ func (v *visit) wished(now *backupJob) (map[string]any, *problem) {
 			return nil, wrongAt("time", "Write the time like 02:30.")
 		}
 		wish["schedule"] = strings.TrimSpace(v.typed("days") + " " + at.Format("15:04"))
+	} else if strings.TrimSpace(v.typed("time")) != "" {
+		return nil, wrongAt("days", "Choose the days too.")
 	}
 	some := false
 	for _, p := range keepPeriods {
@@ -445,7 +487,7 @@ func (v *visit) wished(now *backupJob) (map[string]any, *problem) {
 	}
 	// The route leaves the numbers alone when there is none, so a form that takes the
 	// last one away would do nothing.
-	if now != nil && !some && now.keeps() != asTheStorage {
+	if now != nil && !some && now.keeps() != asTheStorage && now.keeps() != keepsAll {
 		return nil, wrongAt("keepLast", "Say how many to keep.")
 	}
 	return wish, nil
