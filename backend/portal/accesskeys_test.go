@@ -106,7 +106,7 @@ func TestAccessKeysPage(t *testing.T) {
 		b.Open(keys+"/accounts/new").Press("Make it", "name", "Backup-Bot").Is(409).Has("There is a service account of this name already.")
 		// Without a role no token can do anything.
 		page.Follow("New token").Has("backup-bot has no role yet").Lacks("Make it")
-		page = page.Follow("Give it a role").Has("Tenant Viewer", "Tenant Operator").Lacks("Provider")
+		page = page.Follow("Give it a role").Has("Tenant Viewer", "Tenant Operator").Lacks("Provider", "Kubernetes")
 		page = page.Press("Give it", "role_id", "role_tenant_viewer").At(at).Has("backup-bot is Tenant Viewer now.").Lacks("It has no role yet")
 		page = page.Follow("New token").Has("New token for backup-bot", "vms:read").Lacks("vms:power")
 		page.Press("Make it", "name", "nightly", "read", "vms:read").Is(200).Has("pxc_")

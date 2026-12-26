@@ -677,7 +677,7 @@ func jobPage(v *visit, j backupJob, noRuns *problem) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			} else if len(j.runs) == 0 {
-				templ_7745c5c3_Err = ui.Empty{Title: "It has not run yet", Text: "Proxmox writes a run down when it has begun."}.Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ui.Empty{Title: "It has not run yet", Text: "A run shows here a moment after it has begun."}.Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

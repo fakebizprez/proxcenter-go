@@ -28,6 +28,7 @@ Read these files in this order. The first ones can do the most harm.
 | Decides whether a request that is sent again may run, and keeps its answer for a day | `backend/once`, `backend/api/once.go`, see `docs/safe-retries.md` |
 | Sends requests to routes from inside the program, with the cookie or the token of the caller | `backend/api/ask.go` |
 | Signs people in to the portal, and sends what they typed to the routes, also once more and sealed | `backend/portal/signin.go`, `ask.go`, `visit.go`, `again.go`, see `docs/portal.md` |
+| Shows the secret of a new API token once, and deletes tokens, service accounts, networks, backup jobs and backups for a tenant | `backend/portal/accesskeys.go`, `networks.go`, `backups.go` |
 
 The rules of the comparison itself changed too: the log of `harness/` shows each change, and every `Intended` in a scenario gives a reason to check.
 
@@ -54,6 +55,7 @@ Start with a cluster that holds only test guests.
 - The app in a real window: the keychain, the file dialogs, the window for single sign-on and the terminal window. All its pages were tested without a window.
 - A real mail server, directory, identity provider or certificate authority.
 - The portal with a real identity provider: the way there from the link, the way back, and the sign-out, where the header `Refresh` leads on.
+- The portal's pages for networks, backups and activity with a real cluster and a real Backup Server. Make a network there and a backup job for a virtual datacenter, let the job run at its time, and compare the runs, the check of the backups and the history of tasks with Proxmox.
 - Debian's full list of weaknesses.
 - Updates of the app itself. They need a signing key, and other Macs open the app without a warning only with an Apple Developer ID.
 

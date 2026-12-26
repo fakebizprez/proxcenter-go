@@ -516,7 +516,7 @@ func runJob(v *visit) templ.Component {
 	if _, no := ask[none](v, post("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", id).where("action", "run")); no != nil {
 		return v.again(no.lost(v.back()))
 	}
-	return v.done(backupJob{ID: id}.at(v), "The backup has started.", "It shows below when Proxmox has written it down. Large disks take a while.")
+	return v.done(backupJob{ID: id}.at(v), "The backup has started.", "It shows below in a moment. Large disks take a while.")
 }
 
 func askJobGone(v *visit) templ.Component {

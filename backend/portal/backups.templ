@@ -284,7 +284,7 @@ templ jobPage(v *visit, j backupJob, noRuns *problem) {
 		if noRuns != nil {
 			@noRuns
 		} else if len(j.runs) == 0 {
-			@ui.Empty{Title: "It has not run yet", Text: "Proxmox writes a run down when it has begun."}
+			@ui.Empty{Title: "It has not run yet", Text: "A run shows here a moment after it has begun."}
 		} else {
 			@ui.Table{Columns: []ui.Column{{Name: "Started"}, {Name: "Result"}, {Name: "Took", Number: true}, {Name: "Started by"}}, Rows: runRows(j.runs)}
 		}

@@ -432,7 +432,10 @@ func switchProgram(on bool) func(*visit) templ.Component {
 }
 
 // givenRole is a role that somebody can have.
-type givenRole struct{ ID, Name, Description string }
+type givenRole struct {
+	ID, Name, Description string
+	Permissions           []struct{ Name string }
+}
 
 // programAndRoles returns the service account of a page, and the roles that can be given.
 func (v *visit) programAndRoles() (serviceAccount, []givenRole, *problem) {
@@ -445,7 +448,11 @@ func (v *visit) programAndRoles() (serviceAccount, []givenRole, *problem) {
 		func() { a, no = v.program(v.param("account")) },
 		func() { roles, noRoles = ask[data[[]givenRole]](v, get("/api/v1/rbac/roles")) },
 	)
-	return a, roles.Data, firstOf(no, noRoles)
+	// Nobody can give a role that allows more than they may do, so those are left out.
+	mine := slices.DeleteFunc(roles.Data, func(r givenRole) bool {
+		return slices.ContainsFunc(r.Permissions, func(p struct{ Name string }) bool { return !v.rights.CanGlobally(p.Name) })
+	})
+	return a, mine, firstOf(no, noRoles)
 }
 
 func askProgramRole(v *visit) templ.Component {

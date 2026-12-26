@@ -12,6 +12,11 @@ The portal has no rights, no rules and no data of its own. Each page asks routes
 - **A machine** is one page: state and power, screen, size, disks, networks, snapshots, backups, firewall rules, walls, notes, tasks and deletion. Its address is `/portal/machines/{connection}/{type}/{number}`. The host is not in it, because it changes with each move and tenants should not see it. The page finds it with `GET /api/v1/vms?vmids=` each time, and once more with `refresh=list` when a route says that it is not there.
 - **A new machine** takes two steps. First the image or blueprint, name, size, storage, network, user and SSH keys. Then a page that shows all of it once more. Without an image only where the vDC allows it.
 
+- **Networks.** A network has at most one subnet, and that is chosen when it is made: the routes of tenants cannot change it later, only its name servers. Its page lists who has which address, and the next free one. A network can be in several virtual datacenters when it is made so. Deleting it in one of them then only takes it out of that one, and the page says so.
+- **Backups** begin with the machines that no job backs up. A job of a tenant always takes the whole vDC, because the route allows nothing else, so the form does not ask for machines. A schedule that the form cannot show, such as every two hours, stays unless somebody chooses another one. The backups on the Backup Servers are listed by machine, with what the last check found. A role in one vDC does not reach those servers, so it sees them only on the page of a machine. Backups on other storages are not in this list.
+- **Activity** has what runs, what ran, and for administrators the audit log in words. What ran comes from `events/archive`: `events` has only the last few tasks of each host, which on a shared cluster are mostly those of others. The work on a machine that is deleted is not in it, because its number may belong to somebody else by now. The audit log has it.
+- **Access keys.** The secret of a token is in the answer to the form that made it, and in no other page. A service account needs a role before a token of it can do anything. So its page gives and takes away roles, always for the whole tenant, because a token takes nothing less. It offers only roles that allow no more than the person may do.
+
 **A tenant with clusters of its own.** Account, People, Access keys and Activity, and a line that the app is for the rest.
 
 **The provider.** A page that says so: the app with its address, and the tenants the person may enter. A super admin can enter any, and then a bar says on every page that they are a guest there. Entering changes the tenant everywhere the person is signed in, also in the app, because `switch-tenant` works that way. The page says that before. The bar is for super admins only: everybody else who may enter a tenant is a member of it.
@@ -61,6 +66,7 @@ The requests go through `Kit.Ask` (`docs/mcp.md`) with the cookie, and never wit
 | 5xx or nothing, for a change | “Nobody knows whether this was done. Look at the tasks before you try again.” It is never sent again by itself. A form with a key has a button that sends it once more, because it is not made twice |
 
 - “Nothing was changed” stands only where that is sure: 401, 403, 422, and the codes in our list. A form with a key may have been sent before, so there it is “Nothing was changed this time.” Another refusal shows its own sentence without it, because a route may have done a part before it refused, and `NETWORK_CHANGE_WAITS` says that something is written down.
+- Some routes have only a sentence, without a code and without the name of a field. An area lists how a person reads such a sentence and at which field it stands (`reading` in `wording.go`). `lost` says where to look when nobody knows what became of a change.
 - Words of Proxmox that people meet often have a sentence of their own, such as a machine that is locked by a backup, runs already, or does not run. Others name hosts, so the page does not show them. It shows a number that is in the log of the server with the route, the status and the text.
 
 ## Forms
@@ -118,13 +124,13 @@ A, O and V are Tenant Admin, Tenant Operator and Tenant Viewer. `C` is `/api/v1/
 | Walls of a machine, and under Machines the list of a vDC | `G/walls` `D/walls` | `vm.view` AOV, `vm.walls` A |
 | Delete, copy | DELETE `G`, POST `G/clone` | `vm.delete`, `vm.clone` A |
 | New machine | `templates/catalog` `templates/blueprints` `templates/network-options` `C/storage` `C/vdc-placement` `C/cluster/nextid` `C/nodes/{node}/cpu-models` `templates/deploy` `templates/deployments/{id}`; blank: `C/nodes/{node}/storage/{storage}/content` POST `C/guests/{type}/{node}` | the lists AOV; `vm.create` and `vm.start` A |
-| Networks | `D/vnets` `D/vnets/{vnet}` `…/ipam` `D/evpn-networks` | `sdn.vnet.view` AOV; create, edit, delete A |
+| Networks | `D/vnets` `D/vnets/{vnet}` `…/ipam` `…/ipam/next-free` `D/evpn-networks` | `sdn.vnet.view` AOV; create, edit, delete A |
 | Public addresses, Load balancers, DNS, Databases | `D/public-ips…` `D/balancers…` `D/balancer-certificates…` `D/dns/…` `D/databases…` | `….view` AOV, `….manage` A, as their designs say |
-| Backups | `backups/coverage`; `C/backup-jobs…`; DELETE `pbs/{id}/backups/{backup}` | AOV; `backup.job.*` A; `backup.delete` A |
+| Backups | `backups/coverage`; `C/backup-jobs…`; GET `pbs/{id}/backups`, DELETE `…/{backup}` | `backup.view` AOV; `backup.job.*` A; `backup.delete` A |
 | Costs | `D/costs` `D/costs/export`; `D/costs/budget` | `costs.view` AOV, `costs.manage` A |
 | People | `users` `rbac/roles` `rbac/assignments` `invites` `admin/users/{id}/sessions` `admin/users/{id}/2fa/…` | `admin.users` and `admin.rbac` A |
-| Access keys | `settings/api-tokens…` `service-accounts…` | `admin.apitokens` A, only with `apiSelfService` of the tenant |
-| Activity | `tasks/running` `events?source=tasks`; `audit` | `connection.view` AOV; `admin.audit` A |
+| Access keys | `settings/api-tokens…` `service-accounts…`; `rbac/roles` `rbac/assignments…` for the roles of a service account | `admin.apitokens` A, only with `apiSelfService` of the tenant; `admin.rbac` A |
+| Activity | `events` `events/archive`; `audit` `audit/retention` | `connection.view` AOV; `admin.audit` A |
 | Account | PATCH `users/{id}` for the name, `auth/password`, `auth/2fa/…` `auth/sessions…` | own |
 
 ## What tenants cannot do today
@@ -173,7 +179,7 @@ func publicIPs(v *visit) templ.Component {
 - `{vdc}` in a path opens that vDC, so `v.vdc` is always the one that the page is about. One that is not theirs is 404.
 - In a path, a parameter is a whole part. Two pages may fit the same address only when one of them is the more exact one. Otherwise Go's `ServeMux` ends the server at its start.
 - `Register` keeps three functions of the server: `Kit.Ask`, not `Kit.Answer`, and `Seal` and `Unseal` of the sessions for short notes in cookies. An area gets a `visit`, which has no way to a database or a cluster.
-- `backend/portal/ui` has the shared parts, one templ file each: `Frame` and `Alone` around a page, `Head`, `Part`, `Table`, `Facts`, `Limits`, `Graph`, `Steps`, `State`, `Note`, `Empty`, `Button`, `Form`, `Search`, `Field`, `Pick`, `Question`, `Changes`, `Dialog`, `Pages` and `Copy`. Its package comment has the rules, and each part says when to use it. The drawings are not exported, because a shape needs its word. `ui/sample` builds whole pages from them, as examples and to look at: `go test ./backend/portal/ui/sample -write <folder>`.
+- `backend/portal/ui` has the shared parts, one templ file each: `Frame` and `Alone` around a page, `Head`, `Part`, `Table`, `Facts`, `Limits`, `Graph`, `Steps`, `State`, `Note`, `Empty`, `Button`, `Form`, `Search`, `Field`, `Pick`, `Question`, `Changes`, `Dialog`, `Pages`, `Copy` and `Time`. A `Part` with a large table is `Wide`: its title is above and not beside it. Its package comment has the rules, and each part says when to use it. The drawings are not exported, because a shape needs its word. `ui/sample` builds whole pages from them, as examples and to look at: `go test ./backend/portal/ui/sample -write <folder>`.
 - `backend/portal/ui/uitest` checks a finished page: labels, errors at their fields, ids, names of columns, buttons with the name of their row, no inline style or script. Every test of a page calls `uitest.Check`.
 - `backend/portal/portaltest` runs the whole server with a tenant that has two vDCs, one person for each role, one whose role holds for one vDC only, a neighbor on the same cluster, a tenant with a cluster of its own, the provider, and clusters of `harness/lab`. Its browser opens links and presses buttons by their words, sends what a form carries, and checks each page with `uitest` and for the headers. Such a test is in the package `portal_test`, because `portaltest` imports the server and so the portal.
 
@@ -193,6 +199,10 @@ Node's pages were dropped, so no recording has a page. The portal changes no rou
 ## Not proven
 
 noVNC against a real Proxmox and on a bad line. The way back from a real identity provider. Safari with `connect-src`. How many open pages one server carries, because each asks four to ten routes. Work with a screen reader. `docs/final-test.md` gets a line for each.
+
+Backup jobs, networks and Backup Servers were only tried on stand-ins, as the pages show them.
+
+**An address that is not free.** The route that names the next free address of a network counts the gateway and the machines, but not the name servers. So a new network with the name server 10.42.0.2 shows exactly that as free. Changing it belongs to `backend/vdcnet`.
 
 **A figure that is wrong.** `GET vdcs` counts nothing for a vDC whose pool cannot be read, as Node did. So while a cluster does not answer, the usage on the first page is 0, although nobody could read it. The page cannot see the difference. Changing it belongs to `backend/vdc`.
 
@@ -215,7 +225,7 @@ First comes the groundwork of `docs/self-service.md`: `Kit.Ask`, all permissions
 8. **One machine.** `TestPower`, `TestSnapshots`, `TestBackupAndRestore`, `TestResizeChangedMeanwhile`, `TestDeleteNeedsTheName`.
 9. **Firewall rules.** `TestTenantRules` in `backend/firewall`: each role, one for one vDC only, a guest of another tenant, somebody of the provider with only this right, a guest in a zone, an option that is not allowed. A marked rule, an old digest, and a list that changes between the look and the write: our rule stays. A forged mark, also after a space and after a line break, and a rule that would go below our last one. Then the harness, and the page.
 10. **New machine.** `TestNewMachine`: image, blueprint, blank where it is allowed and where it is not, over the limit, no host free, a number that is gone. `TestNewMachineOnce` loses the answer and sends again: one guest. The values of a blank machine come from `Plan.settings` in `desktop/client/create.go`, which moves to a small package `backend/blank` for both.
-11. **What is there already**, one area and one test each: `TestNetworksPage`, `TestBackupsPage`, `TestActivityPage`, `TestPeoplePage`, and `TestAccessKeysPage` with `TestSecretShowsOnce`.
+11. **What is there already**, one area and one test each: `TestNetworksPage`, `TestBackupsPage`, `TestActivityPage`, `TestPeoplePage`, and `TestAccessKeysPage` with `TestSecretShowsOnce`. *Done but for People, which waits for `docs/invites.md`.* `annex_test.go` stands in front of the clusters of `harness/lab` and has what those lack: pools, networks, backup jobs, lists of tasks, and a Backup Server.
 12. **What is new**, each when its routes are there: `TestInvitePage`, `TestPasswordPage`, `TestCostsPage`, `TestWallsPage`, `TestPublicAddressesPage`, `TestBalancersPage`, `TestDNSPage`, `TestDatabasesPage`. The first also with a password that somebody else set. Walls for a machine and for the list of a vDC. Databases with a deletion that is sent twice and leaves the backups.
 13. **Script.** `TestLive` checks what the server marks and answers. `TestVendored` for noVNC and `TestScreen` for the pass. Then `TestNotices` in `packaging/notices`.
 14. **A browser.** Playwright in Chrome, outside of `go test` and of this repository: every page at 360 and 1280 px, light and dark, with and without script, with the keyboard alone, and with no report of the policy. Then `docs/routes.md`, `docs/install.md`, `docs/final-test.md`, `docs/security-fixes.md` and `CLAUDE.md`.
