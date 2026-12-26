@@ -1,8 +1,12 @@
 package app
 
 import (
+	"slices"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
 
 	"github.com/fakebizprez/proxcenter-go/backend/tenantdns/dnstest"
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
@@ -62,6 +66,66 @@ func TestDNSServersPage(t *testing.T) {
 	w.picture("dns-test")
 	w.click("Close")
 	w.picture("dns-servers")
+
+	// Zones in which tenants name their addresses. The route says why one is refused.
+	pdns.Put("113.0.203.in-addr.arpa", "")
+	reverse := func(typed, says string) {
+		t.Helper()
+		w.click("Change")
+		w.until("Change “Main”", true)
+		w.scrolls(400)
+		w.overwrite("Reverse zones", typed)
+		if typed == "" {
+			w.Key(0, ui.KeyBackspace)
+		}
+		w.click("Save")
+		w.until(says, true)
+	}
+	w.click("Change")
+	w.until("Each tenant with a public address in them can set its reverse name", true)
+	w.until("such as 113.0.203.in-addr.arpa for 203.0.113.0/24", true)
+	w.scrolls(400)
+	w.picture("dns-reverse")
+	w.click("Cancel")
+	reverse("203.0.113.0/24", "A reverse zone is that of a whole network")
+	reverse("0.203.in-addr.arpa, 113.0.203.in-addr.arpa", "and another zone in the list have the same addresses")
+	stored := func(want ...string) client.DNSServer {
+		t.Helper()
+		for end := time.Now().Add(20 * time.Second); ; w.Frame() { // the message can be the one of before
+			all, err := c.DNSServers(ctx)
+			if err == nil && len(all) == 1 && slices.Equal(all[0].ReverseZones, want) {
+				return all[0]
+			}
+			if time.Now().After(end) {
+				t.Fatalf("reverse zones %+v %v, want %q", all, err, want)
+			}
+		}
+	}
+	other := stored()
+	other.ID, other.Name, other.Parents, other.ReverseZones = "", "Other", nil, []string{"100.51.198.in-addr.arpa"}
+	if err := c.SaveDNSServer(ctx, c.Once(nil), other, pdns.Key); err != nil {
+		t.Fatal(err)
+	}
+	reverse("100.51.198.in-addr.arpa", "The DNS server Other has the names of the addresses in 100.51.198.in-addr.arpa already")
+	if _, err := db.Exec(ctx, `DELETE FROM dns_servers WHERE name = 'Other'`); err != nil {
+		t.Fatal(err)
+	}
+	reverse("113.0.203.IN-ADDR.arpa.", "“Main” is saved")
+	main := stored("113.0.203.in-addr.arpa")
+	w.click("Test it")
+	w.until("The serial of 113.0.203.in-addr.arpa does not grow with a change", true)
+	w.click("Close")
+	if _, err := db.Exec(ctx, `INSERT INTO dns_links (id, server_id, zone_id, reverse_zone, vdc_id, name, type, kind, target, content, ttl, seen, asked, done, created_at) VALUES ('ptr', $1, NULL, '113.0.203.in-addr.arpa', 'shop', '10.113.0.203.in-addr.arpa', 'PTR', 'public-ip', 'x', 'www.example.org.', 3600, 'x', 1, 1, now())`, main.ID); err != nil {
+		t.Fatal(err)
+	}
+	reverse("", "Tenants have set 1 names of addresses there")
+	stored("113.0.203.in-addr.arpa")
+	if _, err := db.Exec(ctx, `DELETE FROM dns_links`); err != nil {
+		t.Fatal(err)
+	}
+	reverse("", "“Main” is saved")
+	stored()
+	pdns.Drop("113.0.203.in-addr.arpa")
 
 	// Who may use it.
 	w.click("Details")
