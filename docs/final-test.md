@@ -100,7 +100,7 @@ Start with a cluster that holds only test guests.
 13. **Backups:** open the files of a backup, put one back through the agent and one over SSH, and let a restore drill run.
 14. **Ceph:** set it up from the app, then remove and add a disk, a monitor and a filesystem.
 15. **Updates:** empty a node, update it, and then a whole cluster. Pull the plug of the ProxCenter server during one run and look at how it goes on.
-16. **Replication and recovery:** rehearse, move and move back. Then switch the first cluster off and do an emergency start. Check that no guest ever runs twice.
+16. **Replication and recovery:** rehearse, move and move back. Then switch the first cluster off and do an emergency start. Check that no guest ever runs twice. Do it with a guest that has a wall and a public address too: its copy must come without the address, with its private gateway back, and the check must have said both.
 17. **Migrations:** one machine from each platform you have, offline and warm. Cancel one in the middle.
 18. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
 19. **Graphics cards:** compare the load with `nvidia-smi`.

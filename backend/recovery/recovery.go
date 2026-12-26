@@ -401,7 +401,20 @@ func check(c *api.Call) error {
 			case config == nil:
 				r.Problems = append(r.Problems, fmt.Sprintf("Its copy (%d) is gone.", copy.Number))
 			default:
-				r.Problems = append(r.Problems, p.lacks(config, bridges[copy.Node])...)
+				stays, err := public(ctx, c.Kit, m, config)
+				if err != nil {
+					r.Problems = append(r.Problems, "Nobody could check whether it has a public address: "+err.Error()+".")
+				}
+				rest := without(config, stays)
+				r.Problems = append(append(r.Problems, p.lacks(rest, bridges[copy.Node])...), p.loses(config, stays)...)
+				if copy.Kind == "lxc" && marked.Identity(rest) == "" {
+					r.Problems = append(r.Problems, errOnlyCard.Error()+".")
+				}
+				held, err := p.walled(ctx, c.Proxmox, m, rest)
+				if err != nil {
+					r.Problems = append(r.Problems, "Its wall could not be read: "+err.Error()+".")
+				}
+				r.Problems = append(r.Problems, held...)
 			}
 		})
 	}

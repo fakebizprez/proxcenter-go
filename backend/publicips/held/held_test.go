@@ -207,6 +207,16 @@ func TestForeign(t *testing.T) {
 			if err != nil || (len(got) == 1) != tt.foreign {
 				t.Errorf("%s of a %s: %q, %v", name, kind, got, err)
 			}
+			// The same cards at a guest from another cluster, also on a network of no pool.
+			got, err = Carried(t.Context(), k.DB, "c1", tt.pool, kind, 105, c)
+			if err != nil || (len(got) == 1) != tt.foreign {
+				t.Errorf("%s of a %s from elsewhere: %q, %v", name, kind, got, err)
+			}
+			c["net3"] = strings.Replace(c["net3"].(string), "vmbr1", "vmbr7", 1)
+			got, err = Carried(t.Context(), k.DB, "c1", tt.pool, kind, 105, c)
+			if err != nil || (len(got) == 1) != (tt.mac == given) {
+				t.Errorf("%s of a %s on another network: %q, %v", name, kind, got, err)
+			}
 			if words := Words(c, []string{"net3"}); words != "net3 with the public address "+tt.address {
 				t.Errorf("it is called %q", words)
 			}

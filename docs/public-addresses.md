@@ -99,6 +99,8 @@ They ask the package `backend/publicips/held`, which imports none of them. `held
 
 The provider can have guests of its own on this network, such as a router with a reserved address. `held.Foreign` is `held.Stray` for a guest in a resource pool or in none. In a vDC every card counts. Outside of every vDC, whose guests only the provider reaches, one counts only when its hardware address was given out here once, or when somebody has its address now. So a router starts, goes back to a snapshot and comes back from its backup with its card, and a guest that a tenant had before does not.
 
+`held.Carried` is `held.Foreign` for a guest that comes from another cluster. There every card counts whose hardware address was given out here once, on whatever network it is. `held.Lacks` returns the public card of a guest when a node does not have its network.
+
 A refusal has the code `PUBLIC_ADDRESS` and names the card and its address. The address of another tenant is never named: `Card.Called` says “a public address” then.
 
 | Route | With a pool |
@@ -112,7 +114,8 @@ A refusal has the code `PUBLIC_ADDRESS` and names the card and its address. The 
 | `start`, `reboot`, `resume` | A guest of a vDC with a public card that has no row here is not started. `resume` counts, because it starts a machine that sleeps on its disk. |
 | `template` | Refused while the guest has an address. |
 | `move-vdc`, `remote-migrate`, `handover` | Blocked with `PUBLIC_ADDRESS`: take it off first, because a pool belongs to one cluster. The address stays with the vDC it was taken for. The checks before them say so too. |
-| `migrate` within the cluster | The card goes along. `storage-check` before it says `blocked` with the reason `public-network` for a target that lacked the network at the last look, and `migrate` refuses it. |
+| `migrate` within the cluster | The card goes along. `storage-check` before it says `blocked` with the reason `public-network` for a target that lacked the network at the last look, and `migrate` refuses it. Balancing, emptying a node and updating a cluster never choose such a node, for a guest and for a machine of a balancer, and an update asks again right before each move. High availability chooses by itself and knows nothing of this. |
+| Recovery on another cluster (`docs/site-recovery.md`) | The copy brings the card, its `ipconfig`, its filter and its rules. All of them go before the copy can start, whether the target has a pool or not, and the private card gets back what our row of the source says. When there is no such row any more, the gateway comes from the managed network, or an alert says that it is missing. `held.Carried` finds the card by its hardware address on every network. It looks once more right before the start, and the copy stays off when a card is there. The address stays at the old guest, where its tenant can take it off. |
 | Walls and firewall of the guest | The filter of the public card stays on, also for the provider. Our rules cannot be changed or deleted there, by one request or by a draft (409 `MANAGED_RULE`), and nobody writes our mark (400). A change of another rule is bound to the list that was looked at, or it could hit ours. Rules with our mark at a guest without an address, such as a copy on another cluster, can be deleted. `backend/walls` lets a card on a network it does not know send everything. On the network of a pool, a card without an address from here gets a list for nobody instead (`255.255.255.255`, because an empty one does not stop ARP on every node). |
 | Deletion of a vDC, a pool or a connection | Refused while addresses are taken, with their names. A pool that nobody has an address of goes with its connection. An address that rests goes on resting without its pool, also for a new one with the same range. |
 
@@ -286,7 +289,7 @@ Read in the source of Proxmox, and still to be seen on a real cluster: that the 
 ## Left out on purpose
 
 - IPv6, reverse DNS, moving an address between vDCs, and a second public address on one guest. Address translation on a gateway, which would leave guests as they are, needs a router we do not have.
-- Copies that `docs/replication.md` and `docs/site-recovery.md` make on another cluster. They get the networks of the plan there, and no address.
+- An address for the copies that `docs/replication.md` and `docs/site-recovery.md` make on another cluster. They get the networks of the plan there, and the public card stays behind, see “No other way in”.
 - Changing routes inside a running machine, because nothing signs in to it. Changes made in Proxmox itself cannot be stopped, only found.
 
 ## Build order

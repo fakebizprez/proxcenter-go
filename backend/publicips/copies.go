@@ -129,6 +129,78 @@ func (w *work) takeOut(ctx context.Context, b *Brought) (pool string, err error)
 	return pool, w.findWay(ctx, pool)
 }
 
+// StayBehind takes public cards out of a copy that takes over on another cluster: the
+// address belongs to the first one. cards are those that held.Carried names, now or in an
+// earlier try. Their rules and lists go too, and the private card gets back what it gave up
+// for them, as far as the row of the source still says so. When it fails the copy must not
+// be started. Doing it again goes on.
+func StayBehind(ctx context.Context, k *api.Kit, g, source walls.Guest, cards []string) error {
+	w := &work{engine: engineOf(k), conn: g.Conn, plug: plug{Connection: g.Conn.ID, Kind: g.Kind, VMID: g.VMID, Node: g.Node, State: detaching}}
+	err := k.DB.QueryRow(ctx, `SELECT took FROM public_ip_cards WHERE connection_id = $1 AND vmid = $2 AND kind = $3`, source.Conn.ID, source.VMID, source.Kind).Scan(&w.Took)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("read what a guest gave up for its public address: %w", err)
+	}
+	row, err := w.listed(ctx, w.conn, w.Kind, w.VMID)
+	if err != nil {
+		return err
+	}
+	if row == nil {
+		return errGone
+	}
+	w.Node = word(row["node"])
+	if err := w.see(ctx); err != nil {
+		return err
+	}
+	pool := word(row["pool"])
+	left, err := held.Carried(ctx, w.DB, w.Connection, pool, w.Kind, w.VMID, w.next)
+	if err != nil {
+		return err
+	}
+	// Nothing at the wall is touched before the card is gone. It belongs to nobody here, and
+	// the copy is off.
+	for _, card := range left {
+		if err := w.without(ctx, card); err != nil {
+			return err
+		}
+	}
+	for _, card := range cards {
+		if w.next[card] != nil || w.runs[card] != nil { // another one by now
+			continue
+		}
+		if err := w.forget(ctx, card); err != nil {
+			return err
+		}
+	}
+	return w.findWay(ctx, pool)
+}
+
+// forget clears up after a card that is gone.
+func (w *work) forget(ctx context.Context, card string) error {
+	w.Card = card
+	if err := w.send(ctx, w.givingBack); err != nil {
+		return err
+	}
+	if err := w.changeRules(ctx, func(all []object) *firewall.Write {
+		for i, r := range all {
+			if isOurs(r) && field(r, "iface") == card {
+				return w.dropRule(i, r)
+			}
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	// Without the card the list holds nobody, and would be in the way of the next one.
+	list := "ipfilter-" + card
+	return firewall.Change(ctx, w.Proxmox, w.conn, Settling, func(ctx context.Context) (*firewall.Write, error) {
+		all, err := proxmox.Get[[]object](ctx, w.Proxmox, w.conn, w.wall("/ipset"))
+		if err != nil || !slices.ContainsFunc(all, func(r object) bool { return word(r["name"]) == list }) {
+			return nil, err
+		}
+		return firewall.Delete(w.wall("/ipset/"+list+"?force=1"), ""), nil
+	})
+}
+
 // expel takes a public card out that belongs to somebody else. When the guest runs, or the
 // card has to stay, it may send nothing from here on. The job clears up behind it.
 func (w *work) expel(ctx context.Context, card string) error {

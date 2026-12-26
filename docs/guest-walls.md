@@ -254,7 +254,7 @@ func Room(k *api.Kit, conn proxmox.Connection) func(...) error                  
 - Networks whose addresses ProxCenter does not manage, and IPv6 of managed ones.
 - Addresses behind a guest, such as a router. The provider switches the wall off for it.
 - Host names as allowed destinations: Proxmox filters by address. A log of what was refused, and rules for what comes in: zones and the firewall pages have those.
-- Copies that replication or a recovery makes on another cluster. They bring the wall of their backup, and nobody knows it there, see “Lists that nobody knows”.
+- Copies that replication or a recovery makes on another cluster. They bring the wall of their backup, and nobody knows it there, see “Lists that nobody knows”. The check of a recovery plan names the guests that it cuts off on another network, see `docs/site-recovery.md`.
 
 ## Build order
 
