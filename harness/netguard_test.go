@@ -1,24 +1,27 @@
 package harness
 
 import (
+	"reflect"
 	"regexp"
+	"strings"
 	"testing"
 )
 
 const (
 	ngLooks = "Go looks at everything an apply would take before it changes the network of a cluster. See docs/network-guard.md."
-	ngFirst = "Go looks at the network of the cluster before it makes the pool, so a cluster that is down fails there."
+	ngFirst = "Go looks at the network of the cluster before it makes the pool, so a cluster that is down fails there. The guard has an answer of its own for that: 502 with a code."
 )
 
-// looked leaves the reads of the guard out of a step, and compares the rest. They
-// are those of the table in docs/network-guard.md. places are the clusters it
-// looks at, when it is not only the first.
+// looked leaves the reads that the guard adds out of a step, and compares the rest.
+// They are those of the table in docs/network-guard.md. A read that Node made too
+// must still be there. places are the clusters it looks at, when it is not only the
+// first.
 func looked(s Step, places ...string) Step {
 	if len(places) == 0 {
 		places = []string{"proxmox"}
 	}
 	for _, place := range places {
-		s.Rewrites = append(s.Rewrites, &Rewrite{Place: place, Drop: true, Why: ngLooks + " (" + s.Name + ")",
+		s.Rewrites = append(s.Rewrites, &Rewrite{Place: place, More: true, Why: ngLooks + " (" + s.Name + ")",
 			Match: regexp.MustCompile(`"method":"GET","path":"[^"]*/api2/json(/cluster/sdn/(zones|vnets|controllers|fabrics/all|route-maps/entries|vnets/[^/"]+/subnets)","query":\{"pending":\["1"\]\}|/cluster/sdn/prefix-lists","query":\{"pending":\["1"\],"verbose":\["1"\]\}|/nodes(/[^/"]+/network)?","query":\{\})`)})
 	}
 	return s
@@ -59,5 +62,36 @@ func ngSettle(p *PVE, calls ...string) {
 			out = append(out, row)
 		}
 		p.Answer(call, out)
+	}
+}
+
+// A rule for calls that Go makes in addition hides no call that it does not make
+// any more.
+func TestMoreCalls(t *testing.T) {
+	calls := func(names string) obj {
+		out := list{}
+		for name := range strings.FieldsSeq(names) {
+			out = append(out, obj{"path": name})
+		}
+		return obj{"proxmox": out}
+	}
+	for _, tt := range []struct {
+		node, port string
+		differ     int
+		used       bool
+	}{
+		{"write", "look:a look:b write", 0, true},
+		{"look:a write", "look:a look:a look:b write", 0, true},
+		{"look:a write", "look:a write", 0, false},
+		{"look:a write", "look:b write", 2, true}, // one that Node made is missing
+		{"look:a look:a write", "look:a write", 2, false},
+		{"write", "look:a write other", 1, true},
+		{"", "look:a", 0, true},
+	} {
+		rule, want, got := &Rewrite{Place: "proxmox", Match: regexp.MustCompile(`"look:`), More: true}, calls(tt.node), calls(tt.port)
+		rule.beyond(want, got)
+		if found := differences("step", "", want, got); len(found) != tt.differ || rule.used != tt.used || !reflect.DeepEqual(want, calls(tt.node)) {
+			t.Errorf("%q and %q: %v, used %v", tt.node, tt.port, found, rule.used)
+		}
 	}
 }

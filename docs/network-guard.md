@@ -152,7 +152,7 @@ In memory are the notes of what is ours, and since when a cluster is paused. The
 
 What is changed in Proxmox stays the same in all scenarios. The guard only adds reads. The recordings are not touched. This list was made from the recordings, and a run of each of these scenarios confirmed it.
 
-- `onlyReads` would explain the reads, but it stops comparing all of them, also the wait for the task, and it does not know a second cluster. So a helper `looked(step)` adds a `Rewrite` that leaves out exactly the calls of the table above, on both sides. Each step has its own, so a step that has none of these reads is an error.
+- `onlyReads` would explain the reads, but it stops comparing all of them, also the wait for the task, and it does not know a second cluster. So a helper `looked(step)` adds a `Rewrite` for exactly the calls of the table above. It leaves out only what Go has beyond the calls of Node (`Rewrite.More`), so a read that Node made must still be there. Each step has its own, so a step that has none of these reads is an error.
 - A path without an answer in the stand-in gives 501, as Proxmox does. So the scenarios need no new answers.
 - The harness sorts the calls of a step. So it does not see that the look comes before `checkEmpty`, and step 10 of the build order tests that.
 
@@ -179,7 +179,7 @@ What is changed in Proxmox stays the same in all scenarios. The guard only adds 
 
 Three steps need more:
 
-- `admin-vdc-create`, "create while Proxmox is down": Go looks first, so it does not ask for the pool and gives the error of the look. `Intended` for `body.error`, `database.audit_logs` and `proxmox`.
+- `admin-vdc-create`, "create while Proxmox is down": Go looks first, so it does not ask for the pool, and the guard answers with 502. `Intended` for `status`, `body`, `database.audit_logs` and `proxmox`.
 - `sdn-zones`, "apply while Proxmox is down": Go looks first and sends no apply. `Intended` for `proxmox`. The answer stays the same.
 - `admin-vdc-transport`, "provision what differs": pve2 is on and does not answer, so Go does not apply. A second `Rewrite` leaves out that one `PUT` and the wait for its task, and `Intended` explains `body.notApplied`.
 
@@ -217,7 +217,7 @@ Each step starts with the test that fails first. The guard is part of the ground
 8. `TestForeignInBetween` in `backend/vdcnet`: `Changed` of the stand-in puts something aside after our write. Nothing is applied, our change stays, `notApplied` is there, and the next allowed apply takes it.
 9. `TestTwoAtOnce` in `backend/vdcnet`: two tenants at once are not foreign to each other. Run it with `-race`.
 10. `TestPausedVDC` and `TestProvisionWaits` in `backend/vdcadmin`: make, change, delete, sync, and interfaces on a node with a foreign change. A deletion on a paused cluster sends only reads: a guest that is gone stays in the pool, and the bindings stay. A vDC that still holds something is refused for that before any look. One without a zone and networks is deleted although the cluster is paused.
-11. `TestOnlyTheGuardApplies` in `backend/netguard`: reads the source of `backend` and fails when another package sends `PUT /cluster/sdn`, or when one but `backend/sdn` writes below it without the guard.
+11. `TestOnlyTheGuardApplies` in `backend/netguard`: reads the source of `backend` and fails when another package sends `PUT /cluster/sdn`, and when a file names any path below `/cluster/sdn` that is not in `netguard`, `sdn`, `vdcnet` or a short list of files that only read. `vdcnet` may send no request but with `cluster.send`. A path that is put together from smaller parts is not found.
 12. `TestPausedAlert`: opens after a refusal and ends when nothing foreign waits.
 13. `TestApplyNetworks` in `desktop/client` and the page "Networks" in `desktop/app`: the list, the confirmation, and a list that changed.
 14. `docs/routes.md`, `docs/security-fixes.md`, `docs/final-test.md` and the list of packages in `CLAUDE.md`.

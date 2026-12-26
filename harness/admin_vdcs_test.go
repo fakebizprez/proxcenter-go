@@ -114,7 +114,7 @@ func admVDCCreate() []Step {
 			tnBefore(cnPVE("POST /cluster/sdn/zones", nil, "DELETE /cluster/sdn/zones/zlast", nil))),
 		admPost("create with a bridge twice where the pool is there already", admNew("tenantId", "last", "slug", "last", "transport", obj{"mode": "peers", "peers": "10.0.0.1"}, "sharedBridges", list{obj{"bridge": "vmbr1"}, obj{"bridge": "vmbr1"}}), 409).
 			tnBefore(cnPVE("POST /pools", PVERefusal{500, "already exists"}, "POST /cluster/sdn/zones", PVERefusal{500, "already exists"})).tnBut("proxmox", admKeepPool),
-		admPost("create while Proxmox is down", admNew("tenantId", "last", "slug", "last"), 500).tnBefore(breakPVE(Down)).tnBut("body.error", ngFirst, "database.audit_logs", ngFirst, "proxmox", ngFirst),
+		admPost("create while Proxmox is down", admNew("tenantId", "last", "slug", "last"), 500).tnBefore(breakPVE(Down)).tnBut("status", ngFirst, "body", ngFirst, "database.audit_logs", ngFirst, "proxmox", ngFirst),
 		tnLost("list without a database", "admin", admVDCs).tnBut("body.error", tnHidden),
 	)
 }
