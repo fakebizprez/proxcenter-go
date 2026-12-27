@@ -104,11 +104,27 @@ func (e *Engine) sees(c *api.Call, v *View, scopes map[string]*k8s.Scope) bool {
 	return s != nil && (s.All || v.Namespace != nil && s.Has(*v.Namespace))
 }
 
+// own returns the kinds whose package shows their runs itself, and shown those that the
+// routes here show. A kind that this program does not know, such as one with another name
+// in an older version, is in neither: nobody can tell who may read the words of its runs.
+func (e *Engine) own() []string   { return e.named(func(k Kind) bool { return k.Row != nil }) }
+func (e *Engine) shown() []string { return e.named(func(k Kind) bool { return k.May != nil }) }
+
+func (e *Engine) named(want func(Kind) bool) []string {
+	out := []string{}
+	for name, k := range e.kinds {
+		if want(k) {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
 const most = 100
 
 func (e *Engine) list(c *api.Call) error {
 	rows, err := e.kit.DB.Query(c.Context(), `SELECT `+viewColumns+` FROM k8s_runs r LEFT JOIN kubernetes_clusters c ON c.id = r.cluster_id
-		WHERE r.tenant_id = $1 AND ($2 = '' OR r.cluster_id = $2) ORDER BY r.created_at DESC, r.id LIMIT 500`, c.Caller.Tenant, c.R.URL.Query().Get("cluster"))
+		WHERE r.tenant_id = $1 AND ($2 = '' OR r.cluster_id = $2) AND r.kind = ANY ($3) ORDER BY r.created_at DESC, r.id LIMIT 500`, c.Caller.Tenant, c.R.URL.Query().Get("cluster"), e.shown())
 	if err != nil {
 		return err
 	}
@@ -127,20 +143,60 @@ func (e *Engine) list(c *api.Call) error {
 
 var errNoRun = api.Refuse(http.StatusNotFound, "run_not_found")
 
-// Find returns a run that the caller may see.
-func (e *Engine) Find(c *api.Call, id string) (*View, error) {
-	rows, err := e.kit.DB.Query(c.Context(), `SELECT `+viewColumns+` FROM k8s_runs r LEFT JOIN kubernetes_clusters c ON c.id = r.cluster_id WHERE r.id = $1 AND r.tenant_id = $2`, id, c.Caller.Tenant)
+const runs = `SELECT ` + viewColumns + ` FROM k8s_runs r LEFT JOIN kubernetes_clusters c ON c.id = r.cluster_id WHERE r.id = $1 AND `
+
+func (e *Engine) one(ctx context.Context, sql string, args ...any) (*View, error) {
+	rows, err := e.kit.DB.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, err
 	}
 	v, err := pgx.CollectExactlyOneRow(rows, e.view)
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && !e.sees(c, v, map[string]*k8s.Scope{}) {
-		return nil, errNoRun
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = errNoRun
 	}
 	return v, err
 }
 
+// Find returns a run that the caller may see. It finds only one of a kind with May.
+func (e *Engine) Find(c *api.Call, id string) (*View, error) {
+	v, err := e.one(c.Context(), runs+`r.tenant_id = $2 AND r.kind = ANY ($3)`, id, c.Caller.Tenant, e.shown())
+	if err != nil {
+		return nil, err
+	}
+	if !e.sees(c, v, map[string]*k8s.Scope{}) {
+		return nil, errNoRun
+	}
+	return v, nil
+}
+
+// Read returns a run of a kind with Row, for the package of that kind, with its
+// steps and the lines after a number. The package has checked who may see it. Error
+// and Lines have the words of Proxmox or Kubernetes, which only the provider may
+// read.
+func (e *Engine) Read(ctx context.Context, id string, after int) (*View, error) {
+	v, err := e.one(ctx, runs+`r.kind = ANY ($2)`, id, e.own())
+	if err != nil {
+		return nil, err
+	}
+	return v, e.fill(ctx, v, after)
+}
+
 const mostLines = 2000
+
+// fill adds the steps of a run and the lines after a number.
+func (e *Engine) fill(ctx context.Context, v *View, after int) error {
+	rows, err := e.kit.DB.Query(ctx, `SELECT title, status, started_at, finished_at FROM k8s_run_steps WHERE run_id = $1 ORDER BY position`, v.ID)
+	if err == nil {
+		v.Steps, err = pgx.CollectRows(rows, pgx.RowToStructByPos[StepView])
+	}
+	if err != nil {
+		return err
+	}
+	if rows, err = e.kit.DB.Query(ctx, `SELECT number, at, level, text FROM (SELECT * FROM k8s_run_lines WHERE run_id = $1 AND number > $2 ORDER BY number DESC LIMIT $3) l ORDER BY number`, v.ID, after, mostLines); err == nil {
+		v.Lines, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Line])
+	}
+	return err
+}
 
 func (e *Engine) show(c *api.Call, id, cluster string) error {
 	v, err := e.Find(c, id)
@@ -150,18 +206,8 @@ func (e *Engine) show(c *api.Call, id, cluster string) error {
 	if cluster != "" && (v.Cluster == nil || *v.Cluster != cluster) {
 		return errNoRun
 	}
-	rows, err := e.kit.DB.Query(c.Context(), `SELECT title, status, started_at, finished_at FROM k8s_run_steps WHERE run_id = $1 ORDER BY position`, id)
-	if err == nil {
-		v.Steps, err = pgx.CollectRows(rows, pgx.RowToStructByPos[StepView])
-	}
-	if err != nil {
-		return err
-	}
 	after, _ := strconv.Atoi(c.R.URL.Query().Get("after"))
-	if rows, err = e.kit.DB.Query(c.Context(), `SELECT number, at, level, text FROM (SELECT * FROM k8s_run_lines WHERE run_id = $1 AND number > $2 ORDER BY number DESC LIMIT $3) l ORDER BY number`, id, after, mostLines); err == nil {
-		v.Lines, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Line])
-	}
-	if err != nil {
+	if err := e.fill(c.Context(), v, after); err != nil {
 		return err
 	}
 	return c.JSON(http.StatusOK, map[string]any{"data": v})
@@ -172,11 +218,7 @@ func (e *Engine) may(c *api.Call, undo bool) (*View, error) {
 	if err != nil {
 		return nil, err
 	}
-	kind, known := e.kinds[v.Kind]
-	if !known {
-		return nil, api.Refuse(http.StatusConflict, "run_changed")
-	}
-	return v, kind.May(c, v, undo)
+	return v, e.kinds[v.Kind].May(c, v, undo)
 }
 
 func (e *Engine) halt(c *api.Call) error {
@@ -184,16 +226,32 @@ func (e *Engine) halt(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	if _, err := e.kit.DB.Exec(c.Context(), `UPDATE k8s_runs SET stopping = true WHERE id = $1 AND status = 'running'`, v.ID); err != nil {
+	if err := e.interrupt(c.Context(), v.ID); err != nil {
+		return err
+	}
+	return c.JSON(http.StatusAccepted, map[string]any{"data": map[string]any{"id": v.ID}})
+}
+
+// Stop ends a run of a kind with Row. Its package has checked who may do that.
+func (e *Engine) Stop(ctx context.Context, id string) error {
+	v, err := e.one(ctx, runs+`r.kind = ANY ($2)`, id, e.own())
+	if err != nil {
+		return err
+	}
+	return e.interrupt(ctx, v.ID)
+}
+
+func (e *Engine) interrupt(ctx context.Context, id string) error {
+	if _, err := e.kit.DB.Exec(ctx, `UPDATE k8s_runs SET stopping = true WHERE id = $1 AND status = 'running'`, id); err != nil {
 		return err
 	}
 	e.mu.Lock()
-	r := e.open[v.ID]
+	r := e.open[id]
 	e.mu.Unlock()
 	if r != nil {
 		r.askToStop()
 	}
-	return c.JSON(http.StatusAccepted, map[string]any{"data": map[string]any{"id": v.ID}})
+	return nil
 }
 
 // Resume lets the run that the path of a request names go on, or undoes it.
@@ -202,13 +260,27 @@ func (e *Engine) Resume(c *api.Call, undo bool) error {
 	if err != nil {
 		return err
 	}
-	if undo && !v.CanUndo || !undo && !v.CanGoOn {
-		return api.Refuse(http.StatusConflict, "run_changed")
-	}
-	if err := e.again(c, v, undo); err != nil {
+	if err := e.goOn(c, v, undo); err != nil {
 		return err
 	}
 	return Started(c, v.ID)
+}
+
+// GoOn lets a run of a kind with Row go on, or undoes it. Its package has checked
+// who may do that. The run stays with its tenant, whoever the caller is.
+func (e *Engine) GoOn(c *api.Call, id string, undo bool) error {
+	v, err := e.one(c.Context(), runs+`r.kind = ANY ($2)`, id, e.own())
+	if err != nil {
+		return err
+	}
+	return e.goOn(c, v, undo)
+}
+
+func (e *Engine) goOn(c *api.Call, v *View, undo bool) error {
+	if undo && !v.CanUndo || !undo && !v.CanGoOn {
+		return api.Refuse(http.StatusConflict, "run_changed")
+	}
+	return e.again(c, v, undo)
 }
 
 // Started answers that a run has begun.

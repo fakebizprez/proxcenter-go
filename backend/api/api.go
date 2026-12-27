@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"reflect"
@@ -26,6 +27,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/keyring"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
+	"github.com/fakebizprez/proxcenter-go/backend/once"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/session"
@@ -54,6 +56,10 @@ type Kit struct {
 	ownURLs []string
 	jobs    []func(context.Context)
 	reads   map[string]func(*Call) error // the GET routes by path, see Read
+	routes  []string                     // all of them, see Routes
+
+	requests *once.Store // those with a key
+	once     []string    // see OnceRoutes
 }
 
 // Background adds work that runs beside the routes until its context ends. Add
@@ -68,9 +74,13 @@ func (k *Kit) OnChange(f func(method, path string)) { k.front.OnChange(f) }
 // itself. It gets no request while the stored secrets cannot be read.
 func (k *Kit) Tree(prefix string, h http.Handler) { k.front.HandleTree(prefix, k.Keys.Require(h)) }
 
+// Door takes over one path for what is no route of the API, such as /mcp. As
+// with Tree, the handler makes every check itself.
+func (k *Kit) Door(path string, h http.Handler) { k.front.HandlePath(path, k.Keys.Require(h)) }
+
 // Answer answers a request as if it had come in from outside: with every check,
-// audit row and OnChange of its route. A route uses it to do what another one
-// does.
+// audit row and OnChange of its route. A route that does what another one does
+// uses Ask.
 func (k *Kit) Answer(w http.ResponseWriter, r *http.Request) { k.front.ServeHTTP(w, r) }
 
 // Shared returns the one T of a server, which make creates for whoever asks
@@ -86,6 +96,7 @@ func Shared[T any](k *Kit, make func() *T) *T {
 
 // Run does the background work and returns when all of it has stopped.
 func (k *Kit) Run(ctx context.Context) {
+	ctx = k.Audit.With(ctx)
 	var wg sync.WaitGroup
 	for _, job := range k.jobs {
 		wg.Go(func() { job(ctx) })
@@ -114,6 +125,8 @@ func New(c Config) (*Kit, error) {
 		Loader:  &proxmox.Loader{DB: c.DB, Secrets: c.Keys},
 		ownURLs: []string{c.Getenv("NEXTAUTH_URL"), c.Getenv("APP_URL")},
 		reads:   map[string]func(*Call) error{},
+
+		requests: &once.Store{DB: c.DB, Keys: c.Keys, Log: c.Log, Getenv: c.Getenv},
 	}
 	k.Audit.HideHosts = k.hideHosts
 	k.Keys.Record = func(ctx context.Context, tx pgx.Tx, action, kid string, details map[string]any) error {
@@ -154,6 +167,10 @@ type Route struct {
 	OtherSites string
 	// NoKeys lets the route answer while the stored secrets cannot be read.
 	NoKeys bool
+	// Once lets a client send a request again without having it done twice. It is
+	// for a POST that makes something which could be there twice. Such a route
+	// answers with JSON that has no secret, because the answer is kept.
+	Once *once.Route
 }
 
 // Path takes over a path, with every method it has. GET also answers HEAD.
@@ -173,6 +190,12 @@ func (k *Kit) Path(path string, methods map[string]Route) {
 			panic(fmt.Sprintf("api: %s %s is public and takes tokens", method, path))
 		case route.Own != "" && (route.Public != "" || route.Token != "") || route.Own == "" && route.Enrolling:
 			panic(fmt.Sprintf("api: %s %s mixes who may call it", method, path))
+		case route.Once != nil && (method != http.MethodPost || route.Public != "" || route.NoKeys || route.Once.Right == "" || route.Once.Makes == nil):
+			panic(fmt.Sprintf("api: %s %s cannot take keys", method, path))
+		}
+		if route.Once != nil {
+			k.once = append(k.once, method+" "+path)
+			route.Do = route.onlyOnce
 		}
 		if entries := apitoken.Entries(method, path); route.Token == "" && len(entries) > 0 || route.Token != "" && !slices.Contains(entries, route.Token) {
 			panic(fmt.Sprintf("api: %s %s has the token entry %q, but the allowlist has %q", method, path, route.Token, entries))
@@ -180,6 +203,7 @@ func (k *Kit) Path(path string, methods map[string]Route) {
 		otherSites[method] = route.OtherSites != ""
 		public = public || route.Public != ""
 		allowed = append(allowed, method)
+		k.routes = append(k.routes, method+" "+path)
 		handlers[method] = k.handler(route)
 		if route.Token == "" && route.Public == "" {
 			// A token may have other methods of the path, and learns which.
@@ -236,7 +260,9 @@ func (k *Kit) handler(route Route) http.Handler {
 		return k.Audit.Wrap(*route.Audit, h)
 	}
 	attach := func(h http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.ServeHTTP(w, audit.Attach(r)) })
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, audit.Attach(r.WithContext(k.Audit.With(r.Context()))))
+		})
 	}
 	var h http.Handler
 	if route.Public != "" {
@@ -312,14 +338,42 @@ type Refusal struct {
 }
 
 func (r *Refusal) Error() string {
-	if e, ok := r.Body.(web.Error); ok {
-		return e.Error
+	switch body := r.Body.(type) {
+	case web.Error:
+		return body.Error
+	case map[string]any:
+		if text, ok := body["error"].(string); ok {
+			return text
+		}
 	}
 	return fmt.Sprintf("refused with status %d", r.Status)
 }
 
 // Refuse returns an answer with an error message.
 func Refuse(status int, message string) error { return &Refusal{status, web.Error{Error: message}} }
+
+// Worded is an error that words itself, because who may read what differs from
+// caller to caller. It goes through every function that only wraps errors.
+type Worded interface {
+	error
+	Answer(*Call) (status int, body any)
+}
+
+// DecodeStrict reads a JSON body of at most 1 MiB into v. A field that v does not know is
+// a mistake.
+func (c *Call) DecodeStrict(v any) error {
+	return Strict(http.MaxBytesReader(c.W, c.R.Body, 1<<20), v)
+}
+
+// Strict is DecodeStrict for what does not come in the body of a request.
+func Strict(from io.Reader, v any) error {
+	d := json.NewDecoder(from)
+	d.DisallowUnknownFields()
+	if err := d.Decode(v); err != nil {
+		return &Refusal{http.StatusBadRequest, map[string]any{"error": "The request cannot be read: " + err.Error(), "code": "INVALID", "field": ""}}
+	}
+	return nil
+}
 
 // Decode reads a JSON body into v, for a route that answers 500 to a body it
 // cannot read, as most of Node's do.
@@ -338,6 +392,7 @@ func (c *Call) Decode(v any) error {
 // fail answers with an error. The text of an unknown one goes only to the log.
 func (c *Call) fail(err error) {
 	var (
+		worded  Worded
 		own     *Refusal
 		scope   *tenant.Refusal
 		token   *apitoken.Refusal
@@ -345,6 +400,9 @@ func (c *Call) fail(err error) {
 		connect *proxmox.ConnError
 	)
 	switch {
+	case errors.As(err, &worded):
+		status, body := worded.Answer(c)
+		web.JSON(c.W, status, body)
 	case errors.As(err, &own):
 		web.JSON(c.W, own.Status, own.Body)
 	case errors.As(err, &scope):
@@ -519,6 +577,16 @@ func (c *Call) ProviderAdmin(permission string) error {
 	return c.CanGlobally(permission)
 }
 
+// ForProvider lets only who passes ProviderAdmin into a route.
+func ForProvider(permission string, do func(*Call) error) func(*Call) error {
+	return func(c *Call) error {
+		if err := c.ProviderAdmin(permission); err != nil {
+			return err
+		}
+		return do(c)
+	}
+}
+
 // NotIaaS refuses a tenant that only has virtual datacenters.
 func (c *Call) NotIaaS() error { return c.Tenants.DenyIaaS(c.Context(), c.TenantCaller()) }
 
@@ -588,6 +656,3 @@ func (c *Call) loaderCaller(id string) (proxmox.Caller, error) {
 	}
 	return proxmox.User(c.Caller.Tenant, g), nil
 }
-
-// Tx runs f in a transaction.
-func (c *Call) Tx(f func(pgx.Tx) error) error { return pgx.BeginFunc(c.Context(), c.DB, f) }

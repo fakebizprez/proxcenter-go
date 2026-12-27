@@ -6,11 +6,11 @@ import (
 )
 
 func init() {
-	scenarios["vdc-networks"] = vdcNetworks()
-	scenarios["vdc-network-changes"] = vdcNetworkChanges()
+	scenarios["vdc-networks"] = oursNames(vdcNetworks(), nil, "add a network", "add a network without a firewall", "add a network where zones are known", "add a VLAN network", "add a VLAN network with a tag")
+	scenarios["vdc-network-changes"] = oursNames(vdcNetworkChanges(), []string{"change a network", "the provider changes a network", "the provider turns the firewall on", "the name servers of a network without a subnet", "a network of the provider", "change nothing", "delete a network in use", "delete a network of the provider", "delete a network", "Proxmox does not delete a network"}, "choose a VNI", "skip the VNIs of others")
 	scenarios["vdc-network-addresses"] = vdcNetworkAddresses()
 	scenarios["vdc-network-tokens"], licensed["vdc-network-tokens"] = vdcNetworkTokens(), true
-	scenarios["vdc-evpn-networks"] = vdcEVPNNetworks()
+	scenarios["vdc-evpn-networks"] = oursNames(vdcEVPNNetworks(), []string{"carry on two vDCs", "change the name servers of a shared network", "carry on one vDC", "carry on no vDC", "carry on a vDC outside the zone", "carry on a vDC of another tenant", "the guests of a vDC still use the network", "delete a shared network in use", "delete a shared network from one vDC", "delete a shared network from its last vDC"}, "add a network", "add a network with a subnet")
 }
 
 const tnApplyTask = "UPID:pve1:00001234:00ABCDEF:65000000:reloadnetworkall::root@pam!proxcenter:"
@@ -62,20 +62,20 @@ func vdcNetworks() []Step {
 	subnet := func(cidr, gateway string) obj { return obj{"cidr": cidr, "gateway": gateway} }
 	return append(tnStage("nobody", "elsewhere", "acme", "acme-else", "other"),
 		tnGet("list none", "acme", path, 200).tnBefore(tnBoth(tnNetVDC, tnFirewall("unused"))),
-		post("the cluster has no network firewall", "acme", obj{"displayName": "front", "firewall": false}, 500),
-		post("add a network", "acme", obj{"displayName": " back ", "description": " For servers ", "firewall": false, "subnet": obj{"cidr": " 10.42.0.0/24 ", "gateway": "10.42.0.1", "dnsServers": "1.1.1.1, 9.9.9.9,"}}, 201).
+		looked(post("the cluster has no network firewall", "acme", obj{"displayName": "front", "firewall": false}, 500)),
+		looked(post("add a network", "acme", obj{"displayName": " back ", "description": " For servers ", "firewall": false, "subnet": obj{"cidr": " 10.42.0.0/24 ", "gateway": "10.42.0.1", "dnsServers": "1.1.1.1, 9.9.9.9,"}}, 201).
 			tnBefore(func(_ testing.TB, s *Side) {
 				for _, n := range []string{"back", "plain", "tagged", "tagged-2", "odd", "auto", "chosen", "ranged"} {
 					tnFirewall(tnNetworkName("v-acme:"+n))(nil, s)
 				}
-			}),
-		post("add a network without a firewall", "admin", obj{"pveName": "plain", "firewall": false, "externalAddressing": true, "subnet": obj{"cidr": "10.43.0.0/16", "gateway": "10.43.255.254", "dnsServers": list{" 1.1.1.1 ", "", 5}}}, 201).
+			})),
+		looked(post("add a network without a firewall", "admin", obj{"pveName": "plain", "firewall": false, "externalAddressing": true, "subnet": obj{"cidr": "10.43.0.0/16", "gateway": "10.43.255.254", "dnsServers": list{" 1.1.1.1 ", "", 5}}}, 201).
 			tnBefore(tnBoth(tnAnswer("GET /cluster/sdn/vnets", list{obj{"vnet": "old", "zone": "z1", "tag": 10007}, obj{"vnet": "lan", "zone": "vl1", "tag": 20000}, obj{"vnet": "notag", "zone": "z1"}}),
-				tnAnswer("GET /cluster/sdn/zones", list{obj{"zone": "z1", "type": "vxlan"}, obj{"zone": "vl1", "type": "vxlan"}}))),
-		post("add a network where zones are known", "acme", obj{"displayName": "auto", "subnet": obj{}}, 201).tnBefore(tnAnswer("GET /cluster/sdn/zones",
-			list{obj{"zone": "z1", "type": "vxlan"}, obj{"zone": "ev", "type": "evpn", "vrf-vxlan": 20001}, obj{"zone": "vl1", "type": "vlan", "bridge": "vmbr0"}})),
-		post("add a VLAN network", "acme", obj{"displayName": "tagged", "type": "vlan", "bridge": " vmbr0 "}, 201).tnBefore(tnAnswer("GET /cluster/sdn/vnets", list{obj{"vnet": "lan", "zone": "vl1", "tag": 100}})),
-		post("add a VLAN network with a tag", "acme", obj{"displayName": "tagged-2", "type": "vlan", "bridge": "vmbr0", "vlanTag": "210"}, 201),
+				tnAnswer("GET /cluster/sdn/zones", list{obj{"zone": "z1", "type": "vxlan"}, obj{"zone": "vl1", "type": "vxlan"}})))),
+		looked(post("add a network where zones are known", "acme", obj{"displayName": "auto", "subnet": obj{}}, 201).tnBefore(tnAnswer("GET /cluster/sdn/zones",
+			list{obj{"zone": "z1", "type": "vxlan"}, obj{"zone": "ev", "type": "evpn", "vrf-vxlan": 20001}, obj{"zone": "vl1", "type": "vlan", "bridge": "vmbr0"}}))),
+		looked(post("add a VLAN network", "acme", obj{"displayName": "tagged", "type": "vlan", "bridge": " vmbr0 "}, 201).tnBefore(tnAnswer("GET /cluster/sdn/vnets", list{obj{"vnet": "lan", "zone": "vl1", "tag": 100}}))),
+		looked(post("add a VLAN network with a tag", "acme", obj{"displayName": "tagged-2", "type": "vlan", "bridge": "vmbr0", "vlanTag": "210"}, 201)),
 		post("a VLAN tag in use", "acme", obj{"displayName": "odd", "type": "vlan", "bridge": "vmbr0", "vlanTag": 210}, 409),
 		post("a VLAN tag outside the pools", "acme", obj{"displayName": "odd", "type": "vlan", "bridge": "vmbr0", "vlanTag": 300}, 400),
 		post("a VLAN tag that is none", "acme", obj{"displayName": "odd", "type": "vlan", "bridge": "vmbr0", "vlanTag": 5000}, 400),
@@ -145,18 +145,18 @@ func vdcNetworkChanges() []Step {
 		tnGet("read without the permission", "nobody", path+"/front", 403),
 		tnGet("read with a grant on another connection", "acme-else", path+"/front", 200).tnBut("status", tnRule1, "body", tnRule1),
 		tnGet("read as another tenant", "other", path+"/front", 404),
-		post("choose a VNI", "acme", obj{"displayName": "chosen", "vni": " 5002 "}, 201),
+		looked(post("choose a VNI", "acme", obj{"displayName": "chosen", "vni": " 5002 "}, 201)),
 		post("a VNI of the own network", "acme", obj{"displayName": "odd", "vni": 5001}, 409),
 		post("a VNI of an EVPN zone", "acme", obj{"displayName": "odd", "vni": 5000}, 409),
 		post("a VNI outside the range", "acme", obj{"displayName": "odd", "vni": 6000}, 400),
 		post("no free VNI in the range", "acme", obj{"displayName": "odd"}, 409),
-		post("skip the VNIs of others", "acme", obj{"displayName": "ranged"}, 201).tnBefore(tnSQL(`UPDATE vdcs SET vni_range_start = NULL, vni_range_end = NULL WHERE id = 'v-acme'`, `DELETE FROM vdc_vnets WHERE id = 'n4'`)),
+		looked(post("skip the VNIs of others", "acme", obj{"displayName": "ranged"}, 201).tnBefore(tnSQL(`UPDATE vdcs SET vni_range_start = NULL, vni_range_end = NULL WHERE id = 'v-acme'`, `DELETE FROM vdc_vnets WHERE id = 'n4'`))),
 		post("the quota is reached", "acme", obj{"displayName": "odd"}, 409).tnBefore(tnSQL(`INSERT INTO vdc_quotas (id, vdc_id, max_vnets) VALUES ('vq', 'v-acme', 4)`)),
 		post("the platform needs a subnet", "acme", obj{"displayName": "odd"}, 400).tnBefore(tnSQL(`UPDATE vdcs SET edge_model = 'platform' WHERE id = 'v-acme'`, `DELETE FROM vdc_quotas`)),
 		post("no zone", "acme", obj{"displayName": "odd"}, 400).tnBefore(tnSQL(`UPDATE vdcs SET edge_model = 'tenant', sdn_zone_name = NULL WHERE id = 'v-acme'`)),
 		put("change a network", "acme", "front", obj{"description": " New ", "firewall": false, "subnet": obj{"dnsServers": list{" 8.8.8.8 ", "", 4}}}, 200),
-		put("the provider changes a network", "admin", "n1", obj{"firewall": false, "subnet": obj{"dnsServers": ""}}, 200),
-		put("the provider turns the firewall on", "admin", "aa000002", obj{"firewall": true}, 200),
+		looked(put("the provider changes a network", "admin", "n1", obj{"firewall": false, "subnet": obj{"dnsServers": ""}}, 200)),
+		looked(put("the provider turns the firewall on", "admin", "aa000002", obj{"firewall": true}, 200)),
 		put("the name servers of a network without a subnet", "acme", "aa000002", obj{"description": "x", "subnet": obj{"dnsServers": "1.1.1.1"}}, 400),
 		put("a network of the provider", "acme", "stretched", obj{"description": "x"}, 403),
 		put("change nothing", "acme", "front", obj{"description": 5}, 200),
@@ -172,7 +172,7 @@ func vdcNetworkChanges() []Step {
 		remove("delete without the permission", "nobody", "front", 403),
 		remove("delete as another tenant", "other", "front", 404),
 		remove("delete with a grant on another connection", "acme-else", "aa000002", 200).tnBefore(tnBoth(config("100", "vmbr1"), breakPVE(Healthy))).tnBut("status", tnRule1, "body", tnRule1, "database", tnRule1, "proxmox", tnRule1),
-		remove("delete a network", "acme", "front", 200),
+		looked(remove("delete a network", "acme", "front", 200)),
 		remove("Proxmox does not delete a network", "acme", "ranged", 500).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
 		tnLost("read without a database", "admin", path+"/ranged").tnBut("body.error", tnHidden),
 		put("a disabled vDC", "acme", "ranged", obj{"description": "x"}, 404).tnBefore(tnBoth(breakPVE(Healthy), tnSQL(`UPDATE vdcs SET enabled = false WHERE id = 'v-acme'`))),
@@ -225,7 +225,7 @@ func vdcNetworkAddresses() []Step {
 		tnGet("the next free address for another vDC", "admin", path+"/front"+next+"?targetVdcId=v-other", 404).tnBefore(tnSQL(`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v-other', 'globex', 'c-two', 'Other', 'other', 'other')`)),
 		tnGet("the next free address for an unknown vDC", "admin", path+"/front"+next+"?targetVdcId=nope", 404),
 		tnGet("a tenant asks for a vDC of a tenant", "acme", path+"/front"+next+"?targetVdcId=v-acme", 403),
-		tnGet("addresses while Proxmox is down", "acme", path+"/front/ipam", 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
+		tnGet("addresses while Proxmox is down", "acme", path+"/front/ipam", 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated, "body.data.guestsUnread", ivMissing),
 		tnLost("addresses without a database", "admin", path+"/front/ipam").tnBut("body.error", tnHidden),
 		tnLost("the next free address without a database", "admin", path+"/front"+next).tnBut("body.error", tnHidden),
 	)
@@ -237,8 +237,8 @@ func vdcNetworkTokens() []Step {
 		return tnSend(name, "", method, path, body, status).tnWith(token)
 	}
 	return append(tnStage(),
-		send("add a network", "writer", "POST", path, obj{"displayName": "back", "firewall": false}, 201).tnBefore(tnBoth(tnNetVDC, tnBoth(tnTokens("writer: network:write", "narrow: network:write", "reader: ipam:read", "stranger: tenants:read"),
-			tnBoth(tnFirewall(tnNetworkName("v-acme:back")), tnSQL(`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, sdn_zone_name) VALUES ('v-near', 'globex', '{{conn}}', 'Near', 'near', 'near', 'znear')`))))),
+		looked(send("add a network", "writer", "POST", path, obj{"displayName": "back", "firewall": false}, 201).tnBefore(tnBoth(tnNetVDC, tnBoth(tnTokens("writer: network:write", "narrow: network:write", "reader: ipam:read", "stranger: tenants:read"),
+			tnBoth(tnFirewall(tnNetworkName("v-acme:back")), tnSQL(`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, sdn_zone_name) VALUES ('v-near', 'globex', '{{conn}}', 'Near', 'near', 'near', 'znear')`)))))),
 		send("add a network where the token does not reach", "narrow", "POST", path, obj{"displayName": "odd"}, 403),
 		send("add a network with a token that reads", "reader", "POST", path, obj{"displayName": "odd"}, 403),
 		send("add a network to an unknown vDC", "writer", "POST", "/api/v1/vdcs/nope/vnets", obj{"displayName": "odd"}, 404),
@@ -258,7 +258,7 @@ func vdcNetworkTokens() []Step {
 		send("shared networks of an unknown vDC", "writer", "GET", "/api/v1/vdcs/nope/evpn-networks", nil, 404),
 		send("change a shared network", "writer", "PUT", "/api/v1/vdcs/v-acme/evpn-networks/nope", obj{"vdcIds": list{}}, 404),
 		send("delete a network where the token does not reach", "narrow", "DELETE", path+"/back", nil, 403),
-		send("delete a network", "writer", "DELETE", path+"/back", nil, 200),
+		looked(send("delete a network", "writer", "DELETE", path+"/back", nil, 200)),
 	)
 }
 
@@ -287,8 +287,8 @@ func vdcEVPNNetworks() []Step {
 		tnGet("no shared zone", "acme", path, 200).tnBefore(tnBoth(tnNetVDC, fixtures)),
 		post("add without a shared zone", "acme", obj{"displayName": "wide"}, 400),
 		tnGet("a shared zone", "acme", path, 200).tnBefore(tnBoth(zone, tnAnswer("GET /cluster/sdn/vnets", list{obj{"vnet": "old", "zone": "z1", "tag": 7002}}))),
-		post("add a network", "acme", obj{"displayName": "wide", "description": "All"}, 201).tnBut("body.data.pveName", made),
-		post("add a network with a subnet", "acme", obj{"displayName": "local", "subnet": subnet, "vdcIds": list{5}}, 201).tnBut("body.data.pveName", made),
+		looked(post("add a network", "acme", obj{"displayName": "wide", "description": "All"}, 201).tnBut("body.data.pveName", made)),
+		looked(post("add a network with a subnet", "acme", obj{"displayName": "local", "subnet": subnet, "vdcIds": list{5}}, 201).tnBut("body.data.pveName", made)),
 		tnGet("list", "acme", vnets, 200),
 		tnGet("shared networks", "admin", path, 200),
 		tnGet("shared networks of an unknown vDC", "admin", "/api/v1/vdcs/nope/evpn-networks", 200),
@@ -305,11 +305,11 @@ func vdcEVPNNetworks() []Step {
 		post("add over the quota", "acme", obj{"displayName": "odd"}, 409).tnBefore(tnSQL(`INSERT INTO vdc_quotas (id, vdc_id, max_vnets) VALUES ('vq', 'v-near', 1)`)),
 		post("add with no free VNI", "acme", obj{"displayName": "odd", "vdcIds": list{}}, 409).tnBefore(tnSQL(`UPDATE sdn_evpn_zones SET vni_end = 7002`)),
 		post("the platform needs a subnet", "acme", obj{"displayName": "odd"}, 400).tnBefore(tnSQL(`UPDATE sdn_evpn_zones SET vni_end = 7009`, `DELETE FROM vdc_quotas`, `UPDATE vdcs SET edge_model = 'platform' WHERE id = 'v-near'`)),
-		put("carry on two vDCs", "acme", "tn1", obj{"vdcIds": list{"v-near", "v-acme", 5, "v-near"}}, 200).tnBefore(tnFirewall("aa000001")),
+		looked(put("carry on two vDCs", "acme", "tn1", obj{"vdcIds": list{"v-near", "v-acme", 5, "v-near"}}, 200).tnBefore(tnFirewall("aa000001"))),
 		tnSend("change the name servers of a shared network", "acme", "PUT", vnets+"/shared", obj{"description": "Here", "subnet": obj{"dnsServers": "9.9.9.9"}}, 200),
 		tnSend("change the name servers with a grant on one of the connections", "acme-else", "PUT", vnets+"/shared", obj{"subnet": obj{"dnsServers": "9.9.9.9"}}, 200).tnBefore(tnSQL(`UPDATE rbac_user_roles SET scope_target = 'c-two' WHERE id = 'g4'`)).
 			tnBut("status", tnRule1, "body", tnRule1, "database", tnRule1),
-		put("carry on one vDC", "acme", "tn1", obj{"vdcIds": list{"v-near"}}, 200),
+		looked(put("carry on one vDC", "acme", "tn1", obj{"vdcIds": list{"v-near"}}, 200)),
 		put("carry on no vDC", "acme", "tn1", obj{"vdcIds": list{}}, 400),
 		put("carry on a vDC outside the zone", "acme", "tn1", obj{"vdcIds": list{"v-near", "v-alone"}}, 400),
 		put("carry on a vDC of another tenant", "acme", "tn1", obj{"vdcIds": list{"v-near", "v-other"}}, 404),
@@ -319,10 +319,10 @@ func vdcEVPNNetworks() []Step {
 		put("carry without the permission", "nobody", "tn1", obj{"vdcIds": list{}}, 403),
 		put("carry as another tenant", "other", "tn1", obj{"vdcIds": list{}}, 404),
 		put("carry with a grant on another connection", "acme-else", "tn1", obj{"vdcIds": list{"v-near"}}, 200).tnBefore(tnSQL(`UPDATE rbac_user_roles SET scope_target = 'not-used' WHERE id = 'g4'`)).tnBut("status", tnRule1, "body", tnRule1, "database", tnRule1),
-		put("the guests of a vDC still use the network", "acme", "tn1", obj{"vdcIds": list{"v-acme"}}, 409).tnBefore(tnAnswer("GET /nodes/pve1/qemu/100/config", obj{"net0": "virtio,bridge=aa000001"})),
+		looked(put("the guests of a vDC still use the network", "acme", "tn1", obj{"vdcIds": list{"v-acme"}}, 409).tnBefore(tnAnswer("GET /nodes/pve1/qemu/100/config", obj{"net0": "virtio,bridge=aa000001"}))),
 		tnSend("delete a shared network in use", "acme", "DELETE", "/api/v1/vdcs/v-near/vnets/shared", nil, 409),
-		tnSend("delete a shared network from one vDC", "acme", "DELETE", vnets+"/shared", nil, 200).tnBefore(tnAnswer("GET /nodes/pve1/qemu/100/config", obj{"net0": "virtio,bridge=vmbr0"})),
-		tnSend("delete a shared network from its last vDC", "acme", "DELETE", "/api/v1/vdcs/v-near/vnets/shared", nil, 200),
+		looked(tnSend("delete a shared network from one vDC", "acme", "DELETE", vnets+"/shared", nil, 200).tnBefore(tnAnswer("GET /nodes/pve1/qemu/100/config", obj{"net0": "virtio,bridge=vmbr0"}))),
+		looked(tnSend("delete a shared network from its last vDC", "acme", "DELETE", "/api/v1/vdcs/v-near/vnets/shared", nil, 200)),
 		post("Proxmox is down", "acme", obj{"displayName": "late", "subnet": subnet, "vdcIds": list{"v-near"}}, 500).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated, "status", secNoAnswer, "body", secFollows, "database", secFollows),
 		tnLost("shared networks without a database", "admin", path).tnBut("body.error", tnHidden),
 	)

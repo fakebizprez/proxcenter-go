@@ -19,6 +19,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/pveform"
 	"github.com/fakebizprez/proxcenter-go/backend/quota"
 )
@@ -146,6 +147,11 @@ func (mv *mover) across(c *api.Call) error {
 	if err != nil {
 		return err
 	}
+	if card, err := publicCard(c, from, x.kind, x.node, x.vmid); err != nil {
+		return err
+	} else if card != nil {
+		return held.Refuse("%s", card.Stays(c.Caller.Tenant))
+	}
 	to, err := c.PVE(x.target)
 	if err != nil {
 		return err
@@ -253,10 +259,10 @@ func (mv *mover) across(c *api.Call) error {
 			j.mine = mv.pulse(own, move)
 		}
 		j.from, j.to = from, to
-		held := hold
+		kept := hold
 		hold = quota.Hold{}
 		go mv.guarded(own, move, func() {
-			defer held.Release()
+			defer kept.Release()
 			mv.accompany(own, j, move)
 		})
 	}
@@ -391,6 +397,13 @@ func (mv *mover) accompany(c *api.Call, j *journey, move string) {
 	case err != nil:
 		c.Log.Error("cannot follow a copy to another cluster", "connection", j.from.ID, "vmid", j.vmid, "task", j.task, "error", err)
 	case move == "":
+		if end == copied {
+			if err := guests.MoveWall(c.Context(), c.DB, j.from.ID, j.vmid, j.to.ID, j.landing.vmid, "", !j.remove || left); err != nil {
+				c.Log.Error("cannot take the wall of a guest along", "connection", j.from.ID, "vmid", j.vmid, "error", err)
+				return
+			}
+			wallArrives(c, j.to, j.kind, j.landing)
+		}
 	case end == copied:
 		var r *row
 		if r, err = mv.read(c, move); err == nil {

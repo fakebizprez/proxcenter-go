@@ -1,0 +1,39 @@
+package ui
+
+import (
+	"context"
+	"io"
+)
+
+// Steps shows longer work step by step, such as making a database: what is done,
+// what runs, and what comes. It stands on the page of that work.
+type Steps []Step
+
+// Step is one of them. A step that has not begun is Off, with a word such as
+// "Waits".
+type Step struct {
+	Is    Kind
+	Word  string
+	What  string // "Make the first machine"
+	Under string // more about it, such as why it did not work
+}
+
+// Render implements templ.Component.
+func (s Steps) Render(ctx context.Context, w io.Writer) error { return s.html().Render(ctx, w) }
+
+templ (s Steps) html() {
+	<ol class="steps">
+		for _, step := range s {
+			<li>
+				@State(step.Is, step.Word)
+				<span>
+					{ step.What }
+					if step.Under != "" {
+						<br/>
+						<span class="quiet">{ step.Under }</span>
+					}
+				</span>
+			</li>
+		}
+	</ol>
+}

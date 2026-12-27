@@ -14,6 +14,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/lease"
 )
 
 func member(t *testing.T, k *api.Kit, name string) *Member {
@@ -98,6 +99,43 @@ func TestAServerThatCrashed(t *testing.T) {
 	}
 	one.Leave()
 	never(t, over, 100*time.Millisecond)
+}
+
+// What a dead server had taken must not hold up the jobs of the next one. A proof that
+// something was used once, and what no server holds, stay.
+func TestJobsOfADeadServer(t *testing.T) {
+	k := apitest.New(t)
+	none := func(string) string { return "" }
+	job := func() *lease.Lease { return lease.New(k.DB, none, "walls", time.Hour) }
+	if mine, err := job().Take(t.Context()); err != nil || !mine {
+		t.Fatal(mine, err)
+	}
+	apitest.Exec(t, k, `INSERT INTO scheduler_leases (name, holder, expires_at) VALUES ('ai-action:x', 'assistant', '2100-01-01'), ('mcp-confirm:x', 'mcp', '2100-01-01')`)
+	one := member(t, k, "one")
+	if mine, err := job().Take(t.Context()); err != nil || mine {
+		t.Fatal("before a server is in charge the job is free: ", mine, err)
+	}
+	if err := one.Wait(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if mine, err := job().Take(t.Context()); err != nil || !mine {
+		t.Error("the job waits for a server that is dead: ", err)
+	}
+	var left string
+	if err := k.DB.QueryRow(t.Context(), `SELECT string_agg(name, ' ' ORDER BY name) FROM scheduler_leases`).Scan(&left); err != nil || left != "ai-action:x mcp-confirm:x server walls" {
+		t.Errorf("the leases are %s, %v", left, err)
+	}
+	// Two that wait do not free what the one in charge has.
+	second, stop := waits(t, member(t, k, "two"))
+	over := one.Lead()
+	never(t, second, 300*time.Millisecond)
+	never(t, over, time.Millisecond)
+	if mine, err := job().Take(t.Context()); err != nil || mine {
+		t.Error("a server that stands by has freed a job of the one in charge: ", err)
+	}
+	stop()
+	<-second
+	one.Leave()
 }
 
 func TestTheDatabaseIsAway(t *testing.T) {

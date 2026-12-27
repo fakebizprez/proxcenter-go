@@ -189,6 +189,11 @@ func withPassword(c *api.Call, typed, password, codeTyped string) (*person, erro
 		if changed = tag.RowsAffected() == 0; changed {
 			return nil // somebody set another password since it was checked
 		}
+		if fresh != nil { // the same password, so it stays the user's own if it was
+			if _, err := tx.Exec(ctx, `UPDATE own_passwords SET password_print = $2 WHERE user_id = $1 AND password_print = $3`, p.id, PasswordPrint(*fresh), PasswordPrint(hash)); err != nil {
+				return err
+			}
+		}
 		member, err = adopt(ctx, tx, p.id)
 		return err
 	})
@@ -419,7 +424,7 @@ func mayLink(ctx context.Context, c *api.Call, o *connection, user, email, known
 
 // link makes an account belong to an identity. The account loses its password,
 // which would be a way around the identity provider, unless it is needed for
-// emergencies.
+// emergencies. Whoever signed in with that password is signed out.
 func link(ctx context.Context, c *api.Call, p *person, sub, password string, allowed bool) error {
 	last := false
 	if password != "" && !allowed {
@@ -435,6 +440,11 @@ func link(ctx context.Context, c *api.Call, p *person, sub, password string, all
 			local_login_allowed = local_login_allowed OR $5, password = CASE WHEN $6 THEN NULL ELSE password END WHERE id = $1`, p.id, p.name, sub, now(), last, drop)
 		if err != nil {
 			return err
+		}
+		if drop {
+			if _, err := EndSessions(ctx, tx, p.id, "", "account linked to single sign-on"); err != nil {
+				return err
+			}
 		}
 		member, err = adopt(ctx, tx, p.id)
 		return err

@@ -15,11 +15,15 @@ import (
 // ClusterFolder is where a cluster writes in a target. The end of its id keeps a
 // new cluster with an old name away from backups it cannot use.
 func (t *Target) ClusterFolder(cl *k8s.Cluster) string {
-	own := cl.Name + "-" + cl.ID[max(0, len(cl.ID)-8):]
+	return t.Inside(cl.Name + "-" + cl.ID[max(0, len(cl.ID)-8):])
+}
+
+// Inside returns the way to a folder in the bucket, below that of the target.
+func (t *Target) Inside(folder string) string {
 	if t.Folder != "" {
-		return t.Folder + "/" + own
+		return t.Folder + "/" + folder
 	}
-	return own
+	return folder
 }
 
 type outcome struct {
@@ -47,6 +51,11 @@ func spread(c *api.Call, t *Target) (*outcome, error) {
 		return nil, err
 	}
 	veleros, err := in(`SELECT s.cluster_id, 0 FROM k8s_velero_settings s JOIN kubernetes_clusters k ON k.id = s.cluster_id WHERE s.target_id = $1 AND s.tenant_id = $2 ORDER BY k.name, k.id`)
+	if err != nil {
+		return nil, err
+	}
+	platforms, err := in(`SELECT p.cluster_id, 0 FROM database_platforms p JOIN kubernetes_clusters k ON k.id = p.cluster_id WHERE p.target_id = $1 AND k.tenant_id = $2
+		AND EXISTS (SELECT FROM database_spaces s WHERE s.platform_id = p.id) ORDER BY k.name, k.id`)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +93,10 @@ func spread(c *api.Call, t *Target) (*outcome, error) {
 	}); err != nil {
 		return nil, err
 	}
-	err = each(veleros, func(cl *k8s.Cluster, client *k8s.Client, _ use) (bool, error) { return t.toVelero(c, cl, client) })
+	if err := each(veleros, func(cl *k8s.Cluster, client *k8s.Client, _ use) (bool, error) { return t.toVelero(c, cl, client) }); err != nil {
+		return nil, err
+	}
+	err = each(platforms, func(cl *k8s.Cluster, client *k8s.Client, _ use) (bool, error) { return t.toDatabases(c, cl, client) })
 	return out, err
 }
 

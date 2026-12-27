@@ -3,7 +3,10 @@ package firewall
 import (
 	"cmp"
 	"context"
+	"fmt"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -18,6 +21,9 @@ const (
 	Mark = engineMark
 	// Prefix starts the names of their sets and groups.
 	Prefix = zonePrefix
+	// WallMark starts the comment of everything that belongs to a wall of
+	// backend/walls.
+	WallMark = "[pc-wall]"
 )
 
 // IsMarked reports whether a comment says that something belongs to the zones.
@@ -49,6 +55,12 @@ func GuestPath(kind, node, vmid string) string { return pathOf(kind, node, vmid)
 // IsOn reads the switch of firewall options.
 func IsOn(options map[string]any) bool { return turnedOn(options) }
 
+// ClusterOn asks whether the firewall of a cluster is on. While it is off, no guest has one.
+func ClusterOn(ctx context.Context, p *proxmox.Client, conn proxmox.Connection) (bool, error) {
+	options, err := proxmox.Get[map[string]any](ctx, p, conn, "/cluster/firewall/options")
+	return IsOn(options), err
+}
+
 // HasFilter reports whether the firewall of a network card is on.
 func HasFilter(card string) bool { return filtered(card) }
 
@@ -64,6 +76,36 @@ func WithFilter(card string, on bool) string {
 	}
 	options[at] = "firewall=0"
 	return strings.Join(options, ",")
+}
+
+var portForm = regexp.MustCompile(`^([0-9]{1,5})(?::([0-9]{1,5}))?$`)
+
+// CheckPorts takes a list such as "80,443,8000:8100". Proxmox counts a range as
+// two, and takes 15.
+func CheckPorts(list string) error {
+	if list == "" {
+		return nil
+	}
+	n := 0
+	for part := range strings.SplitSeq(list, ",") {
+		m := portForm.FindStringSubmatch(part)
+		if m == nil {
+			return bad(fmt.Sprintf("“%s” is no port. Write them as 80,443,8000:8100", part))
+		}
+		from, _ := strconv.Atoi(m[1])
+		to := from
+		if n++; m[2] != "" {
+			n++
+			to, _ = strconv.Atoi(m[2])
+		}
+		if from < 1 || to > 65535 || from > to {
+			return bad(fmt.Sprintf("“%s” is no port", part))
+		}
+	}
+	if n > 15 {
+		return bad("Proxmox takes 15 ports in one line, and a range counts as two. Make another line")
+	}
+	return nil
 }
 
 // Level is a level of the log, as a number.

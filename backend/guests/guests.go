@@ -22,6 +22,7 @@
 //   - The proof that two clusters share a storage writes an audit record, because
 //     it creates and deletes a volume. Node writes none.
 //   - The backups of a guest need backup.view on that guest, or everywhere.
+//   - The state of a machine that is paused says so.
 package guests
 
 import (

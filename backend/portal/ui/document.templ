@@ -1,0 +1,70 @@
+package ui
+
+import "github.com/fakebizprez/proxcenter-go/backend/portal/static"
+
+// Brand is how the provider presents the portal. Every field may be empty.
+type Brand struct {
+	Name  string // instead of ProxCenter
+	Logo  string // the address of a picture that stands for the name
+	Icon  string // the address of the picture for the tab
+	Color string // such as #00ecb2. It is made darker or lighter until it can be read.
+}
+
+func (b Brand) name() string {
+	if b.Name == "" {
+		return "ProxCenter"
+	}
+	return b.Name
+}
+
+// Look is what somebody chose instead of following their system.
+type Look string
+
+const (
+	Light Look = "light"
+	Dark  Look = "dark"
+)
+
+var (
+	stylesheet = static.Address("portal.css")
+	script     = static.Address("portal.js")
+)
+
+// document is what every page is inside of.
+templ document(title string, brand Brand, look Look) {
+	{{ ctx = oneFocus(ctx) }}
+	<!DOCTYPE html>
+	<html
+		lang="en"
+		if look == Light || look == Dark {
+			data-look={ string(look) }
+		}
+	>
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ title } · { brand.name() }</title>
+			<link rel="stylesheet" href={ stylesheet }/>
+			if color := static.ColorAddress(brand.Color); color != "" {
+				<link rel="stylesheet" href={ color }/>
+			}
+			if brand.Icon != "" {
+				<link rel="icon" href={ brand.Icon }/>
+			}
+			<script type="module" src={ script }></script>
+		</head>
+		<body>
+			{ children... }
+		</body>
+	</html>
+}
+
+// sign is the name of the provider, with the logo when there is one.
+templ (b Brand) sign() {
+	if b.Logo != "" {
+		<img src={ b.Logo } alt={ b.name() }/>
+	} else {
+		@mark()
+		{ b.name() }
+	}
+}

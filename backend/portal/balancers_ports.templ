@@ -1,0 +1,369 @@
+package portal
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+// newBalancerPage is the first page for a new one: what somebody has to decide. All else is
+// as usual, and can be changed at its ports later.
+templ newBalancerPage(v *visit, n newBalancer) {
+	@ui.Head{Title: "New load balancer", Back: toBalancers, Under: []templ.Component{ui.Text("In " + v.vdc.Name)}}
+	if len(n.all.Networks) == 0 {
+		@ui.Empty{Title: "There is no network for one", Text: "It stands in the network of its targets. That needs a subnet of /29 or larger, whose addresses are given out here.", Do: offer(v.mayWide("sdn.vnet.create"), ui.Button{Word: "Make a network", To: address("networks", v.vdc.ID, "new")})}
+	} else if len(n.pools)+len(n.free) == 0 {
+		@ui.Empty{Title: "There is no public address for one", Text: "People reach a load balancer at a public address. The provider has opened none for " + v.vdc.Name + ". Ask the provider for them."}
+	} else {
+		@ui.Form{Long: true, Post: v.makes(""), Wrong: v.wrong(), Do: ui.Button{Word: "Review it"}, Beside: ui.Link{Word: "Make none", To: toBalancers.To}}.With() {
+			@ui.Part{Title: "Load balancer"}.With() {
+				@v.field(ui.Field{Name: "name", Label: "Name", Hint: "Such as shop.", Required: true, Longest: longestBalancer, Complete: "off"})
+				@v.pick(balancerNetworks(n.all.Networks))
+			}
+			@ui.Part{Title: "Machines", Under: machinesHint(n.all.Price)}.With() {
+				@v.pick(machinesPick(2))
+				@v.pick(balancerSizePick(n.all, "small"))
+			}
+			@ui.Part{Title: "Public address", Under: "People reach it there."}.With() {
+				@v.pick(addressPick(n))
+			}
+			for i := range v.sections() {
+				@portSection(v, n.portForm, i)
+			}
+		}
+	}
+}
+
+func machinesHint(p *balancerPrice) string {
+	const what = "The provider looks after them. You do not see them."
+	if p == nil {
+		return what
+	}
+	return what + " The price is that of one machine."
+}
+
+func balancerNetworks(all []balancerNetwork) ui.Pick {
+	p := ui.Pick{Name: "networkId", Label: "Network of the targets", Required: true}
+	for i, n := range all {
+		p.Choices = append(p.Choices, ui.Choice{Value: n.ID, Word: n.Name, Right: n.CIDR, Chosen: i == 0})
+	}
+	return p
+}
+
+// addressPick offers a new address of a pool and those that the virtual datacenter has
+// already and nothing uses.
+func addressPick(n newBalancer) ui.Pick {
+	p := ui.Pick{Name: "address", Label: "Address", Required: true}
+	price := ""
+	if n.all.Price != nil && n.all.Price.Address != nil {
+		price = money(*n.all.Price.Address, n.all.Price.Currency) + " a month"
+	}
+	chosen := false
+	for _, o := range n.pools {
+		c := ui.Choice{Value: fromPool + o.ID, Word: "A new one", Under: "It is taken when you make the load balancer.", Right: price}
+		if len(n.pools) > 1 {
+			c.Word = "A new one of " + o.Name
+		}
+		switch {
+		case o.Used >= o.Most:
+			c.Under = "You have as many as you may have, which is " + strconv.Itoa(o.Most) + ". One that you gave back counts for a while."
+		case !o.Free:
+			c.Under = "None can be taken at the moment."
+		case !chosen:
+			c.Chosen, chosen = true, true
+		}
+		p.Choices = append(p.Choices, c)
+	}
+	for _, a := range n.free {
+		under := "You have it already, and nothing uses it."
+		if a.Note != "" {
+			under += " " + sentence("Its note: "+firstLine(a.Note))
+		}
+		p.Choices = append(p.Choices, ui.Choice{Value: already + a.ID, Word: a.Address, Under: under, Chosen: !chosen})
+		chosen = true
+	}
+	return p
+}
+
+// portSection are the fields for one port of a new balancer.
+templ portSection(v *visit, f portForm, i int) {
+	{{
+		title, under := "Port", "You can add another one on the next page, and change the rest later."
+		if i > 0 {
+			title, under = "Port "+strconv.Itoa(i+1), "Leave all of it empty for none."
+		}
+	}}
+	@ui.Part{Title: title, Under: under}.With() {
+		@portFields(v, f, i, nil)
+	}
+	@ui.Part{Title: "Its targets", Under: "Machines or addresses in the network of the load balancer. More lines come once these are filled."}.With() {
+		@targetFields(v, f, i, nil)
+	}
+}
+
+// portFields ask which port it is, what comes in there and from where. now is nil for a new
+// one.
+templ portFields(v *visit, f portForm, i int, now *balancerPort) {
+	@v.field(ui.Field{Name: portField(i, "port"), Label: "Port number", Value: portNumber(now), Digits: true, Hint: "People reach this one. The usual ones are 443 for HTTPS and 80 for HTTP.", Complete: "off"})
+	@v.portPick(i, protocolPick(v, f, i, now))
+	@v.portPick(i, whoPick(v, i, now))
+}
+
+// portPick is pick for a port. One more port that nobody has filled in yet begins as usual.
+func (v *visit) portPick(i int, p ui.Pick) ui.Pick {
+	if v.form != nil && !v.form.Has(portField(i, "port")) {
+		return p
+	}
+	return v.pick(p)
+}
+
+func portNumber(now *balancerPort) string {
+	if now == nil {
+		return ""
+	}
+	return strconv.Itoa(now.Port)
+}
+
+func protocolPick(v *visit, f portForm, i int, now *balancerPort) ui.Pick {
+	p := ui.Pick{Name: portField(i, "protocol"), Label: "What comes in", Choices: []ui.Choice{
+		{Value: "https", Word: "HTTPS", Under: "The load balancer shows the certificate, and the targets get HTTP.", With: paperChoice(v, f, i, now)},
+		{Value: "http", Word: "HTTP", Under: "Web pages without encryption."},
+		{Value: toHTTPS, Word: "HTTP that goes to HTTPS", Under: "Browsers are sent on to port 443. It needs no target."},
+		{Value: "passthrough", Word: "TLS that ends at the targets", Under: "They show their own certificate. The load balancer reads nothing."},
+		{Value: "tcp", Word: "TCP", Under: "Anything else, such as a database or mail."},
+	}}
+	chosen := "http"
+	if now != nil {
+		chosen = now.protocol()
+	}
+	for j := range p.Choices {
+		p.Choices[j].Chosen = p.Choices[j].Value == chosen
+	}
+	return p
+}
+
+templ paperChoice(v *visit, f portForm, i int, now *balancerPort) {
+	if len(f.papers) == 0 {
+		<p>There is no certificate yet. <a href={ v.toCertificates().To + "/new" }>Add one</a> first, and then come back.</p>
+	} else {
+		@v.portPick(i, papersPick(f, i, now))
+	}
+}
+
+func papersPick(f portForm, i int, now *balancerPort) ui.Pick {
+	p := ui.Pick{Name: portField(i, "certificates"), Label: "Certificate", Many: true, Hint: "With several, a browser gets the one for the name it asks for. When none fits, it gets the one that was chosen first. Of those chosen together, that is the upper one.", Few: 6, Rest: "More certificates"}
+	for _, c := range f.papers {
+		under := "For " + some(c.Names) + ", until " + ui.Time(c.Ends).String() + "."
+		if now != nil && len(now.Certificates) > 0 && now.Certificates[0] == c.ID {
+			under += " It answers when no name fits."
+		}
+		p.Choices = append(p.Choices, ui.Choice{Value: c.ID, Word: c.Name, Under: under, Chosen: now != nil && slices.Contains(now.Certificates, c.ID) || len(f.papers) == 1 && now == nil})
+	}
+	return p
+}
+
+func whoPick(v *visit, i int, now *balancerPort) ui.Pick {
+	open, these := false, ""
+	if now != nil {
+		if open = slices.Contains(now.Sources, everybody); !open {
+			these = strings.Join(now.Sources, ", ")
+		}
+	}
+	return ui.Pick{Name: portField(i, "who"), Label: "Who may come in", Choices: []ui.Choice{
+		{Value: whoEverybody, Word: "Everybody", Under: "The whole internet.", Chosen: open},
+		{Value: whoThese, Word: "Only from these networks", Chosen: these != "", With: v.field(ui.Field{Name: portField(i, "sources"), Label: "Networks", Value: these, Mono: true, Hint: "Such as 198.51.100.0/24, 192.0.2.7. Up to 20."})},
+	}}
+}
+
+templ targetFields(v *visit, f portForm, i int, now *balancerPort) {
+	{{
+		var there []balancerTarget
+		if now != nil {
+			there = now.Targets
+		}
+		list := portField(i, "targets")
+	}}
+	if f.partial {
+		@ui.Note{Kind: ui.Care, Title: "Not all machines could be read.", Text: "Load this page again if yours is missing."}
+	}
+	for j := range v.room(list, "vmid", len(there), 2, mostTargets) {
+		@targetLine(v, f, list, j, there)
+	}
+}
+
+templ targetLine(v *visit, f portForm, list string, j int, there []balancerTarget) {
+	{{
+		var now balancerTarget
+		number, at, share, machine := "", "", "", ""
+		if j < len(there) {
+			now = there[j]
+			number, share = strconv.Itoa(now.Port), strconv.Itoa(now.Weight)
+			if now.VMID != 0 {
+				machine = strconv.Itoa(now.VMID)
+			} else {
+				at = now.Address
+			}
+		}
+		addressHint, portHint, shareHint := "", "", ""
+		if j == 0 {
+			addressHint, portHint, shareHint = "Of a container or anything else there", "Such as 8080", "2 gets twice as much as 1"
+		}
+	}}
+	@ui.Line{Name: "Target " + strconv.Itoa(j+1)}.With() {
+		<div class="pair">
+			@v.field(ui.Field{Name: numbered(list, j, "vmid"), Label: "Machine", Value: machine, Options: f.options(now)})
+			@v.field(ui.Field{Name: numbered(list, j, "address"), Label: "Address", Value: at, Mono: true, Hint: addressHint, Complete: "off"})
+			@v.field(ui.Field{Name: numbered(list, j, "port"), Label: "Port", Value: number, Digits: true, Hint: portHint, Complete: "off"})
+			if f.whole {
+				@v.field(ui.Field{Name: numbered(list, j, "weight"), Label: "Weight", Value: share, Digits: true, Hint: shareHint, Complete: "off"})
+			}
+		</div>
+	}
+}
+
+// balancerReviewPage is the second page for a new one: what is made, opened and paid.
+templ balancerReviewPage(v *visit, o balancerOrder, all allBalancers) {
+	@ui.Head{Title: v.title, Back: toBalancers, Under: []templ.Component{ui.Text("In " + v.vdc.Name)}}
+	@ui.Part{Title: "What is made"}.With() {
+		@ui.Facts(reviewFacts(o, all))
+	}
+	@ui.Part{Title: "What it opens", Under: "On its public address."}.With() {
+		@ui.Changes(opened(all.Order.Opens, ""))
+	}
+	@ui.Part{Title: "Its targets"}.With() {
+		<p>They see the two private addresses of the load balancer, and not that of the client. You find them on its page. When a target has a firewall, let both in there.</p>
+	}
+	@ui.Part{Title: "Make it"}.With() {
+		<div class="send">
+			@ui.Button{Word: "Make " + o.Name, Look: ui.Main, Post: v.confirmed(v.key())}
+			@ui.Button{Word: "Change something", Post: v.changeTyped(false)}
+			if len(o.Ports) < mostPorts {
+				@ui.Button{Word: "Add another port", Post: v.changeTyped(true)}
+			}
+		</div>
+	}
+}
+
+func reviewFacts(o balancerOrder, all allBalancers) ui.Facts {
+	size := all.size(o.Size)
+	facts := ui.Facts{
+		{Name: "Public address", Is: ui.Text(sentence(all.Order.Public))},
+		{Name: "Network of the targets", Is: ui.Text(all.Order.Network)},
+		{Name: "Machines", Is: ui.Text(strconv.Itoa(o.Machines) + ", " + strings.ToLower(balancerSizes[o.Size]) + ": " + cores(float64(size.Cores)) + ", " + sizeWord(float64(size.MemoryMB)))},
+	}
+	if p := all.Price; p != nil {
+		costs := p.of(size, o.Machines) + " from the moment it serves"
+		if p.Address != nil && o.Pool != "" {
+			costs += ", and " + money(*p.Address, p.Currency) + " a month for the public address from now on"
+		}
+		facts = append(facts, ui.Fact{Name: "Costs", Is: ui.Text(costs + ".")})
+	}
+	return append(facts, ui.Fact{Name: "Your limit", Is: ui.Text("This is number " + strconv.Itoa(len(all.Balancers)+1) + " of " + strconv.Itoa(all.Limit) + ".")})
+}
+
+// opened are the words of the route for ports, one in each line.
+func opened(lines []string, sign ui.Sign) (out ui.Changes) {
+	for _, line := range lines {
+		out = append(out, ui.Change{Is: ui.Text(sentence(line)), Sign: sign})
+	}
+	return out
+}
+
+// portFormPage has everything that a port can be. now is nil for a new one.
+templ portFormPage(v *visit, b balancer, f portForm, now *balancerPort) {
+	@ui.Head{Title: v.title, Back: b.link(v, b.Name), Under: []templ.Component{ui.Mono(b.Public.Address)}}
+	@ui.Form{Long: true, Post: v.sends("", b.seen(v)), Wrong: v.wrong(), Do: ui.Button{Word: "Review it"}, Beside: b.link(v, "Leave it as it is")}.With() {
+		@ui.Part{Title: "Port"}.With() {
+			@portFields(v, f, 0, now)
+		}
+		@ui.Part{Title: "Its targets", Under: "Machines or addresses in " + b.Network.Name + ", " + b.Network.CIDR + ". Empty a line to take it away. More lines come once these are filled."}.With() {
+			@targetFields(v, f, 0, now)
+		}
+		{{
+			is := usualPort
+			if now != nil {
+				is = *now
+			}
+		}}
+		@ui.Part{Title: "Sharing"}.With() {
+			@v.pick(methodPick(is))
+		}
+		@ui.Part{Title: "Check of the targets", Under: "One that does not pass gets nothing until it does."}.With() {
+			@v.pick(checkPick(v, is))
+			<div class="pair">
+				@v.field(ui.Field{Name: portField(0, "check.every"), Label: "Seconds between checks", Value: strconv.Itoa(is.Check.Every), Digits: true, Hint: "2 to 60"})
+				@v.field(ui.Field{Name: portField(0, "check.fall"), Label: "Failures until it is down", Value: strconv.Itoa(is.Check.Fall), Digits: true, Hint: "1 to 10"})
+				@v.field(ui.Field{Name: portField(0, "check.rise"), Label: "Answers until it is up", Value: strconv.Itoa(is.Check.Rise), Digits: true, Hint: "1 to 10"})
+			</div>
+		}
+		@ui.Part{Title: "Seldom needed"}.With() {
+			<div class="pair">
+				@v.field(ui.Field{Name: portField(0, "limit"), Label: "Connections at once", Value: strconv.Itoa(is.Limit), Digits: true, Hint: "0 is as many as the machine takes."})
+				@v.field(ui.Field{Name: portField(0, "idleSeconds"), Label: "Idle seconds until one ends", Value: strconv.Itoa(is.IdleSeconds), Digits: true, Hint: "10 to 86400"})
+			</div>
+			@v.pick(ui.Pick{Name: portField(0, "proxyProtocol"), Many: true, Choices: []ui.Choice{{Value: "yes", Word: "Tell the targets the address of the client", Under: "In a PROXY header of version 2, which they have to understand. Only for TCP and for TLS that ends at the targets. With HTTP they find it in X-Forwarded-For anyway.", Chosen: is.ProxyProtocol}}})
+		}
+	}
+}
+
+func methodPick(is balancerPort) ui.Pick {
+	p := ui.Pick{Name: portField(0, "method"), Label: "Who gets the next connection", Required: true}
+	for _, m := range []struct{ value, under string }{{"roundrobin", "The usual choice."}, {"leastconn", "For connections that stay open for long, such as those to a database."}, {"source", "For applications that remember people. It goes by the address of the client."}} {
+		p.Choices = append(p.Choices, ui.Choice{Value: m.value, Word: balancerMethods[m.value], Under: m.under, Chosen: m.value == is.Method})
+	}
+	return p
+}
+
+func checkPick(v *visit, is balancerPort) ui.Pick {
+	return ui.Pick{Name: portField(0, "check.type"), Label: "What it has to do", Required: true, Choices: []ui.Choice{
+		{Value: "tcp", Word: "Take a connection", Under: "It says that something listens there.", Chosen: is.Check.Type != "http"},
+		{Value: "http", Word: "Answer with a page", Under: "It says that the application works. An answer from 200 to 399 is good.", Chosen: is.Check.Type == "http", With: checkedPage(v, is.Check)},
+	}}
+}
+
+templ checkedPage(v *visit, now balancerCheck) {
+	<div class="pair">
+		@v.field(ui.Field{Name: portField(0, "check.path"), Label: "Path", Value: now.Path, Mono: true, Hint: "Such as /health", Longest: 200, Complete: "off"})
+		@v.field(ui.Field{Name: portField(0, "check.host"), Label: "Host", Value: now.Host, Mono: true, Hint: "Such as www.example.com. You can leave this empty.", Longest: 253, Complete: "off"})
+	</div>
+}
+
+// portsReviewPage is the second page for a change: what was open, and what is open then.
+templ portsReviewPage(v *visit, b balancer, before, after []string) {
+	@ui.Head{Title: v.title, Back: b.link(v, b.Name), Under: []templ.Component{ui.Mono(b.Public.Address)}}
+	if len(before) > 0 {
+		@ui.Part{Title: "Until now"}.With() {
+			@opened(before, ui.Goes)
+		}
+	}
+	@ui.Part{Title: "From then on", Under: "Everything else stays as it is."}.With() {
+		if len(after) > 0 {
+			@opened(after, "")
+		} else {
+			<p>Nothing takes its place.</p>
+		}
+	}
+	@ui.Part{Title: "Change it"}.With() {
+		<div class="send">
+			@ui.Button{Word: "Change " + b.Name, Look: ui.Main, Post: v.confirmed()}
+			@ui.Button{Word: "Change something", Post: v.changeTyped(false)}
+			<a href={ b.at(v) }>Leave it as it is</a>
+		</div>
+	}
+}
+
+templ portGonePage(v *visit, b balancer, p balancerPort) {
+	@v.question(ui.Question{
+		Title: v.title + "?",
+		Back:  b.link(v, b.Name),
+		Changes: ui.Changes{
+			{Is: ui.Text("Nobody reaches port " + strconv.Itoa(p.Port) + " of " + b.Public.Address + " any more. Open connections end within half an hour."), Sign: ui.Goes},
+			{Is: ui.Text("Its targets and certificates stay.")},
+		},
+		Post:  v.sends("", b.seen(v)),
+		Do:    ui.Button{Word: "Close port " + strconv.Itoa(p.Port), Look: ui.Danger},
+		Leave: b.link(v, "Leave it open"),
+	}).With()
+}

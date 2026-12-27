@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/replication"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
@@ -47,6 +49,9 @@ type detail struct {
 	Proof   string `json:"proof,omitempty"`
 	Wait    int    `json:"wait,omitempty"`   // seconds
 	Anyway  bool   `json:"anyway,omitempty"` // a person passed over the check of the source
+
+	// Public are the cards of a copy whose public address stays on the source.
+	Public []string `json:"public,omitempty"`
 
 	// How a source was before it was switched off. Seen says that this is known.
 	// Ran of a start says that the copy runs, or may run.
@@ -584,20 +589,56 @@ func (e *engine) claim(ctx context.Context, r run, s *step) error {
 	if config == nil {
 		return fmt.Errorf("The copy %d is gone", c.Number)
 	}
+	stays, err := public(ctx, e.kit, m, config)
+	if err != nil {
+		return err
+	}
+	rest := without(config, stays)
+	if len(stays) > 0 && marked.Identity(rest) == "" {
+		return errOnlyCard
+	}
 	there, err := bridgesOf(ctx, e.client(), to, m.Node)
 	if err != nil {
 		return err
 	}
-	if lacks := r.plan.lacks(config, there); len(lacks) > 0 && !r.took(config, c) {
+	if lacks := r.plan.lacks(rest, there); len(lacks) > 0 && !r.took(config, c) {
 		return errors.New(lacks[0])
 	}
 	s.Detail.Kind, s.Detail.Machine, s.Detail.Node, s.Detail.Board, s.Detail.Copy, s.Detail.Boots = c.Kind, c.Number, m.Node, c.Board, c.Run, c.Origin.Boots
+	if !r.took(config, c) {
+		notes := r.plan.loses(config, stays)
+		// What cannot be read here does not hold up a takeover. The check of the plan says it.
+		if held, err := r.plan.walled(ctx, e.client(), m, rest); err == nil {
+			notes = append(notes, held...)
+		}
+		for _, card := range stays {
+			if !slices.Contains(s.Detail.Public, card) {
+				s.Detail.Public = append(s.Detail.Public, card)
+			}
+		}
+		for _, note := range notes {
+			if !strings.Contains(s.Detail.Note, note) {
+				s.Detail.Note = strings.TrimSpace(s.Detail.Note + " " + note)
+			}
+		}
+	}
 	if err := e.save(ctx, r, s); err != nil {
 		return err
 	}
 	if !c.Moved {
 		if err := replication.Give(ctx, e.kit.DB, c, r.ID); err != nil {
 			return err
+		}
+	}
+	if err := e.parted(ctx, r, s, m); err != nil {
+		return err
+	}
+	if len(s.Detail.Public) > 0 {
+		if config, err = m.Config(ctx, e.client()); err != nil {
+			return err
+		}
+		if config == nil {
+			return fmt.Errorf("The copy %d is gone", c.Number)
 		}
 	}
 	form, drop := proxmox.Form{}, ""
@@ -687,6 +728,18 @@ func (e *engine) run(ctx context.Context, r run, s *step) error {
 	s.Detail.Machine, s.Detail.Node = m.Number, m.Node
 	if r.Kind == rehearsal {
 		return m.Start(ctx, e.client())
+	}
+	// Somebody may have changed its cards since it took over.
+	if config, err = m.Config(ctx, e.client()); err != nil {
+		return err
+	}
+	if config == nil {
+		return fmt.Errorf("Machine %d is gone", m.Number)
+	}
+	if left, err := public(ctx, e.kit, m, config); err != nil {
+		return err
+	} else if len(left) > 0 {
+		return errors.New("It has " + held.Words(config, left) + ", which is not its own on " + r.plan.TargetName + ", so it was not started. Take the card out and try again")
 	}
 	// Written down first: the copy may still start when nobody waits any more.
 	s.Detail.Ran = true

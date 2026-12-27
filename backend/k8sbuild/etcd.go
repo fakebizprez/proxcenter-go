@@ -23,6 +23,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/k8stargets"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
 const (
@@ -84,6 +85,9 @@ func saveEtcd(c *api.Call) error {
 			if _, gone := isRefusal(err); gone {
 				return api.Refuse(http.StatusNotFound, "target_not_found")
 			}
+			return err
+		}
+		if err := k8stargets.NotOfDatabases(c, s.Target); err != nil {
 			return err
 		}
 		steps = append(steps, k8sruns.Step{Key: "keys", Title: "Write the keys of the storage"})
@@ -257,7 +261,7 @@ func rebuild(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	nodes, err := onlineNodes(c, conn)
+	nodes, err := proxmox.NodesOn(c.Context(), c.Proxmox, conn)
 	if err != nil {
 		return err
 	}

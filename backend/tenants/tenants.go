@@ -41,20 +41,13 @@ func Register(k *api.Kit) {
 	})
 }
 
-func admin(permission string, do func(*api.Call) error) func(*api.Call) error {
-	return func(c *api.Call) error {
-		if err := c.ProviderAdmin(permission); err != nil {
-			return err
-		}
-		return do(c)
-	}
-}
-
 func viewer(do func(*api.Call) error) func(*api.Call) error {
-	return admin("admin.tenants.view", do)
+	return api.ForProvider("admin.tenants.view", do)
 }
 
-func manager(do func(*api.Call) error) func(*api.Call) error { return admin("admin.tenants", do) }
+func manager(do func(*api.Call) error) func(*api.Call) error {
+	return api.ForProvider("admin.tenants", do)
+}
 
 type data struct {
 	Data any `json:"data"`

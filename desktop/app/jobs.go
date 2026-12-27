@@ -127,7 +127,7 @@ func what(j client.Job) string {
 // editing is the dialog that makes or changes a job. One without an id is new.
 func (a *App) editing(opened *ui.Signal[*client.Job], done func()) {
 	ui.DialogFor(opened, func(j *client.Job, panel ui.Element) {
-		fresh := j.ID == ""
+		fresh, once := j.ID == "", a.once()
 		panel.Label("Backup job").Style(s.Width(560), s.MaxWidth(560))
 		clusters, names := []string{}, map[string]string{}
 		if inv := a.inventory.Peek(); inv != nil {
@@ -281,7 +281,7 @@ func (a *App) editing(opened *ui.Signal[*client.Job], done func()) {
 				opened.Set(nil)
 				a.change("The backup job is saved", func(ctx context.Context, c *client.Client) error {
 					if fresh {
-						return c.AddJob(ctx, cluster, out)
+						return c.AddJob(ctx, once, cluster, out)
 					}
 					return c.ChangeJob(ctx, job, out)
 				}, done)

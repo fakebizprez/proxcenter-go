@@ -136,7 +136,7 @@ func TestClientKey(t *testing.T) {
 		"192.0.2.7": "192.0.2.7", "::ffff:192.0.2.7": "192.0.2.7", "2001:db8:1:2:3:4:5:6": "2001:db8:1:2::/64", "[2001:db8:1:2::9]": "2001:db8:1:2::/64",
 		"fe80::1%en0": "fe80:0:0:0::/64", "": "", "nonsense": "nonsense",
 	} {
-		if got := clientKey(ip); got != want {
+		if got := ClientKey(ip); got != want {
 			t.Errorf("%q: %q, want %q", ip, got, want)
 		}
 	}
@@ -510,6 +510,12 @@ func TestSetupWithoutToken(t *testing.T) {
 		r := httptest.NewRequest("POST", "/", strings.NewReader(`{"email":"`+email+`","password":"long enough"}`)).WithContext(t.Context())
 		r.Header.Set("X-Setup-Token", s.token)
 		return s.run(&api.Call{Kit: c.Kit, W: httptest.NewRecorder(), R: r})
+	}
+	long := httptest.NewRequest("POST", "/", strings.NewReader(`{"email":"a@example.test","password":"long enough","name":"`+strings.Repeat("x", 201)+`"}`)).WithContext(t.Context())
+	long.Header.Set("X-Setup-Token", s.token)
+	var no *api.Refusal
+	if err := s.run(&api.Call{Kit: c.Kit, W: httptest.NewRecorder(), R: long}); !errors.As(err, &no) || no.Status != http.StatusBadRequest {
+		t.Errorf("a long name: %v", err)
 	}
 	// Several at once make one user.
 	var all sync.WaitGroup

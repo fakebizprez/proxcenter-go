@@ -35,17 +35,30 @@ type deployment struct {
 	Task       *string         `json:"taskUpid" db:"task_upid"`
 	Started    *web.Time       `json:"startedAt" db:"started_at"`
 	Completed  *web.Time       `json:"completedAt" db:"completed_at"`
+	// Made tells a client with a key whether the guest of a deployment that failed is
+	// there. Without it nobody knows.
+	Made *bool `json:"guestMade,omitempty" db:"-"`
 	changed
 }
+
+// guestMade is where the settings of a record keep deployment.Made. The table is
+// that of Node, and has no column for it.
+const guestMade = "guestMade"
 
 const deploymentColumns = `id, tenant_id, blueprint_id, blueprint_name, connection_id, node, vmid, vm_name, image_slug, config, status, current_step, error, task_upid, started_at, completed_at, created_at, updated_at`
 
 // clean takes out the password an older row can hold, and the names of hosts
-// the caller may not know.
+// the caller may not know. It fills in Made.
 func (d deployment) clean(hosts []string) deployment {
 	var config map[string]json.RawMessage
-	if json.Unmarshal(d.Config, &config) == nil && config["cloudInit"] != nil {
-		config["cloudInit"] = withoutPassword(config["cloudInit"])
+	if json.Unmarshal(d.Config, &config) == nil && (config["cloudInit"] != nil || config[guestMade] != nil) {
+		if config["cloudInit"] != nil {
+			config["cloudInit"] = withoutPassword(config["cloudInit"])
+		}
+		if config[guestMade] != nil {
+			_ = json.Unmarshal(config[guestMade], &d.Made) // we wrote it
+			delete(config, guestMade)
+		}
 		d.Config, _ = json.Marshal(config) // cannot fail, it was just read
 	}
 	if d.Error != nil {

@@ -263,11 +263,15 @@ func sharedStorage(c *api.Call) error {
 		return err
 	}
 	relevant := slices.ContainsFunc(proofs, func(p proof) bool { return p.OK || p.Reason != "local-type" && p.Reason != "no-candidate" })
+	no, err := p.leaves(c, p.from)
+	if err != nil {
+		return err
+	}
 	reasons := []string{}
 	for _, r := range []struct {
 		is   bool
 		name string
-	}{{!p.fromSSH, "SSH_SOURCE"}, {!p.toSSH, "SSH_TARGET"}, {len(disks.tied) > 0, "NOT_PORTABLE"}, {len(unproven(proofs)) > 0, "STORAGE_NOT_SHARED"}} {
+	}{{!p.fromSSH, "SSH_SOURCE"}, {!p.toSSH, "SSH_TARGET"}, {len(disks.tied) > 0, "NOT_PORTABLE"}, {len(unproven(proofs)) > 0, "STORAGE_NOT_SHARED"}, {no != nil, "PUBLIC_ADDRESS"}} {
 		if r.is {
 			reasons = append(reasons, r.name)
 		}
@@ -346,6 +350,11 @@ func (i *inventory) handover(c *api.Call) error {
 		return failed{Code: "SSH_REQUIRED", Message: "The move without copy writes the guest configuration over SSH: enable SSH on both connections",
 			Context: map[string]any{"source": loose.Text(p.fromSSH), "target": loose.Text(p.toSSH)}}.refusal()
 	}
+	if no, err := p.leaves(c, p.from); err != nil {
+		return err
+	} else if no != nil {
+		return no.refusal()
+	}
 	source, err := p.shell(p.from, p.node)
 	if err != nil {
 		return err
@@ -359,6 +368,9 @@ func (i *inventory) handover(c *api.Call) error {
 		return err
 	}
 	i.forget(p.guest)
+	if err := MoveWall(p.ctx, c.DB, p.conn, p.vmid, p.to.ID, p.vmid, "", false); err != nil {
+		c.Log.Error("cannot take the wall of a guest along", "connection", p.conn, "vmid", p.vmid, "error", err)
+	}
 	details := map[string]any{"mode": "shared-storage", "sourceNode": p.node, "targetNode": p.toNode, "targetCluster": p.to.Name, "connectionId": p.conn,
 		"storages": done.Storages, "firewall": done.Firewall, "archive": done.Archive, "started": done.Start != nil}
 	if done.StartError != "" {

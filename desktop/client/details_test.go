@@ -8,6 +8,8 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"net/url"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -17,6 +19,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
 	"github.com/fakebizprez/proxcenter-go/harness"
+	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
 // signedIn returns a client on a server with one cluster, and its id.
@@ -64,7 +67,10 @@ func TestDetails(t *testing.T) {
 	}
 
 	pve.Calls()
-	for _, err := range []error{c.TakeSnapshot(ctx, web, "now", "", true), c.RollBack(ctx, web, "before"), c.DeleteSnapshot(ctx, web, "before"), c.Power(ctx, web, Shutdown), c.BackUp(ctx, web, "local"), c.Change(ctx, web, map[string]any{"cores": 2}), c.Move(ctx, web, "pve2"), c.Delete(ctx, Ref{id, "lxc", "pve2", 200})} {
+	if notice, err := c.Delete(ctx, Ref{id, "lxc", "pve2", 200}); err != nil || notice != "" {
+		t.Errorf("deleted: %q %v", notice, err)
+	}
+	for _, err := range []error{c.TakeSnapshot(ctx, web, "now", "", true), c.RollBack(ctx, web, "before"), c.DeleteSnapshot(ctx, web, "before"), c.Power(ctx, web, Shutdown), c.BackUp(ctx, web, "local"), c.Change(ctx, web, map[string]any{"cores": 2}), c.Move(ctx, web, "pve2")} {
 		if err != nil {
 			t.Error(err)
 		}
@@ -91,11 +97,11 @@ func TestCreate(t *testing.T) {
 	box.Kind, box.Source, box.Password = "lxc", o.Sources[0], "hunter22"
 	windows.Kind, windows.Windows = "qemu", true
 	for _, p := range []Plan{machine, box, windows} {
-		if made, err := c.Create(ctx, p); err != nil || made != 101 {
+		if made, err := c.Create(ctx, c.Once(nil), p); err != nil || made != 101 {
 			t.Errorf("%+v: %d %v", p, made, err)
 		}
 	}
-	if made, err := c.Clone(ctx, Ref{id, "qemu", "pve1", 100}, "copy", true); err != nil || made != 101 {
+	if made, err := c.Clone(ctx, c.Once(nil), Ref{id, "qemu", "pve1", 100}, "copy", true); err != nil || made != 101 {
 		t.Errorf("clone %d %v", made, err)
 	}
 	calls := strings.ReplaceAll(strings.Join(pve.Calls(), "\n"), `\"`, `"`)
@@ -217,17 +223,87 @@ func TestNetworks(t *testing.T) {
 		"subnet delete": c.DeleteSubnet(ctx, id, "staff", subnet.ID),
 		"delete":        c.DeleteVNet(ctx, id, "staff"),
 		"zone delete":   c.DeleteZone(ctx, id, "office"),
-		"apply":         c.ApplyNetworks(ctx, id),
 	} {
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
 	calls := strings.Join(pve.Calls(), "\n")
-	for _, want := range []string{`"peers":["10.0.0.1,10.0.0.2"]`, `"bridge":["vmbr1"]`, `"tag":["30"]`, `"tag":["21"]`, `"start-address=10.30.0.20,end-address=10.30.0.29"`, `"delete":["snat,dhcp-range,dnszoneprefix"]`, `"path":"/api2/json/cluster/sdn","query"`} {
+	for _, want := range []string{`"peers":["10.0.0.1,10.0.0.2"]`, `"bridge":["vmbr1"]`, `"tag":["30"]`, `"tag":["21"]`, `"start-address=10.30.0.20,end-address=10.30.0.29"`, `"delete":["snat,dhcp-range,dnszoneprefix"]`} {
 		if !strings.Contains(calls, want) {
 			t.Errorf("%s was not sent:\n%s", want, calls)
 		}
+	}
+}
+
+// An apply takes what others put aside too, so it needs the list that a person has
+// seen, and does nothing for another one.
+func TestApplyNetworks(t *testing.T) {
+	c, _, _ := signedIn(t)
+	ctx, pve := t.Context(), lab.New(t, "pve1", nil)
+	pve.AddNode("pve2")
+	type row = map[string]any
+	pve.Stage("zones", "office", row{"type": "vlan", "bridge": "vmbr0", "mtu": 1400})
+	pve.Settle()
+	made, err := Send[data[struct{ ID string }]](ctx, c, http.MethodPost, "/api/v1/connections", pve.Connection("real"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := made.Data.ID
+	pve.Stage("zones", "office", row{"bridge": "vmbr1", "mtu": nil})
+	pve.Stage("vnets", "staff", row{"type": "vnet", "zone": "office", "tag": 20})
+	pve.Stage("subnets", "office-10.20.0.0-24", row{"type": "subnet", "vnet": "staff"})
+	pve.Cards("pve2", "+iface vmbr7")
+	pve.Changes()
+
+	seen, err := c.NetworkChanges(ctx, id)
+	if err != nil || seen.Digest == "" || len(seen.Silent) != 0 {
+		t.Fatalf("%+v, %v", seen, err)
+	}
+	var said []string
+	for _, v := range seen.Changes {
+		said = append(said, strings.Join(append([]string{v.Title()}, v.Details()...), "; "))
+	}
+	if want := []string{"The zone “office” will be changed; bridge: vmbr0 → vmbr1; mtu: 1400 → none", "The VNet “staff” will be made; tag: 20; type: vnet; zone: office",
+		"The subnet “office-10.20.0.0-24” in “staff” will be made; type: subnet", "The network of the node “pve2” will be changed"}; !slices.Equal(said, want) {
+		t.Fatalf("\n got %q\nwant %q", said, want)
+	}
+	if v := seen.Changes[3]; !strings.Contains(v.Diff, "vmbr7") {
+		t.Errorf("the node: %+v", v)
+	}
+
+	var unseen *Unseen
+	if err := c.ApplyNetworks(ctx, id, ""); !errors.As(err, &unseen) || !reflect.DeepEqual(unseen.NetworkChanges, seen) {
+		t.Errorf("a list nobody has seen: %v", err)
+	}
+	pve.Cards("pve2", "")
+	if err := c.ApplyNetworks(ctx, id, seen.Digest); !errors.As(err, &unseen) || len(unseen.Changes) != 3 || unseen.Digest == seen.Digest {
+		t.Errorf("a list that has changed: %v", err)
+	}
+	if got := pve.Changes(); len(got) != 0 {
+		t.Errorf("sent %q", got)
+	}
+	if err := c.ApplyNetworks(ctx, id, unseen.Digest); err != nil {
+		t.Errorf("the list that was seen: %v", err)
+	}
+	if seen, err := c.NetworkChanges(ctx, id); err != nil || len(seen.Changes) != 0 || seen.Digest != "" {
+		t.Errorf("afterwards: %+v, %v", seen, err)
+	}
+	// Nothing waits, so nobody has to see anything.
+	if err := c.ApplyNetworks(ctx, id, ""); err != nil {
+		t.Errorf("nothing waits: %v", err)
+	}
+	if got := pve.Changes(); !slices.Equal(got, []string{"PUT /cluster/sdn", "PUT /cluster/sdn"}) {
+		t.Errorf("sent %q", got)
+	}
+	pve.Trouble = func(method, _ string, _ url.Values) *lab.Trouble {
+		if method == http.MethodPut {
+			return &lab.Trouble{Status: 403, Message: "Permission check failed"}
+		}
+		return nil
+	}
+	if err := c.ApplyNetworks(ctx, id, ""); err == nil || errors.As(err, &unseen) || !strings.Contains(err.Error(), "Permission check failed") {
+		t.Errorf("Proxmox refuses: %v", err)
 	}
 }
 
@@ -397,7 +473,7 @@ func TestJobs(t *testing.T) {
 	}
 	pve.Calls()
 	for _, err := range []error{c.ChangeJob(ctx, j, map[string]any{"enabled": false}), c.RunJob(ctx, j), c.DeleteJob(ctx, j),
-		c.AddJob(ctx, id, map[string]any{"storage": "local", "schedule": "02:30", "selectionMode": "all", "excludedVmids": []string{"100"}, "enabled": true, "keepDaily": "7"})} {
+		c.AddJob(ctx, c.Once(nil), id, map[string]any{"storage": "local", "schedule": "02:30", "selectionMode": "all", "excludedVmids": []string{"100"}, "enabled": true, "keepDaily": "7"})} {
 		if err != nil {
 			t.Error(err)
 		}

@@ -16,6 +16,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
 
@@ -272,7 +273,8 @@ func (p cluster) pickVNI(v target, wanted *int) (int, error) {
 	return refuse(http.StatusConflict, "No free VNI left below %d on this transport.", vdc.MaxVNI)
 }
 
-// pickVLAN returns the tag of a new VLAN network on a bridge.
+// pickVLAN returns the tag of a new VLAN network on a bridge. That of public addresses
+// counts as taken, for the provider too.
 func (p cluster) pickVLAN(v target, bridge string, wanted *int) (int, error) {
 	rows, err := p.DB.Query(p.ctx, `SELECT range_start, range_end, '' FROM vdc_vlan_pools WHERE vdc_id = $1 AND bridge = $2 ORDER BY range_start`, v.id, bridge)
 	if err != nil {
@@ -300,6 +302,17 @@ func (p cluster) pickVLAN(v target, bridge string, wanted *int) (int, error) {
 	if err := p.liveVLANs(bridge, taken); err != nil {
 		p.Log.Warn("cannot read which VLAN tags a cluster uses", "connection", v.connection, "error", err)
 		return 0, errNoNumber
+	}
+	public, err := held.Networks(p.ctx, p.DB, v.connection)
+	if err != nil {
+		return 0, err
+	}
+	for _, n := range public {
+		for _, pool := range pools {
+			for tag := pool.start; tag <= pool.end; tag++ {
+				taken[tag] = taken[tag] || n.Meets(bridge, tag, tag)
+			}
+		}
 	}
 	if wanted != nil {
 		if !inside(*wanted, pools) {

@@ -3,8 +3,12 @@ package harness
 import "testing"
 
 func init() {
+	accounts := oursNames(serviceAccounts(), []string{"change to a name in use", "change enabled to text", "change", "change nothing", "change a protected account as super admin", "delete", "delete in the own tenant"})
+	oursRow(accounts, "add", "resource_id", "resource_name") // Node writes it with the spaces around it
+	oursRow(accounts, "the provider adds one in a tenant", "resource_id")
+	oursRow(accounts, "add in the own tenant", "resource_id")
 	for name, steps := range map[string][]Step{
-		"service-accounts": serviceAccounts(), "service-account-tokens": serviceAccountTokens(), "api-tokens": apiTokens(),
+		"service-accounts": accounts, "service-account-tokens": serviceAccountTokens(), "api-tokens": apiTokens(),
 	} {
 		scenarios[name] = steps
 		licensed[name] = true
@@ -255,9 +259,9 @@ func apiTokens() []Step {
 		may("what may be granted to an account", "alma", "?serviceAccountId=hal", 200).except("body.data.grantable", unheldScope),
 		may("what may be granted to an unknown account", "alma", "?serviceAccountId=vera", 404),
 		may("what may be granted in a tenant one is not in", "alma", "?tenantId=vapor", 403),
-		may("what super admin may grant", "admin", "", 200),
-		may("what super admin may grant in a tenant", "admin", "?tenantId=vapor", 200),
-		may("what may be granted in the own tenant", "vic", "", 200).except("body.data.grantable", unheldScope),
+		may("what super admin may grant", "admin", "", 200).ours(ourScopes, "body.data.grantable"),
+		may("what super admin may grant in a tenant", "admin", "?tenantId=vapor", 200).ours(ourScopes, "body.data.grantable"),
+		may("what may be granted in the own tenant", "vic", "", 200).except("body.data.grantable", unheldScope).ours(ourScopes, "body.data.grantable"),
 		may("what may be granted to an account of another tenant", "vic", "?serviceAccountId=hal", 404),
 
 		rotate("visitor rotates", "", "firsta", 401),

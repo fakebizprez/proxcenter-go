@@ -58,6 +58,7 @@ func settled[T any](l *loaded[T], view func(T)) {
 // loss is something to delete for good, whose name must be typed first.
 type loss struct {
 	name, what, lost, label string
+	kind                    string // of what is typed, when it is no name
 	do                      func()
 	more                    func()      // draws more about it, such as options
 	blocked                 func() bool // it may not go on yet
@@ -80,7 +81,7 @@ func losses() *ui.Signal[*loss] {
 			v.more()
 		}
 		if !v.mild {
-			ui.Field("Type its name to go on", func() { ui.TextInput(typed).Focus() }).Description(v.name)
+			ui.Field("Type "+cmp.Or(v.kind, "its name")+" to go on", func() { ui.TextInput(typed).Focus() }).Description(v.name)
 		}
 		ui.Row().Style(buttons).Children(func() {
 			ui.Button("Cancel").OnClick(func() { open.Set(nil) })

@@ -1,0 +1,173 @@
+package portal
+
+import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+
+templ backupsPart(v *visit, m machine, list []backup, no *problem) {
+	{{ may := v.mayOnNode(m, backupRight) && len(v.vdc.vaults()) > 0 }}
+	@ui.Part{Title: "Backups", Acts: only(may, ui.Button{Word: "Back it up now", To: m.page("backups", "new")})}.With() {
+		if no != nil {
+			@no
+		} else if len(list) > 0 {
+			@ui.Table{Columns: []ui.Column{{Name: "Made"}, {Name: "Size", Number: true}, {Name: "State"}, {Name: "Notes"}}, Rows: backupRows(v, m, list)}
+			if len(list) > mostBackups {
+				<p class="quiet">{ "These are the newest of " + count(len(list), "backup") + "." }</p>
+			}
+		} else if len(v.vdc.vaults()) == 0 {
+			<p class="quiet">The provider has set up no place for backups.</p>
+		} else {
+			@ui.Empty{Title: "No backups yet", Text: "A backup lies apart from the machine. It is there when the machine is gone."}
+		}
+	}
+}
+
+// mostBackups is how many the page of a machine shows.
+const mostBackups = 10
+
+func backupRows(v *visit, m machine, list []backup) (rows []ui.Row) {
+	for _, b := range list[:min(len(list), mostBackups)] {
+		row := ui.Row{Of: b.name(), Cells: []templ.Component{b.at(), ui.Text(b.Size), b.Check.state(), ui.Text(b.Comment)}}
+		if v.mayRestore(m) {
+			row.Acts = []ui.Button{{Word: "Restore", To: m.page("backups", b.ID)}}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+templ newBackupPage(v *visit, m machine) {
+	@ui.Head{Title: v.title, Back: m.link(m.Name)}
+	@ui.Part{Title: "Back it up now", Under: "Besides the backups that are made by themselves."}.With() {
+		if len(v.vdc.vaults()) == 0 {
+			<p>The provider has set up no place for backups.</p>
+		} else {
+			@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Back it up"}, Beside: m.link("Leave it as it is")}.With() {
+				@v.field(ui.Field{Name: "storage", Label: "Where", Options: vaultOptions(v)})
+				@v.field(ui.Field{Name: "notes", Label: "What it is for", Longest: 200})
+			}
+		}
+	}
+}
+
+func vaultOptions(v *visit) []ui.Option {
+	out := []ui.Option{}
+	for _, name := range v.vdc.vaults() {
+		out = append(out, ui.Option{Value: name, Word: name})
+	}
+	return out
+}
+
+templ restorePage(v *visit, m machine, b backup) {
+	@ui.Head{Title: v.title, Back: m.link(m.Name), Under: []templ.Component{b.at(), ui.Text(b.Size)}}
+	@ui.Part{Title: "Beside it"}.With() {
+		<p>{ m.Name } stays as it is, and you get another machine with what was in the backup.</p>
+		<p>
+			@ui.Button{Word: "Make a new machine of it", Look: ui.Main, To: m.page("backups", b.ID, "new")}
+		</p>
+	}
+	if v.mayTo(m, deleteRight) {
+		@ui.Part{Title: "In its place"}.With() {
+			<p>{ m.Name } becomes what it was then. What it is now is lost.</p>
+			<p>
+				@ui.Button{Word: "Replace " + m.Name, Look: ui.Danger, To: m.page("backups", b.ID, "replace"), Asks: true}
+			</p>
+		}
+	}
+}
+
+templ restoreNewPage(v *visit, m machine, b backup, number string, host ui.Value) {
+	@ui.Head{Title: "Make a new machine of a backup", Back: m.link(m.Name), Under: []templ.Component{b.at(), ui.Text(b.Size)}}
+	@ui.Part{Title: "New machine", Under: "Its cards get other hardware addresses than those of " + m.Name + "."}.With() {
+		@ui.Form{Post: v.makes("", ui.Value{Name: "number", Value: number}, host), Wrong: v.wrong(), Do: ui.Button{Word: "Make the machine"}, Beside: m.link("Leave it")}.With() {
+			@v.field(ui.Field{Name: "name", Label: "Name", Value: m.Name + "-restored", Required: true, Longest: 63})
+			@v.field(ui.Field{Name: "storage", Label: "Storage", Options: append([]ui.Option{{Value: "", Word: "Where its disks were"}}, diskPlaces(v)...)})
+			<p class="quiet">The system inside may still have the name and the addresses of { m.Name }. Start it only when both can be there at once.</p>
+			if v.offersPublicIPs() {
+				<p class="quiet">It gets no public address, also when the backup has one.</p>
+			}
+		}
+	}
+}
+
+templ replacePage(v *visit, m machine, b backup) {
+	if m.Status == "running" {
+		@ui.Head{Title: "Replace " + m.Name, Back: m.link(m.Name)}
+		@ui.Part{Title: "What now"}.With() {
+			<p>{ m.Name } still runs. Shut it down first, then come back here.</p>
+		}
+	} else {
+		@v.question(ui.Question{
+			Title: "Replace " + m.Name + " with a backup?",
+			Back:  m.link(m.Name),
+			Changes: append(ui.Changes{
+				{Is: ui.Text("Everything on its disks is deleted, and so are its snapshots."), Sign: ui.Goes},
+				{Is: templ.Join(ui.Text(m.Name+" is as it was on "), b.at(), ui.Text(", also with the size and the networks of then."))},
+				{Is: ui.Text("Its backups stay.")},
+			}, v.ipGoes(m, ui.Goes, "The public address %s stays on it only if the backup has it too. Otherwise it comes off, and you can put it on again.")...),
+			Post:     v.makes("", m.is()),
+			Do:       ui.Button{Word: "Replace it", Look: ui.Danger},
+			Leave:    m.link("Keep it as it is"),
+			Name:     m.Name,
+		}).With()
+	}
+}
+
+templ copyPage(v *visit, m machine, number string) {
+	@ui.Head{Title: v.title, Back: m.link(m.Name)}
+	@ui.Part{Title: "A copy of " + m.Name, Under: "With everything on its disks. It counts like any other machine."}.With() {
+		@ui.Form{Post: v.makes("", ui.Value{Name: "number", Value: number}), Wrong: v.wrong(), Do: ui.Button{Word: "Make the copy"}, Beside: m.link("Leave it")}.With() {
+			@v.field(ui.Field{Name: "name", Label: "Name", Value: m.Name + "-copy", Required: true, Longest: 63})
+			<p class="quiet">The system inside may still have the name and the addresses of { m.Name }. Change that in the copy before both run in one network.</p>
+			if a := v.ipOn(m); a != nil {
+				<p class="quiet">The copy does not get the public address { a.Address }.</p>
+			}
+		}
+	}
+}
+
+templ deletePart(v *visit, m machine) {
+	{{ may := v.mayTo(m, deleteRight) }}
+	if may || v.mayCopy(m) || v.mayTo(m, configure) {
+		@ui.Part{Title: "Copy and delete"}.With() {
+			if m.protected() {
+				<p class="quiet">{ m.Name } is protected against deletion.</p>
+			}
+			<div class="acts">
+				if v.mayCopy(m) {
+					@ui.Button{Word: "Copy " + m.Name, To: m.page("copy")}
+				}
+				if v.mayTo(m, configure) {
+					@protection(v, m)
+				}
+				if may && !m.protected() {
+					@ui.Button{Word: "Delete " + m.Name, Look: ui.Danger, To: m.page("delete"), Asks: true}
+				}
+			</div>
+		}
+	}
+}
+
+templ deletePage(v *visit, m machine, what string) {
+	if m.protected() || m.Status == "running" {
+		@ui.Head{Title: v.title, Back: m.link(m.Name)}
+		@ui.Part{Title: "What now"}.With() {
+			if m.protected() {
+				<p>{ m.Name } is protected against deletion. Take the protection off first.</p>
+				if v.mayTo(m, configure) {
+					@protection(v, m)
+				}
+			} else {
+				<p>{ m.Name } still runs. Shut it down first, then come back here.</p>
+			}
+		}
+	} else {
+		@v.question(ui.Question{
+			Title:    "Delete " + m.Name + "?",
+			Back:     m.link(m.Name),
+			Changes:  append(ui.Changes{{Is: ui.Text(what), Sign: ui.Goes}, {Is: ui.Text("Its addresses can be given to other machines."), Sign: ui.Goes}, {Is: ui.Text("Its backups stay, until they are deleted or run out.")}}, v.ipGoes(m, "", "You keep the public address %s, and it still costs. If nobody needs it, take it off and give it back.")...),
+			Post:     v.sends("", m.is()),
+			Do:       ui.Button{Word: "Delete " + m.Name, Look: ui.Danger},
+			Leave:    m.link("Keep it"),
+			Name:     m.Name,
+		}).With()
+	}
+}

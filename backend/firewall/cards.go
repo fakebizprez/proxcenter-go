@@ -1,6 +1,7 @@
 package firewall
 
 import (
+	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 )
 
 const maxCards = 32
@@ -20,11 +22,39 @@ func (w *watch) setCards(r *request) error {
 		return err
 	}
 	on := loose.Truthy(in["enable"])
+	if wall, err := r.wall(); err != nil {
+		return err
+	} else if wall != nil && !on {
+		return walledRefusal(fmt.Sprintf(needsIt, "the firewall of its cards"))
+	}
 	kind, vmid := r.Param("vmType"), r.Param("vmid")
 	path := pathOf(kind, r.Param("node"), vmid) + "/config"
-	config, err := proxmox.Get[object](r.Context(), r.Proxmox, r.conn, path)
+	public, err := held.Networks(r.Context(), r.DB, r.conn.ID)
 	if err != nil {
 		return err
+	}
+	written := false
+	for range 5 {
+		if written, err = r.writeCards(path, on, len(public) > 0); err == nil || !isClash(err) {
+			break
+		}
+	}
+	if err != nil {
+		return err
+	}
+	if written {
+		w.cardsSet(r.conn, kind, vmid, on)
+	}
+	return r.JSON(http.StatusOK, updated)
+}
+
+// writeCards writes the lines of all cards again, each with its firewall on or off. bound
+// says that this must fail when somebody has changed the guest since they were read:
+// otherwise a card with a public address could come back that was just taken out.
+func (r *request) writeCards(path string, on, bound bool) (written bool, err error) {
+	config, err := proxmox.Get[object](r.Context(), r.Proxmox, r.conn, path)
+	if err != nil {
+		return false, err
 	}
 	form := proxmox.Form{}
 	for i := range maxCards {
@@ -34,13 +64,13 @@ func (w *watch) setCards(r *request) error {
 		}
 	}
 	if len(form) == 0 {
-		return r.JSON(http.StatusOK, updated)
+		return false, nil
 	}
-	if _, err := r.Proxmox.PVE(r.Context(), r.conn, proxmox.Request{Method: "PUT", Path: path, Body: form}); err != nil {
-		return err
+	if digest := loose.Text(config["digest"]); bound && digest != "" {
+		form.Add("digest", digest)
 	}
-	w.cardsSet(r.conn, kind, vmid, on)
-	return r.JSON(http.StatusOK, updated)
+	_, err = r.Proxmox.PVE(r.Context(), r.conn, proxmox.Request{Method: "PUT", Path: path, Body: form})
+	return true, err
 }
 
 // cardWith writes a card with its firewall on or off. The model, name and

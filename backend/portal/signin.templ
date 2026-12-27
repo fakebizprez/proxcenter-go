@@ -1,0 +1,57 @@
+package portal
+
+import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+
+templ signInPage(v *visit, how ways, wanted, slug string) {
+	if how.Local {
+		@ui.Form{Post: ui.Post{To: address("sign-in"), Hidden: []ui.Value{{Name: "to", Value: wanted}, {Name: "at", Value: slug}}}, Wrong: v.wrong(), Do: ui.Button{Word: "Sign in"}}.With() {
+			if how.LDAP {
+				@v.field(ui.Field{Name: "account", Label: "Account", Options: []ui.Option{{Value: "ldap", Word: "Directory"}, {Value: "credentials", Word: "ProxCenter"}}})
+				@v.field(ui.Field{Name: "email", Label: "Name or e-mail", Complete: "username"})
+			} else {
+				@v.field(ui.Field{Name: "email", Label: "E-mail", Type: "email", Complete: "username"})
+			}
+			@v.field(ui.Field{Name: "password", Label: "Password", Secret: true, Complete: "current-password"})
+			@codeField(v, "Only if you use a second factor.")
+		}
+		<p><a href={ address("password") }>Forgot your password?</a></p>
+	}
+	if how.Local && how.SSO {
+		<p class="or">or</p>
+	}
+	if how.SSO {
+		@ui.Button{Word: "Sign in with " + how.Name, To: v.publicly(v.signOnAddress(how.Provider, wanted, slug))}
+		if how.Provider != shared {
+			<p class="quiet">Is your account not there? <a href={ otherWay(wanted) }>Sign in another way</a></p>
+		}
+	}
+}
+
+// signOnPage stands between a link from elsewhere and an identity provider. name is
+// empty when nothing says whose that is.
+templ signOnPage(name, to, other string) {
+	if name != "" {
+		<p>You are about to sign in with { name }.</p>
+	}
+	<p>A link has brought you here, and not a page of this portal. Go on only if you know who sent it to you, and if that is where your account is.</p>
+	<p>
+		@ui.Button{Word: "Go on", Look: ui.Main, To: to}
+	</p>
+	<p class="quiet"><a href={ other }>Sign in another way</a></p>
+}
+
+// codeField never has the code of before, because each one works once.
+templ codeField(v *visit, hint string) {
+	{{
+		f := v.field(ui.Field{Name: "code", Label: "Code", Digits: true, Complete: "one-time-code", Hint: hint, Longest: 40})
+		f.Value = ""
+	}}
+	@f
+}
+
+templ signedOutPage(there string) {
+	<p>The place where you sign in may still know you. Until you sign out there too, one click signs you in again.</p>
+	<p>
+		@ui.Button{Word: "Sign out there too", Look: ui.Main, To: there}
+	</p>
+}

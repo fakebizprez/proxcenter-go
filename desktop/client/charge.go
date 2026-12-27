@@ -70,7 +70,7 @@ func (c *Client) Others(addresses []string) {
 const standsBy = "STANDBY"
 
 // elsewhere reports whether a request can go to another server: this one did
-// not take it, or it changes nothing.
+// not take it, it changes nothing, or it has a key and so is done only once.
 func (c *Client) elsewhere(res *http.Response, err error, q request) bool {
 	if err == nil {
 		if res.StatusCode != http.StatusServiceUnavailable {
@@ -81,11 +81,13 @@ func (c *Client) elsewhere(res *http.Response, err error, q request) bool {
 		res.Body = io.NopCloser(strings.NewReader(string(raw)))
 		return strings.Contains(string(raw), `"code":"`+standsBy+`"`)
 	}
+	return !errors.As(err, new(*Untrusted)) && (unsent(err) || q.method == http.MethodGet || q.lost != nil)
+}
+
+// unsent reports whether a request surely did not reach a server.
+func unsent(err error) bool {
 	var dial *net.OpError
-	if errors.As(err, &dial) && dial.Op == "dial" {
-		return true
-	}
-	return q.method == http.MethodGet && !errors.As(err, new(*Untrusted))
+	return errors.As(err, &dial) && dial.Op == "dial" || errors.As(err, new(*Untrusted))
 }
 
 // rewind makes a request ready to be sent again.

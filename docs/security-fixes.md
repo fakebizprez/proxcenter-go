@@ -95,6 +95,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | An ordinary administrator can prolong a grant with network identity permissions, which only a super admin may give. | Closed in `backend/rbac`. |
 | The target of a scope is stored in any form, so a grant on a connection can hide a node, and lists show more than the giver may give. | Closed in `backend/rbac` and `backend/authz`: each kind of scope has one form, and a stored one of another form gives nothing. |
 | A sign-in with the old password that is still running undoes a reset of the password. | Closed in `backend/signin`: the sign-in fails. |
+| When the provider's single sign-on or directory takes over a local account, its password goes, but whoever signed in with it stays signed in. | Closed in `backend/signin`: their sessions end, with their access to clusters. |
 | Requiring a group for sign-in through the directory lets everybody in when the list of groups is empty. | Closed in `backend/signin`: the setting needs a group, and without one nobody gets in. |
 | Disabling or deleting a tenant ends the sessions of its users and leaves their kubectl access in place. | Closed in `backend/tenant`. |
 | A new proxy address for single sign-on, or a new address for the AI assistant, keeps the stored password or key, which is then sent there. | Closed in `backend/signin` and `backend/settings`. |
@@ -144,6 +145,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | A Backup Server binding with an empty namespace gave a tenant the whole datastore. A second binding broke the first, and removing one revoked a token both used. | Closed in `backend/vdcadmin`. |
 | A storage policy was taken off a cluster although its storage could not be read. | Closed in `backend/storagepolicy`. |
 | Restoring a configuration without a super admin opened first-run setup. | Closed in `backend/configbackup`: such a file is refused. |
+| A restored configuration gave the built-in roles the permissions of the file until the next start, also one that was taken off them since. | Closed in `backend/configbackup`: they get those of the running version in the same transaction. |
 | The task center shows every migration to anyone with a grant on one object. | Closed in `backend/tasks`. |
 | Alert rules store the id of any connection. | Closed in `backend/alerts`. |
 | A stored model key can be sent to another address, also through a redirect. | Closed in `backend/settings` and `backend/modelhost`. |
@@ -172,6 +174,93 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | The list of custom resources did not check the namespace in its address. | Closed in `backend/k8sviews`. |
 | The addresses of Git repositories could show a password. | Closed in `backend/k8sviews`. |
 | The test of a login to a guest sent the password or used the key before the user had seen the host key. | Closed in `backend/filerestore`: with `onlyHostKey` a test shows the key and signs in nowhere. The app asks for that first. |
+| A tenant that made, changed or deleted a network applied everything that waited on the whole cluster: the half-done work of an administrator, and the unloaded cards of every node. | Closed in `backend/netguard`: ProxCenter looks first, and changes nothing while something of somebody else waits. |
+| Whoever applied the network of a cluster did not see what else that would take. | Closed in `backend/sdn`: it answers with the list, and applies once the digest of that list comes back. |
+| When its apply failed, a network over several virtual datacenters went live later without its firewall, which keeps tenants apart. | Closed in `backend/netguard`: the database remembers which networks need it, and it is turned on right after the apply that takes them, or a minute after somebody applied in Proxmox. |
+| The sync of a zone finished its deletion when it waited to be deleted, and the sync of an EVPN zone applied a change that parted it from the database. | Closed in `backend/vdcadmin` and `backend/vdcnet`. |
+| A client that sent the beginning of a form and stopped kept its connection for good, without an account. Enough of them, and nobody got in. | Closed in `backend/edge/body.go`: a body has 30 seconds of waiting, and each KiB that arrives buys one more. This holds for every route, and an upload that is faster than that goes on as long as it takes. |
+| Anybody could give their account a name so long that its session fits into no browser, and never sign in again. | Closed in `backend/users` and `backend/signin`: a name has 200 characters at most, as in an invitation, and the session keeps no more of one that an identity provider sends. |
+
+## Invitations and passwords
+
+These routes are our own, so no recording shows a difference. `docs/invites.md` has the design.
+
+| Danger | What stands in its way |
+|---|---|
+| Whoever has `admin.users` in a tenant can make an account for any address with a password they know, and would get into the next tenant of that person too. | `backend/signin/own.go` knows which passwords people set themselves. An account with another one joins no tenant with a link until its owner sets a new password, with the link of a letter if there is a mail server. Joining also ends every other session of the account, and an identity provider or a directory that takes an account over with its password ends all of them, so nobody comes along who signed in with a password that is gone. Adding a member as the provider does not ask, as before. |
+| A link gives more than its sender may give, or goes on doing so after they lost the right. | The sender is checked when the link is made, and again with the rights of that moment when somebody uses it. A role that changed since makes the link useless. No link gives a protected role. |
+| An administrator of a tenant sends a text or a link of their own from the provider's mail server. | The letter has nothing the inviter could write. It names their address only when it is a plain one, because an account can be made with nearly any text for an address. |
+| Anybody with one working link fills the audit log of the provider, or guesses at the present password with it. | A form with mistakes leaves no row, and refusals about one link have a limit. Only 5 passwords in 10 minutes are compared with the present one. |
+| An administrator finds out who has an account elsewhere. | The answer to an invitation is the same for every address. A reason about an account is only in the log of the provider. |
+| Whoever runs a mail server gets an account that reaches many tenants. | Super admins, provider admins, the service desk, and whoever may change something at the provider get no link for a new password. The second factor stays for everybody else. |
+| Any site opens a link of its own in the browser of somebody whose invitation is on the screen. The button there would join the other tenant, or change the password of another account. | The form names the link that its page showed (`backend/portal/link.go`), and nothing is sent for another one. The page for a new password says for which address it is. |
+| Changing the own password with `PATCH users/{id}` does not ask for the old one. | That route is recorded and stays. `POST auth/password` asks for it, and only that one makes the password the person's own. |
+
+## Guest walls
+
+The original let every guest of a virtual datacenter send with any address of its network: that of a neighbor, of a load balancer or of the gateway. `docs/guest-walls.md` closes that for new guests, and for others as soon as somebody puts a wall up. These gaps were found while it was built, and none of them shipped:
+
+| Gap | Closed |
+|---|---|
+| An address that could not be taken out of the list of a guest was given out at the second try, although the guest could still use it. | In `backend/walls`: the row says what may still be in Proxmox. |
+| A tenant could avoid the wall by making a guest first and putting its card on the network afterwards, or by moving it there from another virtual datacenter. | In `backend/walls`, `backend/provision` and `backend/moves`: such a guest is held like a new one. |
+| A tenant could get rid of the wall by replacing the identifier of a machine or the cards of a container. | In `backend/provision` and `backend/walls`. |
+| A tenant could get rid of the wall by restoring a backup from before over the guest. When its firewall was off and had a rule, both switches of the wall went off for good. | In `backend/walls`: they stay, and the guest waits for a person when something would wake up. In `backend/provision`: it does not start before its wall is there. |
+| Whoever ran one guest could take the shared address of another guest, also of one that they may not see. | In `backend/walls`: the caller must be allowed to change the walls of all guests that have it. |
+| An address of a balancer that could not be taken from another guest was given to its machine later, although the caller was told that it failed. | In `backend/walls`: nothing is left of such an attempt, and the job takes an address from others before it gives it to a card. |
+| Zones and the firewall pages could switch off what a wall needs. | In `backend/zones` and `backend/firewall`. |
+| A copy or a restored backup of a machine whose outbound traffic was blocked would have been open. | In `backend/walls`: it is read from the firewall that came with it. |
+| The audit log had only the id of a network, backup job or service account, so nobody could tell later what was deleted. | Closed in `backend/audit` with `Called` and `Made`: the route gives the name that it has read itself, never one from the request. |
+| The page of a machine called its outbound traffic blocked, and a card held, although somebody had taken that away in Proxmox. | In `backend/walls` and `backend/portal`: each protection and each card says for itself whether it is in effect. |
+| The untouched form for a new rule opened the whole machine. A rule for the private network opened its port on the public address when it was moved up. | In `backend/portal/firewall.go`: both ask first, and name who reaches what. |
+| A form for a new rule that was sent twice made two. Whoever deleted one of them believed that the port was closed. | In `backend/firewall/tenant.go`: a rule that says what another one says is refused, also when both come at once. |
+| A tenant could fill the file with the rules of a guest, which all nodes share, without end. | In `backend/firewall/tenant.go`: at most 200 rules. |
+| A tenant who may write rules could have written one that passes for ours, or have hit one of ours because the list had changed. | In `backend/firewall/tenant.go`: marks are refused, and every change is bound to the list that its caller saw. |
+
+This one stays, and the provider has to know it: a rule without a mark of ours counts as one of the tenant, also when the provider wrote it by hand. `docs/install.md` says before the update where such a rule belongs.
+
+## Public addresses
+
+The original has none. These are the ways in which one tenant could get at the address of another one, or shed what protects its guest. `docs/public-addresses.md` closes them, for a tenant and for the provider:
+
+| Way | Closed |
+|---|---|
+| A clone, a backup or a snapshot brings the public card of a guest along, with its address and its rules. The address may belong to somebody else by now. | In `backend/provision`: the card is taken out before the guest starts, and a start is left out when that fails. In `backend/guests`: such a rollback is refused. |
+| A guest moves to another cluster by a recovery, or comes back from there, with the card of an address that belongs to somebody else by now. | In `backend/recovery`: the card, its rules and its list go before the copy can start, and its cards are looked at again right before that. |
+| Somebody puts a card on the public network in Proxmox. | A guest of a virtual datacenter does not start with it (`backend/guests`). With a wall it can send nothing there (`backend/walls`). The hourly look tells the provider. |
+| Who may change the cards or the firewall of a guest changes the public card, or deletes the rule that closes it. | Both are refused in `backend/provision` and `backend/firewall`, also in a draft and for the provider. |
+| A backup that is restored over its own guest brings back ports that were closed since. | In `backend/provision`: the guest does not start before its rules are those of today. |
+| A guest is in no list for a moment, or its number belongs to a new guest, and its address goes to somebody else while it still has it. | `backend/publicips/proof.go` frees an address only when it is proven that the card is gone. |
+| The address is taken off between the check of a rollback or a restore and the end of its task, and the card comes back for an address that somebody else gets. | The card is claimed for that time (`backend/publicips/held/claim.go`), and the guest is read again afterwards. |
+| Who gets the number of a deleted guest reads the address of the tenant before, or is held back by it. | The kind and the identity count beside the number, and an address is named only to its own tenant (`backend/publicips/held/cards.go`). |
+| A balancer puts an address on a machine that it has given back, or on a guest that got the number of its machine. | Both are refused right before the first change (`backend/publicips/owner.go` and `engine.go`). |
+| Somebody forgets to name who may come in, and the whole internet reaches SSH or a database. | In `backend/portal/publicips_steps.go`: the page asks first and names what is reached. Through the API nobody asks. |
+| Why an address could not be put on a guest was told with the request to Proxmox in it. | In `backend/publicips/engine.go`: only what Proxmox said, without the names of hosts, and the portal shows a number instead. |
+| Two providers have the same pool open. Who saves last undoes a reservation of the other one, and a tenant gets the address of a router. | A change names the state it was made from, and anything else is refused with `CHANGED` (`backend/publicips/pools.go`). |
+| The provider settles an address by mistake while a guest that nobody can reach still has it. | It types the address, and is refused while the guest surely has the card. A guest that comes back can send nothing there (`walls.Abandon`). |
+| An error about an address or a wall names a node, or has the address of a cluster. | A tenant reads only that the cluster does not answer. The words go into the log of the server. |
+| The provider changes an address or a DNS zone of a tenant, and nothing tells the tenant who it was. | The log of the tenant has a row too, without the IP address and browser of the provider. |
+| A new route gives something of another tenant away. | `TestBorders` in `backend/server` asks each new route as everybody who may not, and fails when one below a virtual datacenter is not in its list. |
+
+## Load balancers
+
+The original has none. A balancer stands in the network of a tenant and on the internet, on a machine of the provider. `docs/load-balancers.md` closes these ways:
+
+| Way | Closed |
+|---|---|
+| A tenant reaches the network of the provider, or that of another tenant, through a target. | A target is a guest of the same virtual datacenter or an address of that one network, checked when it is saved and each time the file is built. The firewall of the machine is the second wall. |
+| Somebody who does not see a guest opens it to more people, by changing the port of a listener that has it as a target already. | `wished` in `backend/balancers/routes.go`: without `vm.view` on it, its listener can only stay as it is, lose the target or be closed. |
+| A name, a path or a host adds a line to the file of HAProxy. | `backend/balancers/words.go`: a line is a constant with places for typed words. |
+| A tenant serves TLS with the certificate of another one, or reads a key. | Certificates are looked up with the virtual datacenter. No answer, log, command or audit row has a key. |
+| The machines show in a list, a console or an error of a tenant. | They are in a pool of the provider. `TestNothingShows` asks every route that reads. |
+| Another machine has the number of one of ours by now, and gets a command or is deleted. | Its name, mark and identifier are compared before each command, and once more before it is deleted. |
+| An address goes to somebody else while a machine still has it. | The machine loses its cards before it goes, and the addresses go back only when every machine is gone. |
+| An old file of the configuration, or a copy of the server, changes the machines that serve. | Everything rests after an import until the provider has compared the rows with the machines. |
+| A copy of the whole database that comes back, or is started beside the first one, changes guests to what it says. | The server notices a copy that was played back and rests as after an import. For a copy of the files there is `PROXCENTER_AT_REST`, see `docs/standby.md`. |
+| After an import from before a guest got its public address, the job took that address from it, although the walls rest. | It clears up only behind a card that may send nothing any more, and never while the wall rests. |
+| A change that forgets the listeners closes all ports, or a listener without networks is open to everybody. | What is left out of a change stays, and a listener without networks is refused. |
+| The number and node of a machine come into the log of a tenant, through its network. | What the job of the walls did is in the log of whoever has the guest in a pool. |
+| Somebody who may only look lets the machines run any number of commands. | Of many who ask how the targets are, one asks the machines, every ten seconds at most. |
 
 ## Phase 3
 
@@ -189,3 +278,24 @@ These routes are replaced by our own designs. The new designs must not repeat th
 - DRS recommendations, migrations and snapshots without a connection are shown to every tenant (`app/api/v1/orchestrator/drs/recommendations/route.ts:24`).
 - Report ownership is checked only inside the orchestrator, so our version must check it (`app/api/v1/orchestrator/reports/[id]/route.ts:10`).
 - Kubernetes provisioning status and logs left the tenant check to the orchestrator. Closed in `backend/k8sruns`: a run is looked up by its tenant, and then its own rights are checked.
+
+## The portal for tenants
+
+Its pages are our own, so no recording shows a difference. It has no rights of its own: each page asks the routes with the cookie of its visitor. `docs/portal.md` has the design.
+
+| Danger | What stands in its way |
+|---|---|
+| Another site sends a form of the portal, or shows a page of it in a frame. | The server refuses writes from other sites, as for every route. Cookies are `SameSite=Lax`, and `frame-ancestors` is `'none'`. |
+| The name, the notes or a tag of a machine bring a script into a page. | templ escapes all text, and a test finds every way around that. The policy of a page allows no script and no style inside of it, and none from another site. |
+| A form acts in another tenant or virtual datacenter than its page said, because another tab has opened that one. | Each form names both. With another tenant nothing is sent. The virtual datacenter of the form is opened again, and a page that only reads itself again opens none for the other tabs. |
+| A number belongs to another machine since the form was made. | Every form that destroys something, switches off at once or makes a disk larger has the identifier of the machine. A snapshot or a backup is named with its moment, and a disk with its volume. |
+| After a lost answer, somebody presses again and gets a second machine, or replaces one twice and loses what was written since. | Forms that make something have a key, see `docs/safe-retries.md`. For a replacement there is no button to do it again: that starts at the backup, and takes the name. |
+| Somebody takes a machine off a network, reads that it is done, and it is still connected. | A page says what has come of a change: done, still going on, or waiting for the next start. Until then the card stays in its table. |
+| A page has a password or a secret that the browser keeps. | No page and no cookie has what was typed as a secret. A form that can be sent once more is sealed, for one person and 30 minutes. Recovery codes come once, and no page may be stored. |
+| An address leads from the sign-in to another site. | Only addresses below `/portal` count. |
+| A prepared link signs somebody in as somebody else, in the tenant of a customer who runs an identity provider. What they type then belongs to that customer. | Only a page of the portal starts a sign-in there, and never while somebody is signed in. Every other link shows a page that asks first. |
+| A link chooses for a year where this browser signs in, and the portal then leads to the server of a customer by itself. | The browser remembers a tenant only after a sign-in through its provider has worked, and the page can forget it. |
+| Somebody uses a tab that another person left open at the same computer. | Each form names the person it was made for, and does nothing for anybody else. |
+| Errors name hosts of the provider. | They go into the log with a number, and the page has the number. |
+| Somebody else opens the screen of a machine with the address in a page. | It works once, for half a minute, and only in the session that asked for it. |
+| The lock after wrong passwords and the audit log see the server itself instead of the visitor. | The address of the visitor goes along with each request inside the program. |

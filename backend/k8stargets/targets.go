@@ -26,6 +26,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
@@ -58,7 +59,8 @@ type Target struct {
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
 
-	sealed string
+	sealed   string
+	provided bool // by the provider, see OfProvider
 }
 
 const columns = `id, name, endpoint, bucket, region, folder, insecure, skip_tls_verify, access_key, secret_key_enc, created_at, updated_at`
@@ -96,10 +98,24 @@ func Named(ctx context.Context, db k8s.Querier, id string) (*Target, error) {
 }
 
 // Find returns a target of the caller's tenant with its secret.
-func Find(c *api.Call, db k8s.Querier, id string) (*Target, error) { return find(c, db, id, "") }
+func Find(c *api.Call, db k8s.Querier, id string) (*Target, error) {
+	return find(c, db, c.Caller.Tenant, id, "")
+}
 
-func find(c *api.Call, db k8s.Querier, id, lock string) (*Target, error) {
-	rows, err := db.Query(c.Context(), `SELECT `+columns+` FROM backup_targets WHERE id = $1 AND tenant_id = $2`+lock, id, c.Caller.Tenant)
+// OfProvider returns a target of the provider with its secret, for work that a tenant
+// has asked for and that goes on in the bucket of the provider. The id must come from
+// a row of the server and never from the request. The tenant must see neither the
+// target nor the codes of Check.
+func OfProvider(c *api.Call, db k8s.Querier, id string) (*Target, error) {
+	t, err := find(c, db, authz.DefaultTenant, id, "")
+	if err == nil {
+		t.provided = true
+	}
+	return t, err
+}
+
+func find(c *api.Call, db k8s.Querier, tenant, id, lock string) (*Target, error) {
+	rows, err := db.Query(c.Context(), `SELECT `+columns+` FROM backup_targets WHERE id = $1 AND tenant_id = $2`+lock, id, tenant)
 	if err != nil {
 		return nil, err
 	}
@@ -164,16 +180,43 @@ func (t *Target) keep(stored *Target) error {
 }
 
 // using returns the clusters that write to a target of the caller's tenant, those
-// with etcd snapshots first.
+// with etcd snapshots first, and last those that serve databases.
 func using(c *api.Call, id string) ([]string, error) {
-	rows, err := c.DB.Query(c.Context(), `SELECT k.name FROM (
+	return clusters(c.Context(), c.DB, `UNION ALL SELECT 2, cluster_id FROM database_platforms p JOIN backup_targets t ON t.id = p.target_id WHERE p.target_id = $1 AND t.tenant_id = $2`, id, c.Caller.Tenant)
+}
+
+func clusters(ctx context.Context, db k8s.Querier, more, id, tenant string) ([]string, error) {
+	rows, err := db.Query(ctx, `SELECT k.name FROM (
 			SELECT 0 AS place, cluster_id FROM k8s_etcd_settings WHERE target_id = $1 AND tenant_id = $2
-			UNION ALL SELECT 1, cluster_id FROM k8s_velero_settings WHERE target_id = $1 AND tenant_id = $2
-		) u JOIN kubernetes_clusters k ON k.id = u.cluster_id GROUP BY k.name ORDER BY min(u.place), k.name`, id, c.Caller.Tenant)
+			UNION ALL SELECT 1, cluster_id FROM k8s_velero_settings WHERE target_id = $1 AND tenant_id = $2 `+more+`
+		) u JOIN kubernetes_clusters k ON k.id = u.cluster_id GROUP BY k.name ORDER BY min(u.place), k.name`, id, tenant)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// Clusters returns the clusters whose Velero or etcd write to a target of the
+// provider.
+func (t *Target) Clusters(ctx context.Context, db k8s.Querier) ([]string, error) {
+	return clusters(ctx, db, "", t.ID, authz.DefaultTenant)
+}
+
+// servesDatabases reports whether the backups of databases are in a target.
+func servesDatabases(ctx context.Context, db k8s.Querier, id string) (is bool, err error) {
+	return is, db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM database_platforms WHERE target_id = $1)`, id).Scan(&is)
+}
+
+var errDatabases = &api.Refusal{Status: http.StatusConflict, Body: map[string]any{"error": "used_by_databases"}}
+
+// NotOfDatabases refuses a target where databases write, for a cluster that wants to
+// write there too.
+func NotOfDatabases(c *api.Call, id string) error {
+	taken, err := servesDatabases(c.Context(), c.DB, id)
+	if err == nil && taken {
+		return errDatabases
+	}
+	return err
 }
 
 func list(c *api.Call) error {
@@ -245,12 +288,22 @@ func update(c *api.Call) error {
 		return err
 	}
 	err = c.Tx(func(tx pgx.Tx) error {
-		stored, err := find(c, tx, id, " FOR UPDATE")
+		stored, err := find(c, tx, c.Caller.Tenant, id, " FOR UPDATE")
 		if err != nil {
 			return err
 		}
 		if err := t.keep(stored); err != nil {
 			return err
+		}
+		// Databases would look for their backups in the new place.
+		if t.Endpoint != stored.Endpoint || t.Bucket != stored.Bucket || t.Region != stored.Region || t.Folder != stored.Folder || t.Insecure != stored.Insecure || t.SkipVerify != stored.SkipVerify {
+			taken, err := servesDatabases(c.Context(), tx, id)
+			if err != nil {
+				return err
+			}
+			if taken {
+				return errDatabases
+			}
 		}
 		if t.sealed == "" {
 			if t.sealed, err = c.Keys.Encrypt(t.Secret); err != nil {

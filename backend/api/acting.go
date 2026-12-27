@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -18,13 +20,23 @@ import (
 
 // paper takes an answer that stays in the server.
 type paper struct {
-	head http.Header
-	body bytes.Buffer
+	head   http.Header
+	status int
+	body   bytes.Buffer
 }
 
-func (p *paper) Header() http.Header         { return p.head }
-func (p *paper) Write(b []byte) (int, error) { return p.body.Write(b) }
-func (p *paper) WriteHeader(int)             {}
+func (p *paper) Header() http.Header { return p.head }
+
+func (p *paper) WriteHeader(status int) {
+	if p.status == 0 && status >= http.StatusOK {
+		p.status = status
+	}
+}
+
+func (p *paper) Write(b []byte) (int, error) {
+	p.WriteHeader(http.StatusOK)
+	return p.body.Write(b)
+}
 
 // Read answers a GET of another route as its caller gets it, and puts the
 // answer into out. The route makes its checks as always. Only a user can read this way, and no API
@@ -55,6 +67,14 @@ func (c *Call) Read(address string, out any) error {
 	}
 	return nil
 }
+
+// ReadRoutes returns the paths that a signed-in user can read, for a test that looks for
+// something in all of them.
+func (k *Kit) ReadRoutes() []string { return slices.Sorted(maps.Keys(k.reads)) }
+
+// Routes returns every route, such as "GET /api/v1/things", for a test that asks whether it
+// knows them all.
+func (k *Kit) Routes() []string { return slices.Sorted(slices.Values(k.routes)) }
 
 // IsRefusal reports whether an error says that the caller may not do
 // something, or that it is not there.

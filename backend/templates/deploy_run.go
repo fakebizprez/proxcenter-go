@@ -16,20 +16,24 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/provision"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/tenant"
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
 // longest is how long a deployment may take: a download and an import wait ten
 // minutes each for their task.
-const longest = time.Hour
+const longest = tenant.LongestDeployment
 
 // runLater makes the guest after the request was answered.
 func (j *job) runLater() {
 	j.R = audit.Later(j.R)
+	j.made = new(false)
 	go func() {
 		ctx, cancel := context.WithTimeout(j.Context(), longest)
 		defer cancel()
@@ -51,7 +55,10 @@ func (j *job) fail(err error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(j.Context()), 30*time.Second)
 	defer cancel()
 	text := proxmox.HideHosts(err.Error(), j.conn.HideHosts)
-	if _, err := j.DB.Exec(ctx, `UPDATE deployments SET status = 'failed', error = $2, completed_at = $3, updated_at = $3 WHERE id = $1`, j.id, text, now()); err != nil {
+	if j.keyed() && j.made != nil {
+		j.config[guestMade] = *j.made
+	}
+	if _, err := j.DB.Exec(ctx, `UPDATE deployments SET status = 'failed', error = $2, config = $3, completed_at = $4, updated_at = $4 WHERE id = $1`, j.id, text, j.config, now()); err != nil {
 		j.Log.Error("cannot store the end of a deployment", "deployment", j.id, "error", err)
 	}
 }
@@ -161,6 +168,9 @@ func (j *job) run() error {
 			return err
 		}
 	}
+	if err := j.protect(); err != nil {
+		return err
+	}
 	if o.Start {
 		if err := j.at("starting"); err != nil {
 			return err
@@ -213,6 +223,9 @@ func (j *job) runISO() error {
 		{"ide2", volume + ",media=cdrom"}, {"boot", "order=ide2;" + disk}, {"vga", "std"}, {"machine", "q35"},
 	}))
 	if err != nil {
+		return err
+	}
+	if err := j.protect(); err != nil {
 		return err
 	}
 	return j.complete(map[string]any{"mode": "iso", "bios": cmp.Or(hw.BIOS, "seabios"), "tpm": hw.TPM})
@@ -269,18 +282,31 @@ func (j *job) send(method, path string, form proxmox.Form) (json.RawMessage, err
 
 // create makes the guest and waits until it is there. Its address goes back only
 // when there is certainly no guest.
-func (j *job) create(form proxmox.Form) error {
+func (j *job) create(form proxmox.Form) (err error) {
+	config := map[string]any{}
+	for _, f := range form {
+		config[f[0]] = f[1]
+	}
+	if j.wall, err = walls.Expect(j.Context(), j.Kit, walls.Guest{Conn: j.conn, Kind: "qemu", Node: j.Node, VMID: j.VMID}, config, nil); err != nil {
+		j.giveBack()
+		return err
+	}
+	j.made = nil // from here on nobody knows, until Proxmox has said it
 	raw, err := j.Proxmox.PVE(j.Context(), j.conn, proxmox.Request{Method: http.MethodPost, Path: j.onNode("/qemu"), Body: form})
 	if err != nil {
 		if proxmox.MaybeDone(err) {
 			j.address = nil
 			j.hold.Settle(j.Kit, j.conn, j.Node, "", err)
+		} else {
+			j.made = new(false)
 		}
 		j.giveBack()
+		j.wall.Failed(j.Context(), err)
 		return err
 	}
 	task := taskIn(raw)
 	if task == "" {
+		j.made = new(true)
 		return nil
 	}
 	if err = j.waits(task); err == nil {
@@ -289,15 +315,26 @@ func (j *job) create(form proxmox.Form) error {
 	var ended *proxmox.TaskError
 	switch {
 	case err == nil:
+		j.made = new(true)
 	case errors.As(err, &ended):
 		// With warnings the guest is there, and has the address.
-		if !strings.HasPrefix(ended.Exit, "WARNINGS") {
+		j.made = new(strings.HasPrefix(ended.Exit, "WARNINGS"))
+		if !*j.made {
 			j.giveBack()
+			j.wall.Failed(j.Context(), err)
 		}
 	default: // it goes on
 		j.hold.Settle(j.Kit, j.conn, j.Node, task, nil)
 	}
 	return err
+}
+
+// protect gives the guest its wall before it starts for the first time.
+func (j *job) protect() error {
+	if err := j.wall.Protect(j.Context()); err != nil {
+		return fmt.Errorf("The VM was made, but not started, because it could not be held to its own addresses: %s", firewall.Said(err))
+	}
+	return nil
 }
 
 func (j *job) giveBack() {
@@ -314,7 +351,7 @@ func (j *job) reserve(subnet *ipam.Subnet, mac, want string) (string, error) {
 	if host == "" {
 		host = "vm-" + strconv.Itoa(j.VMID)
 	}
-	ip, created, err := ipam.Pool{DB: j.DB, Proxmox: j.Proxmox, Conn: j.conn}.Reserve(j.Context(), subnet, ipam.Card{MAC: mac, VMID: &j.VMID, Host: &host, Want: want})
+	ip, created, err := walls.Pool(j.Kit, j.conn).Reserve(j.Context(), subnet, ipam.Card{MAC: mac, VMID: &j.VMID, Host: &host, Want: want})
 	if created {
 		j.address = &lease{subnet.ID, ip}
 	}

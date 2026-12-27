@@ -18,10 +18,11 @@ ProxCenter stored alert rules, but only its closed service applied them. This is
 - An alert ends by itself when its rule no longer holds, is switched off or is deleted.
 - An alert that ended opens again when the rule holds again. For five minutes it stays closed, so that a number close to the limit does not send many messages.
 - An acknowledged alert stays acknowledged until it ends.
+- Other parts of the server open alerts of their own at the same check, and end them. One says that somebody else is changing the network of a cluster, so that changes of tenants are paused (`docs/network-guard.md`). Others are about the databases of tenants, and their tenants get those too (`docs/databases.md`). Such a part can also say that it cannot tell at the moment, such as right after a restart. Then nothing opens, and an open alert stays as it is.
 
 ## Messages
 
-- The provider can have alerts sent by e-mail and to web addresses. Only a super admin of the provider sets this up.
+- The provider can have alerts sent by e-mail and to web addresses. Only a super admin of the provider sets this up. Invitations and letters for a new password go over the same mail server, also when alerts are not mailed (see `docs/invites.md`).
 - A message goes out when an alert opens, and if wanted when it ends. Everything of one check goes into one message. A silenced alert sends nothing.
 - A message that fails is tried again at the next check, for an hour. After that it is dropped, and the log says so.
 - Passwords are stored encrypted and never shown again.

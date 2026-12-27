@@ -1,0 +1,68 @@
+package ui
+
+import (
+	"context"
+	"io"
+)
+
+// Graph has a bar for each day, such as costs or a load. It only shows how
+// something goes: the figures that matter have to stand beside it as words.
+type Graph struct {
+	Label string // what it shows, read out in its place: "Costs for each day of December"
+	Days  []Day
+	Top   float64 // the value at the upper edge, the highest day when 0
+}
+
+// Day is one bar.
+type Day struct {
+	Value    float64
+	Says     string // for the mouse, such as "3 December: €4.52"
+	Expected bool   // it has not come yet
+	Unknown  bool   // nobody could read it. It has no bar, which is not the same as a low one.
+}
+
+// Render implements templ.Component.
+func (g Graph) Render(ctx context.Context, w io.Writer) error { return g.html().Render(ctx, w) }
+
+func (g Graph) top() float64 {
+	top := g.Top
+	if top <= 0 {
+		for _, day := range g.Days {
+			top = max(top, day.Value)
+		}
+	}
+	return top
+}
+
+// height is how much of the graph a day takes, in percent. A day with nothing has
+// a thin line, so that it differs from one that nobody could read.
+func (g Graph) height(day Day) float64 {
+	if top := g.top(); top > 0 {
+		return min(max(100*day.Value/top, 1), 100)
+	}
+	return 1
+}
+
+func (d Day) class() string {
+	if d.Expected {
+		return "late"
+	}
+	return "bar"
+}
+
+templ (g Graph) html() {
+	{{ step := 100 / float64(max(len(g.Days), 1)) }}
+	<svg class="graph" role="img" aria-label={ g.Label }>
+		<line x1="0" x2="100%" y1="100%" y2="100%"></line>
+		for i, day := range g.Days {
+			if !day.Unknown {
+				{{ height := g.height(day) }}
+				<rect class={ day.class() } x={ percent(step * (float64(i) + .125)) } y={ percent(100 - height) } width={ percent(step * .75) } height={ percent(height) }>
+					if day.Says != "" {
+						<title>{ day.Says }</title>
+					}
+				</rect>
+			}
+		}
+	</svg>
+}

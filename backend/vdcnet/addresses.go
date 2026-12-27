@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/ipam"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
@@ -80,6 +81,7 @@ func addresses(c *api.Call) error {
 	if err != nil {
 		c.Log.Warn("cannot read the guests of a cluster", "connection", p.connection, "error", err)
 	}
+	unread := err != nil
 	attach(list, guests, p.connection)
 	s := n.Subnet
 	return c.JSON(http.StatusOK, data{struct {
@@ -90,7 +92,10 @@ func addresses(c *api.Call) error {
 		Usable      int          `json:"usable"`
 		Used        int          `json:"used"`
 		Allocations []allocation `json:"allocations"`
-	}{p.connection, *n.pool, s.CIDR, s.Gateway, usable(s.CIDR, s.Gateway), len(list), list}})
+		// Unread says that the cluster did not tell its guests, so that nobody takes the
+		// addresses for left over.
+		Unread bool `json:"guestsUnread,omitempty"`
+	}{p.connection, *n.pool, s.CIDR, s.Gateway, usable(s.CIDR, s.Gateway), len(list), list, unread}})
 }
 
 // attach shows the guests that have the addresses. A number alone is not
@@ -155,12 +160,21 @@ func nextFree(c *api.Call) error {
 	for _, a := range list {
 		taken[a.number] = true
 	}
+	kept, err := ipam.Kept(c.Context(), c.DB, *n.pool, p.connection, nil)
+	if err != nil {
+		return err
+	}
+	for ip := range kept {
+		taken[int(ip)] = true
+	}
 	if err := w.configured(p, n.PVEName, taken); err != nil {
 		c.Log.Warn("cannot read the addresses guests were given in Proxmox", "vdc", p.vdc, "error", err)
 		return errNoAddress
 	}
-	if gateway, ok := ipNumber(n.Subnet.Gateway); ok {
-		taken[gateway] = true
+	for _, other := range append([]string{n.Subnet.Gateway}, n.Subnet.NameServers...) {
+		if ip, ok := ipNumber(other); ok {
+			taken[ip] = true
+		}
 	}
 	for ip := s.first; ip <= s.last; ip++ {
 		if !taken[ip] {

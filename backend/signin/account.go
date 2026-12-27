@@ -79,13 +79,9 @@ func listSessions(c *api.Call) error {
 // endOtherSessions signs the user out everywhere but here.
 func endOtherSessions(c *api.Call) error {
 	var ended int64
-	err := c.Tx(func(tx pgx.Tx) error {
-		tag, err := tx.Exec(c.Context(), `UPDATE sessions SET revoked_at = $3 WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL`, c.Caller.UserID, c.Caller.SessionID, now())
-		if err != nil {
-			return err
-		}
-		ended = tag.RowsAffected()
-		return closeClusters(c.Context(), tx, c.Caller.UserID, "sessions revoked")
+	err := c.Tx(func(tx pgx.Tx) (err error) {
+		ended, err = EndSessions(c.Context(), tx, c.Caller.UserID, c.Caller.SessionID, "sessions revoked")
+		return err
 	})
 	if err != nil {
 		return err

@@ -73,6 +73,12 @@ type cluster struct {
 	drop bool
 	exit string // of the creation, which runs on without one
 	pool string
+	// taken is a number that somebody else's guest has. asked counts how often a
+	// number was asked about.
+	taken string
+	asked int
+	// onAsk is called when somebody asks about a number.
+	onAsk func()
 }
 
 func newCluster(t *testing.T, pool string) *cluster {
@@ -87,6 +93,20 @@ func newCluster(t *testing.T, pool string) *cluster {
 			"/nodes/a/qemu/100/status/start": `null`,
 		}[strings.TrimPrefix(r.URL.Path, "/api2/json")]
 		switch {
+		case strings.HasSuffix(r.URL.Path, "/cluster/nextid"):
+			s.mu.Lock()
+			s.asked++
+			onAsk := s.onAsk
+			s.mu.Unlock()
+			if onAsk != nil {
+				onAsk()
+			}
+			if vmid := r.URL.Query().Get("vmid"); vmid != s.taken {
+				answer = `"` + vmid + `"`
+				break
+			}
+			http.Error(w, `{"message":"Parameter verification failed.","errors":{"vmid":"VM `+s.taken+` already exists"}}`, http.StatusBadRequest)
+			return
 		case strings.Contains(r.URL.Path, "/tasks/"):
 			if answer = `{"status":"running"}`; s.exit != "" {
 				answer = `{"status":"stopped","exitstatus":"` + s.exit + `"}`

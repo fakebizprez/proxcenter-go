@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
@@ -98,6 +99,26 @@ func TestWrap(t *testing.T) {
 		if page, err := l.List(t.Context(), Filter{Tenant: "own-row"}); err != nil || len(page.Data) != 0 {
 			t.Errorf("%+v, %v", page.Data, err)
 		}
+	})
+
+	t.Run("a name that the route has read", func(t *testing.T) {
+		named := Route{Category: "vms", ResourceParam: "vmid", ResourceNameBodyField: "name"}
+		row := func(h http.HandlerFunc) Row {
+			l.Wrap(named, h).ServeHTTP(httptest.NewRecorder(), post(`{"name":"what somebody wrote"}`))
+			return one(t, l, "default")
+		}
+		fromServer := func(r Row) bool { return strings.Contains(str(r.Details), `"nameFromServer":true`) }
+		if got := row(func(_ http.ResponseWriter, r *http.Request) { Called(r.Context(), "web-01") }); str(got.ResourceName) != "web-01" || !fromServer(got) {
+			t.Errorf("got %s, %s", str(got.ResourceName), str(got.Details))
+		}
+		if got := row(func(_ http.ResponseWriter, r *http.Request) { Called(r.Context(), "") }); str(got.ResourceName) != "what somebody wrote" || fromServer(got) {
+			t.Errorf("without a name the field of the body counts, got %s, %s", str(got.ResourceName), str(got.Details))
+		}
+		got := row(func(_ http.ResponseWriter, r *http.Request) { Made(r.Context(), "disk", "d7", "data") })
+		if str(got.ResourceType) != "disk" || str(got.ResourceID) != "d7" || str(got.ResourceName) != "data" {
+			t.Errorf("a row about something new is about %s %s %s", str(got.ResourceType), str(got.ResourceID), str(got.ResourceName))
+		}
+		Called(t.Context(), "outside of a request")
 	})
 
 	t.Run("an actor set before", func(t *testing.T) {
@@ -375,6 +396,36 @@ func TestRecord(t *testing.T) {
 	})
 }
 
+// TestViaMCP checks that every row of a change that an agent asked for says so,
+// also when the change goes on in a context of its own, and none after it.
+func TestViaMCP(t *testing.T) {
+	l, _ := setup(t)
+	details := func(ctx context.Context) string {
+		t.Helper()
+		if _, err := l.Record(ctx, Entry{Action: "start", Category: "vms", Details: map[string]any{"via": "forged", "tool": "forged", "node": "pve1"}}); err != nil {
+			t.Fatal(err)
+		}
+		return str(one(t, l, "default").Details)
+	}
+	const tagged, plain = `{"via":"mcp","node":"pve1","tool":"start_guest"}`, `{"via":"forged","node":"pve1","tool":"forged"}`
+	outer, over := WithMCP(t.Context(), "start_guest")
+	if got := details(outer); got != tagged {
+		t.Errorf("got %s, want %s", got, tagged)
+	}
+	inner, returned := WithMark(context.Background(), outer)
+	over()
+	if got := details(inner); got != tagged {
+		t.Errorf("the change that goes on: got %s, want %s", got, tagged)
+	}
+	if got := details(outer); got != plain {
+		t.Errorf("after it: got %s, want %s", got, plain)
+	}
+	returned()
+	if got := details(inner); got != plain {
+		t.Errorf("after the change: got %s, want %s", got, plain)
+	}
+}
+
 func TestClientIP(t *testing.T) {
 	for _, tt := range []struct {
 		peer, sent string
@@ -483,6 +534,34 @@ func TestListStaysInItsTenant(t *testing.T) {
 	}
 }
 
+// TestFind looks for rows as a person does: by what they see, however it is written.
+func TestFind(t *testing.T) {
+	l, _ := setup(t)
+	for _, e := range []Entry{
+		{Action: "delete", Category: "containers", ResourceID: "104"},
+		{Action: "delete", Category: "vms", ResourceID: "100", ResourceName: "Web-01"},
+		{Action: "create", Category: "sdn", ResourceID: "prodnet", Email: "Anna@x.io"},
+		{Action: "update", Category: "notes", ResourceID: "c1:qemu:pve7:512"},
+		{Action: "update", Category: "notes", ResourceID: "main/acme/vm/512/1765670400"},
+	} {
+		if _, err := l.Record(t.Context(), e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for f, want := range map[Filter]int{
+		{Category: "vms"}: 1, {Category: "vms,containers"}: 2, {Category: ","}: 0,
+		{Search: "web-0"}: 0, {Search: "Web-0"}: 1, {Search: "104"}: 0,
+		{Search: "web-0", Loose: true}: 1, {Search: "Delete", Loose: true}: 2, {Search: "ANNA", Loose: true, Category: "vms,sdn"}: 1,
+		{Search: "512"}: 0, {Search: "512", Loose: true}: 2, {Search: "51", Loose: true}: 0, {Search: "pve7:512", Loose: true}: 0, {Search: "vm/512", Loose: true}: 0,
+		{Search: "prodnet", Loose: true}: 1, {Search: "104", Loose: true}: 1, {Search: "prod", Loose: true}: 0, {Search: "nobody", Loose: true}: 0,
+	} {
+		f.Tenant = "default"
+		if page, err := l.List(t.Context(), f); err != nil || page.Meta.Total != want {
+			t.Errorf("%+v finds %d rows, want %d (%v)", f, page.Meta.Total, want, err)
+		}
+	}
+}
+
 // A row in a transaction uses the connection of the transaction. With a
 // second one, as many transactions as the pool has connections block each
 // other.
@@ -528,5 +607,53 @@ func TestAttachInsideWrap(t *testing.T) {
 	})).ServeHTTP(httptest.NewRecorder(), post(`{}`))
 	if row := one(t, l, "default"); row.Action != "login" || str(row.UserID) != "u1" {
 		t.Errorf("got %+v", row)
+	}
+}
+
+// A change is in the log of the tenant it belongs to. When somebody else made it, their log
+// has it too, and the tenant learns who it was, but not from where.
+func TestRecordFor(t *testing.T) {
+	l, db := setup(t)
+	entry := Entry{Action: "take", Category: "sdn", ResourceID: "a", Details: map[string]any{"pool": "Main", "cluster": "away"}}
+	r := httptest.NewRequest("POST", "/", nil)
+	r.Header.Set("User-Agent", "secret browser")
+	provider := Attach(r)
+	SetActor(provider.Context(), Actor{UserID: "root", Email: "root@example.test", Tenant: "default"})
+	own := Attach(r)
+	SetActor(own.Context(), Actor{UserID: "ann", Email: "ann@example.test", Tenant: "acme"})
+
+	for name, tt := range map[string]struct {
+		ctx                context.Context
+		tenant, who, agent string
+		both               bool
+	}{
+		"the provider": {provider.Context(), "acme", "root@example.test", "", true},
+		"the tenant":   {own.Context(), "acme", "ann@example.test", "secret browser", false},
+		"a job":        {t.Context(), "acme", "", "", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			must(t, db, `DELETE FROM audit_logs`)
+			if err := pgx.BeginFunc(t.Context(), db, func(tx pgx.Tx) error { return l.RecordFor(tt.ctx, tx, tt.tenant, entry, "cluster") }); err != nil {
+				t.Fatal(err)
+			}
+			read := func(tenant string) []Row {
+				page, err := l.List(t.Context(), Filter{Tenant: tenant})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return page.Data
+			}
+			theirs, own := read("acme"), read("default")
+			if len(theirs) != 1 || (len(own) == 1) != tt.both {
+				t.Fatalf("the tenant has %d rows and the provider %d", len(theirs), len(own))
+			}
+			row := theirs[0]
+			if row.Email == nil && tt.who != "" || row.Email != nil && *row.Email != tt.who || row.UserAgent == nil && tt.agent != "" || row.UserAgent != nil && *row.UserAgent != tt.agent || row.IP != nil && tt.both || strings.Contains(str(row.Details), "away") || !strings.Contains(str(row.Details), "Main") {
+				t.Errorf("the tenant reads %s, %s, %s, %s", str(row.Email), str(row.UserAgent), str(row.IP), str(row.Details))
+			}
+			if tt.both && (str(own[0].UserAgent) != "secret browser" || !strings.Contains(str(own[0].Details), "away")) {
+				t.Errorf("the provider reads %s, %s", str(own[0].UserAgent), str(own[0].Details))
+			}
+		})
 	}
 }

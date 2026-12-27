@@ -97,7 +97,13 @@ var pvAcme = append(append([]string{}, tnAcmeVDC...), pvHoldCards,
 	`INSERT INTO vdc_shared_bridges (id, vdc_id, bridge) VALUES ('b1', 'v-acme', 'vmbr1')`,
 	`INSERT INTO vdc_vlan_pools (id, vdc_id, bridge, range_start, range_end) VALUES ('vl', 'v-acme', 'vmbr1', 10, 20)`,
 	`UPDATE rbac_user_roles SET scope_type = 'global', scope_target = NULL, role_id = 'r_little' WHERE id = 'g4'`,
+	pvNoWalls,
 )
+
+// pvNoWalls keeps new guests from getting a wall, which Node does not have. Then
+// every call, row and answer is that of Node, and no step has to explain more. The
+// table is only there in Go.
+const pvNoWalls = `DO $$ BEGIN IF to_regclass('vdc_walls') IS NOT NULL THEN INSERT INTO vdc_walls (vdc_id, automatic) VALUES ('v-acme', false); END IF; END $$`
 
 func pvReady(more ...func(testing.TB, *Side)) func(testing.TB, *Side) {
 	return guAll(append([]func(testing.TB, *Side){pvLab, tnSQL(pvAcme...)}, more...)...)

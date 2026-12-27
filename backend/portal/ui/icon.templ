@@ -1,0 +1,64 @@
+package ui
+
+import "fmt"
+
+// The drawings are not exported. A shape without its word says nothing to many
+// people, so a page uses State, Note or Frame, which put both together.
+
+// shape is what a State looks like without its color.
+templ shape(is Kind) {
+	<svg viewBox="0 0 12 12" aria-hidden="true">
+		switch is {
+			case On:
+				<rect x="1" y="1" width="10" height="10"></rect>
+			case Off:
+				<rect x="2" y="2" width="8" height="8" fill="none" stroke-width="2"></rect>
+			case Busy:
+				<path d="M6 1a5 5 0 1 0 5 5" fill="none" stroke-width="2"></path>
+			case Care:
+				<path d="M6 1 11.5 11H.5z" stroke="none"></path>
+			case Wrong:
+				<path d="M6 .5 11.5 6 6 11.5.5 6z" stroke="none"></path>
+		}
+	</svg>
+}
+
+// mark stands for ProxCenter when a provider has no logo.
+templ mark() {
+	<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v4H3zM3 10h12v4H3zM3 16h18v4H3z" fill="currentColor"></path></svg>
+}
+
+// info begins a Note.
+templ info() {
+	<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0zm1 12H7V7h2zm0-6.5H7v-2h2z"></path></svg>
+}
+
+// rack is a drawing of six machines, some of them at work.
+templ rack() {
+	<svg class="rack" viewBox="0 0 300 180" aria-hidden="true">
+		for i, lamps := range []int{2, 1, 0, 2, 1, 0} {
+			{{ y := 1 + 30*i }}
+			<rect x="1" y={ y } width="298" height="22"></rect>
+			<path d={ slots(y + 7) }></path>
+			@lamp(270, y+8, lamps > 0)
+			@lamp(282, y+8, lamps > 1)
+		}
+	</svg>
+}
+
+templ lamp(x, y int, on bool) {
+	<rect
+		x={ x }
+		y={ y }
+		width="6"
+		height="6"
+		if on {
+			fill="currentColor"
+		}
+	></rect>
+}
+
+// slots are four short lines at a height.
+func slots(y int) string {
+	return fmt.Sprintf("M12 %dv8M18 %[1]dv8M24 %[1]dv8M30 %[1]dv8", y)
+}

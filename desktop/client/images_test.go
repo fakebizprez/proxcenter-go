@@ -63,12 +63,12 @@ func TestImages(t *testing.T) {
 		First:    FirstStart{User: "ada", Password: "secret 1", Keys: "ssh-ed25519 AAAA ada", Servers: "9.9.9.9"}}
 	order.First.SetAddress("10.0.0.5/24", "10.0.0.1")
 	pve.Calls()
-	number, err := c.Deploy(ctx, order)
-	if err != nil || number == 0 {
-		t.Fatal(number, err)
+	numbers, err := c.Deploy(ctx, c.Once(nil), order)
+	if err != nil || len(numbers) != 1 {
+		t.Fatal(numbers, err)
 	}
 	made := finished(t, c, 1)[0]
-	if made.Error != "" || made.Name != "fresh" || made.Number != number || made.Node != "pve1" || made.Cluster != id || made.Started.IsZero() || made.Ended == nil ||
+	if made.Error != "" || made.Name != "fresh" || made.Number != numbers[0] || made.Node != "pve1" || made.Cluster != id || made.Started.IsZero() || made.Ended == nil ||
 		made.Config.Hardware.Memory != 1024 || made.Config.First.User != "ada" || made.Config.First.Password != "" {
 		t.Errorf("deployment %+v", made)
 	}

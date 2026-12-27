@@ -1,0 +1,98 @@
+package portal
+
+import (
+	"strings"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+templ certificatesPage(v *visit, all []certificate) {
+	{{ may := v.may(changeBalancers) }}
+	@ui.Head{Title: "Certificates", Back: toBalancers, Under: []templ.Component{ui.Text("In " + v.vdc.Name)}, Acts: only(may && len(all) > 0, v.newCertificate())}
+	if len(all) == 0 {
+		@ui.Empty{Title: "There is no certificate yet", Text: "A port with HTTPS shows one, so that browsers know whom they talk to. You get it from a certificate authority, together with its private key.", Do: offer(may, v.newCertificate())}
+	} else {
+		@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "For"}, {Name: "State"}, {Name: "Until"}, {Name: "Used by"}}, Rows: certificateRows(v, all, may)}
+		<p class="quiet">They do not renew themselves. Bring the new one under the same name, and every load balancer gets it.</p>
+	}
+}
+
+func (v *visit) newCertificate() ui.Button {
+	return ui.Button{Word: "Add a certificate", Look: ui.Main, To: v.toCertificates().To + "/new"}
+}
+
+func certificateRows(v *visit, all []certificate, may bool) (rows []ui.Row) {
+	for _, c := range all {
+		used := ui.Text("Nothing")
+		if len(c.UsedBy) > 0 {
+			used = ui.Text(listed(c.UsedBy))
+		}
+		row := ui.Row{Of: c.Name, Cells: []templ.Component{ui.Name("", c.Name, ""), ui.Text(some(c.Names)), c.state(), ui.Time(c.Ends), used}}
+		if may {
+			row.Acts = []ui.Button{{Word: "Change", To: c.at(v)}}
+			if len(c.UsedBy) == 0 {
+				row.Acts = append(row.Acts, ui.Button{Word: "Delete", To: c.at(v, "delete"), Asks: true})
+			}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+templ newCertificatePage(v *visit) {
+	@ui.Head{Title: v.title, Back: v.toCertificates()}
+	@ui.Part{Title: "The certificate", Under: keyHint}.With() {
+		@ui.Form{Post: v.makes(""), Wrong: v.wrong(), Do: ui.Button{Word: "Add it"}, Beside: ui.Link{Word: "Add none", To: v.toCertificates().To}}.With() {
+			@v.field(ui.Field{Name: "name", Label: "Name", Hint: "Only for you, such as shop.", Required: true, Longest: longestBalancer, Complete: "off"})
+			@certificateFields(v, true)
+		}
+	}
+}
+
+const keyHint = "The private key is stored encrypted. It goes to the machines of the load balancer, and no page shows it again."
+
+templ certificateFields(v *visit, needed bool) {
+	@v.field(ui.Field{Name: paperField, Label: "Certificate", Lines: 6, Mono: true, Required: needed, Complete: "off", Hint: "As text that begins with -----BEGIN CERTIFICATE-----. The others that belong to it may follow in the same field."})
+	@v.field(ui.Field{Name: chainField, Label: "Certificates in between", Lines: 4, Mono: true, Complete: "off", Hint: "If you got them as a file of their own. You can leave this empty."})
+	@v.field(ui.Field{Name: keyField, Label: "Private key", Lines: 6, Mono: true, Secret: true, Required: needed, Hint: secretHint(v)})
+}
+
+func secretHint(v *visit) string {
+	if strings.TrimSpace(v.typed(keyField)) != "" {
+		return "Paste it again, because it never comes back in a page. It has no password."
+	}
+	return "RSA or ECDSA, without a password."
+}
+
+templ certificatePage(v *visit, c certificate) {
+	@ui.Head{Title: v.title, Back: v.toCertificates(), Under: []templ.Component{c.state(), ui.Text("For " + some(c.Names))}}
+	@ui.Form{Long: true, Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Change it"}, Beside: ui.Link{Word: "Leave it as it is", To: v.toCertificates().To}}.With() {
+		@ui.Part{Title: "Name"}.With() {
+			@v.field(ui.Field{Name: "name", Label: "Name", Value: c.Name, Required: true, Longest: longestBalancer, Complete: "off"})
+		}
+		@ui.Part{Title: "A new one in its place", Under: replaces(c) + " " + keyHint}.With() {
+			<p>Leave these empty to change only the name.</p>
+			@certificateFields(v, false)
+		}
+	}
+}
+
+func replaces(c certificate) string {
+	if len(c.UsedBy) == 0 {
+		return "Nothing uses it yet."
+	}
+	return "It goes to " + listed(c.UsedBy) + " at once."
+}
+
+templ certificateGonePage(v *visit, c certificate) {
+	@v.question(ui.Question{
+		Title: v.title + "?",
+		Back:  v.toCertificates(),
+		Changes: ui.Changes{
+			{Is: ui.Text("The certificate for " + some(c.Names) + " and its private key are deleted here. Nobody can read the key from here before that, so keep your own copy if you need it."), Sign: ui.Goes},
+		},
+		Post:  v.sends(""),
+		Do:    ui.Button{Word: "Delete " + c.Name, Look: ui.Danger},
+		Leave: ui.Link{Word: "Keep it", To: v.toCertificates().To},
+	}).With()
+}

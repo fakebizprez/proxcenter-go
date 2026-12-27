@@ -2,7 +2,9 @@ package client
 
 import (
 	"context"
+	"errors"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -10,6 +12,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
 	"github.com/fakebizprez/proxcenter-go/harness"
+	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
 // stage has a tenant with one virtual datacenter.
@@ -235,5 +238,83 @@ func TestSharedZones(t *testing.T) {
 	pve.Answer("DELETE /cluster/sdn/zones/evz", nil)
 	if _, err := c.DeleteShared(ctx, all[0]); err != nil {
 		t.Error(err)
+	}
+}
+
+// While somebody else changes the network of a cluster, a change of a virtual
+// datacenter says what waits there, or that the cluster does not use it yet.
+func TestPausedNetworks(t *testing.T) {
+	c, _, _ := signedIn(t)
+	ctx, pve := t.Context(), lab.New(t, "pve1", nil)
+	pve.Shared()
+	made, err := Send[data[struct{ ID string }]](ctx, c, http.MethodPost, "/api/v1/connections", pve.Connection("real"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cluster := made.Data.ID
+	if err := c.SaveTenant(ctx, Tenant{Name: "Acme", Slug: "acme", Kind: Datacenters}); err != nil {
+		t.Fatal(err)
+	}
+	room := VDC{Tenant: theTenant(ctx, t, c, "acme").ID, Cluster: cluster, Name: "Lab", Slug: "lab", Nodes: []string{"pve1"}, Storage: "disks", Edge: "tenant", Processors: Processors{Mode: "unrestricted", Advanced: true}}
+	if err := c.SaveVDC(ctx, room); err != nil {
+		t.Fatal(err)
+	}
+	room = only(ctx, t, c)
+
+	pve.Stage("zones", "late", map[string]any{"type": "simple"})
+	pve.Changes()
+	err = c.AddVNetwork(ctx, room, NewNetwork{Name: "web", Type: "vxlan"})
+	v := BlockedBy(err)
+	if v == nil || v.Cluster != cluster || v.Made() || v.Digest == "" || len(v.Changes) != 1 || v.Changes[0].Title() != "The zone “late” will be made" {
+		t.Errorf("a paused cluster: %+v %v", v, err)
+	}
+	if sent := pve.Changes(); len(sent) != 0 {
+		t.Errorf("sent %q", sent)
+	}
+	if _, err := c.DeleteVDC(ctx, room); BlockedBy(err) == nil {
+		t.Errorf("the datacenter does not say why it stays: %v", err)
+	}
+
+	// Somebody else begins between the change and its apply.
+	pve.Stage("zones", "late", nil)
+	pve.Settle()
+	pve.Changed = func(call string) {
+		if strings.HasPrefix(call, "POST /cluster/sdn/vnets") {
+			pve.Stage("zones", "later", map[string]any{"type": "simple"})
+		}
+	}
+	if err := c.AddVNetwork(ctx, room, NewNetwork{Name: "web", Type: "vxlan"}); !errors.Is(err, ErrNotApplied) || BlockedBy(err) != nil {
+		t.Errorf("a change that waits: %v", err)
+	}
+	pve.Changed = nil
+	all, err := c.VNetworks(ctx, room)
+	if err != nil || len(all) != 1 {
+		t.Fatalf("the networks are %+v %v", all, err)
+	}
+	pve.Settle()
+	if err := c.DeleteVNetwork(ctx, room, all[0]); err != nil {
+		t.Errorf("once nothing foreign waits: %v", err)
+	}
+
+	pve.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+		if strings.HasSuffix(path, "/cluster/sdn/controllers") {
+			return &lab.Trouble{Status: 500, Message: "the storage of the cluster is full"}
+		}
+		return nil
+	}
+	err = c.AddVNetwork(ctx, room, NewNetwork{Name: "web", Type: "vxlan"})
+	if v := BlockedBy(err); v == nil || v.Made() || v.Digest != "" || !strings.Contains(v.Reason, "the storage of the cluster is full") {
+		t.Errorf("a cluster that does not say: %+v %v", v, err)
+	}
+	pve.Trouble = nil
+	if BlockedBy(nil) != nil || BlockedBy(errors.New("no")) != nil || BlockedBy(&Error{Code: "NETWORK_PAUSED", Body: []byte(`{"error":"Ask your provider."}`)}) != nil {
+		t.Error("another error is taken for a paused cluster, or one without a list")
+	}
+}
+
+func TestPublicAddressKeepsMachine(t *testing.T) {
+	b := Blocker{Code: "PUBLIC_ADDRESS", Context: map[string]any{"address": "203.0.113.10"}}
+	if text := b.String(); !strings.Contains(text, "public address") || strings.Contains(text, "PUBLIC_ADDRESS") {
+		t.Errorf("it says %q", text)
 	}
 }

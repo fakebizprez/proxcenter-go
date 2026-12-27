@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/fakebizprez/proxcenter-go/backend/principal"
 )
 
 // entry is one route a token can call.
@@ -56,6 +58,11 @@ type guestSource struct {
 }
 
 func (e *entry) writes() bool { return e.method != http.MethodGet }
+
+// opensTo reports whether a token has one of the scopes.
+func (e *entry) opensTo(p principal.Principal) bool {
+	return len(e.scopes) == 0 || slices.ContainsFunc(e.scopes, func(id string) bool { return slices.Contains(p.Scopes, id) })
+}
 
 // match returns the raw values of the named segments.
 func (e *entry) match(path string) (map[string]string, bool) {
@@ -122,8 +129,8 @@ func find(path, method string) (*entry, map[string]string) {
 	if method == http.MethodHead {
 		method = http.MethodGet
 	}
-	for i := range allowlist {
-		if e := &allowlist[i]; e.method == method {
+	for e := range eachEntry {
+		if e.method == method {
 			if values, ok := e.match(path); ok {
 				return e, values
 			}
@@ -135,8 +142,8 @@ func find(path, method string) (*entry, map[string]string) {
 // allowed is the Allow header of a path, empty when tokens cannot use it.
 func allowed(path string) string {
 	var methods []string
-	for i := range allowlist {
-		if e := &allowlist[i]; !slices.Contains(methods, e.method) {
+	for e := range eachEntry {
+		if !slices.Contains(methods, e.method) {
 			if _, ok := e.match(path); ok {
 				methods = append(methods, e.method)
 			}
@@ -148,12 +155,12 @@ func allowed(path string) string {
 	return strings.Join(methods, ", ")
 }
 
-// Entries returns the ids of the allowlist entries for one method of a path.
+// Entries returns the ids of the entries for one method of a path.
 // The names of path parameters do not matter.
 func Entries(method, path string) []string {
 	var ids []string
-	for i := range allowlist {
-		if e := &allowlist[i]; e.method == method && unnamed(e.pattern) == unnamed(path) {
+	for e := range eachEntry {
+		if e.method == method && unnamed(e.pattern) == unnamed(path) {
 			ids = append(ids, e.id)
 		}
 	}

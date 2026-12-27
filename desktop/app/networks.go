@@ -3,6 +3,7 @@ package app
 import (
 	"cmp"
 	"context"
+	"errors"
 	"slices"
 	"strings"
 
@@ -26,7 +27,7 @@ func (a *App) sdn(cluster string) {
 		}
 		return client.Networks{}
 	}
-	q := questions()
+	asked := ui.NewSignal[*applying](nil)
 	ui.Row().Style(bar).Children(func() {
 		ui.Text(func() string {
 			v := state()
@@ -41,16 +42,122 @@ func (a *App) sdn(cluster string) {
 			return "Every node is up to date."
 		}).Style(push)
 		ui.Button("Apply").Disabled(func() bool { return len(l.list.Get()) == 0 }).OnClick(func() {
-			q.ask("Apply the changes?", "Every node loads its network again. This also applies changes that others made.", func() {
-				a.change("The nodes load their network", func(ctx context.Context, c *client.Client) error { return c.ApplyNetworks(ctx, cluster) }, l.again)
+			c, now := a.client, &applying{}
+			a.work(func(ctx context.Context) (err error) {
+				now.NetworkChanges, err = c.NetworkChanges(ctx, cluster)
+				return err
+			}, func(err error) {
+				switch {
+				case client.SignedOut(err):
+					a.leave(sessionOver)
+				case err != nil:
+					a.notify(err.Error())
+				default:
+					asked.Set(now)
+				}
 			})
 		})
 		ui.Button("Refresh").OnClick(l.again)
 	})
 	ui.Show(func() bool { return l.problem.Get() != "" }, func() { ui.Text(l.problem).Style(warning, s.Padding(8, 12)) })
+	a.applies(cluster, asked, l.again)
 	tab := ui.NewSignal(0)
 	ui.Tabs(tab, "VNets", "Zones").Style(s.Padding(0, 12))
 	ui.TabPanels(tab, func() { a.vnets(cluster, state, l.again) }, func() { a.zones(cluster, state, l.again) }).Style(s.Grow(1), s.Align(s.Stretch))
+}
+
+// applying is what an apply would make real. again says that a person has seen
+// another list before.
+type applying struct {
+	client.NetworkChanges
+	again bool
+}
+
+// applies is the dialog that shows what an apply takes, also from others, and
+// applies exactly that.
+func (a *App) applies(cluster string, opened *ui.Signal[*applying], done func()) {
+	ui.DialogFor(opened, func(v *applying, panel ui.Element) {
+		panel.Label("Apply the changes").Style(s.Width(560))
+		ui.Text("Apply the changes?").Style(title)
+		if v.again {
+			ui.Text("What waits has changed since you looked, so nothing was applied. Look at the list again.").Style(warning)
+		}
+		text := "Every node loads its network again."
+		if v.Digest != "" {
+			text += " This becomes real on the whole cluster, also what others have not finished:"
+		}
+		ui.Text(text).Style(muted)
+		whatWaits(v.NetworkChanges)
+		ui.Row().Style(buttons).Children(func() {
+			ui.Button("Cancel").OnClick(func() { opened.Set(nil) })
+			ui.PrimaryButton("Apply it").OnClick(func() {
+				opened.Set(nil)
+				a.change("The nodes load their network", func(ctx context.Context, c *client.Client) error {
+					err := c.ApplyNetworks(ctx, cluster, v.Digest)
+					var unseen *client.Unseen
+					if errors.As(err, &unseen) {
+						a.post(func() { opened.Set(&applying{unseen.NetworkChanges, true}) })
+					}
+					return err
+				}, done)
+			})
+		})
+	})
+}
+
+// whatWaits lists what an apply would make real.
+func whatWaits(v client.NetworkChanges) {
+	ui.ScrollView().Label("What waits").Style(s.MaxHeight(420), wide).Children(func() {
+		for _, c := range v.Changes {
+			ui.Column().Style(s.Gap(2), s.Padding(6, 0)).Children(func() {
+				ui.Text(c.Title()).Style(s.FontWeight(s.Bold))
+				if by := belongs(c.Owner); by != "" {
+					ui.Text("It belongs to: " + by).Style(muted)
+				}
+				for _, line := range c.Details() {
+					ui.Text(line).Selectable()
+				}
+				if c.Diff != "" {
+					ui.Text(c.Diff).Style(mono).Selectable()
+				}
+			})
+		}
+		for _, node := range v.Silent {
+			ui.Text("The node “"+node+"” does not say what waits there. It may load that too.").Style(warning, s.Padding(6, 0))
+		}
+	})
+}
+
+// pauses is the dialog that says why a change of a virtual datacenter did not
+// come to the network of its cluster. Only the page "Networks" can apply what
+// others have put aside.
+func (a *App) pauses() {
+	ui.DialogFor(a.blocked, func(v *client.Blocked, panel ui.Element) {
+		panel.Label("Network changes are paused").Style(s.Width(560))
+		name := "“" + ui.Untrack(func() string { return a.clusterName(v.Cluster) }) + "”"
+		ui.Text("Network changes are paused").Style(title)
+		ui.Text(map[string]string{
+			client.BlockedAll:  "Somebody else is changing the network of " + name + ", so nothing was changed. Otherwise their work would become real before they have finished it.",
+			client.BlockedSome: "Only some of the virtual datacenters have the change, because the network of " + name + " could not be changed any more. Do the same again later for the rest.",
+			client.BlockedUse:  "The change is written down, but " + name + " does not use it yet. It waits until the network of the cluster is applied.",
+			client.BlockedDark: "The cluster " + name + " does not say whether somebody else is changing its network, so nothing was changed.",
+		}[v.Code])
+		if v.Reason != "" {
+			ui.Text("It says: " + v.Reason).Style(warning).Selectable()
+		}
+		if v.Digest != "" {
+			ui.Text("This waits there. Once it is right, apply it on the page “Networks”:").Style(muted)
+			whatWaits(v.NetworkChanges)
+		}
+		ui.Row().Style(buttons).Children(func() {
+			ui.Button("Close").OnClick(func() { a.blocked.Set(nil) })
+			ui.PrimaryButton("Show its networks").OnClick(func() {
+				a.blocked.Set(nil)
+				a.cluster = v.Cluster
+				a.page.Set("networks")
+			})
+		})
+	})
 }
 
 // belongs names what manages a zone or a network, or says "".

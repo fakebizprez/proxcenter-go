@@ -1,10 +1,13 @@
 package client
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -231,9 +234,119 @@ func (c *Client) unstage(ctx context.Context, path string) error {
 	return err
 }
 
-// ApplyNetworks makes every node use the changes that wait, those of others
-// too.
-func (c *Client) ApplyNetworks(ctx context.Context, cluster string) error {
-	_, err := Send[struct{}](ctx, c, http.MethodPost, onSDN(cluster, "/apply"), nil)
+// NetworkChange is something of the network of a cluster that waits to be applied.
+type NetworkChange struct {
+	Kind   string `json:"kind"` // see networkKinds
+	ID     string `json:"id"`
+	In     string `json:"in"` // the network of a subnet, or the fabric of a node
+	State  string `json:"state"`
+	Owner  *Owner `json:"owner"`
+	Fields []struct {
+		Name     string  `json:"name"`
+		From, To *string // nil for none
+	} `json:"fields"`
+	Diff string `json:"diff"` // of the cards of a node
+}
+
+var networkKinds = map[string]string{
+	"zone": "The zone", "vnet": "The VNet", "subnet": "The subnet", "controller": "The controller", "fabric": "The fabric", "fabricNode": "The node",
+	"prefixList": "The prefix list", "routeMap": "The route map", "node": "The network of the node",
+}
+
+// Title says what happens to it, such as "The zone “lab” will be changed".
+func (v NetworkChange) Title() string {
+	text := cmp.Or(networkKinds[v.Kind], v.Kind) + " “" + v.ID + "”"
+	if v.In != "" {
+		text += " in “" + v.In + "”"
+	}
+	return text + " " + cmp.Or(Staged{State: v.State}.Waits(), v.State)
+}
+
+// Details lists the values that become different.
+func (v NetworkChange) Details() (out []string) {
+	for _, f := range v.Fields {
+		text := "none"
+		if f.To != nil {
+			text = *f.To
+		}
+		if f.From != nil {
+			text = *f.From + " → " + text
+		}
+		out = append(out, f.Name+": "+text)
+	}
+	return out
+}
+
+// NetworkChanges is what an apply would make real on a cluster, but for what
+// ProxCenter changed for tenants. Silent are the nodes that are on and do not say
+// what waits there. Digest stands for the whole list, and is "" for an empty one.
+type NetworkChanges struct {
+	Changes []NetworkChange `json:"waiting"`
+	Silent  []string        `json:"unread"`
+	Digest  string          `json:"digest"`
+}
+
+// Unseen refuses to apply a list that nobody has seen. It has the list.
+type Unseen struct{ NetworkChanges }
+
+func (*Unseen) Error() string {
+	return "What waits has changed since you looked. Look at the list again."
+}
+
+// NetworkChanges reads what an apply would make real on a cluster.
+func (c *Client) NetworkChanges(ctx context.Context, cluster string) (NetworkChanges, error) {
+	return read[NetworkChanges](ctx, c, onSDN(cluster, "/waiting"))
+}
+
+// ApplyNetworks makes every node use the changes that wait, also those of others,
+// when they are the list with this digest. If not, it does nothing, and the error
+// is an *Unseen.
+func (c *Client) ApplyNetworks(ctx context.Context, cluster, digest string) error {
+	_, err := Send[struct{}](ctx, c, http.MethodPost, onSDN(cluster, "/apply"), map[string]string{"digest": digest})
+	var refused *Error
+	if errors.As(err, &refused) && refused.Code == "SDN_CONFIRM" {
+		now := &Unseen{}
+		if json.Unmarshal(refused.Body, now) == nil && now.Digest != "" {
+			return now
+		}
+	}
 	return err
 }
+
+// Blocked is why the network of a cluster was not changed, or why a change is not
+// in use there: somebody else is changing it, or the cluster does not say so.
+type Blocked struct {
+	NetworkChanges        // what waits there, or nothing when the cluster does not say
+	Code           string `json:"code"`
+	Cluster        string `json:"connectionId"`
+	Reason         string `json:"reason"` // what the cluster said instead of a list
+}
+
+// What became of a change that was blocked.
+const (
+	BlockedAll  = "NETWORK_PAUSED"
+	BlockedSome = "NETWORK_PARTLY_CHANGED" // some datacenters have it, and others do not
+	BlockedUse  = "NETWORK_CHANGE_WAITS"   // it is written down
+	BlockedDark = "NETWORK_UNKNOWN"        // like BlockedAll, because the cluster does not say what waits
+)
+
+// Made reports whether something was changed all the same.
+func (v *Blocked) Made() bool { return v.Code == BlockedSome || v.Code == BlockedUse }
+
+// BlockedBy reads this from an error. It returns nil for any other error, and
+// when the user may not see what waits on the cluster.
+func BlockedBy(err error) *Blocked {
+	var no *Error
+	if !errors.As(err, &no) || !slices.Contains([]string{BlockedAll, BlockedSome, BlockedUse, BlockedDark}, no.Code) {
+		return nil
+	}
+	v := &Blocked{}
+	if json.Unmarshal(no.Body, v) != nil || v.Cluster == "" {
+		return nil
+	}
+	return v
+}
+
+// ErrNotApplied says that a change is made, but that a cluster does not use it
+// yet. It is the only error after which a change is done.
+var ErrNotApplied = errors.New("the change is written down, but a cluster does not use it yet, because somebody else is changing its network")

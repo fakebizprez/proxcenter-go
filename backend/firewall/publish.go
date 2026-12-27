@@ -13,6 +13,7 @@ import (
 	"unicode"
 	"unicode/utf16"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/pveform"
@@ -92,7 +93,7 @@ func (p *publisher) publish(r *request) error {
 
 	// A half applied operation is worse than a caller who no longer listens.
 	ctx := context.WithoutCancel(r.Context())
-	e := &executor{source: r.source(), digests: d.digests, scopes: map[string]*list{}, watch: p.watch, started: time.Now()}
+	e := &executor{source: r.source(), kit: r.Kit, tenant: r.Caller.Tenant, digests: d.digests, scopes: map[string]*list{}, watch: p.watch, started: time.Now()}
 	out := e.apply(ctx, d.ops)
 	// Before the answer, or a view that is asked for next shows the old state.
 	for _, op := range d.ops {
@@ -118,7 +119,7 @@ func (p published) status() int {
 		return http.StatusOK
 	}
 	switch p.Failed.Code {
-	case "DIGEST_CONFLICT", "STALE_POSITION", "NOT_OURS", "MANAGED_RULE":
+	case "DIGEST_CONFLICT", "STALE_POSITION", "NOT_OURS", "MANAGED_RULE", "WALLED":
 		return http.StatusConflict
 	case "TIME_BUDGET":
 		return http.StatusServiceUnavailable
@@ -144,6 +145,8 @@ func (s *stop) Error() string { return s.text }
 // changed the list in between. After each change the list is read again.
 type executor struct {
 	source
+	kit     *api.Kit
+	tenant  string // of the caller
 	digests map[string]string
 	scopes  map[string]*list // what was read last, and options by "scope#options"
 	watch   *watch
@@ -183,7 +186,7 @@ func (e *executor) apply(ctx context.Context, ops []operation) published {
 				return failed(own.code, own.text)
 			}
 			text, code := err.Error(), "PVE_ERROR"
-			if lower := strings.ToLower(text); strings.Contains(lower, "detected modified configuration") || strings.Contains(lower, "file changed by other user") {
+			if isClash(err) {
 				code = "DIGEST_CONFLICT"
 			}
 			return failed(code, firstUnits(text, 500))
@@ -267,6 +270,13 @@ func (e *executor) run(ctx context.Context, op operation) error {
 	if err := checkPlace(*l.Rules, op); err != nil {
 		return err
 	}
+	if op.scope.kind == "guest" {
+		if address, err := e.keptFor(ctx, op.scope, (*l.Rules)[op.pos]); err != nil {
+			return err
+		} else if address != "" {
+			return &stop{"MANAGED_RULE", ofAnAddress + address}
+		}
+	}
 	path := op.scope.path() + "/rules/" + strconv.Itoa(op.pos)
 	switch op.kind {
 	case "rule.edit":
@@ -295,6 +305,9 @@ func checkPlace(rules []object, op operation) error {
 	rule := rules[op.pos]
 	if ofEngine(field(rule, "comment")) {
 		return &stop{"MANAGED_RULE", "This rule belongs to the micro-segmentation engine"}
+	}
+	if ofWall(field(rule, "comment")) {
+		return &stop{"MANAGED_RULE", "This rule belongs to the wall of the guest"}
 	}
 	if op.expect != nil && !sameRule(rule, op.expect) {
 		return &stop{"STALE_POSITION", fmt.Sprintf("The rule at position %d is not the one the draft was made on", op.pos)}
@@ -411,6 +424,13 @@ func (e *executor) setOptions(ctx context.Context, op operation) error {
 			return &stop{"MANAGED_RULE", "The micro-segmentation engine owns the firewall switch, the inbound policy and log level of this guest"}
 		}
 	}
+	w, err := e.wall(ctx, op.scope)
+	if err != nil {
+		return err
+	}
+	if why := w.keeps(op.options); why != "" {
+		return &stop{"WALLED", why}
+	}
 	path, key := op.scope.path()+"/options", op.scope.key()+"#options"
 	current, err := proxmox.Get[object](ctx, e.client, e.conn, path)
 	if err != nil {
@@ -426,11 +446,26 @@ func (e *executor) setOptions(ctx context.Context, op operation) error {
 			form.Add(name, v)
 		}
 	}
-	if err := e.write(ctx, "PUT", path, withDigest(form, digest)); err != nil {
+	if err := e.handOver(ctx, w, op.options, e.write(ctx, "PUT", path, withDigest(append(form, w.theirs(op.options, current)...), digest))); err != nil {
 		return err
 	}
 	e.scopes[key] = &list{Digest: digest}
 	return nil
+}
+
+func (e *executor) wall(ctx context.Context, s scope) (*Wall, error) {
+	if s.kind != "guest" {
+		return nil, nil
+	}
+	return Walled(ctx, e.kit.DB, e.conn.ID, s.vmType, s.vmid)
+}
+
+// handOver goes on after a change of options, which may have failed.
+func (e *executor) handOver(ctx context.Context, w *Wall, options map[string]string, err error) error {
+	if err == nil || proxmox.MaybeDone(err) {
+		err = errors.Join(err, w.handOver(ctx, e.kit.DB, options))
+	}
+	return err
 }
 
 // enable turns the firewall of a guest on: in its options, and then on each
@@ -441,17 +476,26 @@ func (e *executor) enable(ctx context.Context, s scope) error {
 	if err != nil {
 		return err
 	}
+	w, err := e.wall(ctx, s)
+	if err != nil {
+		return err
+	}
+	on, form := map[string]string{"enable": "1"}, proxmox.Form{}
 	if !turnedOn(options) {
-		if err := e.write(ctx, "PUT", path, withDigest(proxmox.Form{{"enable", "1"}}, field(options, "digest"))); err != nil {
-			return err
-		}
+		form.Add("enable", "1")
+	}
+	if form = append(form, w.theirs(on, options)...); len(form) > 0 {
+		err = e.write(ctx, "PUT", path, withDigest(form, field(options, "digest")))
+	}
+	if err = e.handOver(ctx, w, on, err); err != nil {
+		return err
 	}
 	path = pathOf(s.vmType, s.node, s.vmid) + "/config"
 	config, err := proxmox.Get[object](ctx, e.client, e.conn, path)
 	if err != nil {
 		return err
 	}
-	form := proxmox.Form{}
+	form = proxmox.Form{}
 	for i := range maxCards {
 		name := "net" + strconv.Itoa(i)
 		if line, ok := config[name].(string); ok && !filtered(line) {

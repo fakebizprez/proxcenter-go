@@ -78,12 +78,19 @@ func create(c *api.Call) error {
 		if pve, err = vdcnet.Open(ctx, c.Kit, p.connection); err != nil {
 			return failed(http.StatusInternalServerError, "", err)
 		}
+		if p.zone != "" {
+			if err := pve.Clear(); err != nil {
+				return failed(http.StatusInternalServerError, "", err)
+			}
+		}
 		return p.make(ctx, c, pve, map[string]any{"tenantId": p.tenant, "connectionId": p.connection, "slug": p.slug, "nodes": p.nodes, "primaryStorage": in["primaryStorage"]})
 	}); err != nil {
 		return err
 	}
+	held := false
 	if p.zone != "" {
 		if err := pve.Apply(); err != nil {
+			held = vdcnet.Waits(err)
 			c.Log.Warn("cannot apply the zone of a new vDC", "vdc", p.id, "error", err)
 		}
 	}
@@ -95,7 +102,7 @@ func create(c *api.Call) error {
 		return err
 	}
 	made = found[0]
-	return c.JSON(http.StatusCreated, data{made})
+	return c.JSON(http.StatusCreated, done{made, held})
 }
 
 func readPlan(c *api.Call, in loose.Object) (p plan, err error) {

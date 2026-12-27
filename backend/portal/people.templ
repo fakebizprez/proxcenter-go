@@ -1,0 +1,413 @@
+package portal
+
+import (
+	"cmp"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+	"github.com/fakebizprez/proxcenter-go/backend/seed"
+)
+
+templ peoplePage(v *visit, c crowd) {
+	{{
+		var acts []ui.Button
+		if v.mayInvite() {
+			acts = []ui.Button{{Word: "Invite somebody", Look: ui.Main, To: address("people", "invites", "new")}}
+		}
+	}}
+	@ui.Head{Title: "People", Under: []templ.Component{ui.Text(c.count(v.tenant.Name))}, Acts: acts}
+	if c.all > peopleOnPage || v.query("q") != "" {
+		@ui.Search{To: address("people")}.With() {
+			@ui.Field{Name: "q", Label: "Name or address", Type: "search", Value: v.query("q")}
+		}
+	}
+	@ui.Part{Title: "Members"}.With() {
+		if c.noRoles != nil {
+			@c.noRoles
+		}
+		if c.found == 0 {
+			@ui.Empty{Title: "Nobody fits", Text: "Nobody here has this name or address."}
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "Person"}, {Name: "Roles"}, {Name: "Second factor"}, {Name: "Last sign-in"}, {Name: "Account"}}, Rows: memberRows(v, c.few, c.noRoles != nil)}
+			@c.pages
+		}
+	}
+	@waitingPart(v, c.invited, c.noInvites)
+	if c.noKnown != nil {
+		@ui.Part{Title: "Roles"}.With() {
+			@c.noKnown
+		}
+	} else if len(c.roles) > 0 {
+		@ui.Part{Title: "Roles", Under: "What somebody can do in " + v.tenant.Name + "."}.With() {
+			@ui.Table{Columns: []ui.Column{{Name: "Role"}, {Name: "People", Number: true}}, Rows: roleRows(c)}
+		}
+	}
+}
+
+func memberRows(v *visit, list []member, rolesUnknown bool) (rows []ui.Row) {
+	for _, m := range list {
+		under := ""
+		if m.Name != "" {
+			under = m.Email
+		}
+		if m.ID == v.person.ID {
+			under = strings.TrimPrefix(under+", you", ", ")
+		}
+		var held []string
+		for _, r := range m.roles {
+			if !r.ended() {
+				held = append(held, v.holds(r))
+			}
+		}
+		roles := ui.State(ui.Care, "No role")
+		if rolesUnknown {
+			roles = ui.Unknown()
+		} else if len(held) > 0 {
+			roles = ui.Text(strings.Join(held, ", "))
+		}
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(m.at(), m.called(), under), roles, m.factor(), m.lastSeen(), m.state()}})
+	}
+	return rows
+}
+
+func (m member) factor() templ.Component {
+	switch {
+	case m.Factor:
+		return ui.State(ui.On, "On")
+	case m.local():
+		return ui.State(ui.Care, "Off")
+	}
+	return ui.State(ui.Off, "Off") // the place where they sign in may have one
+}
+
+func (m member) lastSeen() templ.Component {
+	if m.LastLogin.IsZero() {
+		return ui.Text("Never")
+	}
+	return ui.Time(m.LastLogin)
+}
+
+func (m member) state() templ.Component {
+	if m.Enabled {
+		return ui.State(ui.On, "Can sign in")
+	}
+	return ui.State(ui.Off, "Switched off")
+}
+
+func roleRows(c crowd) (rows []ui.Row) {
+	for _, r := range c.roles {
+		holders := templ.Component(ui.Unknown())
+		if c.noRoles == nil {
+			holders = ui.Text(strconv.Itoa(c.holding[r.ID]))
+		}
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(address("people", "roles", r.ID), r.Name, r.Description), holders}})
+	}
+	return rows
+}
+
+templ rolePage(v *visit, r knownRole, holders []holder) {
+	@ui.Head{Title: r.Name, Back: toPeople, Under: []templ.Component{ui.Text(r.Description)}}
+	@ui.Part{Title: "What it allows"}.With() {
+		if len(r.Permissions) == 0 {
+			<p>Nothing at all.</p>
+		} else {
+			<ul>
+				for _, p := range r.Permissions {
+					<li>{ cmp.Or(seed.Says(p.Name), p.Name) }</li>
+				}
+			</ul>
+		}
+	}
+	@ui.Part{Title: "Who has it"}.With() {
+		if len(holders) == 0 {
+			<p>Nobody.</p>
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "Person"}, {Name: "Where"}}, Rows: holderRows(v, holders)}
+		}
+	}
+}
+
+func holderRows(v *visit, holders []holder) (rows []ui.Row) {
+	for _, h := range holders {
+		m := member{ID: h.ID, Name: h.Name, Email: h.Email}
+		to, under := m.at(), ""
+		if h.Name != "" {
+			under = h.Email
+		}
+		if strings.HasSuffix(h.Email, "@service-account.invalid") {
+			to, under = "", "A service account" // no person. Its page is under “Access keys”.
+		}
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(to, m.called(), under), ui.Text(v.where(h.Scope, h.Target))}})
+	}
+	return rows
+}
+
+// where is partOf for a cell of its own.
+func (v *visit) where(scope, target string) string {
+	if part := v.partOf(scope, target); part != "" {
+		return upper(part)
+	}
+	return "The whole tenant"
+}
+
+templ memberPage(v *visit, m member) {
+	{{ mine, admin := m.ID == v.person.ID, v.may(peopleRight) }}
+	@ui.Head{Title: m.called(), Back: toPeople, Under: []templ.Component{m.state(), ui.Text(m.Email)}}
+	if mine {
+		@ui.Note{Kind: ui.Busy, Title: "This is your own account."}.With() {
+			<p>Your name, your password and your second factor are under <a href={ address("account") }>Account</a>. Another administrator can do the rest.</p>
+		}
+	}
+	@ui.Part{Title: "Roles", Acts: only(!mine && v.may(rolesRight), ui.Button{Word: "Give a role", To: m.at("roles", "new")})}.With() {
+		if len(m.roles) == 0 {
+			<p>{ m.called() } has no role, and cannot do anything yet.</p>
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "Role"}, {Name: "Where"}, {Name: "Until"}}, Rows: givenRows(v, m)}
+		}
+	}
+	@ui.Part{Title: "Signing in", Acts: accountActs(v, m, !mine && admin)}.With() {
+		@ui.Facts{
+			{Name: "How", Is: ui.Text(m.way())},
+			{Name: "Last sign-in", Is: m.lastSeen()},
+			{Name: "Now", Is: ui.Text(m.now())},
+		}
+	}
+	@ui.Part{Title: "Second factor", Acts: theirFactorActs(v, m, !mine && admin)}.With() {
+		<p>
+			@m.factor()
+		</p>
+		if m.MustEnroll {
+			<p>They have to set one up when they sign in.</p>
+		}
+		if m.Factor && !v.guest {
+			<p class="quiet">If they lose their phone and their codes, only the provider can take it off.</p>
+		}
+	}
+	if !mine && admin {
+		@ui.Part{Title: "Take out", Under: "What they made stays."}.With() {
+			@ui.Button{Word: "Take out of the tenant", Look: ui.Danger, To: m.at("delete"), Asks: true}
+		}
+	}
+}
+
+// way is how somebody signs in.
+func (m member) way() string {
+	switch {
+	case m.local():
+		return "With a password that is kept here"
+	case m.Provider == "ldap":
+		return "Through the directory of the provider"
+	}
+	return "Through an identity provider"
+}
+
+func (m member) now() string {
+	if m.Sessions == 0 {
+		return "Signed in nowhere"
+	}
+	return "Signed in at " + count(m.Sessions, "place")
+}
+
+func givenRows(v *visit, m member) (rows []ui.Row) {
+	for _, r := range m.roles {
+		until := templ.Component(ui.Text("No end"))
+		switch {
+		case r.ended():
+			until = ui.State(ui.Off, "It has ended")
+		case r.Expires != nil:
+			until = ui.Time(*r.Expires)
+		}
+		row := ui.Row{Of: r.Role.Name, Cells: []templ.Component{ui.Name(address("people", "roles", r.Role.ID), r.Role.Name, r.from()), ui.Text(v.where(r.Scope, r.Target)), until}}
+		if m.ID != v.person.ID && v.may(rolesRight) && r.from() == "" {
+			row.Acts = []ui.Button{{Word: "Take away", To: m.at("roles", r.ID, "delete"), Asks: true}}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+func accountActs(v *visit, m member, may bool) (acts []ui.Button) {
+	if !may {
+		return nil
+	}
+	if m.Sessions > 0 {
+		acts = append(acts, ui.Button{Word: "Sign out everywhere", To: m.at("sign-out"), Asks: true})
+	}
+	if m.local() {
+		acts = append(acts, ui.Button{Word: "Set a password", To: m.at("password")})
+	}
+	if m.Enabled {
+		return append(acts, ui.Button{Word: "Switch it off", To: m.at("off"), Asks: true})
+	}
+	return append(acts, ui.Button{Word: "Switch it on", Post: v.sends(m.at("on"))})
+}
+
+func theirFactorActs(v *visit, m member, may bool) (acts []ui.Button) {
+	switch {
+	case !may || !v.guest:
+		return nil
+	case m.Factor:
+		acts = append(acts, ui.Button{Word: "Take it off", To: m.at("second-factor", "off"), Asks: true})
+	}
+	if m.MustEnroll {
+		return append(acts, ui.Button{Word: "Do not ask for it", Post: v.sends(m.at("second-factor", "free"))})
+	}
+	return append(acts, ui.Button{Word: "Ask for one", To: m.at("second-factor", "ask"), Asks: true})
+}
+
+templ newRolePage(v *visit, m member, roles []knownRole, more bool) {
+	@ui.Head{Title: v.title, Back: m.link(m.called())}
+	@ui.Part{Title: "Role of " + m.called(), Under: "They get it besides those they have."}.With() {
+		@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Give it"}, Beside: m.link("Give none")}.With() {
+			@rolePick(v, roles, more)
+			@wherePick(v, roles)
+			@v.field(ui.Field{Name: "until", Label: "Until", Type: "date", Hint: "It ends when this day begins, in UTC. Leave it empty if it has no end."})
+		}
+	}
+}
+
+// rolePick is a choice of roles, each with what it is for.
+templ rolePick(v *visit, roles []knownRole, more bool) {
+	{{
+		pick := ui.Pick{Name: "role", Label: "Role"}
+		for _, r := range roles {
+			pick.Choices = append(pick.Choices, ui.Choice{Value: r.ID, Word: r.Name, Under: r.Description})
+		}
+		if more {
+			pick.Hint = "Roles that can do more than you are not in this list."
+		}
+	}}
+	@v.pick(pick)
+}
+
+// wherePick is where a role holds. Without a choice it says that.
+templ wherePick(v *visit, roles []knownRole) {
+	{{ partly := slices.ContainsFunc(roles, knownRole.partly) }}
+	if len(v.vdcs) > 0 {
+		{{
+			whole := "The whole tenant"
+			if partly {
+				whole += ", or the part that the role names"
+			}
+			places := []ui.Option{{Value: "", Word: whole}}
+			for _, d := range v.vdcs {
+				places = append(places, ui.Option{Value: d.ID, Word: d.Name})
+			}
+		}}
+		@v.field(ui.Field{Name: "where", Label: "Where", Options: places, Hint: "In one virtual datacenter a role gives no rights about the whole tenant, such as this page."})
+	} else {
+		<p class="quiet">
+			if partly {
+				It holds in the whole tenant, or in the part that the role names.
+			} else {
+				It holds in the whole tenant.
+			}
+			if v.tenant.ownsClusters() {
+				In the app you can give a role for a part of the tenant.
+			}
+		</p>
+	}
+}
+
+templ roleGonePage(v *visit, m member, r roleOf) {
+	@v.question(ui.Question{
+		Title:   "Take the role " + v.holds(r) + " away from " + m.called() + "?",
+		Back:    m.link(m.called()),
+		Changes: ui.Changes{{Is: ui.Text("They lose at once what it allows, unless another role of theirs allows it too."), Sign: ui.Goes}, {Is: ui.Text("They stay in " + v.tenant.Name + ".")}},
+		Post:    v.sends("", ui.Value{Name: "was", Value: r.shown()}),
+		Do:      ui.Button{Word: "Take it away", Look: ui.Danger},
+		Leave:   m.link("Leave it as it is"),
+	}).With()
+}
+
+templ outPage(v *visit, m member) {
+	@v.question(ui.Question{
+		Title:   "Sign " + m.called() + " out everywhere?",
+		Back:    m.link(m.called()),
+		Changes: ui.Changes{{Is: ui.Text("Whoever is signed in with this account has to sign in again."), Sign: ui.Goes}, {Is: ui.Text("Their own access to Kubernetes clusters ends too."), Sign: ui.Goes}},
+		Post:    v.sends(""),
+		Do:      ui.Button{Word: "Sign out everywhere"},
+		Leave:   m.link("Leave it as it is"),
+	}).With()
+}
+
+templ theirPasswordPage(v *visit, m member) {
+	@ui.Head{Title: v.title, Back: m.link(m.called())}
+	@ui.Part{Title: "Password of " + m.called(), Under: "They are signed out everywhere then."}.With() {
+		<p>Only for somebody who gets no letters. Everybody else sets one with “Forgot your password?”, and then nobody else knows it.</p>
+		@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Set it"}, Beside: m.link("Leave it as it is")}.With() {
+			@v.field(ui.Field{Name: "password", Label: "New password", Secret: true, Complete: "new-password"})
+			@v.field(ui.Field{Name: "repeat", Label: "New password once more", Secret: true, Complete: "new-password"})
+		}
+	}
+}
+
+// keysToo asks whether the keys go as well that somebody made.
+templ keysToo(v *visit, keys []theirKey) {
+	if len(keys) > 0 {
+		{{
+			var names []string
+			for _, k := range keys {
+				names = append(names, k.Name+" ("+k.Prefix+"…)")
+			}
+		}}
+		@v.pick(ui.Pick{Name: "keys", Many: true, Choices: []ui.Choice{{Value: "delete", Word: "Delete the access keys they made too", Under: "Otherwise these go on working: " + some(names) + "."}}})
+	}
+}
+
+templ offPage(v *visit, m member, keys []theirKey) {
+	@v.question(ui.Question{
+		Title:   "Switch the account of " + m.called() + " off?",
+		Back:    m.link(m.called()),
+		Changes: ui.Changes{{Is: ui.Text("They are signed out everywhere, and cannot sign in until somebody switches it on again."), Sign: ui.Goes}, {Is: ui.Text("Their roles, and all that they made, stay.")}},
+		Post:    v.sends(""),
+		Do:      ui.Button{Word: "Switch it off", Look: ui.Danger},
+		Leave:   m.link("Leave it on"),
+	}).With() {
+		@keysToo(v, keys)
+	}
+}
+
+templ memberGonePage(v *visit, m member, keys []theirKey) {
+	@v.question(ui.Question{
+		Title: "Take " + m.called() + " out of " + v.tenant.Name + "?",
+		Back:  m.link(m.called()),
+		Changes: ui.Changes{
+			{Is: ui.Text("They lose all their roles in " + v.tenant.Name + "."), Sign: ui.Goes},
+			{Is: ui.Text("The account is deleted for good, unless it is in another tenant too."), Sign: ui.Goes},
+			{Is: ui.Text("Machines, networks and everything else they made stay.")},
+		},
+		Post:     v.sends(""),
+		Do:       ui.Button{Word: "Take them out", Look: ui.Danger},
+		Leave:    m.link("Keep them"),
+		Name:     m.Email,
+	}).With() {
+		@keysToo(v, keys)
+	}
+}
+
+templ factorDemandPage(v *visit, m member) {
+	@v.question(ui.Question{
+		Title:   "Ask " + m.called() + " for a second factor?",
+		Back:    m.link(m.called()),
+		Changes: ui.Changes{{Is: ui.Text("They cannot go on before they have one.")}, {Is: ui.Text("If they have none now, they are signed out everywhere, and set one up when they sign in."), Sign: ui.Goes}},
+		Post:    v.sends(""),
+		Do:      ui.Button{Word: "Ask for one"},
+		Leave:   m.link("Leave it as it is"),
+	}).With()
+}
+
+templ theirFactorOffPage(v *visit, m member) {
+	@v.question(ui.Question{
+		Title:   "Take the second factor of " + m.called() + " off?",
+		Back:    m.link(m.called()),
+		Changes: ui.Changes{{Is: ui.Text("Their password alone lets anybody in then, until they set one up again."), Sign: ui.Goes}, {Is: ui.Text("Their codes for a lost phone, and their own access to Kubernetes clusters, end."), Sign: ui.Goes}},
+		Answer:  "Are you sure who asks?",
+		Under:   "Somebody who wants to get into the account could ask for this too.",
+		Post:    v.sends(""),
+		Do:      ui.Button{Word: "Take it off", Look: ui.Danger},
+		Leave:   m.link("Leave it on"),
+	}).With()
+}

@@ -53,6 +53,7 @@ type Details struct {
 	PBSBindings     json.RawMessage `json:"pbsBindings"`
 	ISOLibraries    json.RawMessage `json:"isoLibraries"`
 	CatalogGrants   json.RawMessage `json:"catalogGrants"`
+	Offers          []string        `json:"offers,omitempty"` // see offers.go
 
 	counted *time.Time // when the usage was read
 }
@@ -121,7 +122,7 @@ var detailsSQL = `SELECT v.id, v.tenant_id, t.name, v.connection_id, v.name, v.s
 		FROM vdc_pbs_namespaces b LEFT JOIN "Connection" c ON c.id = b.pbs_connection_id WHERE b.vdc_id = v.id), '[]'),
 	coalesce((SELECT json_agg(json_build_object('storageId', storage_id, 'allowUploads', allow_uploads) ORDER BY storage_id) FROM vdc_iso_libraries WHERE vdc_id = v.id), '[]'),
 	(SELECT json_build_object('imageIds', coalesce(json_agg(image_id) FILTER (WHERE image_id IS NOT NULL), '[]'), 'blueprintIds', coalesce(json_agg(blueprint_id) FILTER (WHERE blueprint_id IS NOT NULL), '[]')) FROM catalog_grants WHERE vdc_id = v.id),
-	(SELECT last_synced_at FROM vdc_usage_cache WHERE vdc_id = v.id)
+	` + offersSQL() + `, (SELECT last_synced_at FROM vdc_usage_cache WHERE vdc_id = v.id)
 	FROM vdcs v JOIN tenants t ON t.id = v.tenant_id `
 
 // List returns vDCs by name, where the condition is about vdcs v.
@@ -138,7 +139,7 @@ func List(ctx context.Context, db authz.Querier, where string, args ...any) ([]D
 		p := &d.ComputePolicy
 		err := row.Scan(append(append([]any{&d.ID, &d.TenantID, &d.TenantName, &d.Connection, &d.Name, &d.Slug, &d.Description, &d.Pool, &d.Zone, &d.EVPNZone, &d.PrimaryStorage,
 			&p.Mode, &p.Allowed, &p.Default, &p.Advanced, &d.BlankVMs}, t.Fields()...), &d.EdgeModel, &d.Enabled, &d.CreatedBy, &d.CreatedAt, &d.UpdatedAt, &d.Nodes, &d.Storages,
-			&d.Quota, &d.Usage, &d.SharedBridges, &d.VNets, &d.VLANPools, &d.StoragePolicies, &d.PBSBindings, &d.ISOLibraries, &d.CatalogGrants, &d.counted)...)
+			&d.Quota, &d.Usage, &d.SharedBridges, &d.VNets, &d.VLANPools, &d.StoragePolicies, &d.PBSBindings, &d.ISOLibraries, &d.CatalogGrants, &d.Offers, &d.counted)...)
 		if err != nil {
 			return d, err
 		}
@@ -154,9 +155,50 @@ func List(ctx context.Context, db authz.Querier, where string, args ...any) ([]D
 // that makes a VM compares them with the quota.
 const fresh = 15 * time.Second
 
+// lister makes the list of vDCs. It knows which clusters did not answer lately,
+// so that not every request waits for them again.
+type lister struct {
+	missed sync.Map // when a vDC could not be counted, by its id
+	counts sync.Map // a turn for whoever counts a vDC, by its id
+}
+
+// count counts what a vDC uses. Of several requests at once one does, and the others wait
+// for its figures.
+func (l *lister) count(c *api.Call, v Details) error {
+	turn, _ := l.counts.LoadOrStore(v.ID, make(chan struct{}, 1))
+	select {
+	case turn.(chan struct{}) <- struct{}{}:
+		defer func() { <-turn.(chan struct{}) }()
+	case <-c.Context().Done():
+		return c.Context().Err()
+	}
+	now, err := List(c.Context(), c.DB, `v.id = $1`, v.ID)
+	if err != nil || len(now) == 0 || !l.due(now[0]) {
+		return err
+	}
+	if err := refreshUsage(c.Context(), c.Kit, now[0]); err != nil {
+		if c.Context().Err() == nil { // nobody gave up waiting
+			l.missed.Store(v.ID, time.Now())
+		}
+		return err
+	}
+	l.missed.Delete(v.ID)
+	return nil
+}
+
+func (l *lister) due(v Details) bool {
+	if v.counted != nil && time.Since(*v.counted) <= fresh {
+		return false
+	}
+	missed, ok := l.missed.Load(v.ID)
+	return !ok || time.Since(missed.(time.Time)) > fresh
+}
+
 // list answers with the vDCs of the caller's tenant, or with the one a provider
-// administrator names in targetVdcId.
-func list(c *api.Call) error {
+// administrator names in targetVdcId. While a cluster is away, the figures of
+// before stay, with their time. With usage=stored nothing is counted, for a page that does
+// not show them.
+func (l *lister) list(c *api.Call) error {
 	if _, err := c.Scope("vm.view"); err != nil {
 		return err
 	}
@@ -170,13 +212,14 @@ func list(c *api.Call) error {
 	}
 	var work sync.WaitGroup
 	refreshed := false
+	stored := c.R.URL.Query().Get("usage") == "stored"
 	for _, v := range found {
-		if v.counted != nil && time.Since(*v.counted) <= fresh {
+		if stored || !l.due(v) {
 			continue
 		}
 		refreshed = true
 		work.Go(func() {
-			if err := refreshUsage(c.Context(), c.Kit, v, false); err != nil {
+			if err := l.count(c, v); err != nil {
 				c.Log.Warn("cannot count what a vDC uses", "vdc", v.ID, "error", err)
 			}
 		})

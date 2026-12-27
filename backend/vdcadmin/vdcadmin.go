@@ -45,32 +45,39 @@ func Register(k *api.Kit) {
 	}
 	k.Path(path, map[string]api.Route{
 		"GET":  {Do: list, Token: "admin-vdcs-list"},
-		"POST": {Do: admin("admin.settings.vdcs", create), Token: "admin-vdc-create", Audit: row("", "")},
+		"POST": {Do: api.ForProvider("admin.settings.vdcs", create), Token: "admin-vdc-create", Audit: row("", "")},
 	})
 	k.Path(path+"/{id}", map[string]api.Route{
 		"GET":    {Do: read, Token: "admin-vdc-get"},
-		"PUT":    {Do: admin("admin.settings.vdcs", change), Token: "admin-vdc-update", Audit: row("id", "")},
-		"DELETE": {Do: admin("admin.settings.vdcs", remove), Token: "admin-vdc-delete", Audit: row("id", "")},
+		"PUT":    {Do: api.ForProvider("admin.settings.vdcs", change), Token: "admin-vdc-update", Audit: row("id", "")},
+		"DELETE": {Do: api.ForProvider("admin.settings.vdcs", remove), Token: "admin-vdc-delete", Audit: row("id", "")},
 	})
-	k.Path(path+"/{id}/usage", map[string]api.Route{"GET": {Do: admin("admin.settings", usage)}})
-	k.Path(path+"/{id}/usage/history", map[string]api.Route{"GET": {Do: admin("admin.settings", vdc.AnyHistory)}})
+	k.Path(path+"/{id}/usage", map[string]api.Route{"GET": {Do: api.ForProvider("admin.settings", usage)}})
+	k.Path(path+"/{id}/usage/history", map[string]api.Route{"GET": {Do: api.ForProvider("admin.settings", vdc.AnyHistory)}})
 	k.Path(path+"/{id}/shared-bridges", map[string]api.Route{
-		"GET": {Do: admin("admin.settings", listBridges)},
-		"PUT": {Do: admin("admin.settings", setBridges), Audit: row("id", "")},
+		"GET": {Do: api.ForProvider("admin.settings", listBridges)},
+		"PUT": {Do: api.ForProvider("admin.settings", setBridges), Audit: row("id", "")},
 	})
 	k.Path(path+"/{id}/zone", map[string]api.Route{
-		"GET":  {Do: admin("admin.settings", showZone)},
-		"POST": {Do: admin("admin.settings", syncZone), Audit: row("id", "")},
+		"GET":  {Do: api.ForProvider("admin.settings", showZone)},
+		"POST": {Do: api.ForProvider("admin.settings", syncZone), Audit: row("id", "")},
 	})
 	registerBindings(k, path+"/{id}/pbs-bindings")
 	k.Path(path+"/{id}/transport/provision", map[string]api.Route{
-		"GET":  {Do: admin("admin.settings", showInterfaces)},
-		"POST": {Do: admin("admin.settings", provision), Audit: row("id", "apply")},
+		"GET":  {Do: api.ForProvider("admin.settings", showInterfaces)},
+		"POST": {Do: api.ForProvider("admin.settings", provision), Audit: row("id", "apply")},
 	})
 }
 
 type data struct {
 	Data any `json:"data"`
+}
+
+// done is the answer to a change. It says when a cluster does not use it yet,
+// because somebody else is changing its network.
+type done struct {
+	Data       any  `json:"data"`
+	NotApplied bool `json:"notApplied,omitempty"`
 }
 
 func bad(format string, args ...any) error {
@@ -86,17 +93,6 @@ func conflict(format string, args ...any) error {
 func wrong(what string) error { return api.Refuse(http.StatusInternalServerError, what) }
 
 var errNoVDC = api.Refuse(http.StatusNotFound, "vDC not found")
-
-// admin lets only an administrator of the provider in. What do changes goes on
-// when the caller leaves, because the audit log keeps the request alive.
-func admin(permission string, do func(*api.Call) error) func(*api.Call) error {
-	return func(c *api.Call) error {
-		if err := c.ProviderAdmin(permission); err != nil {
-			return err
-		}
-		return do(c)
-	}
-}
 
 // reader also lets in a token that is limited to some connections. It sees only
 // what is there.

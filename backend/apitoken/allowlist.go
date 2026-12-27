@@ -9,6 +9,10 @@ var (
 	rbacReaders   = []string{"rbac:read", "rbac:write", "rbac:assign", "rbac:revoke"}
 	tenantReaders = []string{"tenants:read", "tenants:write", "tenants:manage", "tenants:members", "tenants:delete"}
 
+	// Whoever may start a task may see how it goes. A change of ours answers with
+	// the thing it changes and not with a task, so its scope is not among them.
+	starters = idsOf(scopes, func(s scope) bool { return s.flags&write != 0 })
+
 	// Fixed routes that a named segment must not swallow.
 	k8sSiblings  = map[string][]string{"id": {"counts", "provision", "validate"}}
 	evpnSiblings = map[string][]string{"id": {"collisions", "discover"}}
@@ -21,9 +25,10 @@ var (
 	bodyGuest     = guestSource{connection: "id", field: field{inBody, "vmid"}}
 )
 
-// allowlist is every route an API token can call, in the order Node tries
-// them. The test compares it with Node's own list. Descriptions for the
-// OpenAPI document are not here.
+// allowlist is every route of Node that an API token can call, in the order
+// Node tries them. The test compares it with Node's own list, so what Node does
+// not have goes into ownEntries. Descriptions for the OpenAPI document are not
+// here.
 var allowlist = []entry{
 	{id: "vms-list", method: "GET", pattern: "/api/v1/vms", scopes: []string{"vms:read"}},
 	{id: "inventory-tree", method: "GET", pattern: "/api/v1/inventory", scopes: []string{"nodes:read"}},
@@ -60,7 +65,7 @@ var allowlist = []entry{
 	{id: "vm-snapshot-rollback", method: "POST", pattern: "/api/v1/guests/{vmid}/snapshots/{snapname}", scopes: []string{"vms:snapshot"}, vmKey: "vmid", guest: &keyGuest},
 	{id: "vm-snapshot-update", method: "PUT", pattern: "/api/v1/guests/{vmid}/snapshots/{snapname}", scopes: []string{"vms:snapshot"}, vmKey: "vmid", guest: &keyGuest},
 	{id: "vm-tasks-list", method: "GET", pattern: "/api/v1/guests/{vmid}/tasks", scopes: vmReaders, vmKey: "vmid", guest: &keyGuest},
-	{id: "task-status", method: "GET", pattern: "/api/v1/tasks/{connectionId}/{node}/{upid}", scopes: scopeIDs(func(s scope) bool { return s.flags&write != 0 }), connection: "connectionId"},
+	{id: "task-status", method: "GET", pattern: "/api/v1/tasks/{connectionId}/{node}/{upid}", scopes: starters, connection: "connectionId"},
 	{id: "backup-jobs-list", method: "GET", pattern: "/api/v1/connections/{id}/backup-jobs", scopes: backupReaders, connection: "id"},
 	{id: "backup-job-create", method: "POST", pattern: "/api/v1/connections/{id}/backup-jobs", scopes: []string{"backups:write"}, connection: "id"},
 	{id: "backup-job-get", method: "GET", pattern: "/api/v1/connections/{id}/backup-jobs/{jobId}", scopes: backupReaders, connection: "id", except: map[string][]string{"jobId": {"runs"}}},

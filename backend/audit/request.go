@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"net/netip"
 	"strings"
@@ -23,7 +24,11 @@ type scope struct {
 
 	mu    sync.Mutex
 	actor Actor
+	about about
 }
+
+// about is what the row of Wrap is about, as far as the route says so.
+type about struct{ kind, id, name string }
 
 func (s *scope) who() Actor {
 	s.mu.Lock()
@@ -76,6 +81,30 @@ func HasRow(ctx context.Context) {
 	}
 }
 
+// Called tells Wrap what the thing is called that a request is about, so that the log
+// still says it when the thing is gone. Give it a name that the route has read or
+// stored itself, and never one that the request only claims: people read here what was
+// done to what.
+func Called(ctx context.Context, name string) { setAbout(ctx, about{name: name}) }
+
+// Made is Called for a request that made something. Its row is about the new thing and
+// not about what that is in.
+func Made(ctx context.Context, kind, id, name string) { setAbout(ctx, about{kind, id, name}) }
+
+func setAbout(ctx context.Context, a about) {
+	if s := scopeOf(ctx); s != nil {
+		s.mu.Lock()
+		s.about = a
+		s.mu.Unlock()
+	}
+}
+
+func (s *scope) what() about {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.about
+}
+
 // SetActor names who sent the request of ctx, once the session or the API
 // token is checked. Rows written before have no actor and the default tenant.
 // It does nothing on a context that did not go through Attach or Wrap.
@@ -87,16 +116,41 @@ func SetActor(ctx context.Context, a Actor) {
 	}
 }
 
+// mark is what rows say about where their action came from: fields of their
+// details, which go before what the action itself says there.
+type mark map[string]string
+
 type origin struct {
-	conversation, action string
-	over                 atomic.Bool
+	mark
+	over atomic.Bool
 }
 
 // WithAssistant marks every row written with the returned context as an action
 // of the assistant that a user approved. Call done when the action returns:
 // work that goes on after it is no longer part of the action.
 func WithAssistant(ctx context.Context, conversationID, actionID string) (_ context.Context, done func()) {
-	o := &origin{conversation: conversationID, action: actionID}
+	return mark{"via": "assistant", "conversationId": conversationID, "actionId": actionID}.on(ctx)
+}
+
+// WithMCP is the same for a change that an AI agent asked for with a tool of
+// backend/mcp.
+func WithMCP(ctx context.Context, tool string) (_ context.Context, done func()) {
+	return mark{"via": "mcp", "tool": tool}.on(ctx)
+}
+
+// WithMark puts the mark of another context, if it has one, on ctx, and nothing
+// else of it. The new mark lasts until done is called, whatever becomes of the
+// other one.
+func WithMark(ctx, from context.Context) (_ context.Context, done func()) {
+	o, _ := from.Value(originKey{}).(*origin)
+	if o == nil || o.over.Load() {
+		return ctx, func() {}
+	}
+	return o.on(ctx)
+}
+
+func (m mark) on(ctx context.Context) (_ context.Context, done func()) {
+	o := &origin{mark: m}
 	return context.WithValue(ctx, originKey{}, o), func() { o.over.Store(true) }
 }
 
@@ -105,11 +159,11 @@ func withOrigin(ctx context.Context, details map[string]any) map[string]any {
 	if o == nil || o.over.Load() {
 		return details
 	}
-	tagged := make(map[string]any, len(details)+3)
-	for k, v := range details {
+	tagged := make(map[string]any, len(details)+len(o.mark))
+	maps.Copy(tagged, details)
+	for k, v := range o.mark {
 		tagged[k] = v
 	}
-	tagged["via"], tagged["conversationId"], tagged["actionId"] = "assistant", o.conversation, o.action
 	return tagged
 }
 

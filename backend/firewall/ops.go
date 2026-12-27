@@ -95,6 +95,8 @@ var (
 
 func ofEngine(comment string) bool { return strings.HasPrefix(trimmed(comment), engineMark) }
 
+func ofWall(comment string) bool { return strings.HasPrefix(trimmed(comment), WallMark) }
+
 func isAction(s string) bool { return s == "ACCEPT" || s == "DROP" || s == "REJECT" }
 
 func isLevel(s string) bool { _, ok := levels[s]; return ok || s == "nolog" }
@@ -298,6 +300,12 @@ func readRule(v any, some bool) (map[string]string, error) {
 	}
 	if ofEngine(out["comment"]) {
 		return nil, errors.New("a rule marked for the micro-segmentation engine cannot be written here")
+	}
+	if ofWall(out["comment"]) {
+		return nil, errors.New("a rule marked for the wall of a guest cannot be written here")
+	}
+	if ofAddress(out["comment"]) {
+		return nil, errors.New("a rule marked for a public address cannot be written here")
 	}
 	return out, nil
 }

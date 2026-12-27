@@ -137,7 +137,13 @@ func (c *Client) SaveVDC(ctx context.Context, v VDC) error {
 // DeleteVDC deletes a datacenter with its networks. The server refuses while it
 // has guests. warnings say what stays behind on a Backup Server.
 func (c *Client) DeleteVDC(ctx context.Context, v VDC) (warnings []string, err error) {
-	a, err := Send[data[struct{ Warnings []string }]](ctx, c, http.MethodDelete, v.path(), nil)
+	a, err := Send[struct {
+		Data       struct{ Warnings []string }
+		NotApplied bool
+	}](ctx, c, http.MethodDelete, v.path(), nil)
+	if err == nil && a.NotApplied {
+		err = ErrNotApplied
+	}
 	return a.Data.Warnings, err
 }
 
@@ -190,6 +196,17 @@ func (c *Client) SharedStorages(ctx context.Context, cluster string) ([]string, 
 	return storages, err
 }
 
+// providerBridges names the networks of a cluster that belong to no datacenter.
+func (c *Client) providerBridges(ctx context.Context, cluster, scope string) (names []string, err error) {
+	found, err := read[[]struct {
+		Name string `json:"iface"`
+	}](ctx, c, onCluster(cluster, "/provider-bridges"+scope))
+	for _, b := range found {
+		names = append(names, b.Name)
+	}
+	return names, err
+}
+
 // GroundOf reads what a cluster can give. vdc is the datacenter that is changed,
 // whose own storage counts too.
 func (c *Client) GroundOf(ctx context.Context, cluster, vdc string) (o Ground, err error) {
@@ -197,14 +214,8 @@ func (c *Client) GroundOf(ctx context.Context, cluster, vdc string) (o Ground, e
 		return o, err
 	}
 	for scope, to := range map[string]*[]string{"": &o.Bridges, "?scope=vlan-pool": &o.Trunks} {
-		found, err := read[[]struct {
-			Name string `json:"iface"`
-		}](ctx, c, onCluster(cluster, "/provider-bridges"+scope))
-		if err != nil {
+		if *to, err = c.providerBridges(ctx, cluster, scope); err != nil {
 			return o, err
-		}
-		for _, b := range found {
-			*to = append(*to, b.Name)
 		}
 	}
 	if o.Policies, err = c.Policies(ctx, cluster); err != nil {
@@ -500,6 +511,7 @@ var blocked = map[string]string{
 	"LXC_NOT_SUPPORTED": "Only virtual machines can move.", "NOT_IN_VDC": "It is in no virtual datacenter.", "NO_OTHER_VDC": "The tenant has no virtual datacenter on another cluster.",
 	"TARGET_VDC_UNKNOWN": "The other datacenter is gone.", "GUEST_LOCKED": "Another task is at work on it ({lock}).", "SNAPSHOTS_PRESENT": "Delete its {count} snapshots first.",
 	"HA_MANAGED": "High availability manages it. Take it out first.", "REPLICATION_CONFIGURED": "It is replicated to another node. End that first.", "SITE_RECOVERY_JOB": "Site recovery protects it. End that first.",
+	"PUBLIC_ADDRESS":   "It has a public address, which stays with its cluster. Take the address off first.",
 	"MOVE_IN_PROGRESS": "It is moving already.", "TOO_MANY_MOVES": "At most {max} guests of a tenant move at once. Wait for one to end.", "SELF_SERVICE_DISABLED": "Only the provider moves guests.",
 	"CPU_MODEL_NOT_ALLOWED": "The processor model {model} is not allowed there.", "VMID_TAKEN_ON_TARGET": "Its id {vmid} is taken on the other cluster.",
 	"NO_TARGET_NODE": "No node of the other datacenter has room for it.", "QUOTA_EXCEEDED": "It would go over the limits of the other datacenter.",
@@ -962,6 +974,7 @@ func (c *Client) SetMeasuring(ctx context.Context, m Measuring) error {
 type Past struct {
 	ID         string    `json:"vdcId"`
 	Name       string    `json:"vdcName"`
+	Tenant     string    `json:"tenantId"`
 	TenantName string    `json:"tenantName"`
 	First      time.Time `json:"firstSampledAt"`
 	Last       time.Time `json:"lastSampledAt"`

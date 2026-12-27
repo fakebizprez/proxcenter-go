@@ -1,0 +1,27 @@
+package ui
+
+// Part is a section of a page, with its title at the left. Its contents are
+// one thing: Facts, a Table, a Form, an Empty, or a sentence with a Button.
+type Part struct {
+	Title string
+	Under string   // a line that explains the title
+	Acts  []Button // such as "Change". They show as plain words below the title.
+	Wide  bool     // the title is above, because a table with many columns needs the room
+}
+
+templ (p Part) With() {
+	<section class={ "part", templ.KV("wide", p.Wide) }>
+		<header>
+			<h2>{ p.Title }</h2>
+			if p.Under != "" {
+				<p>{ p.Under }</p>
+			}
+			for _, act := range p.Acts {
+				@act.as(Plain)
+			}
+		</header>
+		<div>
+			{ children... }
+		</div>
+	</section>
+}

@@ -20,9 +20,12 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/pveform"
 	"github.com/fakebizprez/proxcenter-go/backend/quota"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
 var (
@@ -85,21 +88,46 @@ func restore(c *api.Call) error {
 	if err := r.checkIdentity(c); err != nil {
 		return err
 	}
+	followed := false
+	defer func() {
+		if !followed {
+			r.claim.Free()
+		}
+	}()
+	if err := r.expectPublic(c); err != nil {
+		return err
+	}
 	var hold quota.Hold
 	defer hold.Release()
 	unlock, err := r.reserve(c, &hold)
 	if err != nil {
 		return err
 	}
+	if r.wall, err = walls.Expect(c.Context(), c.Kit, r.walled(), nil, nil); err != nil {
+		unlock()
+		return err
+	}
+	if r.wall.Keeps() && loose.Truthy(body["live"]) && r.kind != "lxc" {
+		err := api.Refuse(http.StatusConflict, "This machine has a wall, and starts only when that is there again. Restore it without a live start")
+		unlock()
+		r.wall.Failed(c.Context(), err)
+		return err
+	}
 	raw, err := post(c, r.conn, nodePath(node, "/"+r.kind), r.form())
 	task := taskOf(raw)
 	hold.Settle(c.Kit, r.conn, node, task, err)
 	unlock()
+	if r.pools && (err == nil && task == "" || proxmox.MaybeDone(err)) {
+		followed = true
+		go r.unanswered(audit.Later(c.R).Context(), c.Kit)
+	}
 	if err != nil {
+		r.wall.Failed(c.Context(), err)
 		return err
 	}
 	if task != "" {
-		go r.finish(context.WithoutCancel(c.Context()), c.Kit, task)
+		followed = true
+		go r.finish(audit.Later(c.R).Context(), c.Kit, task)
 	}
 
 	details := object{"node": node, "connectionId": id, "archive": r.archive, "type": or(body["type"], "qemu")}
@@ -137,6 +165,11 @@ type restoration struct {
 	storage  string // where the disks go, "" for where they were
 	differs  bool   // the backup is of another guest than the one it replaces
 	saved    object // the configuration in the backup, once read
+	wall     *walls.New
+	pool     string             // the resource pool of the guest that is replaced
+	pools    bool               // the cluster has public addresses
+	brought  *publicips.Brought // the public card that the guest does not have now, or nil
+	claim    *held.Claim        // on the one it has, or nil
 }
 
 func (r *restoration) dropsTags() bool { return r.body["restoreTags"] == false }
@@ -156,7 +189,7 @@ func (r *restoration) mayReplace(c *api.Call) error {
 	if err := c.Can("vm.delete", authz.VM(old.conn.ID, old.node, old.kind, old.vmid)); err != nil {
 		return err
 	}
-	r.replaced = &old
+	r.replaced, r.pool = &old, text(rows[at]["pool"])
 	return old.inside(c, false)
 }
 
@@ -432,7 +465,7 @@ func (r *restoration) form() proxmox.Form {
 	set("storage", r.storage)
 	set("bwlimit", r.body["bwlimit"])
 	flag("unique", loose.Truthy(r.body["unique"]))
-	flag("start", loose.Truthy(r.body["start"]))
+	flag("start", loose.Truthy(r.body["start"]) && !r.waits())
 	flag("live-restore", loose.Truthy(r.body["live"]) && r.kind != "lxc")
 	flag("force", loose.Truthy(r.body["force"]))
 	flag("allow-identity-mismatch", r.differs) // older versions do not know it
@@ -457,17 +490,44 @@ func (r *restoration) finish(ctx context.Context, k *api.Kit, task string) {
 			k.Log.Error("a restored guest is not finished", "connection", r.conn.ID, "vmid", r.vmid, "step", what, "error", err)
 		}
 	}
-	err := k.Proxmox.WaitForTask(ctx, r.conn, r.node, task, proxmox.TaskWait{})
+	defer r.claim.Free()
+	var err error
+	if r.pools {
+		err = guests.Ended(ctx, k.Proxmox, r.conn, r.kind, r.node, r.vmid, task)
+	} else {
+		err = k.Proxmox.WaitForTask(ctx, r.conn, r.node, task, proxmox.TaskWait{})
+	}
 	failed("task", err)
+	var ended *proxmox.TaskError
+	warned := errors.As(err, &ended) && strings.HasPrefix(ended.Exit, "WARNINGS")
+	// It goes by what the guest has now, whatever was expected before.
+	public := publicips.TakeOut(ctx, k, r.walled(), r.brought)
+	failed("public card", public)
 	if r.dropsTags() {
 		failed("tags", r.clearTags(ctx, k)) // the guest may be there in spite of a warning
 	}
-	if err != nil {
-		return
+	if ended != nil && !warned {
+		r.wall.Failed(ctx, err)
+	}
+	if err != nil && !(warned && (r.brought != nil || r.claim != nil)) {
+		if errors.Is(err, guests.ErrUnseen) {
+			failed("start", r.begin(ctx, k, err))
+		}
+		return // the job looks after the wall of a guest that is there all the same
 	}
 	if r.vdc != nil {
 		failed("firewall", r.filterCards(ctx, k))
 	}
+	// It goes by the addresses of the guest, so it comes after them.
+	defer func() {
+		err := r.wall.Protect(ctx)
+		failed("walls", err)
+		if err == nil {
+			err = publicips.Restored(ctx, k, r.claim)
+			failed("public address", err)
+		}
+		failed("start", r.begin(ctx, k, errors.Join(public, err)))
+	}()
 	if r.kind == "lxc" {
 		return
 	}

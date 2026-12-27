@@ -1,7 +1,6 @@
 package assistant
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"crypto/sha256"
@@ -350,25 +349,6 @@ func (v approved) enter(c *api.Call) (leave func(), err error) {
 	}
 }
 
-// heard keeps the answer of a route.
-type heard struct {
-	header http.Header
-	status int
-	body   bytes.Buffer
-}
-
-func (h *heard) Header() http.Header { return h.header }
-func (h *heard) WriteHeader(status int) {
-	if h.status == 0 && status >= 200 {
-		h.status = status
-	}
-}
-
-func (h *heard) Write(b []byte) (int, error) {
-	h.WriteHeader(http.StatusOK)
-	return h.body.Write(b)
-}
-
 // request is what the button of the interface sends for the same action.
 func (v approved) request() (method, path string, body row) {
 	t := v.Target
@@ -404,36 +384,20 @@ func (v approved) dispatch(c *api.Call) (int, row) {
 	if method == "" {
 		return http.StatusInternalServerError, row{"error": fmt.Sprintf(`Unknown action "%s"`, v.Kind)}
 	}
-	// Not the context of this request: it knows of a row for this route, and it
-	// ends when the browser leaves.
+	// Not the context of this request, which ends when the browser leaves.
 	ctx, stop := context.WithTimeout(context.Background(), longestRun)
 	defer stop()
 	ctx, done := audit.WithAssistant(ctx, v.conversation, v.ID)
 	defer done()
-	var sent []byte
+	q := api.Question{Method: method, Path: path, As: api.TheCookie}
 	if body != nil {
-		sent, _ = json.Marshal(body)
+		q.Body, _ = json.Marshal(body)
 	}
-	r, err := http.NewRequestWithContext(ctx, method, path, bytes.NewReader(sent))
-	if err != nil {
-		c.Log.Error("cannot run an action of the assistant", "error", err)
-		return http.StatusInternalServerError, nil
-	}
-	if body != nil {
-		r.Header.Set("Content-Type", "application/json")
-	}
-	r.Host, r.RemoteAddr, r.RequestURI = c.R.Host, c.R.RemoteAddr, path
-	for _, name := range []string{"Cookie", "User-Agent", "X-Forwarded-For"} {
-		if sent := c.R.Header[name]; sent != nil {
-			r.Header[name] = slices.Clone(sent)
-		}
-	}
-	h := &heard{header: http.Header{}}
-	c.Answer(h, r)
+	a := c.Ask(ctx, c.R, q)
 	var answer any
-	if json.Unmarshal(h.body.Bytes(), &answer) != nil && h.body.Len() > 0 {
-		answer = row{"error": head(h.body.String(), 500)}
+	if json.Unmarshal(a.Body, &answer) != nil && len(a.Body) > 0 {
+		answer = row{"error": head(string(a.Body), 500)}
 	}
 	found, _ := answer.(row)
-	return cmp.Or(h.status, http.StatusOK), found
+	return a.Status, found
 }

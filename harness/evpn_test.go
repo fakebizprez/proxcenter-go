@@ -66,6 +66,9 @@ func csClusters(t testing.TB, s *Side) {
 		INSERT INTO provider_connections (connection_id) SELECT id FROM c`, tnAcmeVDC[0], tnAcmeVDC[1], tnAcmeVDC[4], tnAcmeVDC[5])(t, s)
 }
 
+// csQuiet has nobody else's zone waiting on either cluster.
+var csQuiet = ndDo(csClusters, ngSettled("GET /cluster/sdn/zones"), csOnTwo(func(p *PVE) { ngSettle(p, "GET /cluster/sdn/zones") }))
+
 func csExisting(connection, controller string) obj {
 	return obj{"connectionId": connection, "controller": obj{"mode": "existing", "name": controller}}
 }
@@ -165,17 +168,17 @@ func csEVPNWrites() []Step {
 		p.Answer("GET /nodes/pve2/apt/versions", list{obj{"Package": "frr", "CurrentState": "Installed"}})
 	}
 	return append(tnStage(),
-		csPost("without the packages", zone("First", "evnew", 8000, csNew("{{conn}}", "ecnew", "65010", "10.0.0.1"), csExisting("c-b", "ec1")), 400).tnBefore(ndDo(csClusters, tnAnswer("GET /nodes/pve1/apt/versions", list{obj{"Package": "frr", "CurrentState": "NotInstalled"}}))),
-		csPost("make a zone", zone("First", "evnew", 8000, csNew("{{conn}}", "ecnew", "65010", list{"10.0.0.1", " FD00::1 ", "10.0.0.1"}), csExisting("c-b", "ec1")), 201).
-			tnBefore(ndDo(func(_ testing.TB, s *Side) { frr(s.PVE) }, csOnTwo(frr), tnAnswer("GET /nodes/pve1/apt/versions", list{obj{"Package": "frr", "CurrentState": "Installed"}}))).tnSave("first", "data.id"),
+		csPost("without the packages", zone("First", "evnew", 8000, csNew("{{conn}}", "ecnew", "65010", "10.0.0.1"), csExisting("c-b", "ec1")), 400).tnBefore(ndDo(csQuiet, tnAnswer("GET /nodes/pve1/apt/versions", list{obj{"Package": "frr", "CurrentState": "NotInstalled"}}))),
+		looked(csPost("make a zone", zone("First", "evnew", 8000, csNew("{{conn}}", "ecnew", "65010", list{"10.0.0.1", " FD00::1 ", "10.0.0.1"}), csExisting("c-b", "ec1")), 201).
+			tnBefore(ndDo(func(_ testing.TB, s *Side) { frr(s.PVE) }, csOnTwo(frr), tnAnswer("GET /nodes/pve1/apt/versions", list{obj{"Package": "frr", "CurrentState": "Installed"}}))).tnSave("first", "data.id"), "proxmox", "pve two"),
 		tnGet("read it before Proxmox shows it", "admin", csEVPN+"/{{first}}", 200),
-		csPost("a zone that cannot be applied on one cluster", csZone("Second", "evnew2", 8100, 8101, 8109, list{csExisting("{{conn}}", "ec1"), csExisting("c-b", "ec1")}, "mtu", "1400", "description", ""), 201).
-			tnBefore(csOnTwo(func(p *PVE) { p.Answer("PUT /cluster/sdn", PVERefusal{500, "got lock request timeout"}) })),
+		looked(csPost("a zone that cannot be applied on one cluster", csZone("Second", "evnew2", 8100, 8101, 8109, list{csExisting("{{conn}}", "ec1"), csExisting("c-b", "ec1")}, "mtu", "1400", "description", ""), 201).
+			tnBefore(csOnTwo(func(p *PVE) { p.Answer("PUT /cluster/sdn", PVERefusal{500, "got lock request timeout"}) })), "proxmox", "pve two"),
 		csPost("a zone one cluster refuses", csZone("Third", "evnew", 8200, 8201, 8209, list{csNew("{{conn}}", "ecnew", 65010, "10.0.0.1"), csExisting("c-b", "ec1")}), 409),
-		csPost("undo on the first cluster", zone("Third", "evmade", 8200, csNew("{{conn}}", "ecnew", 65010, "10.0.0.1"), csNew("c-b", "ecnew", 65010, "10.0.0.2")), 502).
-			tnBefore(csOnTwo(func(p *PVE) { p.Answer("POST /cluster/sdn/zones", PVERefusal{500, "zone refused"}) })),
-		csPost("undo that fails", zone("Third", "evmade", 8200, csNew("{{conn}}", "ecnew", 65010, "10.0.0.1"), csNew("c-b", "ecnew", 65010, "10.0.0.2")), 502).
-			tnBefore(ndDo(tnAnswer("DELETE /cluster/sdn/zones/evmade", PVERefusal{500, "locked"}), csOnTwo(func(p *PVE) { p.Answer("POST /cluster/sdn/controllers", PVERefusal{400, "controller refused"}) }))),
+		looked(csPost("undo on the first cluster", zone("Third", "evmade", 8200, csNew("{{conn}}", "ecnew", 65010, "10.0.0.1"), csNew("c-b", "ecnew", 65010, "10.0.0.2")), 502).
+			tnBefore(csOnTwo(func(p *PVE) { p.Answer("POST /cluster/sdn/zones", PVERefusal{500, "zone refused"}) })), "proxmox", "pve two"),
+		looked(csPost("undo that fails", zone("Third", "evmade", 8200, csNew("{{conn}}", "ecnew", 65010, "10.0.0.1"), csNew("c-b", "ecnew", 65010, "10.0.0.2")), 502).
+			tnBefore(ndDo(tnAnswer("DELETE /cluster/sdn/zones/evmade", PVERefusal{500, "locked"}), csOnTwo(func(p *PVE) { p.Answer("POST /cluster/sdn/controllers", PVERefusal{400, "controller refused"}) }))), "proxmox", "pve two"),
 		csPost("an unknown cluster", zone("Third", "evmade", 8200, csExisting("nope", "ec1")), 400),
 		csPost("an unknown controller", zone("Third", "evmade", 8200, csExisting("{{conn}}", "bgp1")), 400),
 		csPost("a controller that exists", zone("Third", "evmade", 8200, csNew("{{conn}}", "ec1", 65010, "10.0.0.1")), 409),
@@ -245,17 +248,17 @@ func csEVPNChanges() []Step {
 		state("the controller is gone", ndDo(zones(made()), tnAnswer("GET /cluster/sdn/controllers", list{}))),
 		sync("sync without the controller", "em", "{{conn}}", 400),
 		sync("sync a zone that runs", "em", "{{conn}}", 200).tnBefore(csAnswers(csEVPNAnswersWith("GET /cluster/sdn/zones", list{made()}))),
-		sync("sync a zone that waits", "em", "{{conn}}", 200).tnBefore(zones(made("state", "new"))),
-		sync("sync a zone that is gone", "em", "{{conn}}", 200).tnBefore(zones()),
-		sync("sync that Proxmox refuses", "em", "{{conn}}", 502).tnBefore(tnAnswer("POST /cluster/sdn/zones", PVERefusal{500, "no"})),
+		looked(sync("sync a zone that waits", "em", "{{conn}}", 200).tnBefore(zones(made("state", "new")))),
+		looked(sync("sync a zone that is gone", "em", "{{conn}}", 200).tnBefore(zones())),
+		looked(sync("sync that Proxmox refuses", "em", "{{conn}}", 502).tnBefore(tnAnswer("POST /cluster/sdn/zones", PVERefusal{500, "no"}))),
 		sync("sync a cluster outside the zone", "em", "c-b", 400),
 		sync("sync no cluster", "em", "", 400),
 		sync("sync an unknown zone", "nope", "c-b", 404),
 		sync("sync a cluster that is down", "ez", "c-b", 400).tnBefore(csOnTwo(func(p *PVE) { p.Break(Down) })),
 		remove("delete an attached zone", "em", 409).tnBefore(tnSQL(`UPDATE vdcs SET evpn_zone_id = 'em'`)),
 		remove("delete a zone with networks", "em", 409).tnBefore(ndDo(tnSQL(`UPDATE vdcs SET evpn_zone_id = NULL`), tnAnswer("GET /cluster/sdn/vnets", list{obj{"vnet": "a", "zone": "evmade"}, obj{"vnet": "b", "zone": "evz"}}))),
-		remove("delete a zone Proxmox keeps", "em", 502).tnBefore(ndDo(tnAnswer("GET /cluster/sdn/vnets", list{}), tnAnswer("DELETE /cluster/sdn/zones/evmade", PVERefusal{500, "zone is used"}))),
-		remove("delete a zone", "em", 200).tnBefore(ndDo(tnAnswer("DELETE /cluster/sdn/zones/evmade", nil), tnAnswer("PUT /cluster/sdn", PVERefusal{500, "locked"}))),
+		looked(remove("delete a zone Proxmox keeps", "em", 502).tnBefore(ndDo(tnAnswer("GET /cluster/sdn/vnets", list{}), tnAnswer("DELETE /cluster/sdn/zones/evmade", PVERefusal{500, "zone is used"})))),
+		looked(remove("delete a zone", "em", 200).tnBefore(ndDo(tnAnswer("DELETE /cluster/sdn/zones/evmade", nil), tnAnswer("PUT /cluster/sdn", PVERefusal{500, "locked"})))),
 		remove("delete a zone that was found", "ez", 500).tnBut("status", csInUse, "body", csInUse, "database", csInUse),
 		remove("delete it without its network", "ez", 200).tnBefore(tnSQL(`DELETE FROM tenant_networks`, `INSERT INTO sdn_evpn_zone_members (id, zone_id, connection_id, controller, adopted, created_at) VALUES ('m1', 'ez', '{{conn}}', 'ec1', true, '2026-01-01'), ('m2', 'ez', 'c-b', 'ec1', true, '2026-01-02') ON CONFLICT DO NOTHING`)),
 		remove("delete an unknown zone", "nope", 404),
@@ -285,10 +288,10 @@ func csEVPNMembers() []Step {
 	}
 	frr := list{obj{"Package": "frr", "CurrentState": "Installed"}}
 	return append(tnStage(),
-		add("add without the packages", "em", csExisting("c-b", "ec1"), 400).tnBefore(ndDo(csClusters, csDeclared, csOnTwo(func(p *PVE) {
+		add("add without the packages", "em", csExisting("c-b", "ec1"), 400).tnBefore(ndDo(csQuiet, csDeclared, csOnTwo(func(p *PVE) {
 			p.Answer("GET /nodes/pve2/apt/versions", list{obj{"Package": "frr", "CurrentState": "Half"}})
 		}))),
-		add("add a cluster", "em", csNew("c-b", "ecnew", 65010, "10.0.0.1"), 201).tnBefore(csOnTwo(func(p *PVE) { p.Answer("GET /nodes/pve2/apt/versions", frr) })),
+		looked(add("add a cluster", "em", csNew("c-b", "ecnew", 65010, "10.0.0.1"), 201).tnBefore(csOnTwo(func(p *PVE) { p.Answer("GET /nodes/pve2/apt/versions", frr) })), "pve two"),
 		add("add it again", "em", csExisting("c-b", "ec1"), 409),
 		add("add an unknown cluster", "em", csExisting("nope", "ec1"), 400),
 		add("add no cluster", "em", obj{}, 400),
@@ -301,14 +304,14 @@ func csEVPNMembers() []Step {
 		remove("remove it again", "ez", "c-b", 400),
 		remove("remove no cluster", "ez", "", 400),
 		remove("remove from an unknown zone", "nope", "c-b", 404),
-		remove("remove a cluster", "em", "c-b", 200).tnBefore(csOnTwo(func(p *PVE) { p.Answer("DELETE /cluster/sdn/zones/evmade", nil) })),
-		add("add a cluster that is refused", "em", csNew("c-b", "ecnew", 65010, "10.0.0.1"), 502).tnBefore(csOnTwo(func(p *PVE) { p.Answer("POST /cluster/sdn/zones", PVERefusal{500, "no"}) })),
+		looked(remove("remove a cluster", "em", "c-b", 200).tnBefore(csOnTwo(func(p *PVE) { p.Answer("DELETE /cluster/sdn/zones/evmade", nil) })), "pve two"),
+		looked(add("add a cluster that is refused", "em", csNew("c-b", "ecnew", 65010, "10.0.0.1"), 502).tnBefore(csOnTwo(func(p *PVE) { p.Answer("POST /cluster/sdn/zones", PVERefusal{500, "no"}) })), "pve two"),
 		add("add a cluster that is not applied", "ez", csExisting("c-b", "ec1"), 201),
-		add("add a cluster that is not applied now", "em", csExisting("c-b", "ec1"), 201).tnBefore(csOnTwo(func(p *PVE) {
+		looked(add("add a cluster that is not applied now", "em", csExisting("c-b", "ec1"), 201).tnBefore(csOnTwo(func(p *PVE) {
 			p.Answer("POST /cluster/sdn/zones", nil)
 			p.Answer("PUT /cluster/sdn", PVERefusal{500, "locked"})
-		})),
-		remove("remove a zone that is gone", "em", "c-b", 200).tnBefore(csOnTwo(func(p *PVE) { p.Answer("DELETE /cluster/sdn/zones/evmade", PVERefusal{404, "gone"}) })),
+		})), "pve two"),
+		looked(remove("remove a zone that is gone", "em", "c-b", 200).tnBefore(csOnTwo(func(p *PVE) { p.Answer("DELETE /cluster/sdn/zones/evmade", PVERefusal{404, "gone"}) })), "pve two"),
 		add("add a cluster that is down", "em", csExisting("c-b", "ec1"), 400).tnBefore(csOnTwo(func(p *PVE) { p.Break(Down) })).tnBut("pve two", tnRepeated),
 		remove("remove a cluster that is down", "em", "{{conn}}", 500).tnBefore(breakPVE(Down)),
 	)
@@ -319,7 +322,7 @@ func csEVPNCollisions() []Step {
 	move := func(name, id string, status int) Step {
 		return tnSend(name, "admin", "POST", path, obj{"vdcVnetId": id}, status)
 	}
-	stage := ndDo(csClusters, tnSQL(
+	stage := ndDo(csQuiet, tnSQL(
 		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v-b', 'acme', 'c-b', 'Second', 'second', 'apps')`,
 		`INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, vxlan_tag, type, zone_name) VALUES ('n1', 'v-acme', 'aa000001', 'front', 10000, 'vxlan', 'zvx'),
 			('n2', 'v-acme', 'aa000002', NULL, 10010, 'vxlan', 'zvx'), ('n3', 'v-b', 'aa000002', NULL, 10010, 'vxlan', 'zvx'), ('n4', 'v-acme', 'aa000003', 'tagged', 5, 'vlan', 'zvl')`,
@@ -332,8 +335,8 @@ func csEVPNCollisions() []Step {
 		}))
 	return append(tnStage(),
 		tnGet("collisions", "admin", path, 200).tnBefore(stage),
-		move("move a network", "n1", 200),
-		move("move into the range of the vDC", "n1", 200).tnBefore(tnSQL(`UPDATE vdcs SET vni_range_start = 10000, vni_range_end = 10001 WHERE id = 'v-acme'`)),
+		looked(move("move a network", "n1", 200)),
+		looked(move("move into the range of the vDC", "n1", 200).tnBefore(tnSQL(`UPDATE vdcs SET vni_range_start = 10000, vni_range_end = 10001 WHERE id = 'v-acme'`))),
 		move("no free number in the range", "n1", 409),
 		move("move a VLAN network", "n4", 400),
 		move("move a network of several clusters", "n2", 400),
@@ -341,8 +344,8 @@ func csEVPNCollisions() []Step {
 		move("move nothing", "", 400),
 		tnRaw("a null body", "admin", "POST", path, "null", 400),
 		tnRaw("broken JSON", "admin", "POST", path, "{", 500).tnBut("body.error", tnHidden, "database.audit_logs", tnHidden),
-		move("Proxmox refuses", "n1", 502).tnBefore(ndDo(tnSQL(`UPDATE vdcs SET vni_range_end = 10005 WHERE id = 'v-acme'`), tnAnswer("PUT /cluster/sdn/vnets/aa000001", PVERefusal{500, "no"}))),
-		move("the change is not applied", "n1", 500).tnBefore(ndDo(tnAnswer("PUT /cluster/sdn/vnets/aa000001", nil), tnAnswer("PUT /cluster/sdn", PVERefusal{500, "locked"}))),
+		looked(move("Proxmox refuses", "n1", 502).tnBefore(ndDo(tnSQL(`UPDATE vdcs SET vni_range_end = 10005 WHERE id = 'v-acme'`), tnAnswer("PUT /cluster/sdn/vnets/aa000001", PVERefusal{500, "no"})))),
+		looked(move("the change is not applied", "n1", 500).tnBefore(ndDo(tnAnswer("PUT /cluster/sdn/vnets/aa000001", nil), tnAnswer("PUT /cluster/sdn", PVERefusal{500, "locked"})))),
 		tnGet("no controllers to be read", "admin", path, 200).tnBefore(tnSilent("GET /cluster/sdn/controllers")),
 		tnGet("a cluster is down", "admin", path, 200).tnBefore(csOnTwo(func(p *PVE) { p.Break(Down) })).tnBut("pve two", tnRepeated),
 		move("move while a cluster is down", "n1", 200).tnBefore(tnAnswer("PUT /cluster/sdn", csTask)).tnBut("status", secNoAnswer, "body", secFollows, "database", secFollows, "proxmox", csNoPlan, "pve two", tnRepeated),
@@ -368,7 +371,7 @@ func csEVPNTokens() []Step {
 	}
 	frr := list{obj{"Package": "frr", "CurrentState": "Installed"}}
 	return append(tnStage(),
-		send("list", "reader", "GET", "", nil, 200).tnBefore(ndDo(csClusters, csDeclared, tnTokens("reader: vdcs:read", "writer: vdcs:write", "narrow: vdcs:write", "stranger: network:write"))),
+		send("list", "reader", "GET", "", nil, 200).tnBefore(ndDo(csQuiet, csDeclared, tnTokens("reader: vdcs:read", "writer: vdcs:write", "narrow: vdcs:write", "stranger: network:write"))),
 		send("list what the token reaches", "narrow", "GET", "", nil, 200),
 		send("list with a token for something else", "stranger", "GET", "", nil, 403),
 		send("read", "reader", "GET", "/ez", nil, 200),
@@ -377,15 +380,15 @@ func csEVPNTokens() []Step {
 		send("read an unknown zone", "narrow", "GET", "/nope", nil, 404),
 		send("collisions", "writer", "GET", "/collisions", nil, 401),
 		send("look at a cluster", "writer", "GET", "/discover?connectionIds=c-b", nil, 401),
-		send("declare", "writer", "POST", "", csZone("Third", "evnew", 8200, 8201, 8209, list{csExisting("c-b", "ec1")}), 201).tnBefore(csOnTwo(func(p *PVE) { p.Answer("GET /nodes/pve2/apt/versions", frr) })),
+		looked(send("declare", "writer", "POST", "", csZone("Third", "evnew", 8200, 8201, 8209, list{csExisting("c-b", "ec1")}), 201).tnBefore(csOnTwo(func(p *PVE) { p.Answer("GET /nodes/pve2/apt/versions", frr) })), "pve two"),
 		send("declare with a limited token", "narrow", "POST", "", csZone("Fourth", "evnew2", 8300, 8301, 8309, list{csExisting("{{conn}}", "ec1")}), 403),
 		send("declare with a token that reads", "reader", "POST", "", obj{}, 403),
 		send("change", "writer", "PUT", "/ez", obj{"name": "By a script"}, 200),
 		send("change with a limited token", "narrow", "PUT", "/em", obj{"name": "x"}, 403),
-		send("add a cluster", "writer", "POST", "/em/members", csExisting("c-b", "ec1"), 201),
+		looked(send("add a cluster", "writer", "POST", "/em/members", csExisting("c-b", "ec1"), 201), "pve two"),
 		send("sync a cluster", "writer", "PUT", "/em/members", obj{"connectionId": "c-b"}, 405),
-		send("remove a cluster", "writer", "DELETE", "/em/members?connectionId=c-b", nil, 200).tnBefore(csOnTwo(func(p *PVE) { p.Answer("GET /cluster/sdn/vnets", list{}) })),
+		looked(send("remove a cluster", "writer", "DELETE", "/em/members?connectionId=c-b", nil, 200).tnBefore(csOnTwo(func(p *PVE) { p.Answer("GET /cluster/sdn/vnets", list{}) })), "pve two"),
 		send("delete with a limited token", "narrow", "DELETE", "/em", nil, 403),
-		send("delete", "writer", "DELETE", "/em", nil, 200),
+		looked(send("delete", "writer", "DELETE", "/em", nil, 200)),
 	)
 }

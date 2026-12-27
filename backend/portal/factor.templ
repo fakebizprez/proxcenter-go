@@ -1,0 +1,64 @@
+package portal
+
+import (
+	"net/url"
+	"strconv"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+templ factorPage(v *visit, made newFactor, wanted string) {
+	if made.Secret != "" {
+		<p>Your account needs one before you go on.</p>
+		@newKeyFor(made)
+	}
+	@ui.Form{Post: factorPost(made.Token, wanted), Wrong: v.wrong(), Do: ui.Button{Word: "Switch it on"}}.With() {
+		@codeField(v, "Six digits, new ones every 30 seconds.")
+	}
+	<div class="acts">
+		if made.Secret == "" {
+			@ui.Button{Word: "Take a new key", To: address("second-factor") + "?to=" + url.QueryEscape(wanted)}
+		}
+		@ui.Button{Word: "Sign out", Post: ui.Post{To: address("sign-out")}}
+	</div>
+}
+
+// newKeyFor shows a key to an app, once.
+templ newKeyFor(made newFactor) {
+	<p>Open an authenticator app on your phone, read the picture with it, and type the code that it shows.</p>
+	@picture(made.Address)
+	<p>
+		Without a camera, type this key into the app: 
+		@ui.Mono(made.Secret)
+	</p>
+}
+
+// picture is black on white in every look, because not every app reads the
+// contrary.
+templ picture(text string) {
+	{{
+		d, err := drawn(text)
+		if err != nil {
+			return err
+		}
+		size := strconv.Itoa(d.size)
+	}}
+	<svg viewBox={ "0 0 " + size + " " + size } width="256" height="256" role="img" aria-label="The key as a picture" shape-rendering="crispEdges">
+		<rect width={ size } height={ size } fill="#fff"></rect>
+		<path d={ d.squares } fill="#000"></path>
+	</svg>
+}
+
+templ codesPage(codes []string, wanted string) {
+	<p>The second factor is on. If you lose your phone, each of these codes lets you in once. Write them down now. They do not come again.</p>
+	<ul class="columns">
+		for _, code := range codes {
+			<li>
+				@ui.Mono(code)
+			</li>
+		}
+	</ul>
+	<p>
+		@ui.Button{Word: "Go on", Look: ui.Main, To: wanted}
+	</p>
+}

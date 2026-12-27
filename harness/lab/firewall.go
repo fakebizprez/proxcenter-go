@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
@@ -21,18 +20,13 @@ type fire struct {
 	options obj
 	sets    map[string]*shelf
 	groups  map[string]*shelf
-	guests  map[int]*wall
+	guests  map[int]*wall       // see wall.go
 	lines   map[string][]string // the log, by node
 }
 
 type shelf struct {
 	comment string
 	rows    []obj
-}
-
-type wall struct {
-	options obj
-	rules   []obj
 }
 
 // addressKey hides what the agent of a guest says in its configuration.
@@ -74,17 +68,6 @@ func (c *Cluster) Firewall(on bool) {
 	}
 }
 
-// Wall sets the options and rules of a guest. The first rule comes first.
-func (c *Cluster) Wall(vmid int, options map[string]any, rules ...map[string]any) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	w := c.fire.wall(vmid)
-	w.options, w.rules = maps.Clone(options), nil
-	for _, r := range rules {
-		w.rules = append(w.rules, maps.Clone(r))
-	}
-}
-
 // Logs adds a line to the firewall log of a node.
 func (c *Cluster) Logs(node string, lines ...string) {
 	c.mu.Lock()
@@ -113,13 +96,6 @@ func (c *Cluster) Edit(where string, f func([]map[string]any) []map[string]any) 
 	}
 }
 
-// Rules writes the rules of a guest as short texts, in their order.
-func (c *Cluster) Rules(vmid int) []string {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return brief(c.fire.wall(vmid).rules)
-}
-
 func brief(rows []obj) []string {
 	out := []string{}
 	for _, r := range rows {
@@ -127,8 +103,12 @@ func brief(rows []obj) []string {
 		if r["cidr"] == nil && !on(r["enable"]) {
 			parts = append(parts, "off")
 		}
-		for _, key := range []string{"cidr", "type", "action", "source", "proto", "dport", "log", "comment"} {
-			if v, _ := r[key].(string); v != "" {
+		for _, key := range []string{"cidr", "type", "action", "source", "dest", "proto", "dport", "log", "comment"} {
+			v, _ := r[key].(string)
+			if key == "cidr" && on(r["nomatch"]) {
+				v = "!" + v
+			}
+			if v != "" {
 				parts = append(parts, v)
 			}
 		}
@@ -155,31 +135,16 @@ func (c *Cluster) Shelves() map[string][]string {
 	return out
 }
 
-// WallOptions returns the options of the firewall of a guest.
-func (c *Cluster) WallOptions(vmid int) map[string]any {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return maps.Clone(c.fire.wall(vmid).options)
-}
-
-func (f *fire) wall(vmid int) *wall {
-	if f.guests == nil {
-		f.guests = map[int]*wall{}
+// read is what a comment is after Proxmox wrote it into a .fw file and read it again.
+// generic_fw_config_parser takes the blanks from both ends of a line of bytes, and for
+// Perl the byte A0 is one, which some letters end with, such as “à”. What is left of
+// such a letter becomes U+FFFD.
+func read(comment string) string {
+	b := []byte(strings.TrimLeft(comment, " \t"))
+	for len(b) > 0 && (b[len(b)-1] == ' ' || b[len(b)-1] == '\t' || b[len(b)-1] == 0xA0) {
+		b = b[:len(b)-1]
 	}
-	if f.guests[vmid] == nil {
-		f.guests[vmid] = &wall{options: obj{}}
-	}
-	return f.guests[vmid]
-}
-
-func (f *fire) copy(from, to int) {
-	if w := f.guests[from]; w != nil {
-		n := &wall{options: maps.Clone(w.options)}
-		for _, r := range w.rules {
-			n.rules = append(n.rules, maps.Clone(r))
-		}
-		f.guests[to] = n
-	}
+	return strings.ToValidUTF8(string(b), "\uFFFD")
 }
 
 func digest(v any) string {
@@ -226,115 +191,135 @@ func (c *Cluster) firewall(method string, path []string, form url.Values) any {
 	default:
 		return refuse(501, "Method '%s /cluster/firewall/%s' not implemented", method, strings.Join(path, "/"))
 	}
-	all, key := f.sets, "name"
-	if path[0] == "groups" {
-		all, key = f.groups, "group"
+	switch {
+	case path[0] == "ipset" && len(path) == 1:
+		return index(f.sets, "name", method, form)
+	case path[0] == "ipset":
+		return entries(f.sets, method, path[1:], form)
+	case len(path) == 1:
+		return index(f.groups, "group", method, form)
 	}
-	if len(path) == 1 {
-		names := []any{}
-		for _, name := range slices.Sorted(maps.Keys(all)) {
-			row := obj{key: name}
-			if all[name].comment != "" {
-				row["comment"] = all[name].comment
-			}
-			names = append(names, row)
-		}
-		sum := digest(names)
-		if method == "GET" {
-			for _, row := range names {
-				row.(obj)["digest"] = sum
-			}
-			return names
-		}
-		name, rename := form.Get(key), form.Get("rename")
-		if key == "group" && len(name) > 18 {
-			return refuse(400, "Parameter verification failed. group: value may only be 18 characters long")
-		}
-		switch {
-		case rename != "" && stale(form, names):
-			return modified
-		case rename != "" && all[rename] == nil:
-			return refuse(400, "'%s' does not exist", rename)
-		case rename != "" && rename != name:
-			return refuse(501, "this stand-in renames nothing")
-		case rename != "":
-			all[name].comment = form.Get("comment")
-		case all[name] != nil:
-			return refuse(400, "'%s' already exists", name)
-		default:
-			all[name] = &shelf{comment: form.Get("comment")}
-		}
+	s := f.groups[path[1]]
+	switch {
+	case s == nil:
+		return refuse(500, "no such security group '%s'", path[1])
+	case len(path) == 2 && method == "DELETE" && len(s.rows) > 0:
+		return refuse(500, "Security group '%s' is not empty", path[1])
+	case len(path) == 2 && method == "DELETE":
+		delete(f.groups, path[1])
 		return nil
 	}
-	s := all[path[1]]
+	return c.ruleList(&s.rows, nil, method, path[2:], form)
+}
+
+// index lists sets or groups, makes one or gives one another name. The digest is
+// of the whole list, with the comments. key is the name of their name.
+func index(all map[string]*shelf, key, method string, form url.Values) any {
+	const wrong = "Parameter verification failed. "
+	names, what := []any{}, map[string]string{"name": "IPSet", "group": "Security group"}[key]
+	for _, name := range slices.Sorted(maps.Keys(all)) {
+		row := obj{key: name}
+		if all[name].comment != "" {
+			row["comment"] = all[name].comment
+		}
+		names = append(names, row)
+	}
+	sum := digest(names)
+	if method == "GET" {
+		for _, row := range names {
+			row.(obj)["digest"] = sum
+		}
+		return names
+	}
+	name, rename := form.Get(key), form.Get("rename")
+	switch {
+	case key == "group" && len(name) > 18:
+		return refuse(400, wrong+"group: value may only be 18 characters long")
+	case rename != "" && stale(form, names):
+		return modified
+	case rename != "" && all[rename] == nil:
+		return refuse(400, wrong+"%s: %s '%s' does not exist", key, what, rename)
+	case rename != "" && rename != name && all[name] != nil:
+		return refuse(400, wrong+"%s: %s '%s' does already exist", key, what, name)
+	case rename != "":
+		s := all[rename]
+		delete(all, rename)
+		if all[name] = s; form.Has("comment") {
+			s.comment = read(form.Get("comment"))
+		}
+	case all[name] != nil:
+		return refuse(400, wrong+"%s: %s '%s' already exists", key, what, name)
+	default:
+		all[name] = &shelf{comment: read(form.Get("comment"))}
+	}
+	return nil
+}
+
+// entries lists, changes or deletes one set. An entry has a slash in its path.
+func entries(all map[string]*shelf, method string, path []string, form url.Values) any {
+	const wrong = "Parameter verification failed. "
+	s, one := all[path[0]], strings.Join(path[1:], "/")
 	if s == nil {
-		return refuse(500, "no such %s '%s'", key, path[1])
+		return refuse(500, "no such IPSet '%s'", path[0])
 	}
-	if len(path) == 2 && method == "DELETE" {
-		if len(s.rows) > 0 {
-			return refuse(500, "'%s' is not empty", path[1])
-		}
-		delete(all, path[1])
-		return nil
+	at := slices.IndexFunc(s.rows, func(r obj) bool { return r["cidr"] == one })
+	row := obj{}
+	if on(form.Get("nomatch")) {
+		row["nomatch"] = 1
 	}
-	if key == "group" {
-		return c.ruleList(&s.rows, method, path[2:], form)
+	if form.Get("comment") != "" {
+		row["comment"] = read(form.Get("comment"))
 	}
 	switch {
-	case method == "GET" && len(path) == 2:
+	case method == "GET" && one == "":
 		return listed(s.rows, false)
-	case method == "POST":
-		cidr := strings.TrimSuffix(form.Get("cidr"), "/32")
-		if slices.ContainsFunc(s.rows, func(r obj) bool { return r["cidr"] == cidr }) {
-			return refuse(400, "address '%s' already exists", cidr)
+	case method == "DELETE" && one == "" && len(s.rows) > 0 && !on(form.Get("force")):
+		return refuse(500, "IPSet '%s' is not empty", path[0])
+	case method == "DELETE" && one == "":
+		delete(all, path[0])
+	case method == "POST" && one == "":
+		cidr, err := entry(form.Get("cidr"))
+		switch {
+		case err != nil:
+			return refuse(400, wrong+"cidr: value does not look like a valid IP address or CIDR network")
+		case slices.ContainsFunc(s.rows, func(r obj) bool { return r["cidr"] == cidr }):
+			return refuse(400, wrong+"cidr: address '%s' already exists", cidr)
+		case strings.HasSuffix(cidr, "/0"):
+			return refuse(400, wrong+"cidr: a zero prefix is not allowed in ipset entries")
 		}
-		row := obj{"cidr": cidr}
-		if form.Get("comment") != "" {
-			row["comment"] = form.Get("comment")
-		}
+		row["cidr"] = cidr
 		s.rows = append([]obj{row}, s.rows...)
-		return nil
-	case method == "DELETE":
-		if stale(form, s.rows) {
-			return modified
-		}
-		s.rows = slices.DeleteFunc(s.rows, func(r obj) bool { return r["cidr"] == path[2] })
-		return nil
+	case method != "PUT" && method != "DELETE":
+		return refuse(501, "not implemented")
+	case stale(form, s.rows):
+		return modified
+	case method == "DELETE": // also of what is not there
+		s.rows = slices.DeleteFunc(slices.Clone(s.rows), func(r obj) bool { return r["cidr"] == one })
+	case at < 0:
+		return refuse(400, wrong+"cidr: no such IP/Network")
+	default:
+		row["cidr"] = one
+		s.rows = slices.Clone(s.rows)
+		s.rows[at] = row
 	}
-	return refuse(501, "not implemented")
+	return nil
 }
 
-func (c *Cluster) guestWall(method string, vmid int, path []string, form url.Values) any {
-	if method != "GET" && c.guests[vmid] == nil {
-		c.tb.Errorf("the firewall of a guest that does not exist was changed: %d", vmid)
+// entry writes an address or a network as clean_cidr and parse_ip_or_cidr do: a
+// network without the rest of the address, and a single address without a slash.
+func entry(text string) (string, error) {
+	net, err := network(text)
+	if err != nil || !strings.Contains(text, "/") {
+		return text, err
 	}
-	w := c.fire.wall(vmid)
-	switch path[0] {
-	case "rules":
-		return c.ruleList(&w.rules, method, path[1:], form)
-	case "options":
-		if method == "GET" {
-			options := maps.Clone(w.options)
-			options["digest"] = digest(w.options)
-			return options
-		}
-		if stale(form, w.options) {
-			return modified
-		}
-		for key := range form {
-			if key == "enable" {
-				n, _ := strconv.Atoi(form.Get(key))
-				w.options[key] = n
-			} else if key != "digest" {
-				w.options[key] = form.Get(key)
-			}
-		}
-		return nil
+	if net.IsSingleIP() {
+		return net.Addr().String(), nil
 	}
-	return refuse(501, "not implemented")
+	return net.String(), nil
 }
 
-func (c *Cluster) ruleList(rows *[]obj, method string, path []string, form url.Values) any {
+// ruleList lists and changes rules. sets are those of the guest they are for.
+func (c *Cluster) ruleList(rows *[]obj, sets map[string]*shelf, method string, path []string, form url.Values) any {
 	set := func(r obj) any {
 		for key := range form {
 			switch v := form.Get(key); {
@@ -343,6 +328,8 @@ func (c *Cluster) ruleList(rows *[]obj, method string, path []string, form url.V
 				delete(r, key)
 			case key == "enable":
 				r[key], _ = strconv.Atoi(v)
+			case key == "comment":
+				r[key] = read(v)
 			default:
 				r[key] = v
 			}
@@ -350,8 +337,14 @@ func (c *Cluster) ruleList(rows *[]obj, method string, path []string, form url.V
 		for key := range strings.SplitSeq(form.Get("delete"), ",") {
 			delete(r, key)
 		}
-		if set, named := strings.CutPrefix(fmt.Sprint(r["source"]), "+"); named && c.fire.sets[strings.TrimPrefix(set, "dc/")] == nil {
-			return refuse(400, "Parameter verification failed. source: no such ipset '%s'", set)
+		for _, key := range []string{"source", "dest"} {
+			set, named := strings.CutPrefix(fmt.Sprint(r[key]), "+")
+			if _, name, scoped := strings.Cut(set, "/"); scoped { // which nobody checks here
+				set = name
+			}
+			if named && c.fire.sets[set] == nil && sets[set] == nil {
+				return refuse(400, "Parameter verification failed. %s: no such ipset '%s'", key, set)
+			}
 		}
 		return nil
 	}
@@ -430,92 +423,6 @@ type total struct {
 	n    int
 }
 
-// Packet is the first packet of a connection to a guest.
-type Packet struct {
-	VMID        int
-	From, Proto string
-	Port        int
-	Card        string // net0 when empty
-}
-
-// Verdict works out what the nodes do with a packet, from the source of
-// pve-firewall: a card without a filter lets it in, rules are asked from top to
-// bottom, an ACCEPT of a group counts, and the policy has the rest. logged says
-// that a rule wrote it into the log.
-func (c *Cluster) Verdict(p Packet) (action string, logged bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if p.Card == "" {
-		p.Card = "net0"
-	}
-	g, w := c.guests[p.VMID], c.fire.wall(p.VMID)
-	card, _ := g.Config[p.Card].(string)
-	if !on(c.fire.options["enable"]) || !on(w.options["enable"]) || !strings.Contains(card, "firewall=1") {
-		return "ACCEPT", false
-	}
-	for _, r := range w.rules {
-		if !on(r["enable"]) {
-			continue
-		}
-		if r["type"] == "group" {
-			s := c.fire.groups[r["action"].(string)]
-			if s == nil {
-				continue
-			}
-			for _, inside := range s.rows {
-				if on(inside["enable"]) && inside["type"] == "in" && c.fire.fits(inside, p) {
-					return inside["action"].(string), inside["log"] != nil
-				}
-			}
-			continue
-		}
-		if r["type"] == "in" && c.fire.fits(r, p) {
-			return r["action"].(string), r["log"] != nil
-		}
-	}
-	if policy, _ := w.options["policy_in"].(string); policy != "" {
-		return policy, false
-	}
-	return "DROP", false
-}
-
-func (f *fire) fits(r obj, p Packet) bool {
-	if card, _ := r["iface"].(string); card != "" && card != p.Card {
-		return false
-	}
-	if proto, _ := r["proto"].(string); proto != "" && proto != p.Proto {
-		return false
-	}
-	if ports, _ := r["dport"].(string); ports != "" && !slices.ContainsFunc(strings.Split(ports, ","), func(part string) bool {
-		from, to, ranged := strings.Cut(part, ":")
-		if !ranged {
-			to = from
-		}
-		low, _ := strconv.Atoi(from)
-		high, _ := strconv.Atoi(to)
-		return p.Port >= low && p.Port <= high
-	}) {
-		return false
-	}
-	source, _ := r["source"].(string)
-	if source == "" {
-		return true
-	}
-	within := func(net string) bool {
-		ip := netip.MustParseAddr(p.From)
-		if at, err := netip.ParsePrefix(net); err == nil {
-			return at.Contains(ip)
-		}
-		return net == ip.String()
-	}
-	name, isSet := strings.CutPrefix(source, "+dc/")
-	if !isSet {
-		return within(source)
-	}
-	s := f.sets[name]
-	return s != nil && slices.ContainsFunc(s.rows, func(e obj) bool { return within(e["cidr"].(string)) })
-}
-
 // Shelve makes a set or a group by hand, or changes its comment.
 func (c *Cluster) Shelve(kind, name, comment string) {
 	c.mu.Lock()
@@ -535,5 +442,5 @@ func (c *Cluster) Copy(from, to int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.guests[to] = c.guests[from].copy()
-	c.fire.copy(from, to)
+	c.fire.put(to, c.fire.guests[from].copy())
 }

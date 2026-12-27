@@ -120,14 +120,14 @@ func tenantNetworkMembers() []Step {
 	const pingNear = `for p in '10.9.0.1' '10.9.0.2'; do if ping -c 1 -W 1 -q "$p" >/dev/null 2>&1; then echo "$p ok"; else echo "$p ko"; fi; done`
 	return append(steps,
 		add("Proxmox does not list its networks", "admin", "v-acme", 500).tnBefore(tnBoth(tnBoth(tnNetVDC, fixtures), tnSilent("GET /cluster/sdn/vnets"))),
-		add("add a vDC whose zone is missing", "admin", "v-acme", 201).tnBefore(tnBoth(tnAnswer("GET /cluster/sdn/vnets", list{obj{"vnet": "old", "zone": "z1", "tag": 5}}), tnFirewall("aa000001"))),
-		add("add a vDC", "admin", "v-near", 201).tnBefore(func(_ testing.TB, s *Side) {
+		looked(add("add a vDC whose zone is missing", "admin", "v-acme", 201).tnBefore(tnBoth(tnAnswer("GET /cluster/sdn/vnets", list{obj{"vnet": "old", "zone": "z1", "tag": 5}}), tnFirewall("aa000001")))),
+		looked(add("add a vDC", "admin", "v-near", 201).tnBefore(func(_ testing.TB, s *Side) {
 			tnFirewall(tnNetworkName("tn1:c-three#1"))(nil, s)
 			s.PVE.Answer("GET /cluster/sdn/vnets", list{obj{"vnet": "aa000001", "zone": "z1", "tag": 5}})
 			s.PVE.Answer("GET /cluster/sdn/zones/zacme", obj{"type": "vxlan", "peers": "10.9.0.1,10.9.0.2"})
 			s.PVE.Answer("PUT /cluster/sdn/zones/zacme", nil)
 			s.PVE.Answer("GET /cluster/sdn/zones/znear", obj{"type": "vxlan", "peers": "10.8.0.1", "mtu": 1400, "pending": obj{"peers": "10.8.0.1, 10.8.0.2,10.9.0.1,10.9.0.2", "mtu": "deleted"}})
-		}),
+		})),
 		add("add a vDC again", "admin", "v-near", 409),
 		add("add a vDC of another tenant", "admin", "v-other", 400),
 		add("add an unknown vDC", "admin", "nope", 404),
@@ -143,7 +143,7 @@ func tenantNetworkMembers() []Step {
 		add("add as a visitor", "", "v-far", 401),
 		add("add without the permission", "nobody", "v-far", 403),
 		add("add as a tenant", "acme", "v-far", 403),
-		post("sync", "admin", "sync", 200),
+		looked(post("sync", "admin", "sync", 200)),
 		post("sync when a zone is as it should be", "admin", "sync", 200).tnBefore(tnAnswer("GET /cluster/sdn/zones/zacme", obj{"type": "vxlan", "peers": "10.8.0.2 10.8.0.1;10.9.0.1,10.9.0.2", "mtu": ""})),
 		tnSend("sync an unknown network", "admin", "POST", "/api/v1/admin/tenant-networks/nope/sync", nil, 404),
 		post("sync as a visitor", "", "sync", 401),
@@ -166,6 +166,6 @@ func tenantNetworkMembers() []Step {
 		remove("remove without the permission", "nobody", "v-acme", 403),
 		remove("remove as a tenant", "acme", "v-acme", 403),
 		remove("remove while Proxmox is down", "admin", "v-acme", 500).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
-		remove("remove a vDC", "admin", "v-acme", 200).tnBefore(tnBoth(breakPVE(Healthy), tnAnswer("GET /nodes/pve1/qemu/100/config", obj{"net0": "virtio,bridge=vmbr0"}))),
+		looked(remove("remove a vDC", "admin", "v-acme", 200).tnBefore(tnBoth(breakPVE(Healthy), tnAnswer("GET /nodes/pve1/qemu/100/config", obj{"net0": "virtio,bridge=vmbr0"})))),
 	)
 }

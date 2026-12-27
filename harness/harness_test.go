@@ -52,6 +52,7 @@ func TestHarness(t *testing.T) {
 			report(t, Compare(t, "core", core(), Observe(t, lab.Original().Start(t, "node", nil), core()), false))
 		},
 		"planted bugs are caught": func(t *testing.T) { testPlantedBugs(t, lab.Original()) },
+		"planted null is caught":  func(t *testing.T) { testPlantedNull(t, lab) },
 	}
 	for name, steps := range scenarios {
 		tests["go matches node in "+name] = func(t *testing.T) {

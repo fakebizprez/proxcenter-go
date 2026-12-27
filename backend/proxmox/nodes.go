@@ -223,3 +223,13 @@ func newID() string {
 	id := strings.ToLower(rand.Text()) // 26 characters
 	return "c" + id[:24]
 }
+
+// NodesOn returns the nodes of a cluster, and whether each is on.
+func NodesOn(ctx context.Context, p *Client, conn Connection) (map[string]bool, error) {
+	all, err := Get[[]struct{ Node, Status string }](ctx, p, conn, "/nodes")
+	out := map[string]bool{}
+	for _, n := range all {
+		out[n.Node] = n.Status == "online"
+	}
+	return out, err
+}

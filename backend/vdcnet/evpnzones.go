@@ -219,6 +219,8 @@ type (
 		VRF        *int    `json:"vrfVxlan"`
 		MTU        *int    `json:"mtu"`
 		State      *string `json:"state"` // set while a change waits to be applied
+
+		next *liveEVPN // once that change is applied, nil without one
 	}
 )
 
@@ -262,12 +264,28 @@ func (p cluster) evpnZonesLive() ([]liveEVPN, error) {
 	rows, err := get[[]struct {
 		liveZone
 		Controller, MTU, State any
+		Pending                any
 	}](p, "/cluster/sdn/zones?pending=1")
 	out := []liveEVPN{}
 	for _, r := range rows {
-		if r.Type == "evpn" {
-			out = append(out, liveEVPN{loose.Text(r.Zone), optional(r.Controller), whole(r.VRF), whole(r.MTU), optional(r.State)})
+		if r.Type != "evpn" {
+			continue
 		}
+		one := liveEVPN{Zone: loose.Text(r.Zone), Controller: optional(r.Controller), VRF: whole(r.VRF), MTU: whole(r.MTU), State: optional(r.State)}
+		if changes, _ := r.Pending.(map[string]any); len(changes) > 0 {
+			after := func(key string, now any) any {
+				if v, ok := changes[key]; ok && v != "deleted" {
+					return v
+				} else if ok {
+					return nil
+				}
+				return now
+			}
+			next := one
+			next.Controller, next.VRF, next.MTU = optional(after("controller", r.Controller)), whole(after("vrf-vxlan", r.VRF)), whole(after("mtu", r.MTU))
+			one.next = &next
+		}
+		out = append(out, one)
 	}
 	return out, err
 }
@@ -427,6 +445,9 @@ func (w networks) evpnState(z evpnRow, m evpnMember) evpnState {
 		return s
 	}
 	live := zones[at]
+	if live.next != nil {
+		live = *live.next // or a sync would apply a change that parts the zone from the database
+	}
 	if !slices.ContainsFunc(controllers, func(c liveController) bool { return c.Name == m.Controller }) {
 		s.State, s.Detail = "controller-missing", &m.Controller
 		return s

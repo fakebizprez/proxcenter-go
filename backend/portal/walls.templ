@@ -1,0 +1,307 @@
+package portal
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+templ wallPart(m machine, w wall, no *problem) {
+	@ui.Part{Title: "Walls", Under: "From which addresses it may send, and what it may open itself.", Acts: wallActs(m, w)}.With() {
+		if no != nil {
+			@no
+		} else {
+			if len(w.Problems) > 0 {
+				@ui.Note{Kind: ui.Care, Title: m.calls(w.Problems[0])}.With() {
+					for _, more := range w.Problems[1:] {
+						<p>{ m.calls(more) }</p>
+					}
+				}
+			}
+			@wallFacts(w)
+			if len(w.Cards) > 0 {
+				@ui.Table{Caption: "What each card may send from", Columns: []ui.Column{{Name: "Card", Mono: true}, {Name: "Addresses"}, {Name: "State"}}, Rows: wallCardRows(w)}
+			}
+			if len(w.Outbound.Allowed) > 0 {
+				@ui.Table{Caption: "Still allowed", Columns: []ui.Column{{Name: "To", Mono: true}, {Name: "What"}, {Name: "Note"}}, Rows: wayRows(w.Outbound.Allowed)}
+			}
+		}
+	}
+}
+
+func wallActs(m machine, w wall) (out []ui.Button) {
+	if !w.MayChange {
+		return nil
+	}
+	if w.Spoofing.On {
+		if len(w.held()) > 0 {
+			out = append(out, ui.Button{Word: "Extra addresses", To: m.page("walls", "extra")})
+		}
+		if w.State == "changed" {
+			out = append(out, ui.Button{Word: "Put it right", To: m.page("walls", "hold"), Asks: true})
+		}
+	} else {
+		out = append(out, ui.Button{Word: "Hold it to its addresses", To: m.page("walls", "hold"), Asks: true})
+	}
+	if !w.Outbound.Blocked {
+		return append(out, ui.Button{Word: "Block outbound traffic", To: m.page("walls", "outbound")})
+	}
+	change := "Change what it may reach"
+	if w.Outbound.State == "changed" && !w.Spoofing.On {
+		change = "Put the block right"
+	}
+	return append(out, ui.Button{Word: change, To: m.page("walls", "outbound")}, ui.Button{Word: "Open outbound traffic", To: m.page("walls", "open"), Asks: true})
+}
+
+func wallFacts(w wall) ui.Facts {
+	out := ui.Facts{{Name: "Its addresses", Is: addressState(w.Spoofing.State)}, {Name: "Outbound traffic", Is: outboundState(w.Outbound.State)}}
+	if !w.Outbound.Blocked {
+		return out
+	}
+	servers := templ.Component(ui.Text("None"))
+	if len(w.Outbound.Servers) > 0 {
+		servers = ui.Mono(w.Outbound.Servers...)
+	}
+	out = append(out, ui.Fact{Name: "Name servers", Is: servers})
+	var more []string
+	if len(w.Outbound.Allowed) == 0 {
+		more = append(more, "Nothing else is allowed.")
+	}
+	if n := w.Outbound.Others; n > 0 {
+		more = append(more, letsOut(n)+" too.")
+	}
+	if len(more) > 0 {
+		out = append(out, ui.Fact{Name: "Besides", Is: ui.Text(strings.Join(more, " "))})
+	}
+	return out
+}
+
+func letsOut(n int) string {
+	if n == 1 {
+		return "1 rule that somebody wrote lets traffic out"
+	}
+	return strconv.Itoa(n) + " rules that somebody wrote let traffic out"
+}
+
+func wallCardRows(w wall) (rows []ui.Row) {
+	for _, c := range w.Cards {
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", c.Card, ""), wallUses(w, c), w.cardState(c)}})
+	}
+	return rows
+}
+
+// wallUses are the addresses of a card, each with where it comes from.
+templ wallUses(w wall, c wallCard) {
+	switch c.How {
+		case "open":
+			Every address
+		case "stopped":
+			None
+		default:
+			<span>
+				for i, u := range c.Uses {
+					if i > 0 {
+						<br/>
+					}
+					@ui.Mono(u.Address)
+					{ " " }
+					<span class="quiet">{ strings.TrimSpace(whence[u.Why] + w.note(c.Card, u.Address)) }</span>
+				}
+			</span>
+	}
+}
+
+// note is what somebody wrote about an extra address.
+func (w wall) note(card, address string) string {
+	for _, e := range w.Spoofing.Extra {
+		if e.Card == card && e.Address == address && e.Note != "" {
+			return ": " + e.Note
+		}
+	}
+	return ""
+}
+
+func wayRows(all []way) (rows []ui.Row) {
+	for _, a := range all {
+		what := strings.TrimSpace(protocol(a.Proto) + " " + a.Ports)
+		if what == "" {
+			what = "everything"
+		}
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", a.To, ""), ui.Text(what), said(a.Note)}})
+	}
+	return rows
+}
+
+// askedPage is a question that the route asked after a form was sent. The same form
+// goes again with the answer.
+templ askedPage(v *visit, q ui.Question, no *problem) {
+	@q.With() {
+		for _, line := range no.lines(v) {
+			<p>{ line }</p>
+		}
+	}
+}
+
+// noEffect stands in a question while nothing at all is filtered.
+templ noEffect(w wall) {
+	if w.ClusterFirewall == "off" {
+		@ui.Note{Kind: ui.Care, Title: "The firewall of the whole cluster is off, so this has no effect until the provider switches it on."}
+	}
+}
+
+templ holdPage(q ui.Question, w wall) {
+	@q.With() {
+		@noEffect(w)
+	}
+}
+
+templ outboundPage(v *visit, m machine, w wall, no *problem) {
+	{{ q := outboundQuestion(v, m, w, no) }}
+	@q.With() {
+		if no != nil && v.no == nil {
+			@ui.Note{Kind: ui.Care, Title: no.say, Text: no.do}
+		}
+		@noEffect(w)
+		for i := range v.room(allowedList, "to", len(w.Outbound.Allowed), 2, mostWays) {
+			@wayFields(v, w, i)
+		}
+		@v.pick(serversPick(w, no))
+		@v.field(ui.Field{Name: dnsField, Label: "These name servers", Value: strings.Join(w.Outbound.DNS, ", "), Mono: true, Hint: "Up to 8 addresses, with a comma between them. Only for “These”."})
+	}
+}
+
+func outboundQuestion(v *visit, m machine, w wall, no *problem) ui.Question {
+	q := m.blocks()
+	q.Answer, q.Under = "Still allowed", "Networks or addresses, up to 30. Empty a line to take it away."
+	q.Wrong, q.Changes = v.wrong(), w.changes(m)
+	if w.Outbound.Blocked {
+		q.Title, q.Do.Word, q.Leave.Word = "What "+m.Name+" may reach", "Change it", "Leave it as it is"
+		if w.Outbound.State == "changed" {
+			q.Do.Word = "Put it right"
+		}
+		q.Post = v.sends("", ui.Value{Name: "look", Value: w.Seen}, ui.Value{Name: "change", Value: "1"})
+		return q
+	}
+	q.Post = v.sends("", ui.Value{Name: "look", Value: w.Seen})
+	if no != nil { // nobody knows what would change without a name server
+		q.Changes = ui.Changes{{Is: ui.Text(m.Name + " answers who calls it, but opens no connection by itself any more.")}}
+	}
+	q.Changes = append(q.Changes, ui.Change{Is: ui.Text("Updates from the internet stop, unless you allow their address below."), Sign: ui.Goes})
+	switch n := w.Outbound.Others; {
+	case n == 1:
+		q.Changes = append(q.Changes, ui.Change{Is: ui.Text(letsOut(n) + ". It keeps working."), Sign: ui.Wakes})
+	case n > 1:
+		q.Changes = append(q.Changes, ui.Change{Is: ui.Text(letsOut(n) + ". They keep working."), Sign: ui.Wakes})
+	}
+	return q
+}
+
+templ wayFields(v *visit, w wall, i int) {
+	{{
+		var now way
+		if i < len(w.Outbound.Allowed) {
+			now = w.Outbound.Allowed[i]
+		}
+		hint, ports := "", ""
+		if i == 0 {
+			hint, ports = "Such as 198.51.100.7 or 198.51.100.0/24", "Such as 443 or 8000:8100"
+		}
+	}}
+	@ui.Line{Name: "Destination " + strconv.Itoa(i+1)}.With() {
+		<div class="pair">
+			@v.field(ui.Field{Name: numbered(allowedList, i, "to"), Label: "To", Value: now.To, Mono: true, Hint: hint})
+			@v.field(ui.Field{Name: numbered(allowedList, i, "proto"), Label: "Protocol", Value: now.Proto, Options: []ui.Option{{Value: "", Word: "All"}, {Value: "tcp", Word: "TCP"}, {Value: "udp", Word: "UDP"}, {Value: "icmp", Word: "ICMP, such as ping"}}})
+			@v.field(ui.Field{Name: numbered(allowedList, i, "ports"), Label: "Ports", Value: now.Ports, Hint: ports})
+		</div>
+		@v.field(ui.Field{Name: numbered(allowedList, i, "note"), Label: "Note", Value: now.Note, Longest: 200})
+	}
+}
+
+func serversPick(w wall, no *problem) ui.Pick {
+	chosen := "machine"
+	switch {
+	case w.Outbound.DNS != nil && len(w.Outbound.DNS) == 0:
+		chosen = "none"
+	case w.Outbound.DNS != nil || no != nil:
+		chosen = "typed"
+	}
+	p := ui.Pick{Name: "servers", Label: "Name servers it may ask", Required: true, Choices: []ui.Choice{
+		{Value: "machine", Word: "Those of the machine", Under: "From its configuration, its network or its host. When they change, this follows."},
+		{Value: "typed", Word: "These", Under: "Type them below."},
+		{Value: "none", Word: "None", Under: "It finds nobody by name then."},
+	}}
+	for i := range p.Choices {
+		p.Choices[i].Chosen = p.Choices[i].Value == chosen
+	}
+	return p
+}
+
+templ extraPage(v *visit, m machine, w wall) {
+	@ui.Head{Title: "Extra addresses of " + m.Name, Back: m.link(m.Name)}
+	@ui.Part{Title: "Extra addresses", Under: "Something that machines share, such as a virtual address of two of them. Allow it to each."}.With() {
+		if len(w.held()) == 0 {
+			<p>No card of { m.Name } is held to its addresses, so none needs an extra one.</p>
+		} else {
+			@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Change them"}, Beside: m.link("Leave them as they are")}.With() {
+				<p class="quiet">Nobody else gets these addresses any more. Empty one to take it away: it stops at once, also while { m.Name } runs.</p>
+				for i := range v.room(extraList, "address", len(w.Spoofing.Extra), 2, mostExtras*mostCards) {
+					@extraFields(v, w, i)
+				}
+			}
+		}
+	}
+}
+
+templ extraFields(v *visit, w wall, i int) {
+	{{
+		now := extra{Card: w.held()[0].Card}
+		if i < len(w.Spoofing.Extra) {
+			now = w.Spoofing.Extra[i]
+		}
+		cards := []ui.Option{}
+		for _, c := range w.held() {
+			cards = append(cards, ui.Option{Value: c.Card, Word: c.Card + " (" + v.vdc.network(c.Network) + ")"})
+		}
+	}}
+	@ui.Line{Name: "Address " + strconv.Itoa(i+1)}.With() {
+		<div class="pair">
+			@v.field(ui.Field{Name: numbered(extraList, i, "address"), Label: "Address", Value: now.Address, Mono: true})
+			@v.field(ui.Field{Name: numbered(extraList, i, "card"), Label: "Card", Value: now.Card, Options: cards})
+		</div>
+		@v.field(ui.Field{Name: numbered(extraList, i, "note"), Label: "Note", Value: now.Note, Longest: 200})
+	}
+}
+
+templ wallsPage(v *visit, list ofVDC) {
+	@ui.Head{Title: v.title, Back: v.back(), Under: []templ.Component{ui.Text(howMany(len(list.Guests), len(list.Guests), v.vdc.Name))}}
+	@ui.Part{Title: "New machines"}.With() {
+		if list.Automatic {
+			<p>New machines are held to their own addresses from the start. So none can pass for another one.</p>
+		} else {
+			<p>The provider has switched walls for new machines off. Hold them to their addresses yourself.</p>
+		}
+	}
+	@ui.Part{Title: "Machines", Under: "This is how the server saw them last. It looks every few minutes."}.With() {
+		if len(list.Guests) == 0 {
+			@ui.Empty{Title: "No machines yet"}
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "Addresses"}, {Name: "Outbound traffic"}, {Name: "What is wrong"}}, Rows: wallRows(v, list)}
+		}
+	}
+}
+
+func wallRows(v *visit, list ofVDC) (rows []ui.Row) {
+	for _, g := range list.Guests {
+		m := machine{Connection: v.vdc.Connection, Kind: g.Type, ID: strconv.Itoa(g.VMID), Name: g.Name}
+		row := ui.Row{Of: g.Name, Cells: []templ.Component{ui.Name(m.page(), g.Name, ""), addressState(g.AddressState), outboundState(g.OutboundState), nil}}
+		if len(g.Problems) > 0 {
+			row.Cells[3] = ui.Text(m.calls(strings.Join(g.Problems, " ")))
+		}
+		if g.MayChange && !g.Spoofing {
+			row.Acts = []ui.Button{{Word: "Hold it", To: m.page("walls", "hold"), Asks: true}}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}

@@ -35,6 +35,17 @@ const (
 	badAnswer   = "bad_response"
 )
 
+// guard returns what a call for this target may reach. A target of the provider may
+// be anywhere the provider may go, whoever the work is for. allowed is false for the
+// name of a service beside ProxCenter, which a tenant may not use.
+func (t *Target) guard(c *api.Call) (guard k8s.Guard, allowed bool, err error) {
+	if t.provided {
+		return k8s.Guard{}, true, nil
+	}
+	guard, err = k8s.TenantGuard(c)
+	return guard, c.Caller.Tenant == "default" || !isService(t.Endpoint), err
+}
+
 // isService reports whether an endpoint has a name of one word, as the services
 // beside ProxCenter have.
 func isService(endpoint string) bool {
@@ -65,49 +76,85 @@ type Object struct {
 // it cannot, with a code of Check. A tenant may not name a service beside
 // ProxCenter.
 func (t *Target) Objects(c *api.Call, prefix string) ([]Object, string, error) {
-	guard, err := k8s.TenantGuard(c)
+	guard, allowed, err := t.guard(c)
 	if err != nil {
 		return nil, "", err
 	}
-	if c.Caller.Tenant != "default" && isService(t.Endpoint) {
+	if !allowed {
 		return nil, blocked, nil
 	}
-	body, code := t.list(c.Context(), guard, prefix, 1000)
+	files, code := t.files(c.Context(), guard, prefix)
 	if code != "" {
 		return nil, code, context.Cause(c.Context())
 	}
+	return files, "", nil
+}
+
+// files lists the first 1000 files whose key starts with a prefix. Only a list says
+// that there are none: a page to sign in or an error may come with status 200 too.
+func (t *Target) files(ctx context.Context, guard k8s.Guard, prefix string) ([]Object, string) {
+	body, code := t.list(ctx, guard, prefix, 1000)
+	if code != "" {
+		return nil, code
+	}
 	var answer struct {
+		XMLName  xml.Name `xml:"ListBucketResult"`
 		Contents []Object `xml:"Contents"`
+		More     bool     `xml:"IsTruncated"`
 	}
-	if xml.Unmarshal(body, &answer) != nil {
-		return nil, badAnswer, nil
+	if xml.Unmarshal(body, &answer) != nil || answer.More && len(answer.Contents) == 0 {
+		return nil, badAnswer
 	}
-	return answer.Contents, "", nil
+	return answer.Contents, ""
+}
+
+// request makes a signed request for the bucket, or for the file with a key.
+func (t *Target) request(ctx context.Context, method, key, query string) (*http.Request, error) {
+	address := "https://"
+	if t.Insecure {
+		address = "http://"
+	}
+	address += t.Endpoint + "/" + t.Bucket
+	if key != "" {
+		for part := range strings.SplitSeq(key, "/") {
+			address += "/" + escape(part)
+		}
+	}
+	if query != "" {
+		address += "?" + query
+	}
+	q, err := http.NewRequestWithContext(ctx, method, address, nil)
+	if err != nil {
+		return nil, err
+	}
+	q.Header.Set("User-Agent", "ProxCenter")
+	t.sign(q, time.Now())
+	return q, nil
+}
+
+// client returns a client that goes only where the guard lets it. It follows no
+// redirect. Close its idle connections in the end.
+func (t *Target) client(guard k8s.Guard, within time.Duration) *http.Client {
+	transport := guard.Transport()
+	transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: t.SkipVerify, MinVersion: tls.VersionTLS12}
+	transport.DisableCompression = true
+	return &http.Client{Transport: transport, Timeout: within, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }
 
 const largest = 2 << 20 // bytes of an answer; 1000 keys are about 300 KiB
 
-// list asks for files of the bucket. It follows no redirect.
+// list asks for files of the bucket.
 func (t *Target) list(ctx context.Context, guard k8s.Guard, prefix string, most int) ([]byte, string) {
 	query := "list-type=2&max-keys=" + strconv.Itoa(most)
 	if prefix != "" {
 		query += "&prefix=" + escape(prefix)
 	}
-	scheme := "https://"
-	if t.Insecure {
-		scheme = "http://"
-	}
-	q, err := http.NewRequestWithContext(ctx, http.MethodGet, scheme+t.Endpoint+"/"+t.Bucket+"?"+query, nil)
+	q, err := t.request(ctx, http.MethodGet, "", query)
 	if err != nil {
 		return nil, unreachable
 	}
-	q.Header.Set("User-Agent", "ProxCenter")
-	t.sign(q, time.Now())
-	transport := guard.Transport()
-	transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: t.SkipVerify, MinVersion: tls.VersionTLS12}
-	transport.DisableCompression = true
-	defer transport.CloseIdleConnections()
-	client := http.Client{Transport: transport, Timeout: patience, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	client := t.client(guard, patience)
+	defer client.CloseIdleConnections()
 	res, err := client.Do(q)
 	if err != nil {
 		return nil, reason(err)
@@ -133,32 +180,19 @@ func (t *Target) list(ctx context.Context, guard k8s.Guard, prefix string, most 
 // knows that it can be read before they rely on it. problem is a code of Check, or
 // empty.
 func (t *Target) Try(ctx context.Context, c *api.Call, key string, start int) (begins []byte, size int64, problem string, err error) {
-	guard, err := k8s.TenantGuard(c)
+	guard, allowed, err := t.guard(c)
 	if err != nil {
 		return nil, 0, "", err
 	}
-	if c.Caller.Tenant != "default" && isService(t.Endpoint) {
+	if !allowed {
 		return nil, 0, blocked, nil
 	}
-	scheme := "https://"
-	if t.Insecure {
-		scheme = "http://"
-	}
-	var parts []string
-	for part := range strings.SplitSeq(key, "/") {
-		parts = append(parts, escape(part))
-	}
-	q, err := http.NewRequestWithContext(ctx, http.MethodGet, scheme+t.Endpoint+"/"+t.Bucket+"/"+strings.Join(parts, "/"), nil)
+	q, err := t.request(ctx, http.MethodGet, key, "")
 	if err != nil {
 		return nil, 0, unreachable, nil
 	}
-	q.Header.Set("User-Agent", "ProxCenter")
-	t.sign(q, time.Now())
-	transport := guard.Transport()
-	transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: t.SkipVerify, MinVersion: tls.VersionTLS12}
-	transport.DisableCompression = true
-	defer transport.CloseIdleConnections()
-	client := http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	client := t.client(guard, 0)
+	defer client.CloseIdleConnections()
 	res, err := client.Do(q)
 	if err != nil {
 		return nil, 0, reason(err), nil

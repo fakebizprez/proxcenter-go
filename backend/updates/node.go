@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
 
@@ -370,6 +372,13 @@ func (j *job) move(ctx context.Context, n *stop, g guest) error {
 }
 
 func (j *job) migrate(ctx context.Context, g guest, from, to string) error {
+	// The plan may be hours old by now.
+	vmid, _ := strconv.Atoi(g.VMID)
+	if card, err := held.Lacks(ctx, j.Kit, j.conn, g.Kind, from, vmid, to); err != nil {
+		return err
+	} else if card != nil {
+		return fmt.Errorf("%s does not have the network of its public address, so it would not start there", to)
+	}
 	form := proxmox.Form{{"target", to}, {"restart", "1"}}
 	if g.Kind == "qemu" {
 		// Without local disks Proxmox ignores the last one.

@@ -280,6 +280,7 @@ func TestTakeUp(t *testing.T) {
 		"nothing started":                   {status: "queued", answers: []string{tasks, `[]`}, want: `failed Interrupted before the copy started; the VM was not moved`},
 		"tasks that cannot be read":         {status: "queued", answers: []string{tasks, dropped}, want: `queued `},
 	} {
+		apitest.Exec(t, s.kit, `DELETE FROM guest_walls`, `INSERT INTO guest_walls (connection_id, vmid, kind, identity, spoofing, state, created_at, updated_at) VALUES ('one', 100, 'qemu', 'aa-1', true, 'held', now(), now())`)
 		apitest.Exec(t, s.kit, `DELETE FROM vdc_moves`, `INSERT INTO vdc_ipam_allocations (id, vdc_id, subnet_id, vnet_id, connection_id, ip, ip_int, mac, vmid) VALUES ('a', 'v1', 's1', 'n1', 'one', '10.0.0.3', 167772163, 'AA', 100) ON CONFLICT DO NOTHING`)
 		s.set("GET /one/nodes/a/qemu/100/config", config, tasks, "!no", log, "[]")
 		s.set(test.answers...)
@@ -300,6 +301,20 @@ func TestTakeUp(t *testing.T) {
 		calls := s.changes()
 		if got := s.state(t, name); got != test.want || !strings.Contains(calls, test.changes) || test.changes != "DELETE" && strings.Contains(calls, "DELETE") {
 			t.Errorf("%s: %s\n%s", name, got, calls)
+		}
+		// Its wall goes along, and the source keeps its own while it is there.
+		var walls string
+		if err := s.kit.DB.QueryRow(t.Context(), `SELECT string_agg(connection_id || ' ' || state, ', ' ORDER BY connection_id) FROM guest_walls`).Scan(&walls); err != nil {
+			t.Fatal(err)
+		}
+		want := "one held"
+		if strings.HasPrefix(test.want, "done") {
+			if want = "two waiting"; strings.Contains(test.want, "SOURCE_LEFT") {
+				want = "one held, two waiting"
+			}
+		}
+		if walls != want {
+			t.Errorf("%s: the walls are %q, want %q", name, walls, want)
 		}
 	}
 	// Who has just looked has the move for a while, so nobody else takes it up.
@@ -322,6 +337,56 @@ func TestTakeUp(t *testing.T) {
 	}
 	if looked != 1 {
 		t.Errorf("looked %d times", looked)
+	}
+}
+
+// A machine without a wall gets one when it comes to its first network where new guests
+// are held. Otherwise a tenant would only have to make it in another datacenter.
+func TestWallAtTheTarget(t *testing.T) {
+	const off = `INSERT INTO vdc_walls (vdc_id, automatic) VALUES ('%s', false)`
+	for name, tt := range map[string]struct {
+		from string // its network at the source
+		sql  string
+		want string
+	}{
+		"from another network":                {from: "bare", want: "two waiting"},
+		"from a network without walls":        {from: "net", sql: fmt.Sprintf(off, "v1"), want: "two waiting"},
+		"from a network with walls":           {from: "net", want: "none"},
+		"to a datacenter where walls are off": {from: "bare", sql: fmt.Sprintf(off, "v2"), want: "none"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newClusters(t)
+			apitest.Exec(t, s.kit, `UPDATE vdcs SET sdn_zone_name = 'z'`, `INSERT INTO vdc_vnets (id, vdc_id, pve_name, vxlan_tag) VALUES ('n2', 'v2', 'far', 1), ('n3', 'v1', 'bare', 2)`,
+				`INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway) VALUES ('s2', 'n2', '10.0.7.0/28', '10.0.7.1')`)
+			if tt.sql != "" {
+				apitest.Exec(t, s.kit, tt.sql)
+			}
+			s.store(t, "m", "finalizing", copyTask)
+			if _, err := s.kit.DB.Exec(t.Context(), `UPDATE vdc_moves SET bridge_map = $1`, map[string]string{tt.from: "far"}); err != nil {
+				t.Fatal(err)
+			}
+			s.set("GET /one/nodes/a/qemu/100/config", absent)
+			mv := newMover(s.kit)
+			if err := mv.takeUp(t.Context(), s.kit); err != nil {
+				t.Fatal(err)
+			}
+			for range 200 {
+				mv.mu.Lock()
+				busy := len(mv.following)
+				mv.mu.Unlock()
+				if busy == 0 && strings.HasPrefix(s.state(t, "m"), "done") {
+					break
+				}
+				time.Sleep(20 * time.Millisecond)
+			}
+			var walls string
+			if err := s.kit.DB.QueryRow(t.Context(), `SELECT coalesce(string_agg(connection_id || ' ' || state, ', '), 'none') FROM guest_walls`).Scan(&walls); err != nil {
+				t.Fatal(err)
+			}
+			if state := s.state(t, "m"); !strings.HasPrefix(state, "done") || walls != tt.want {
+				t.Errorf("the move is %s, and the walls are %q, want %q", state, walls, tt.want)
+			}
+		})
 	}
 }
 

@@ -13,10 +13,12 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/lease"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/provision"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
 // row is a move in the database.
@@ -218,12 +220,23 @@ func (mv *mover) finish(c *api.Call, r *row, left bool) error {
 			kept = true
 		}
 	}
+	here := walls.Guest{Conn: to, Kind: "qemu", Node: r.landing.node}
+	if here.VMID, err = strconv.Atoi(r.landing.vmid); err != nil {
+		return err
+	}
+	wall, err := walls.Arrive(c.Context(), c.Kit, here, r.from, r.Bridges)
+	if err != nil {
+		return err
+	}
 	err = c.Tx(func(tx pgx.Tx) error {
 		released, err := r.moveAddresses(c.Context(), tx, target)
 		if err != nil {
 			return err
 		}
 		warnings = append(warnings, released...)
+		if err := guests.MoveWall(c.Context(), tx, r.from, r.vmid, r.to, r.landing.vmid, target.id, !r.remove || left); err != nil {
+			return err
+		}
 		if kept {
 			warnings = append(warnings, warning{Code: "SOURCE_POOL_ENTRY_LEFT"})
 		}
@@ -240,6 +253,13 @@ func (mv *mover) finish(c *api.Call, r *row, left bool) error {
 	if err != nil {
 		return err
 	}
+	if wall != nil {
+		if err := wall.Protect(c.Context()); err != nil {
+			c.Log.Warn("a machine has no wall after a move", "move", r.id, "error", err)
+		}
+	} else {
+		wallArrives(c, to, "qemu", r.landing)
+	}
 	from := r.home
 	if home != nil {
 		from = home.name
@@ -253,6 +273,18 @@ func (mv *mover) finish(c *api.Call, r *row, left bool) error {
 		c.Log.Error("cannot record a move", "move", r.id, "error", err)
 	}
 	return nil
+}
+
+// wallArrives brings the wall of a guest up to date where it is now. The job does it
+// when this fails.
+func wallArrives(c *api.Call, to proxmox.Connection, kind string, at landing) {
+	vmid, err := strconv.Atoi(at.vmid)
+	if err == nil {
+		err = walls.Refresh(c.Context(), c.Kit, walls.Guest{Conn: to, Kind: kind, Node: at.node, VMID: vmid})
+	}
+	if err != nil {
+		c.Log.Warn("the wall of a guest is not up to date after a move", "connection", to.ID, "vmid", at.vmid, "error", err)
+	}
 }
 
 // joinPool puts a guest into a pool. A lost answer is checked.

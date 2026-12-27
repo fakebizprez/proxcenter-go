@@ -3,7 +3,6 @@ package vdc
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
@@ -95,7 +94,7 @@ func (s *sampler) due(ctx context.Context, interval time.Duration) ([]Details, e
 // sample counts the use of a vDC and keeps it. A cluster that is away leaves a
 // gap, never a sample that says nothing was used.
 func (s *sampler) sample(ctx context.Context, v Details, minutes int) error {
-	if err := refreshUsage(ctx, s.kit, v, true); err != nil {
+	if err := refreshUsage(ctx, s.kit, v); err != nil {
 		return err
 	}
 	tag, err := s.kit.DB.Exec(ctx, `INSERT INTO vdc_usage_history (id, vdc_id, vdc_name, tenant_id, tenant_name, connection_id, pve_pool_name, sampled_at, used_vcpus, used_ram_mb, used_storage_mb, used_vms,
@@ -113,11 +112,11 @@ func (s *sampler) sample(ctx context.Context, v Details, minutes int) error {
 func (s *sampler) purge(ctx context.Context, before time.Time) error {
 	total := int64(0)
 	for range purgeTimes {
-		tag, err := s.kit.DB.Exec(ctx, `DELETE FROM vdc_usage_history WHERE id IN (SELECT id FROM vdc_usage_history WHERE sampled_at < $1 LIMIT $2)`, before, purgeRows)
+		n, err := Purge(ctx, s.kit.DB, "vdc_usage_history", "sampled_at", before, purgeRows)
 		if err != nil {
-			return fmt.Errorf("delete old samples: %w", err)
+			return err
 		}
-		if total += tag.RowsAffected(); tag.RowsAffected() < purgeRows {
+		if total += n; n < purgeRows {
 			break
 		}
 	}

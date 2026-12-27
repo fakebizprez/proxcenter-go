@@ -68,6 +68,13 @@ func newWay(getenv func(string) string) *way {
 // inside reports whether an address is not one of the internet.
 func inside(ip netip.Addr) bool { return ip.IsPrivate() || !ip.IsGlobalUnicast() }
 
+// Public reports whether an address is one of the internet, for who dials it
+// without HTTP.
+func Public(ip netip.Addr) bool {
+	_, err := k8s.Guard{Also: inside}.Resolve(context.Background(), ip.String())
+	return err == nil
+}
+
 var errNotHTTPS = errors.New("the address does not start with https")
 
 func (w *way) RoundTrip(r *http.Request) (*http.Response, error) {

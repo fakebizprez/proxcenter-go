@@ -20,6 +20,94 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 - `servers`: `ha/*`, with a server that stands by instead of a cluster of three, see `docs/standby.md`
 - `cluster-runs` with the kind `backup-server`, and `cluster-runs/backup-server`: `pbs/{id}/update` and `pbs/{id}/update/preflight`, see `docs/updates.md`
 - `zones` and what is below it: `firewall/microseg/{connectionId}/*` and `connections/{id}/log-collection` with all below it, see `docs/zones.md`
+- `connections/{id}/sdn/waiting`: new. It lists what an apply would take. `connections/{id}/sdn/apply` refuses with 409 until it gets the digest of that list, when somebody else put something aside. Routes that change a network answer 409 while the cluster is paused, 503 while it does not say what waits, or `notApplied` beside their data, see `docs/network-guard.md`
+
+These have no route of Node beside them:
+
+- `invites`: GET (`admin.users.view`) and POST (`admin.users` and `admin.rbac`), `invites/{id}/resend`: POST (the same), `invites/{id}`: DELETE (`admin.users`), and `invites/accept`: GET and POST (public, with the token of a link), see `docs/invites.md`
+- `auth/password/forgot`: POST, and `auth/password/reset`: GET and POST (public, with the token of a link), see `docs/invites.md`
+- `auth/password`: POST (signed-in user, own account only, with the old password and a code of the second factor), see `docs/portal.md`
+
+Node has nothing like these:
+
+- `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, which with `look` only says what it would change, see `docs/guest-walls.md`. The GET takes an order in its query, such as `?outbound.blocked=true`, and says what that would do. Like the PUT it needs `vm.walls` then, but for the short `?outbound=blocked` and `?outbound=open`
+- `vdcs/{id}/walls`: GET, the walls of the guests of a virtual datacenter
+- `admin/balancer-platforms`: GET, what the provider set for load balancers on each cluster, see `docs/load-balancers.md`
+- `admin/balancer-platforms/{connection}`: PUT
+- `admin/balancer-platforms/{connection}/prepare`: GET, POST, the template that the machines of load balancers are cloned from
+- `admin/balancer-platforms/{connection}/prepare/{action}`: POST, with `continue`, `undo` or `stop`
+- `admin/balancer-platforms/{connection}/compare`: GET, the rows beside the machines, after an import. `admin/balancer-platforms/{connection}/resume`: POST, `{"seen"}` ends the pause
+- `admin/balancers` and `admin/balancers/{balancer}`: GET, all load balancers with their machines, and the log of the last work, `?after=` a line
+- `admin/balancers/{balancer}/start`: POST, starts its machines that are off
+- `admin/balancer-limits/{vdc}`: PUT, how many load balancers one virtual datacenter may have
+- `admin/vdcs/{id}/walls`: GET, PUT, the same for the provider, with the switch for new guests and the go-ahead after an import
+- `vdcs/{id}/costs` and `vdcs/{id}/costs/export`: GET, with `costs.view` over the whole vDC. The provider needs `admin.settings.view` and `reports.view`. `vdcs/{id}/costs/budget`: PUT, for a tenant with `costs.manage`. See `docs/tenant-costs.md`
+- `admin/showback/tenants`: GET, `admin/showback/tenants/{tenantId}`: PUT, `admin/showback/tenants/{tenantId}/months/{month}/rework`: POST, and `admin/showback/meters`: GET, PUT. The provider with `admin.settings`. See `docs/tenant-costs.md`
+- `admin/dns-servers`: GET, POST, `admin/dns-servers/{id}`: GET, PUT, DELETE, and `admin/dns-servers/{id}/test`: POST. The PowerDNS servers of the provider, with `admin.settings.view` to look and `admin.settings` to change. See `docs/tenant-dns.md`
+- `admin/dns-servers/{id}/grants/{vdcId}`: PUT, DELETE, `admin/dns-servers/{id}/zones`: GET, POST, and `admin/dns-servers/{id}/held/{name}`: DELETE. Who may use a server, a zone on the word of the provider, and the end of a hold, with `admin.settings.vdcs`
+- `vdcs/{id}/dns/zones`: GET, POST, `vdcs/{id}/dns/zones/{zoneId}`: GET, DELETE, with `prove` and `look` (POST) and `file` (GET) below it. With `dns.view` and `dns.manage` over the whole vDC
+- `vdcs/{id}/dns/zones/{zoneId}/records`: GET, and `vdcs/{id}/dns/zones/{zoneId}/records/{type}/{name}`: GET, PUT, DELETE. With `follow`, a set follows a public address or a balancer
+- `vdcs/{id}/dns/reverse/{address}`: GET, PUT, DELETE. The reverse name of a public address that the vDC has
+- `admin/database-platforms`: GET, POST, see `docs/databases.md`
+- `admin/database-platforms/check`: POST
+- `admin/database-platforms/{id}`: GET, PUT, DELETE
+- `admin/database-platforms/{id}/grants/{vdcId}`: PUT, DELETE
+- `admin/database-platforms/{id}/databases`: GET
+- `admin/database-platforms/{id}/databases/{database}`: GET, DELETE
+- `admin/database-platforms/{id}/databases/{database}/backups`: DELETE
+- `admin/database-platforms/{id}/databases/{database}/settle`: POST
+- `vdcs/{id}/databases`: GET, POST. The GET takes an order in its query, such as `?platform=…&size=small`, and says in words what it comes to. Like the POST it needs `database.manage` then
+- `vdcs/{id}/databases/{database}`: GET, PATCH, DELETE. The GET takes a change in its query, such as `?storageGb=30`, with `database.manage` too
+- `vdcs/{id}/databases/{database}/continue`: POST
+- `vdcs/{id}/databases/{database}/backups`: GET, POST, DELETE
+- `vdcs/{id}/databases/{database}/password/show` and `…/reset`: POST
+
+The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
+
+AI agents use `/mcp` with an API token. It is no route of the API either: each of its tools calls one that is, see `docs/mcp.md`. What agents may do with a token is `settings/api-tokens/{id}/mcp` (GET, PUT), for `admin.apitokens` and a signed-in person only.
+
+- `vdcs/{id}/balancers`: GET, POST, and `vdcs/{id}/balancers/{balancer}`: GET, PUT, DELETE with `?name=`. `vdcs/{id}/balancers/{balancer}/health`: GET. `vdcs/{id}/balancers/{balancer}/continue` and `vdcs/{id}/balancers/{balancer}/renew`: POST. With `balancer.view` to look and `balancer.manage` to change, see `docs/load-balancers.md`
+- `vdcs/{id}/balancer-certificates`: GET, POST, and `vdcs/{id}/balancer-certificates/{certificate}`: PUT, DELETE. With the same two permissions
+- `admin/public-ip-pools`: GET, POST, and `admin/public-ip-pools/{id}`: GET, PUT, DELETE. `admin/public-ip-pools/{id}/grants/{vdcId}`: PUT, DELETE. `admin/public-ip-pools/{id}/addresses`: GET. `admin/public-ip-pools/{id}/look`: POST, and `admin/public-ip-pools/{id}/addresses/{ipId}/settle`: POST. The provider with `admin.settings.view` to look and `admin.settings.vdcs` to change. See `docs/public-addresses.md`
+- `vdcs/{id}/public-ips`: GET, POST, and `vdcs/{id}/public-ips/{ipId}`: GET, PUT, DELETE. `vdcs/{id}/public-ips/{ipId}/plan`: GET, and `/attach` and `/detach`: POST, which also need `vm.config.nic` on the guest. With `publicip.view` to look and `publicip.manage` to change over the whole vDC, also as a role for its pool alone. API tokens reach all of them with `publicips:read` and `publicips:write`. See `docs/public-addresses.md`
+
+  In a cluster with a pool, some routes refuse with 409 `PUBLIC_ADDRESS` what would move, copy or change a public card: PUT `config`, `restore` with `live`, `template`, `start`, `reboot` and `resume`, a rollback, `migrate`, `move-vdc`, `remote-migrate` and `handover`. DELETE of a guest answers with `publicAddress` and `notice` when its vDC keeps an address.
+
+For the portal, some routes do more than those of Node:
+
+- GET `connections/{id}/guests/{type}/{node}/{vmid}/config` has in `pendingDelete` what is out of the configuration, but in use until the next start of the guest, such as a card that is still connected.
+- GET, POST and PUT `firewall/vms/{connectionId}/{node}/{vmType}/{vmid}`, and PUT and DELETE of its `rules/{pos}`, also work for somebody of a tenant with virtual datacenters who holds `vm.firewall` on the guest, with narrower rules, see “What tenants cannot do today” in `docs/portal.md`.
+- PUT `connections/{id}/guests/{type}/{node}/{vmid}/config` takes `seen`, the digest of the configuration that somebody saw. If it is another one now, it answers 409 and changes nothing.
+- GET `connections/{id}/guests/{type}/{node}/{vmid}/status` answers `paused: true` for a machine that was paused. Its `status` stays `running`, as Proxmox has it.
+- GET `vdcs` and GET `admin/vdcs/{id}/usage` keep the figures of before while a cluster does not answer, with their `lastSyncedAt`. Node writes zeros then. A vDC that was never counted has no `usage`. Several requests at once count a vDC once.
+- GET `vdcs` takes `usage=stored`. Then it asks no cluster, and the figures are those of the last count, however old. The portal sends it for every page that does not show or check them.
+- GET `vdcs` and GET `admin/vdcs/{id}` have in `offers` what the provider has opened for a vDC besides machines and networks. So far that is `public-ips`, `balancers`, `dns` and `databases`. Without any, there is no such field. The list is in `backend/vdc/offers.go`.
+
+## Requests that can be sent again
+
+These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second one, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
+
+- `admin/public-ip-pools`
+- `admin/dns-servers`, `admin/dns-servers/{id}/zones` and `vdcs/{id}/dns/zones`
+- `admin/database-platforms`
+- `connections/{id}/backup-jobs`
+- `connections/{id}/guests/{type}/{node}`
+- `connections/{id}/guests/{type}/{node}/{vmid}/clone`
+- `connections/{id}/nodes/{node}/restore`
+- `templates/deploy`
+- `vdcs/{id}/public-ips`
+- `vdcs/{id}/balancers` and `vdcs/{id}/balancer-certificates`
+- `vdcs/{id}/databases`
+
+## What Go says besides
+
+Node leaves these out without a word. They are there only when something is missing.
+
+- `meta.unavailable` of `events` and `tasks/running`: the clusters and nodes whose tasks could not be read, as `events/archive` has it. All three also name a cluster that did not list its guests, when the caller sees only the tasks of some. A tenant with virtual datacenters gets no node.
+- `unread` of `connections/{id}/backup-jobs/runs`, for a tenant: a node of its own did not tell everything. `runsHidden` of a job: it has runs that the tenant does not see, because of a guest that is not in its pool.
+- `guestsUnread` of `vdcs/{id}/vnets/{vnet}/ipam`: the cluster did not list its guests, so `vm` is null for all addresses.
+
+`audit` takes several categories with commas between them. Its `search` takes small letters for capital ones and also finds a whole `resource_id`. `vdcs/{id}/evpn-networks/{networkId}` accepts a virtual datacenter that is switched off when the network is there already.
 
 ## Moved to Go
 
@@ -102,7 +190,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `auth/2fa/status`: GET
 - `auth/ldap`: GET, PUT
 - `auth/ldap/test`: POST (it answers what `auth/ldap/diagnose` did too)
-- `auth/me/tenants`: GET
+- `auth/me/tenants`: GET. A tenant that sees its costs in this month has `costsShown: true` (`docs/tenant-costs.md`)
 - `auth/oidc`: GET, PUT
 - `auth/oidc/connections`: GET
 - `auth/oidc/connections/[tenantId]`: GET, PUT, DELETE
@@ -278,6 +366,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/sdn/vnets/{vnet}/firewall/rules`: GET
 - `connections/{id}/sdn/vnets/{vnet}/subnets`: GET, POST
 - `connections/{id}/sdn/vnets/{vnet}/subnets/{subnet}`: PUT, DELETE
+- `connections/{id}/sdn/waiting`: GET, our own
 - `connections/{id}/sdn/zone-options`: GET
 - `connections/{id}/sdn/zones`: GET, POST
 - `connections/{id}/sdn/zones/{zone}`: PUT, DELETE
@@ -1123,7 +1212,7 @@ Go fixes these instead of copying them. `security-fixes.md` lists each gap, its 
 | GET `connections/[id]/cluster/metrics/server/[serverId]` | Phase 1 | connection.manage; closed to vDC tenants (404) | Reads Connection | `GET /cluster/metrics/server/{serverId}` |  |  | Needs manage because the configuration can carry an authorization header. |
 | PUT `connections/[id]/cluster/metrics/server/[serverId]` | Phase 1 | connection.manage; closed to vDC tenants (404) | Reads Connection | `PUT /cluster/metrics/server/{serverId}` |  |  | Forwards every body field except delete, serverId and id. |
 | DELETE `connections/[id]/cluster/metrics/server/[serverId]` | Phase 1 | connection.manage; closed to vDC tenants (404) | Reads Connection | `DELETE /cluster/metrics/server/{serverId}` |  |  |  |
-| GET `connections/[id]/cluster/nextid` | Phase 1 | vm.view on the connection; ?targetVdcId= needs admin.settings in a provider session | Reads Connection, tenants, vdcs | `GET /cluster/nextid`<br>`GET /cluster/nextid?vmid={requested}`<br>`GET /cluster/resources?type=vm` |  |  | A tenant with a VMID range gets an id computed across all its clusters, with a 60 second in-memory reservation and a 503 if any cluster is unreachable; Proxmox nextid is used otherwise. |
+| GET `connections/[id]/cluster/nextid` | Phase 1 | vm.view on the connection; ?targetVdcId= needs admin.settings in a provider session | Reads Connection, deployments, tenants, vdcs | `GET /cluster/nextid`<br>`GET /cluster/nextid?vmid={requested}`<br>`GET /cluster/resources?type=vm` |  |  | A tenant with a VMID range gets an id computed across all its clusters, with a 60 second in-memory reservation and a 503 if any cluster is unreachable; Proxmox nextid is used otherwise. An id that a deployment under way is about to use is not offered, and does not count as free. |
 | GET `connections/[id]/cluster/notifications/endpoints/[type]/[name]` | Phase 1 | connection.view; closed to vDC tenants (404) | Reads Connection | `GET /cluster/notifications/endpoints/{type}/{name}` |  |  |  |
 | POST `connections/[id]/cluster/notifications/endpoints/[type]/[name]` | Phase 1 | connection.manage; closed to vDC tenants (404) | Reads Connection | `POST /cluster/notifications/endpoints/{type}` |  |  | The name in the URL is ignored; the body must carry it. |
 | PUT `connections/[id]/cluster/notifications/endpoints/[type]/[name]` | Phase 1 | connection.manage; closed to vDC tenants (404) | Reads Connection | `PUT /cluster/notifications/endpoints/{type}/{name}` |  |  |  |
@@ -1661,9 +1750,9 @@ Go fixes these instead of copying them. `security-fixes.md` lists each gap, its 
 | GET `templates/custom-images/[id]` | Phase 1 | vm.view; own tenant's images only | Reads catalog_grants, custom_images |  |  |  |  |
 | PUT `templates/custom-images/[id]` | Phase 1 | vm.create; volume images also need vm.clone on the VM that owns the source disk, and tenants are limited to their own connections and storages; own tenant's images only | Reads Connection, tenants<br>Writes catalog_grants, custom_images | `GET /cluster/resources?type=vm`<br>`GET /nodes/{node}/storage/{storage}/content` |  |  | vDC tenants may not register URL images. |
 | DELETE `templates/custom-images/[id]` | Phase 1 | vm.create; own tenant's images only | Writes custom_images |  |  |  |  |
-| POST `templates/deploy` | Phase 1 | vm.create, not checked against the target connection or node; vDC tenants limited to their nodes, storages, networks and quota; by option also vm.start (API tokens only), vm.clone on the source VM, storage.content for a cloud-init file, node.manage and provider tenant for HA, vm.config.nic.mac / vm.config.nic.vlan outside the provider, admin.settings and provider tenant for a target vDC | Reads Connection, catalog_grants, custom_images, settings, storage_policies, tenant_network_members, tenant_networks, tenants, vdc_iso_libraries, vdc_nodes, vdc_pbs_namespaces, vdc_quotas and 7 more<br>Writes blueprints, deployments, vdc_ipam_allocations | `GET /access/permissions?path=/`<br>`GET /access/permissions?path=/nodes/{node}`<br>`GET /access/permissions?path=/storage/{storage}`<br>`POST /cluster/ha/resources`<br>`GET /cluster/resources?type=node`<br>`GET /cluster/resources?type=vm`<br>`GET /nodes/{node}/capabilities/qemu/cpu`<br>`GET /nodes/{node}/lxc/{vmid}/snapshot`<br>and 19 more |  |  | Long-running background work in the web process: image download, VM creation, cloud-init and start; quota is reserved in memory and IPAM is released on failure.<br>Also calls: HTTPS image checksum file of the image vendor. |
-| GET `templates/deployments` | Phase 1 | vm.view; own tenant's deployments | Reads deployments |  |  |  | Stored secrets and, for vDC tenants, host names are removed. |
-| GET `templates/deployments/[id]` | Phase 1 | vm.view; own tenant's deployments; API tokens limited to their connections | Reads deployments |  |  |  | Stored secrets and, for vDC tenants, host names are removed. |
+| POST `templates/deploy` | Phase 1 | vm.create, not checked against the target connection or node; vDC tenants limited to their nodes, storages, networks and quota; by option also vm.start (API tokens only), vm.clone on the source VM, storage.content for a cloud-init file, node.manage and provider tenant for HA, vm.config.nic.mac / vm.config.nic.vlan outside the provider, admin.settings and provider tenant for a target vDC | Reads Connection, catalog_grants, custom_images, settings, storage_policies, tenant_network_members, tenant_networks, tenants, vdc_iso_libraries, vdc_nodes, vdc_pbs_namespaces, vdc_quotas and 7 more<br>Writes blueprints, deployments, vdc_ipam_allocations | `GET /access/permissions?path=/`<br>`GET /access/permissions?path=/nodes/{node}`<br>`GET /access/permissions?path=/storage/{storage}`<br>`POST /cluster/ha/resources`<br>`GET /cluster/nextid?vmid={vmid}`, only with a key<br>`GET /cluster/resources?type=node`<br>`GET /cluster/resources?type=vm`<br>`GET /nodes/{node}/capabilities/qemu/cpu`<br>`GET /nodes/{node}/lxc/{vmid}/snapshot`<br>and 19 more |  |  | Long-running background work in the web process: image download, VM creation, cloud-init and start; quota is reserved in memory and IPAM is released on failure.<br>With a key, a number that a guest has, or that another deployment under way will use, is refused with 409 and `NUMBER_TAKEN`, see `docs/safe-retries.md`.<br>Also calls: HTTPS image checksum file of the image vendor. |
+| GET `templates/deployments` | Phase 1 | vm.view; own tenant's deployments | Reads deployments |  |  |  | Stored secrets and, for vDC tenants, host names are removed. With a key, one that failed has `guestMade`, see `docs/safe-retries.md`. |
+| GET `templates/deployments/[id]` | Phase 1 | vm.view; own tenant's deployments; API tokens limited to their connections | Reads deployments |  |  |  | Stored secrets and, for vDC tenants, host names are removed. With a key, one that failed has `guestMade`, see `docs/safe-retries.md`. |
 | DELETE `templates/deployments/[id]` | Phase 1 | vm.create; own tenant's deployments | Writes deployments |  |  |  | Deletes only the record, never stops the deployment, and answers ok even when nothing was deleted. |
 | GET `templates/hardware-hints` | Phase 1 | vm.create; image must be visible to the tenant | Reads Connection, catalog_grants, custom_images, vdcs | `GET /cluster/resources?type=vm`<br>`GET /nodes/{node}/qemu/{vmid}/config` |  |  | Any failure answers 200 with null. |
 | GET `templates/network-options` | Phase 1 | vm.view; own tenant's vDCs only | Reads vdc_subnets, vdc_vnets, vdcs |  |  |  |  |

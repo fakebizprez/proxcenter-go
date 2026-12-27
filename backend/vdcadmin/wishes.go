@@ -286,6 +286,9 @@ func (w wishes) check(ctx context.Context, k *api.Kit, connection, except string
 	if err := w.checkVLANs(ctx, k, connection, except); err != nil {
 		return err
 	}
+	if err := w.checkPublic(ctx, k, connection); err != nil {
+		return err
+	}
 	if err := w.checkPolicies(ctx, k, connection); err != nil {
 		return err
 	}

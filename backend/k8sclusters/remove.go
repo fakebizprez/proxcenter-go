@@ -54,6 +54,14 @@ func remove(c *api.Call) error {
 	if working {
 		return k8sruns.ErrBusy
 	}
+	// Databases of tenants would go with it, and the way to their backups.
+	var platform bool
+	if err := c.DB.QueryRow(c.Context(), `SELECT EXISTS (SELECT 1 FROM database_platforms WHERE cluster_id = $1) OR EXISTS (SELECT 1 FROM databases WHERE cluster_id = $1)`, id).Scan(&platform); err != nil {
+		return err
+	}
+	if platform {
+		return api.Refuse(http.StatusConflict, "database_platform")
+	}
 	q := c.R.URL.Query()
 	destroy := q.Get("destroyNodes") == "true" && cl.Source == "deployed"
 	entry := audit.Entry{Action: "delete", ResourceType: "kubernetesCluster", ResourceID: cl.ID, ResourceName: cl.Name}

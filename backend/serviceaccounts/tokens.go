@@ -378,6 +378,28 @@ func visible(c *api.Call) (apitoken.Token, error) {
 	return token, nil
 }
 
+// Managed returns the token in the path of a request, when the caller may manage
+// it. Another package has a setting for each token.
+func Managed(c *api.Call) (apitoken.Token, error) {
+	if err := mayWrite(c); err != nil {
+		return apitoken.Token{}, err
+	}
+	return visible(c)
+}
+
+// CouldMake refuses a caller who could not make a token such as this one: who is
+// not in its tenant, or does not hold its scopes there.
+func CouldMake(c *api.Call, token apitoken.Token) error {
+	if err := inTenant(c, token.TenantID); err != nil {
+		return err
+	}
+	scopes, err := scopesOf(token)
+	if err != nil {
+		return err
+	}
+	return mayGrant(c, token.TenantID, scopes, token.Connections, "You cannot open a token carrying a scope you do not hold")
+}
+
 func removeOne(c *api.Call) error {
 	if err := mayWrite(c); err != nil {
 		return err

@@ -1,0 +1,186 @@
+package portal
+
+import (
+	"strconv"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+func (v *visit) newRecord(d domain, may bool) []ui.Button {
+	if !may {
+		return nil
+	}
+	return []ui.Button{{Word: "New record", Look: ui.Main, To: d.at(v, "records", "new")}}
+}
+
+templ recordsPart(v *visit, d domain, sets []recordSet, noSets *problem, may bool) {
+	{{ shown := v.find(sets) }}
+	@ui.Part{Title: "Records", Under: "They say where to find what belongs to a name. @ is the domain itself. The TTL is for how many seconds others keep an answer.", Wide: true}.With() {
+		if noSets != nil {
+			@noSets
+		} else {
+			if shown.searches {
+				@ui.Search{To: d.at(v)}.With() {
+					@ui.Field{Name: "q", Label: "Name, type or a part of a record", Type: "search", Value: v.query("q")}
+				}
+			}
+			if len(shown.sets) == 0 {
+				@ui.Empty{Title: "No record fits", Text: "Look for a part of it, such as www or MX."}
+			} else {
+				@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "Type"}, {Name: "Records"}, {Name: "TTL", Number: true}}, Rows: recordRows(v, d, shown.sets, may)}
+				if shown.all > mostSets {
+					@v.pager("page", shown.page, mostSets, len(shown.sets), shown.all)
+				}
+			}
+		}
+	}
+}
+
+func recordRows(v *visit, d domain, sets []recordSet, may bool) (rows []ui.Row) {
+	for _, r := range sets {
+		row := ui.Row{Of: r.Name + " " + r.Type, Cells: []templ.Component{r.named(""), r.kind(), r.list(), ui.Text(strconv.Itoa(r.TTL))}}
+		if may && r.Follows != nil {
+			row.Acts = []ui.Button{{Word: "Let go", To: r.at(v, d, "let-go"), Asks: true}}
+			if r.Follows.State == "changed" && r.Follows.Address != "" && v.mayFollow() {
+				row.Acts = append(row.Acts, ui.Button{Word: "Follow again", To: d.followAt(v, r.Name)})
+			}
+		} else if may && r.Writable {
+			if r.stays() == "" {
+				row.Cells[0] = r.named(r.at(v, d))
+				row.Acts = append(row.Acts, ui.Button{Word: "Change", To: r.at(v, d)})
+			}
+			row.Acts = append(row.Acts, ui.Button{Word: "Delete", To: r.at(v, d, "delete"), Asks: true})
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+// named is the name of a set. The records can be long, and would leave it no room.
+templ (r recordSet) named(to string) {
+	<span class={ "mono", templ.KV("whole", len(r.Name) <= 30) }>
+		@ui.Name(to, r.Name, "")
+	</span>
+}
+
+// kind is the type of a set, with a word for who does not know it.
+templ (r recordSet) kind() {
+	<span class="whole">
+		<span class="mono">{ r.Type }</span>
+		if brief := kindOf(r.Type).brief; brief != "" {
+			<span class="quiet small">{ brief }</span>
+		}
+	</span>
+}
+
+// list has all records of a set, and what else is to know about it.
+templ (r recordSet) list() {
+	<span>
+		if len(r.Records) > 0 {
+			@ui.Mono(r.shown()...)
+		}
+		if len(r.Off) > 0 {
+			if len(r.Records) > 0 {
+				<br/>
+			}
+			<span class="quiet small">{ "Switched off: " }</span>
+			@ui.Mono(r.Off...)
+		}
+		if r.Follows != nil {
+			@r.follows()
+		} else if why := r.stays(); why != "" {
+			<br/>
+			<span class="quiet small">{ why }</span>
+		}
+		if r.Warning != "" {
+			<br/>
+			<span class="small">{ r.Warning }</span>
+		}
+	</span>
+}
+
+templ newRecordPage(v *visit, d domain) {
+	@ui.Head{Title: "New record for " + d.Shown, Back: d.link(v)}
+	@ui.Part{Title: "The record", Under: "Several of one type at one name belong together. Write them all."}.With() {
+		@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Write it"}, Beside: ui.Link{Word: "Write none", To: d.at(v)}}.With() {
+			@v.field(ui.Field{Name: "name", Label: "Name", Mono: true, Hint: "What stands before ." + d.Shown + ", such as www. Write @ for " + d.Shown + " itself, or * for all names that have no records.", Required: true, Complete: "off"})
+			@v.pick(ui.Pick{Name: "type", Label: "Type", Choices: v.kindsToPick(), Required: true, Few: 5, Rest: "More types"})
+			@v.field(ttlField(0))
+		}
+	}
+	if v.mayFollow() {
+		@ui.Part{Title: "Or follow a public address"}.With() {
+			<p>A record that follows one of your public addresses or load balancers is written for you, and goes when you give the address back or delete the load balancer.</p>
+			<p>
+				@ui.Button{Word: "Follow a public address", To: d.followAt(v, "")}
+			</p>
+		}
+	}
+}
+
+// kindsToPick are the types, each with the field for its records.
+func (v *visit) kindsToPick() (out []ui.Choice) {
+	for i, k := range recordKinds {
+		out = append(out, ui.Choice{Value: k.of, Word: k.of, Under: k.is, Chosen: i == 0, With: v.field(k.field(k.of, ""))})
+	}
+	return out
+}
+
+templ setPage(v *visit, d domain, set recordSet, f setForm) {
+	@ui.Head{Title: "Change " + set.called(d), Back: d.link(v)}
+	if f.first.Title != "" {
+		@f.first
+	}
+	if len(f.changes) > 0 {
+		@ui.Part{Title: "What it would change now"}.With() {
+			@f.changes
+			<p>
+				<a href={ set.at(v, d) }>Begin again with what is there now</a>
+			</p>
+		}
+	}
+	@ui.Part{Title: "The records", Under: kindOf(set.Type).is}.With() {
+		@ui.Form{Post: v.sends(set.at(v, d), v.saw("seen", set.Seen)), Wrong: v.wrong(), Do: ui.Button{Word: "Write them"}, Beside: ui.Link{Word: "Leave them as they are", To: d.at(v)}}.With() {
+			@f.records
+			if len(set.Off) > 0 {
+				<div>
+					<p>These are switched off on the DNS server, and stay so unless you write them above:</p>
+					<p>
+						@ui.Mono(set.Off...)
+					</p>
+				</div>
+			}
+			@f.ttl
+		}
+	}
+	if set.Type == "A" && v.mayFollow() {
+		@ui.Part{Title: "Or follow a public address"}.With() {
+			<p>Or one of your load balancers. Then the record is written for you, and goes when you give the address back or delete the load balancer.</p>
+			<p>
+				@ui.Button{Word: "Follow a public address", To: d.followAt(v, set.Name)}
+			</p>
+		}
+	}
+}
+
+templ setGonePage(v *visit, d domain, set recordSet) {
+	@v.question(ui.Question{
+		Title:   "Delete " + set.called(d) + "?",
+		Back:    d.link(v),
+		Changes: set.goes(),
+		Post:    v.sends("", ui.Value{Name: "seen", Value: set.Seen}),
+		Do:      ui.Button{Word: "Delete it", Look: ui.Danger},
+		Leave:   ui.Link{Word: "Keep it", To: d.at(v)},
+	}).With()
+}
+
+// goes is what a deletion takes.
+func (r recordSet) goes() (out ui.Changes) {
+	for _, text := range r.shown() {
+		out = append(out, ui.Change{Is: ui.Mono(text), Sign: ui.Goes})
+	}
+	for _, text := range r.Off {
+		out = append(out, ui.Change{Is: templ.Join(ui.Mono(text), ui.Text(" (switched off)")), Sign: ui.Goes})
+	}
+	return out
+}

@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"maps"
 	"strings"
 	"time"
 
@@ -93,6 +94,57 @@ func (l *Log) Record(ctx context.Context, e Entry) (string, error) { return l.re
 // happen without its row.
 func (l *Log) RecordTx(ctx context.Context, tx pgx.Tx, e Entry) (string, error) {
 	return l.record(ctx, tx, e)
+}
+
+// RecordFor is Record for a change to what belongs to a tenant, whoever makes it. The row
+// is in the log of that tenant, also when a job made the change. When somebody of another
+// tenant did, who can only be the provider, their own log has the row, and that of the
+// tenant one that says who it was, and not from which address and with which browser.
+// hidden names details that the tenant does not get. db is the pool or a transaction.
+func (l *Log) RecordFor(ctx context.Context, db querier, tenant string, e Entry, hidden ...string) error {
+	theirs := e
+	theirs.Tenant, theirs.Details = tenant, maps.Clone(e.Details)
+	for _, key := range hidden {
+		delete(theirs.Details, key)
+	}
+	s := scopeOf(ctx)
+	if s == nil || cmp.Or(s.who().Tenant, defaultTenant) == tenant {
+		_, err := l.record(ctx, db, theirs)
+		return err
+	}
+	if _, err := l.record(ctx, db, e); err != nil {
+		return err
+	}
+	by := s.who()
+	theirs.UserID, theirs.Email, theirs.TokenID = cmp.Or(e.UserID, by.UserID), cmp.Or(e.Email, by.Email), cmp.Or(e.TokenID, by.TokenID)
+	_, err := l.record(context.Background(), db, theirs)
+	return err
+}
+
+type logKey struct{}
+
+// With returns a context that knows the log, for code that is only given a context and
+// a transaction. Those of requests and of background work know it already.
+func (l *Log) With(ctx context.Context) context.Context {
+	return context.WithValue(ctx, logKey{}, l)
+}
+
+// RecordTx is Log.RecordTx with the log that the context knows. Without one the row is
+// written all the same, and only nobody is told about it.
+func RecordTx(ctx context.Context, tx pgx.Tx, e Entry) (string, error) {
+	return known(ctx).record(ctx, tx, e)
+}
+
+// RecordFor is Log.RecordFor with the log that the context knows, as RecordTx.
+func RecordFor(ctx context.Context, tx pgx.Tx, tenant string, e Entry) error {
+	return known(ctx).RecordFor(ctx, tx, tenant, e)
+}
+
+func known(ctx context.Context) *Log {
+	if l, _ := ctx.Value(logKey{}).(*Log); l != nil {
+		return l
+	}
+	return &Log{}
 }
 
 // querier is the pool or a transaction. A row in a transaction makes its

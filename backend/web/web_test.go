@@ -109,3 +109,51 @@ func TestForeignSocket(t *testing.T) {
 		}
 	}
 }
+
+// TestForeignOrigin is for a door that no page of another site may use, also not
+// one whose name was turned to our address.
+func TestForeignOrigin(t *testing.T) {
+	for name, tt := range map[string]struct {
+		origin  []string
+		foreign bool
+	}{
+		"none": {nil, false}, "ours": {[]string{"https://pxc.example.test"}, false}, "ours with its port": {[]string{"https://pxc.example.test:443"}, false},
+		"the app": {[]string{"http://10.0.0.5:3000"}, false}, "another": {[]string{"https://evil.example"}, true}, "the name in Host": {[]string{"https://turned.example"}, true},
+		"another scheme": {[]string{"http://pxc.example.test"}, true}, "null": {[]string{"null"}, true}, "empty": {[]string{""}, true}, "two": {[]string{"https://pxc.example.test", "https://evil.example"}, true},
+	} {
+		r := httptest.NewRequest("POST", "https://turned.example/mcp", nil)
+		if tt.origin != nil {
+			r.Header["Origin"] = tt.origin
+		}
+		if got := ForeignOrigin(r, "https://pxc.example.test", "http://10.0.0.5:3000", ""); got != tt.foreign {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+}
+
+func TestFromOwnPage(t *testing.T) {
+	for name, tt := range map[string]struct {
+		header map[string]string
+		own    bool
+	}{
+		"a link of ours":                  {map[string]string{"Sec-Fetch-Site": "same-origin"}, true},
+		"another site":                    {map[string]string{"Sec-Fetch-Site": "cross-site"}, false},
+		"a sibling site":                  {map[string]string{"Sec-Fetch-Site": "same-site"}, false},
+		"typed, or a letter":              {map[string]string{"Sec-Fetch-Site": "none"}, false},
+		"another site that hides nothing": {map[string]string{"Sec-Fetch-Site": "cross-site", "Referer": "http://a/portal"}, false},
+		"plain HTTP":                      {map[string]string{"Referer": "http://a/portal/sign-in?at=x"}, true},
+		"plain HTTP, public address":      {map[string]string{"Referer": "https://px.example.test/portal"}, true},
+		"plain HTTP, another site":        {map[string]string{"Referer": "http://evil.example/"}, false},
+		"plain HTTP, a look-alike":        {map[string]string{"Referer": "http://a.evil.example/a"}, false},
+		"nothing says where from":         {nil, false},
+	} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Host = "a"
+		for k, v := range tt.header {
+			r.Header.Set(k, v)
+		}
+		if got := FromOwnPage(r, "https://px.example.test", ""); got != tt.own {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+}

@@ -24,6 +24,12 @@ type PVE interface {
 // the flag for them.
 var sharedTypes = []string{"rbd", "cephfs", "nfs", "cifs", "glusterfs", "iscsi", "iscsidirect", "zfs", "pbs"}
 
+// SharedStorage reports whether every node of a cluster reaches a storage, from what
+// StorageShared returns.
+func SharedStorage(flag bool, storageType string) bool {
+	return flag || slices.Contains(sharedTypes, storageType)
+}
+
 // Upload is the file a storage write is about. Empty when the caller cannot
 // name it.
 type Upload struct {
@@ -57,7 +63,7 @@ func (s *Store) CheckStorageWrite(ctx context.Context, pve PVE, infra Infra, ten
 	if err != nil {
 		return notAccessible(err)
 	}
-	if shared || slices.Contains(sharedTypes, storageType) {
+	if SharedStorage(shared, storageType) {
 		return refuse(http.StatusForbidden, "Shared storages are not writable from a tenant")
 	}
 	return nil

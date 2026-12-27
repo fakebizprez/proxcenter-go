@@ -13,6 +13,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/marked/known"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
@@ -38,6 +39,8 @@ type Machine struct {
 	Kind, Node string
 	Number     int
 	Mark       Mark
+	// Name and Identity are compared as well when they are known, see Own.
+	Name, Identity string
 }
 
 func (m Machine) path(rest string) string {
@@ -57,8 +60,17 @@ func (m Machine) Config(ctx context.Context, p *proxmox.Client) (map[string]any,
 	return config, err
 }
 
+// ErrBeingMade is that Proxmox still works on a machine, so nobody knows yet whether it is
+// ours.
+var ErrBeingMade = errors.New("the machine is still being made")
+
+type beingMade string
+
+func (e beingMade) Error() string        { return string(e) }
+func (e beingMade) Is(target error) bool { return target == ErrBeingMade }
+
 // Own reads the configuration of the machine and makes sure that it carries the
-// mark. The machine may have moved to another node: then m.Node is set.
+// mark, and that it has the name and the identity that are known of it. The machine may have moved to another node: then m.Node is set.
 func (m *Machine) Own(ctx context.Context, p *proxmox.Client) (config map[string]any, err error) {
 	if config, err = m.Config(ctx, p); err != nil {
 		return nil, err
@@ -74,10 +86,13 @@ func (m *Machine) Own(ctx context.Context, p *proxmox.Client) (config map[string
 		}
 	}
 	if m.Mark.On(config["description"]) {
+		if m.Name != "" && loose.Text(config[nameKey(m.Kind)]) != m.Name || m.Identity != "" && !Same(strings.ToLower(m.Identity), Identity(config)) {
+			return nil, ErrForeign
+		}
 		return config, nil
 	}
 	if lock := config["lock"]; loose.Truthy(lock) {
-		return nil, fmt.Errorf("Machine %d is still being made (%s)", m.Number, loose.Text(lock))
+		return nil, beingMade(fmt.Sprintf("Machine %d is still being made (%s)", m.Number, loose.Text(lock)))
 	}
 	return nil, ErrForeign
 }
@@ -167,7 +182,14 @@ func taken(err error) bool {
 	return err != nil && !proxmox.MaybeDone(err) && (strings.Contains(err.Error(), "already exists") || strings.Contains(err.Error(), "already in use"))
 }
 
-const mostTries = 100
+func usedUp(err error) bool {
+	return err != nil && !proxmox.MaybeDone(err) && strings.Contains(err.Error(), "was used before")
+}
+
+const (
+	mostTries   = 100
+	mostRetired = 5000 // numbers that nobody gets any more, see Retired
+)
 
 // Free returns the first free number of a cluster from first on.
 func Free(ctx context.Context, p *proxmox.Client, conn proxmox.Connection, first int) (int, error) {
@@ -179,20 +201,31 @@ func Free(ctx context.Context, p *proxmox.Client, conn proxmox.Connection, first
 	for _, row := range rows {
 		used[loose.Text(row["vmid"])] = true
 	}
-	tries := 0
-	for n := first; tries < mostTries; n++ {
+	tries, retired, jumped := 0, 0, false
+	for n := first; tries < mostTries && retired < mostRetired; n++ {
 		if used[strconv.Itoa(n)] {
 			continue
 		}
-		tries++
-		// The list has only what the token may see.
-		_, err := proxmox.Get[any](ctx, p, conn, "/cluster/nextid?vmid="+strconv.Itoa(n))
-		var no *proxmox.StatusError
-		switch {
-		case err == nil:
-			return n, nil
-		case !errors.As(err, &no) || no.Status != http.StatusBadRequest:
+		switch is, err := Ask(ctx, p, conn, n); {
+		case err != nil:
 			return 0, err
+		case is == Vacant:
+			return n, nil
+		case is == Retired:
+			retired++
+		case is == Outside:
+			// The cluster offers one in its range, which may begin further up.
+			offered, err := proxmox.Get[any](ctx, p, conn, "/cluster/nextid")
+			if err != nil {
+				return 0, err
+			}
+			next, _ := strconv.Atoi(loose.Text(offered))
+			if next <= n || jumped {
+				return 0, fmt.Errorf("There is no free number from %d on: the cluster keeps new guests to a range, see its option next-id. Choose a first number in that range", first)
+			}
+			n, jumped = next-1, true
+		default: // the list has only what the token may see
+			tries++
 		}
 	}
 	return 0, fmt.Errorf("There is no free number from %d on", first)
@@ -212,7 +245,7 @@ type Restoration struct {
 // is that of the source for a clone and 0 for the new one. made is false when it
 // is sure that nothing was made.
 func (m *Machine) Make(ctx context.Context, p *proxmox.Client, first int, kind string, of int, about func(number int) error, ask func() (string, error)) (task string, made bool, err error) {
-	for next := first; ; next = m.Number + 1 {
+	for next, tries := first, 1; ; next, tries = m.Number+1, tries+1 {
 		if m.Number, err = Free(ctx, p, m.Conn, next); err != nil {
 			return "", false, err
 		}
@@ -230,7 +263,7 @@ func (m *Machine) Make(ctx context.Context, p *proxmox.Client, first int, kind s
 		switch task, err = ask(); {
 		case err == nil:
 			return task, true, nil
-		case taken(err) && m.Number < first+mostTries:
+		case (taken(err) || usedUp(err)) && tries < mostTries:
 			continue // somebody was faster
 		case !proxmox.MaybeDone(err):
 			return "", false, err
@@ -275,6 +308,12 @@ func CloneTask(kind string) string {
 		return "vzclone"
 	}
 	return "qmclone"
+}
+
+// NameIn is the name of a guest in its configuration.
+func NameIn(kind string, config map[string]any) string {
+	name, _ := config[nameKey(kind)].(string)
+	return name
 }
 
 func nameKey(kind string) string {
@@ -353,14 +392,7 @@ func (m *Machine) Calm(ctx context.Context, p *proxmox.Client) error {
 }
 
 // Cards lists the network cards of a configuration.
-func Cards(config map[string]any) (out []string) {
-	for _, key := range keys(config) {
-		if numbered(key, "net") {
-			out = append(out, key)
-		}
-	}
-	return out
-}
+func Cards(config map[string]any) []string { return known.Cards(config) }
 
 // Unplug takes out all network cards.
 func (m *Machine) Unplug(ctx context.Context, p *proxmox.Client) error {
@@ -466,6 +498,16 @@ func (m Machine) Start(ctx context.Context, p *proxmox.Client) error {
 // ShutDown asks the system of the machine to stop, and never forces it.
 func (m Machine) ShutDown(ctx context.Context, p *proxmox.Client, patience time.Duration) error {
 	return m.power(ctx, p, "shutdown", "stopped", proxmox.Form{{"timeout", strconv.Itoa(int(patience.Seconds()))}, {"forceStop", "0"}}, patience+time.Minute)
+}
+
+// Stop switches the machine off at once, if it carries the mark. It is for one that keeps
+// nothing, and that is about to go.
+func (m *Machine) Stop(ctx context.Context, p *proxmox.Client) error {
+	config, err := m.Own(ctx, p)
+	if err != nil || config == nil {
+		return err
+	}
+	return m.power(ctx, p, "stop", "stopped", proxmox.Form{}, shortTask)
 }
 
 // How a machine showed that it runs.

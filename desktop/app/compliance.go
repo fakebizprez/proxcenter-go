@@ -507,7 +507,7 @@ func (a *App) signInRules() {
 		length := counted("Shortest password", "Characters", &r.PasswordLength, 1)
 		session, sessions := counted("Sign out after", "Minutes, or 0 for never", &r.SessionMinutes, 0), counted("Sign-ins at the same time", "For one user, or 0 for any number", &r.Sessions, 0)
 		attempts, tries, lock := counted("Wrong passwords for an account", "Or 0 for any number", &r.Attempts, 0), counted("Wrong passwords from an address", "Or 0 for any number", &r.AddressTries, 0), counted("Lock for", "Minutes", &r.LockMinutes, 0)
-		proxies, days := counted("Proxies in front of the server", "0 when users reach it directly", &r.Proxies, 0), counted("Keep the audit log for", "Days, at least 30", &r.AuditDays, 30)
+		proxies, days := counted("Proxies in front of the server", "1 also without one", &r.Proxies, 0), counted("Keep the audit log for", "Days, at least 30", &r.AuditDays, 30)
 		guests := counted("Guests read at once", "From 1 to 10", &r.AtOnce, 1)
 		numbers := []*number{length, session, sessions, attempts, tries, lock, proxies, days, guests}
 		switches := map[*ui.Signal[bool]]*bool{}
@@ -561,7 +561,10 @@ func (a *App) signInRules() {
 					heading("Signing in")
 					beside(field(session), field(sessions), field(lock))
 					beside(field(attempts), field(tries), field(proxies))
-					ui.Text("Users behind one proxy or router share an address, so allow it more wrong passwords than an account. The number of proxies decides which address the server believes: a wrong number locks out the wrong one.").Style(muted)
+					ui.Text("Users behind one proxy or router share an address, so allow it more wrong passwords than an account. The number of proxies decides which address the server believes: a wrong number locks out the wrong one. It is 1 when users reach the server directly or through a proxy on the same machine, and one more for each proxy on another.").Style(muted)
+					ui.Show(func() bool { return strings.TrimSpace(proxies.text.Get()) == "0" }, func() {
+						ui.Text("With 0 the server knows the address of nobody, also without a proxy in front of it. Wrong passwords then lock no address, the audit log has none, and only the limit for each account holds up who asks for links to new passwords.").Style(warning)
+					})
 					second()
 					heading("Audit log")
 					beside(field(days), func() {}, func() {})

@@ -1,8 +1,8 @@
 // Package upkeep has the jobs that keep the database in order: it deletes dead
-// sessions and old audit rows, and moves stored secrets to the active data
-// key. Ported from lib/auth/sessionSweeper.ts, lib/audit/retentionSweeper.ts,
-// lib/crypto/keyring/migrate.ts and lib/db/vdcPbsBindings.ts in
-// legacy/frontend/src.
+// sessions, old audit rows and old requests with a key, and moves stored secrets
+// to the active data key. Ported from lib/auth/sessionSweeper.ts,
+// lib/audit/retentionSweeper.ts, lib/crypto/keyring/migrate.ts and
+// lib/db/vdcPbsBindings.ts in legacy/frontend/src.
 package upkeep
 
 import (
@@ -34,6 +34,11 @@ func Register(k *api.Kit) {
 		})
 	})
 	k.Background(func(ctx context.Context) {
+		l := lease.New(k.DB, k.Getenv, "once", 3*time.Hour)
+		defer l.Release()
+		lease.Every(ctx, time.Minute, time.Hour, func(ctx context.Context) { report(ctx, k, "delete old requests with a key", requests(ctx, k, l.Take)) })
+	})
+	k.Background(func(ctx context.Context) {
 		m := &mover{kit: k}
 		lease.Every(ctx, time.Minute, time.Minute, func(ctx context.Context) { report(ctx, k, "move secrets to the active key", m.tick(ctx)) })
 	})
@@ -53,6 +58,16 @@ func sessions(ctx context.Context, k *api.Kit) error {
 	if err == nil && tag.RowsAffected() > 0 {
 		k.Log.Info("deleted dead sessions", "sessions", tag.RowsAffected())
 	}
+	return err
+}
+
+// requests deletes the rows of package once that have run out. They count for
+// nothing already, so this only saves room.
+func requests(ctx context.Context, k *api.Kit, take func(context.Context) (bool, error)) error {
+	if mine, err := take(ctx); err != nil || !mine {
+		return err
+	}
+	_, err := k.DB.Exec(ctx, `DELETE FROM once_requests WHERE expires_at < $1`, time.Now().UTC())
 	return err
 }
 

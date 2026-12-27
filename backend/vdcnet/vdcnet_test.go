@@ -1,16 +1,11 @@
 package vdcnet
 
 import (
-	"errors"
 	"reflect"
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
-	"sync/atomic"
 	"testing"
-	"testing/synctest"
-	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
@@ -31,6 +26,22 @@ func TestParseSubnet(t *testing.T) {
 	}
 	if got := ipText(0xc8000005); got != "200.0.0.5" {
 		t.Error(got)
+	}
+}
+
+func TestRange(t *testing.T) {
+	for in, want := range map[string][2]string{
+		"10.0.0.0/24": {"10.0.0.0/24", "10.0.0.0/24"}, "10.0.0.7/24": {"10.0.0.0/24", "10.0.0.7/24"}, "10.9.0.0/024": {"10.9.0.0/24", "10.9.0.0/24"}, "10.9.0.0/24 x": {"10.9.0.0/24", "10.9.0.0/24"},
+		"10.0.0.6/31": {"10.0.0.6/31", "10.0.0.6/31"}, "0.0.0.0/0": {"0.0.0.0/0", "0.0.0.0/0"},
+	} {
+		if got, ok := Range(in); !ok || got.String() != want[0] || clean(in) != want[1] {
+			t.Errorf("%s is %s, and is written as %s", in, got, clean(in))
+		}
+	}
+	for _, in := range []string{"", "x", "10.0.0.0/33", "::1/64"} {
+		if got, ok := Range(in); ok {
+			t.Errorf("%s is read as %s", in, got)
+		}
 	}
 }
 
@@ -127,46 +138,6 @@ func TestStatus(t *testing.T) {
 	if got := addStatus(`Failed to create SDN VNet "x": it already exists`); got != 409 {
 		t.Error(got)
 	}
-}
-
-// Changes to one cluster never overlap, and the ones that wait share one.
-func TestQueue(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		var (
-			q             queue
-			work          sync.WaitGroup
-			running, runs atomic.Int32
-		)
-		odd := errors.New("odd")
-		apply := func() error {
-			if running.Add(1) > 1 {
-				t.Error("two at the same time")
-			}
-			defer running.Add(-1)
-			runs.Add(1)
-			time.Sleep(time.Second)
-			return odd
-		}
-		for range 10 {
-			work.Go(func() {
-				if err := q.do("a", apply); err != odd {
-					t.Error(err)
-				}
-			})
-			synctest.Wait()
-		}
-		work.Wait()
-		if runs.Load() != 2 {
-			t.Errorf("%d runs, want the first and one for the rest", runs.Load())
-		}
-		if len(q.slots) != 0 {
-			t.Error("the queue keeps a cluster")
-		}
-		_ = q.do("a", apply)
-		if runs.Load() != 3 {
-			t.Error("a later change was not applied")
-		}
-	})
 }
 
 func TestFreeName(t *testing.T) {

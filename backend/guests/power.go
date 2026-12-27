@@ -11,6 +11,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 )
 
 var actions = []string{"start", "stop", "shutdown", "reboot", "reset", "suspend", "resume"}
@@ -29,6 +30,11 @@ func power(c *api.Call) error {
 	conn, err := g.allowed(c, actionPermission[action])
 	if err != nil {
 		return err
+	}
+	if slices.Contains([]string{"start", "reboot", "resume"}, action) { // each can start it anew
+		if err := g.mayRun(c, conn); err != nil {
+			return err
+		}
 	}
 	result, err := change(c, conn, http.MethodPost, g.path("/status/"+action), nil)
 	if err != nil {
@@ -80,6 +86,10 @@ func status(c *api.Call) error {
 			data[name] = v
 		}
 	}
+	// Proxmox says that a machine runs also while it is paused.
+	if string(now["qmpstatus"]) == `"paused"` {
+		data["paused"] = true
+	}
 	return c.JSON(http.StatusOK, struct {
 		Data    map[string]any `json:"data"`
 		MovedTo *string        `json:"movedTo"`
@@ -95,6 +105,11 @@ func template(c *api.Call) error {
 	conn, err := g.allowed(c, "vm.config.hardware")
 	if err != nil {
 		return err
+	}
+	if card, err := g.publicCard(c.Context(), c.Kit, conn); err != nil {
+		return err
+	} else if card != nil {
+		return held.Refuse("This guest has %s, and every copy of a template would have it too. Take it off first.", card.Called(c.Caller.Tenant))
 	}
 	result, err := change(c, conn, http.MethodPost, g.path("/template"), nil)
 	if err != nil {

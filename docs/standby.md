@@ -9,6 +9,7 @@ Two servers that both work would have to share everything that is in memory toda
 ## How it works
 
 - Every server writes into the table `servers` every three seconds that it lives. The one in charge holds the row `server` in `scheduler_leases` for 30 seconds from each time. The clock of the database decides, so the clocks of the servers may differ.
+- The background jobs have leases of their own in the same table, some for as long as 20 minutes. Whoever becomes the one in charge ends those of the server before, because that one works no more. So after a crash each job begins about a minute after the start, and not when its old lease has run out. What a server was working on, such as the card of a public address, still counts as busy for two minutes.
 - A server that stands by takes the row as soon as it is free. It then reads the keys, starts the background work and opens its ports. This is the same as a start after a crash: work that was running shows as interrupted, and nothing is repeated by itself.
 - The server in charge stops at once when it sees that another one holds the row. It also stops when it has not reached the database for 20 seconds while another server is in the list, because that one may take over after 30. This counts servers that are silent too, until they come back or somebody forgets them. Without a second server it keeps going, as before.
 - To stop, the program replaces itself with a fresh copy, which stands by. Nothing of the old one can go on working.
@@ -20,6 +21,16 @@ A server that stands by answers `/api/health/live` with 200. Everything else, al
 
 - `PROXCENTER_SERVER_NAME`: the name of the server. Without it, the host name. Every server needs its own, and it should stay the same after a restart, which matters in containers.
 - `PROXCENTER_SERVER_ADDRESS`: where the desktop app reaches this very server, such as `https://px2.example.com`.
+
+## A copy of the database
+
+Everything above goes by one database. A copy of it that is started somewhere else knows nothing of the first, and both servers would think that they are in charge. A copy that comes back in its own place is older than the clusters. In both cases the jobs would change guests to what the copy says, and cut off what came after it.
+
+So the server notices a copy at its start (`backend/atrest`). The table `database_home` has the identifier of the PostgreSQL server, the number of the database and the number of that table. PostgreSQL gives new ones when `pg_restore` or `psql` plays a copy back, also into the same database. When they are not those that are stored, the same rests as after an import of the configuration: walls, the public addresses behind them, load balancers and DNS servers, and plans for replication and drills are off. The log of the server and the audit log (`rest`) say so. The provider lets each go on where it does after an import. From the next start on, the copy counts as the database.
+
+It does not notice a copy of the files: a snapshot of the machine or the volume, a restore to a point in time, or a clone of a virtual machine. PostgreSQL has the same numbers there. For these, `PROXCENTER_AT_REST=true` lets everything rest at each start, until it is taken out again. A move to a new major version of PostgreSQL counts as a copy.
+
+The rest goes on: rules for alerts, reports by e-mail, the sets of zones, migrations in a queue, and the firewall of a network that still waits for it. So a second server on a copy, such as for a test, should not reach the clusters at all.
 
 ## How clients find the server in charge
 

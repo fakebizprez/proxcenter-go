@@ -4,10 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"net/url"
 	"slices"
 	"strings"
+
+	"github.com/fakebizprez/proxcenter-go/backend/blank"
 )
 
 // NextID returns a number no guest of a cluster has.
@@ -160,74 +161,31 @@ func (v Storage) On(cluster, node string) bool {
 }
 
 // Plan is a guest to make.
-type Plan struct {
-	Cluster, Node, Kind string
-	Name                string
-	Cores, Memory       int    // memory in MB
-	Disk                int    // in GB
-	Storage             string // of the disk
-	Source              string // the disc or template, or ""
-	Bridge              string // or "" for no network
-	Windows             bool
-	Password            string // of root in a container
-	Start               bool
-}
-
-// settings are the fields of Proxmox for a plan.
-func (p Plan) settings() map[string]any {
-	out := map[string]any{"cores": p.Cores, "memory": p.Memory}
-	if p.Start {
-		out["start"] = 1
-	}
-	if p.Kind == "lxc" {
-		out["hostname"], out["ostemplate"], out["password"] = p.Name, p.Source, p.Password
-		out["rootfs"], out["swap"], out["unprivileged"], out["features"] = fmt.Sprintf("%s:%d", p.Storage, p.Disk), 512, 1, "nesting=1"
-		if p.Bridge != "" {
-			out["net0"] = "name=eth0,bridge=" + p.Bridge + ",ip=dhcp,ip6=auto"
-		}
-		return out
-	}
-	disk, card := "scsi0", "virtio"
-	out["name"], out["ostype"], out["cpu"], out["agent"] = p.Name, "l26", "x86-64-v2-AES", "1"
-	out["scsihw"] = "virtio-scsi-single"
-	if p.Windows {
-		// Its installer has drivers for these, and Windows 11 wants the rest.
-		disk, card = "sata0", "e1000e"
-		out["ostype"], out["bios"], out["machine"] = "win11", "ovmf", "q35"
-		out["efidisk0"], out["tpmstate0"] = p.Storage+":1,efitype=4m,pre-enrolled-keys=1", p.Storage+":1,version=v2.0"
-	}
-	out[disk] = fmt.Sprintf("%s:%d", p.Storage, p.Disk)
-	order := disk
-	if p.Source != "" {
-		out["ide2"] = p.Source + ",media=cdrom"
-		order += ";ide2"
-	}
-	out["boot"] = "order=" + order
-	if p.Bridge != "" {
-		out["net0"] = card + ",bridge=" + p.Bridge
-	}
-	return out
-}
+type Plan = blank.Plan
 
 // Create starts to make a guest and returns its number.
-func (c *Client) Create(ctx context.Context, p Plan) (int, error) {
-	id, err := c.NextID(ctx, p.Cluster)
+func (c *Client) Create(ctx context.Context, o *Once, p Plan) (int, error) {
+	ids, err := o.guests(ctx, c, p.Cluster, 1)
 	if err != nil {
 		return 0, err
 	}
-	body := p.settings()
+	id, body := ids[0], p.Settings()
 	body["vmid"] = id
-	_, err = Send[struct{}](ctx, c, http.MethodPost, fmt.Sprintf("/api/v1/connections/%s/guests/%s/%s", url.PathEscape(p.Cluster), p.Kind, url.PathEscape(p.Node)), body)
+	_, err = SendOnce[struct{}](ctx, c, o, guest(id, p.Name), fmt.Sprintf("/api/v1/connections/%s/guests/%s/%s", url.PathEscape(p.Cluster), p.Kind, url.PathEscape(p.Node)), body)
 	return id, err
 }
 
 // Clone starts to copy a guest and returns the number of the copy. full copies
 // its disks too. Otherwise the copy of a template keeps using those.
-func (c *Client) Clone(ctx context.Context, r Ref, name string, full bool) (int, error) {
-	id, err := c.NextID(ctx, r.Cluster)
+func (c *Client) Clone(ctx context.Context, o *Once, r Ref, name string, full bool) (int, error) {
+	ids, err := o.guests(ctx, c, r.Cluster, 1)
 	if err != nil {
 		return 0, err
 	}
-	_, err = Send[struct{}](ctx, c, http.MethodPost, r.path()+"/clone", map[string]any{"newid": id, "name": name, "full": full})
+	id := ids[0]
+	_, err = SendOnce[struct{}](ctx, c, o, guest(id, name), r.path()+"/clone", map[string]any{"newid": id, "name": name, "full": full})
 	return id, err
 }
+
+// guest names a guest that may be there, for a person who has to look for it.
+func guest(id int, name string) string { return fmt.Sprintf("guest %d “%s”", id, name) }

@@ -80,10 +80,13 @@ const (
 	shortWait = 30 * time.Second
 )
 
-// run starts a program in the guest and waits until it ends.
+// run starts a program in the guest and waits until it ends. A string goes in as it is,
+// and everything else as JSON.
 func (m machine) run(ctx context.Context, command []string, input any, within time.Duration) (result, error) {
 	send := row{"command": command}
-	if input != nil {
+	if text, plain := input.(string); plain {
+		send["input-data"] = text
+	} else if input != nil {
 		var text bytes.Buffer
 		e := json.NewEncoder(&text)
 		e.SetEscapeHTML(false)

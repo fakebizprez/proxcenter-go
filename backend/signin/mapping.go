@@ -145,17 +145,6 @@ var protectedRoles = []string{"role_super_admin", "role_provider_admin"}
 // providerRoles are system roles that only mean something at the provider.
 var providerRoles = append([]string{"role_operator", "role_vm_admin", "role_viewer", "role_vm_user"}, protectedRoles...)
 
-// protectedIn lists the roles only a super admin may hand out.
-func protectedIn(roles ...string) []string {
-	var found []string
-	for _, r := range roles {
-		if id := roleID(r); slices.Contains(protectedRoles, id) && !slices.Contains(found, id) {
-			found = append(found, id)
-		}
-	}
-	return found
-}
-
 // mustHold refuses rows with a role that gives more than the caller holds.
 // Whoever runs the identity provider chooses who is in its groups, so saving a
 // row is as good as giving its role.

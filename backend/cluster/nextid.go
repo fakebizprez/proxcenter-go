@@ -4,15 +4,18 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/gpu"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
@@ -26,7 +29,8 @@ type vmid struct {
 }
 
 // nextID offers a free VM id, or says whether the one in "vmid" is free. A
-// tenant with a range gets one that is free on all of its clusters.
+// tenant with a range gets one that is free on all of its clusters. An id that a
+// guest gets as soon as its image is there is not free, though Proxmox says so.
 func nextID(c *api.Call) error {
 	id := c.Param("id")
 	if err := c.Can("vm.view", authz.Connection(id)); err != nil {
@@ -63,6 +67,17 @@ func nextID(c *api.Call) error {
 			return api.Refuse(http.StatusServiceUnavailable, "Cannot verify VMID uniqueness across your clusters: connection(s) unreachable: "+strings.Join(unreachable, ", "))
 		}
 	}
+	on := id
+	if allowed != nil { // on any cluster
+		on = ""
+	}
+	promised, err := c.Tenants.PromisedVMIDs(c.Context(), on, time.Now())
+	if err != nil {
+		return err
+	}
+	if allowed != nil {
+		maps.Copy(used, promised)
+	}
 
 	if text := query.Get("vmid"); text != "" {
 		n, isNumber := loose.Numeric(text)
@@ -84,7 +99,9 @@ func nextID(c *api.Call) error {
 			if v := number(checked); v != 0 {
 				out.ID = v
 			}
-			out.Available = true
+			if out.Available = !promised[int(n)]; !out.Available {
+				out.Error = fmt.Sprintf("VM %d is being made", int(n))
+			}
 		case int(n) < allowed.Start || int(n) > allowed.End:
 			out.Error = fmt.Sprintf("VMID must be within your tenant range %d-%d", allowed.Start, allowed.End)
 		case used[int(n)]:
@@ -100,7 +117,30 @@ func nextID(c *api.Call) error {
 		if err != nil {
 			return err
 		}
-		return c.JSON(http.StatusOK, vmid{ID: number(next), Available: true})
+		n := number(next)
+		if promised[int(n)] {
+			guests, err := c.Clusters().Guests(c.Context(), id)
+			if err != nil {
+				return err
+			}
+			for _, g := range guests {
+				promised[g.VMID] = true
+			}
+			// The list has only the guests that the account sees, and the cluster can keep
+			// its numbers to a range or give none twice. So Proxmox has the last word.
+			for state := marked.Taken; state != marked.Vacant; {
+				for n++; promised[int(n)]; {
+					n++
+				}
+				if state, err = marked.Ask(c.Context(), c.Proxmox, conn, int(n)); err != nil {
+					return err
+				}
+				if state == marked.Outside {
+					return api.Refuse(http.StatusConflict, "The cluster has no free VM ID left in its range")
+				}
+			}
+		}
+		return c.JSON(http.StatusOK, vmid{ID: n, Available: true})
 	}
 	c.Tenants.AddSuggested(owner, used)
 	free, ok := allowed.Free(used)

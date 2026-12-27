@@ -73,7 +73,7 @@ func begin(c *api.Call, typed, provider string) (a attempt, locked bool, err err
 	var by *string
 	err = c.DB.QueryRow(ctx, `SELECT min(kind) FROM login_throttles
 		WHERE locked_until > $1 AND (kind = 'account' AND key = $2 AND $3 > 0 OR kind = 'ip' AND key = $4 AND $5 > 0)`,
-		now(), a.account, a.policy.account, clientKey(a.ip), a.policy.ip).Scan(&by)
+		now(), a.account, a.policy.account, ClientKey(a.ip), a.policy.ip).Scan(&by)
 	if err != nil || by == nil {
 		return a, false, err
 	}
@@ -93,7 +93,7 @@ func (a attempt) fail(accountExists bool) error {
 		}
 	}
 	if a.ip != "" && a.policy.ip > 0 {
-		if err := a.count("ip", clientKey(a.ip), a.policy.ip); err != nil {
+		if err := a.count("ip", ClientKey(a.ip), a.policy.ip); err != nil {
 			return err
 		}
 	}
@@ -167,9 +167,9 @@ func sweepCounts(ctx context.Context, c *api.Call, age time.Duration) error {
 	return err
 }
 
-// clientKey is what the failures of a client are counted by: its IPv4 address,
+// ClientKey is what the failures of a client are counted by: its IPv4 address,
 // or the /64 network of an IPv6 address, which one client has to itself.
-func clientKey(ip string) string {
+func ClientKey(ip string) string {
 	ip, _, _ = strings.Cut(strings.Trim(strings.TrimSpace(ip), "[]"), "%")
 	addr, err := netip.ParseAddr(ip)
 	if err != nil {

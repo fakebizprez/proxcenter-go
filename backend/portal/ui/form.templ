@@ -1,0 +1,68 @@
+package ui
+
+// Form asks for values and sends them. Its contents are Fields and Picks. After a
+// refusal the page shows it again as it was typed, with Wrong and with the
+// Error of each field.
+type Form struct {
+	Post   Post
+	Wrong  string // what the route said about all of it
+	Do     Button // the button at the end, which is Main unless it says otherwise
+	Beside Link   // the way out, worded as what stays: "Leave it open"
+	Long   bool   // its contents are Parts, and it is most of the page
+}
+
+func (f Form) button() Button {
+	if f.Do.Look == "" {
+		return f.Do.as(Main)
+	}
+	return f.Do
+}
+
+templ (f Form) With() {
+	<form class={ "form", templ.KV("long", f.Long) } method="post" action={ f.Post.To }>
+		@f.Post.hidden()
+		if f.Wrong != "" {
+			@Note{Kind: Wrong, Title: f.Wrong, New: true}
+		}
+		{ children... }
+		<div class="send">
+			@f.button()
+			if f.Beside.To != "" {
+				<a href={ f.Beside.To }>{ f.Beside.Word }</a>
+			}
+		</div>
+	</form>
+}
+
+// Line holds the fields of one of several things that a form asks for, such as one
+// address of many. Name says which one, and is only read out, because the fields of all
+// lines are called alike.
+type Line struct{ Name string }
+
+templ (l Line) With() {
+	<fieldset class="line">
+		<legend class="hidden">{ l.Name }</legend>
+		{ children... }
+	</fieldset>
+}
+
+// Search filters the list below it. It changes nothing, so its values are in the
+// address of the page, which can be kept and sent to others. Its contents are
+// Fields.
+type Search struct {
+	To string // the page with the list
+	Do string // the button, "Show" when empty
+}
+
+templ (s Search) With() {
+	<form class="search" method="get" action={ s.To }>
+		{ children... }
+		<button>
+			if s.Do == "" {
+				Show
+			} else {
+				{ s.Do }
+			}
+		</button>
+	</form>
+}

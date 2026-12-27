@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/marked/known"
 )
 
 // What a machine is for.
@@ -18,6 +19,8 @@ const (
 	Copy      = "copy"
 	Rehearsal = "rehearsal"
 	Drill     = "drill"
+	Balancer  = "balancer"          // see docs/load-balancers.md
+	Template  = "balancer-template" // the machine that balancers are cloned from
 )
 
 // Mark names the run that made a machine or a backup.
@@ -34,6 +37,16 @@ func (m Mark) On(notes any) bool {
 	text, _ := notes.(string)
 	first, _, _ := strings.Cut(strings.TrimLeft(text, "\r\n"), "\n")
 	return m.Plan != "" && m.Run != "" && strings.TrimSpace(first) == m.Line()
+}
+
+// Of reads the mark that notes start with, of a machine of which nothing else is known.
+func Of(notes any) (Mark, bool) {
+	text, _ := notes.(string)
+	line, _, _ := strings.Cut(strings.TrimLeft(text, "\r\n"), "\n")
+	kind, rest, _ := strings.Cut(strings.TrimPrefix(strings.TrimSpace(line), "proxcenter-"), " plan=")
+	plan, run, _ := strings.Cut(rest, " run=")
+	m := Mark{kind, plan, run}
+	return m, m.On(notes)
 }
 
 const longestNotes = 8000 // Proxmox takes 8192 characters
@@ -64,34 +77,10 @@ func OriginOf(config map[string]any) Origin {
 	return Origin{Notes: strings.TrimRight(loose.Text(config["description"]), "\n"), Tags: loose.Text(config["tags"]), Boots: isOn(config["onboot"]), Protected: isOn(config["protection"])}
 }
 
-// Identity tells a guest from a new one that got its number. A backup, a restore
-// and a move keep it. It is the UUID of a machine. A container has none, so the
-// hardware addresses of its network cards stand for it. It is "" when a guest has
-// nothing of that. Its name says nothing, because a new one may get it too.
-func Identity(config map[string]any) string {
-	for part := range strings.SplitSeq(loose.Text(config["smbios1"]), ",") {
-		if id, ok := strings.CutPrefix(part, "uuid="); ok {
-			return strings.ToLower(id)
-		}
-	}
-	var cards []string
-	for _, key := range Cards(config) {
-		if address := options(loose.Text(config[key]))["hwaddr"]; address != "" {
-			cards = append(cards, strings.ToLower(address))
-		}
-	}
-	return strings.Join(cards, ",")
-}
+// Identity and Same tell a guest from a new one that got its number, see package known.
+func Identity(config map[string]any) string { return known.Identity(config) }
 
-// Same reports whether a guest is still the one it was. A container is while it
-// keeps one of its cards. What has no identity is never the same.
-func Same(before, now string) bool {
-	if before == "" {
-		return false
-	}
-	old := strings.Split(before, ",")
-	return slices.ContainsFunc(strings.Split(now, ","), func(id string) bool { return slices.Contains(old, id) })
-}
+func Same(before, now string) bool { return known.Same(before, now) }
 
 func isOn(v any) bool { return v == true || v == 1.0 || v == "1" }
 
@@ -130,6 +119,16 @@ func options(line string) map[string]string {
 		out[strings.TrimSpace(key)] = strings.TrimSpace(value)
 	}
 	return out
+}
+
+// Option reads one key of a value such as "name=eth0,ip=dhcp", or "" when it is not there.
+func Option(line, key string) string {
+	for part := range strings.SplitSeq(line, ",") {
+		if name, value, _ := strings.Cut(part, "="); strings.TrimSpace(name) == key {
+			return strings.TrimSpace(value)
+		}
+	}
+	return ""
 }
 
 func isDisc(line string) bool { return options(line)["media"] == "cdrom" }

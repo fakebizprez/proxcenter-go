@@ -133,6 +133,9 @@ func (e *engine) plan(ctx context.Context, conn proxmox.Connection, chosen []int
 	if err != nil {
 		return plan{}, err
 	}
+	if c.walled, err = firewall.AllWalled(ctx, e.kit.DB, conn.ID); err != nil {
+		return plan{}, err
+	}
 	if !clear {
 		if err := locate(ctx, e.kit, conn, &b, c.guests); err != nil {
 			return plan{}, err
@@ -277,7 +280,7 @@ func (d *draft) fillSets() {
 		case n == nil:
 			changes = append(changes, "Make the IP set "+z.Tag)
 			n = &named{}
-		case n.Comment != setComment(z):
+		case !firewall.SameComment(n.Comment, setComment(z)):
 			changes = append(changes, "Write the name of the zone at the IP set "+z.Tag)
 		}
 		for _, ip := range slices.Sorted(keys(want)) {
@@ -334,7 +337,7 @@ func (d *draft) fillGroups() {
 		case n == nil:
 			changes = append(changes, "Make the security group "+z.Tag)
 			n = &named{}
-		case n.Comment != setComment(z):
+		case !firewall.SameComment(n.Comment, setComment(z)):
 			changes = append(changes, "Write the name of the zone at the security group "+z.Tag)
 		}
 		for _, l := range want {
@@ -537,7 +540,11 @@ func (d *draft) freeGuests(kept map[int]bool) {
 		}
 		var changes []string
 		own := slices.ContainsFunc(g.Rules, func(l line) bool { return l.foreign() && l.On })
-		if known != nil {
+		if known != nil && d.c.walled[g.Kind+"/"+g.number()] {
+			if known.Options && firewall.IsOn(g.Options) && g.policy("policy_in", "DROP") != "ACCEPT" {
+				changes = append(changes, "Let in what no rule refuses. The firewall of the guest stays on, because it has a wall")
+			}
+		} else if known != nil {
 			if known.Options && firewall.IsOn(g.Options) {
 				text := "Switch the firewall of the guest off again, as it was before"
 				if own {

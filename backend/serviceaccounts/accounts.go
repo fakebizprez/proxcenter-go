@@ -290,6 +290,7 @@ func add(c *api.Call) error {
 	if err != nil {
 		return err
 	}
+	audit.Made(c.Context(), "service_account", added.ID, added.Name)
 	return c.JSON(http.StatusCreated, map[string]any{"data": added})
 }
 
@@ -315,6 +316,7 @@ func change(c *api.Call) error {
 		if err != nil {
 			return err
 		}
+		audit.Called(c.Context(), a.Name)
 		if err := notItself(c); err != nil {
 			return err
 		}
@@ -362,9 +364,11 @@ func remove(c *api.Call) error {
 	}
 	id := c.Param("id")
 	err := c.Tx(func(tx pgx.Tx) error {
-		if _, err := changeable(c, tx, id); err != nil {
+		a, err := changeable(c, tx, id)
+		if err != nil {
 			return err
 		}
+		audit.Called(c.Context(), a.Name)
 		if err := notItself(c); err != nil {
 			return err
 		}

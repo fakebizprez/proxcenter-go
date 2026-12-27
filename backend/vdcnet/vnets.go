@@ -10,9 +10,11 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/netguard"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
@@ -298,7 +300,8 @@ func addVNet(c *api.Call) error {
 	if err != nil {
 		return mapped(err, addStatus)
 	}
-	return c.JSON(http.StatusCreated, data{n.full()})
+	audit.Made(c.Context(), "vnet", n.ID, n.Name)
+	return c.JSON(http.StatusCreated, w.changed(n.full()))
 }
 
 func addStatus(text string) int {
@@ -374,9 +377,9 @@ func (w networks) add(at place, in wishes) (*vnet, error) {
 	if err := w.alone(func() (err error) { id, name, pve, err = w.create(v, in, vni); return err }); err != nil {
 		return nil, err
 	}
-	pve.applyOrLog(name)
-	if in.firewall {
-		if err := pve.firewall(name, true); err != nil {
+	// While it waits it does not run, and the guard turns the firewall on later.
+	if waits := pve.applyOrLog(name); in.firewall && !waits {
+		if err := pve.protect(name, id); err != nil {
 			if _, e := w.DB.Exec(w.ctx, `DELETE FROM vdc_vnets WHERE id = $1`, id); e != nil {
 				w.Log.Error("a network stays in the database that is not in Proxmox", "vnet", name, "error", e)
 			}
@@ -390,6 +393,11 @@ func (w networks) add(at place, in wishes) (*vnet, error) {
 // create makes a network in Proxmox and in the database, when the vDC may have
 // one more.
 func (w networks) create(v target, in wishes, vni *int) (id, name string, pve cluster, err error) {
+	if in.subnet != nil {
+		if err := w.apart(v.tenant, in.subnet.cidr); err != nil {
+			return "", "", pve, err
+		}
+	}
 	var exists bool
 	if err := w.DB.QueryRow(w.ctx, `SELECT EXISTS (SELECT FROM vdc_vnets WHERE vdc_id = $1 AND $2 IN (display_name, pve_name))`, v.id, in.name).Scan(&exists); err != nil {
 		return "", "", pve, err
@@ -423,15 +431,20 @@ func (w networks) create(v target, in wishes, vni *int) (id, name string, pve cl
 		if tag, err = pve.pickVLAN(v, in.bridge, in.vlan); err != nil {
 			return "", "", pve, err
 		}
-		if zone, err = pve.vlanZone(v.connection, in.bridge); err != nil {
-			return "", "", pve, err
-		}
 	} else {
 		if v.zone == nil || *v.zone == "" {
 			return "", "", pve, problem("vDC has no SDN zone - VXLAN networks are unavailable on this vDC")
 		}
 		zone = *v.zone
 		if tag, err = pve.pickVNI(v, vni); err != nil {
+			return "", "", pve, err
+		}
+	}
+	if err := pve.clear(); err != nil {
+		return "", "", pve, err
+	}
+	if in.kind == "vlan" {
+		if zone, err = pve.vlanZone(v.connection, in.bridge); err != nil {
 			return "", "", pve, err
 		}
 	}
@@ -442,11 +455,14 @@ func (w networks) create(v target, in wishes, vni *int) (id, name string, pve cl
 	err = w.tx(func(tx pgx.Tx) error {
 		_, err := tx.Exec(w.ctx, `INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, description, vxlan_tag, type, bridge, zone_name, firewall, created_by, created_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now())`, id, v.id, name, in.name, in.description, tag, in.kind, bridge, zone, in.firewall, in.createdBy)
+		if err == nil && in.firewall {
+			err = netguard.NeedsFirewall(w.ctx, tx, id)
+		}
 		if err != nil || in.subnet == nil {
 			return err
 		}
 		_, err = tx.Exec(w.ctx, `INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway, dns_servers, ipam_enabled, created_at) VALUES ($1, $2, $3, $4, $5, $6, now())`,
-			ids.UUID(), id, in.subnet.cidr, in.subnet.gateway, in.subnet.nameServers, !in.external)
+			ids.UUID(), id, clean(in.subnet.cidr), in.subnet.gateway, in.subnet.nameServers, !in.external)
 		return err
 	})
 	if err != nil {
@@ -465,6 +481,9 @@ func (w networks) changeable(at place, ref string) (target, *vnet, error) {
 	n, err := w.find(v.id, ref)
 	if err == nil && n == nil {
 		err = problemf(`VNet "%s" not found`, ref)
+	}
+	if n != nil {
+		audit.Called(w.ctx, n.Name)
 	}
 	if err == nil && n.network != nil && !n.network.Shared {
 		err = problemf(`VNet "%s" belongs to tenant network "%s" and is managed by the provider.`, ref, n.network.Name)
@@ -512,7 +531,7 @@ func changeVNet(c *api.Call) error {
 	if err != nil {
 		return mapped(err, changeStatus)
 	}
-	return c.JSON(http.StatusOK, data{n.full()})
+	return c.JSON(http.StatusOK, w.changed(n.full()))
 }
 
 // mayChangeEverywhere checks the right to change a network in each vDC that
@@ -545,9 +564,13 @@ func (w networks) change(at place, ref string, description *string, firewall *bo
 	if err != nil {
 		return nil, err
 	}
+	waits := false // for its apply, before which Proxmox does not take the switch
 	if firewall != nil {
 		if err := pve.firewall(n.PVEName, *firewall); err != nil {
-			return nil, err
+			if waits = pve.waits(n.PVEName); !waits {
+				return nil, err
+			}
+			w.late.Store(true)
 		}
 	}
 	if setServers && n.Subnet == nil {
@@ -566,6 +589,15 @@ func (w networks) change(at place, ref string, description *string, firewall *bo
 		if description == nil && firewall == nil {
 			return nil
 		}
+		if firewall != nil {
+			later := netguard.HasFirewall
+			if waits && *firewall {
+				later = netguard.NeedsFirewall
+			}
+			if err := later(w.ctx, tx, n.ID); err != nil {
+				return err
+			}
+		}
 		_, err := tx.Exec(w.ctx, `UPDATE vdc_vnets SET description = coalesce($1, description), firewall = coalesce($2, firewall) WHERE id = $3`, description, firewall, n.ID)
 		return err
 	})
@@ -573,7 +605,10 @@ func (w networks) change(at place, ref string, description *string, firewall *bo
 		return nil, err
 	}
 	if firewall != nil {
-		pve.applyOrLog(n.PVEName)
+		// Proxmox uses the switch at once, so nothing of this waits when it is refused.
+		if err := pve.apply(); err != nil {
+			w.Log.Warn("cannot apply the network change of a cluster", "vnet", n.PVEName, "error", err)
+		}
 	}
 	return w.find(v.id, n.ID)
 }
@@ -587,14 +622,19 @@ func deleteVNet(c *api.Call) error {
 		return err
 	}
 	var used *inUse
-	err = changes(c).remove(p, c.Param("vnet"))
+	w := changes(c)
+	err = w.remove(p, c.Param("vnet"))
 	if errors.As(err, &used) {
 		return &api.Refusal{Status: http.StatusConflict, Body: map[string]any{"error": fmt.Sprintf("VNet in use by %d NIC(s)", used.count), "attachmentCount": used.count}}
 	}
 	if err != nil {
 		return mapped(err, changeStatus)
 	}
-	return c.JSON(http.StatusOK, map[string]bool{"success": true})
+	out := map[string]bool{"success": true}
+	if w.late.Load() {
+		out["notApplied"] = true
+	}
+	return c.JSON(http.StatusOK, out)
 }
 
 // inUse refuses to delete a network that guests still have a card on.
@@ -613,6 +653,9 @@ func (w networks) remove(at place, ref string) error {
 	if n.network != nil {
 		return w.removeShared(n.network.ID, v.id)
 	}
+	if err := vdc.Free(w.ctx, w.DB, "network", n.ID); err != nil {
+		return err
+	}
 	pve, err := w.cluster(v.connection)
 	if err != nil {
 		return err
@@ -624,12 +667,34 @@ func (w networks) remove(at place, ref string) error {
 	if err != nil {
 		return err
 	}
-	if err := pve.deleteVNet(n.PVEName); err != nil {
+	if err := pve.clear(); err != nil {
 		return err
 	}
-	if _, err := w.DB.Exec(w.ctx, `DELETE FROM vdc_vnets WHERE id = $1`, n.ID); err != nil {
+	if err := w.drop(pve, n.ID, n.PVEName); err != nil {
 		return err
 	}
 	pve.applyOrLog(n.PVEName)
 	return nil
+}
+
+// drop deletes a network in Proxmox and here, unless something needs it by now: reading
+// all guests takes long. Its row is locked until both are done. So this waits for what
+// is being stored for the network and finds it, and what comes later finds no network.
+// Alone keeps many deletions from each holding a connection to the database.
+func (w networks) drop(pve cluster, id, name string) error {
+	return w.alone(func() error {
+		return w.tx(func(tx pgx.Tx) error {
+			if _, err := tx.Exec(w.ctx, `SELECT FROM vdc_vnets WHERE id = $1 FOR UPDATE`, id); err != nil {
+				return err
+			}
+			if err := vdc.Free(w.ctx, tx, "network", id); err != nil {
+				return err
+			}
+			if err := pve.deleteVNet(name); err != nil {
+				return err
+			}
+			_, err := tx.Exec(w.ctx, `DELETE FROM vdc_vnets WHERE id = $1`, id)
+			return err
+		})
+	})
 }
